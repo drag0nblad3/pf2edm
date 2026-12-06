@@ -36,11 +36,12 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'crafting',
           dc: 19,
           setFlagOnSuccess: 's4_hound_weakness_known',
+          lootFound: { name: "Hunter's Bow", gpValue: 60, equipmentSourceId: 'equipment:RapaDb10oJZOjujo', description: "A +1 magic shortbow rescued from the damaged wagon's concealed scout compartment." },
           outcomes: {
             criticalSuccess:
-              'Masterwork diagnosis! The jaw geometry matches First Age clockwork siege-hounds refitted with modern Alkenstar mainsprings—their exposed copper relay coils suffer Weakness 5 electricity and let you bypass their physical armor plating!',
+              'Masterwork diagnosis! The jaw geometry matches First Age clockwork siege-hounds refitted with modern Alkenstar mainsprings—their exposed copper relay coils suffer Weakness 5 electricity and let you bypass their physical armor plating! You recover Hunter\'s Bow.',
             success:
-              'The jaw geometry matches First Age clockwork siege-hounds—refitted with modern Alkenstar mainsprings! Their exposed copper relay coils are vulnerable to electricity (Weakness 5 electricity).',
+              'The jaw geometry matches First Age clockwork siege-hounds—refitted with modern Alkenstar mainsprings! Their exposed copper relay coils are vulnerable to electricity (Weakness 5 electricity). You recover Hunter\'s Bow.',
             failure:
               'The heavy tooth marks are definitely mechanical, though you cannot pin down their exact internal weakness yet.',
           },
@@ -54,11 +55,17 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'stealth',
           dc: 19,
           setFlagOnSuccess: 's4_perimeter_deduced',
+          lootFound: {
+            name: "Lifting Belt",
+            gpValue: 80,
+            equipmentSourceId: 'equipment:g2oaOGSpttfH1q6W',
+            description: "An enchanted lifting belt recovered from an abandoned scout's equipment cache while tracing the raiders.",
+          },
           outcomes: {
             criticalSuccess:
-              'You trace the shale strata straight to the Bonekeep Watch-Road and spot the exact herding pattern—the raiders aren’t looting caravans clean, they are driving witnesses away from a guarded perimeter!',
+              'You trace the shale strata straight to the Bonekeep Watch-Road and spot the exact herding pattern—the raiders aren’t looting caravans clean, they are driving witnesses away from a guarded perimeter! You recover Lifting Belt.',
             success:
-              'You trace the shale strata straight to the twin basalt spires flanking the Bonekeep Watch-Road—and notice the raiders are herding caravans south rather than looting them clean. They are guarding a fixed perimeter!',
+              'You trace the shale strata straight to the twin basalt spires flanking the Bonekeep Watch-Road—and notice the raiders are herding caravans south rather than looting them clean. They are guarding a fixed perimeter! You recover Lifting Belt.',
             failure:
               'The tracks point generally toward the Bonekeep Watch-Road, though windblown dust blurs the exact perimeter.',
           },
@@ -205,6 +212,7 @@ export const nodes: Record<string, SessionNode> = {
       hotspots:[
         {id:'hs-s4-wolf-nature',label:'Read the pack’s signals and give it an escape lane',description:'Keep weapons lowered and guide the group away from the wolves’ retreat.',skill:'nature',dc:19,exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'The pack retreats along the unblocked slope; nobody is harmed.',failure:'The pack interprets the movement as a threat.'}},
         {id:'hs-s4-wolf-survival',label:'Lead the squad around the windward ridge',description:'Trace a safe route outside the pack’s defensive territory.',skill:'survival',dc:20,alternateLore:{names:['Scouting','Cairnlands'],dc:18},exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'Your route leaves the wolves’ shelter untouched and reaches the far road.',failure:'The ridge collapses into scree; the pack closes the pass.'}},
+        {id:'hs-s4-wolf-magic',label:'Parley or slip past with Speak with Animals, Charm, or Vanishing Tracks',description:'Reassure the defensive pack directly, soothe its alpha, or mask the squad’s scent and trail around the gully.',utilitySpell:{names:['Speak with Animals','Charm','Vanishing Tracks'],minRank:1,minutes:1},exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'The wolves hold their ridge without lunging as the squad passes cleanly around their shelter onto the far road.'}},
       ],
       nextNodeId:'node-s4-wolf-gully', nextLabel:'Defend the party against the pack',
     },
@@ -219,7 +227,7 @@ export const nodes: Record<string, SessionNode> = {
       type: 'hub',
       title: 'Northern Cairnlands · Watch-Road Sweep',
       location: 'The Cairnlands · Bonekeep Ridge & Milepost Six',
-      backdropUrl: mapAbsalomDistrictsHub,
+      backdropUrl: FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap,
       narration:
         'Wind whistles through shattered First Age siege towers as thunderheads gather over the Bonekeep road. Follow at least 3 of Dalen Korr’s 4 field leads before the next pilgrim caravan rolls into the siege-hounds’ kill-zone! (Completing all 4 earns +80 bonus XP.)',
       maxTimeSegments: 4,

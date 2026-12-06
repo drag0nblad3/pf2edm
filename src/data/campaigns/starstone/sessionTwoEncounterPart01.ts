@@ -323,7 +323,7 @@ const RAW_PRECIPICE_FOUNTAIN_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Cold fog coils across the cracked flagstones of the Precipice Quarter plaza. Eight sputtering gas lamps cast pools of amber against the shattered angel fountain as a Split-Astrolabe shadow blade, a gutter lookout, a plague-ridden cellar rat, and a spiteful sewer mitflit converge from the broken stonework!',
+    'Cold fog coils across the cracked flagstones of the Precipice Quarter plaza. Eight sputtering gas lamps cast pools of amber against the shattered angel fountain as a Split-Astrolabe shadow blade, a gutter lookout, and a pair of spiteful sewer mitflits converge from the broken stonework!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dark',
@@ -353,8 +353,8 @@ const RAW_PRECIPICE_FOUNTAIN_ENCOUNTER: CombatEncounterData = {
   enemies: [
     instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s2-fountain-assassin',name:'Split-Astrolabe Shadow Blade',spawnX:16,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAssassin,tokenColor:'#5B3A70'}),
     instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s2-fountain-crossbow',name:'Precipice Alley Lookout',spawnX:16,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.precipiceAlleyLookout,tokenColor:'#9D4F5E'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:kkAllKGsVCZVGFpf',id:'s2-fountain-rat-1',name:'Precipice Sewer Mitflit',spawnX:9,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.sewerMitflit,tokenColor:'#8A6240'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',id:'s2-fountain-rat-2',name:'Precipice Plague Sewer Rat (East)',spawnX:14,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.giantRat,tokenColor:'#8A6240'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:kkAllKGsVCZVGFpf',id:'s2-fountain-rat-1',name:'Precipice Sewer Mitflit (West)',spawnX:9,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.sewerMitflit,tokenColor:'#8A6240'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:kkAllKGsVCZVGFpf',id:'s2-fountain-mitflit-2',name:'Precipice Sewer Mitflit (East)',spawnX:14,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.sewerMitflit,tokenColor:'#8A6240'}),
   ],
 };
 

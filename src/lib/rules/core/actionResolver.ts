@@ -7,67 +7,9 @@ import { applyChanges, checkRevision, commitResolution, findReceipt, publishPend
 
 import { RecordedRandom, sourceCheckpoint, restoreSource } from './transactionSupport';
 
-export interface PreparedAction {
-  readonly definition: ActionDefinition;
-  readonly context: RuleContext;
-  readonly costs: readonly RuleCost[];
-  readonly modifiers: readonly RuleModifier[];
-  readonly exceptions: readonly RuleException[];
-}
-
-/** All ports except injected randomness are deterministic and pure. No external writes or UI calls. */
-export interface ResolverPorts<S> {
-  context(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, instance?: ActionInstance): RuleContext;
-  /** Collect active actor/target/item/condition/trait contributions from authoritative state.
-   * Called once at validation and again after the start window; never charges costs.
-   * Target-specific predicates/selectors must remain scoped to the appropriate roll.
-   */
-  contribute?(state: Readonly<S>, definition: ActionDefinition, context: RuleContext,
-    phase: 'validation' | 'resolution'): RuleContributions;
-  validate(state: Readonly<S>, action: PreparedAction): readonly RuleIssue[];
-  /** Explicit capability preflight for every nonempty declarative effect list. */
-  effectSupport?(state: Readonly<S>, action: PreparedAction): readonly RuleIssue[];
-  /** Plan changes without applying them. Must check total resources, not each cost in isolation. */
-  pay(state: Readonly<S>, action: PreparedAction): readonly StateChange[];
-  mutate: MutationPort<S>;
-  /** Deterministic changes after the root activity settles, including resumed and disrupted actions.
-   * Initial state is the published pre-action state, never a pending working state. */
-  finalize?(initial:Readonly<S>,state:Readonly<S>,request:ActionRequest,action:PreparedAction,status:'completed'|'disrupted'):readonly StateChange[];
-  /** Delegated event window; may suspend when resumeStart is implemented. */
-  onStart(state: Readonly<S>, action: PreparedAction, event: RuleEvent, random: RandomSource): EventResolution;
-  /** E owns continuation contents and must revalidate eligible reactions against working state. */
-  resumeStart?(state: Readonly<S>, action: PreparedAction, continuation: Json,
-    decision: ReactionDecision, random: RandomSource): EventResolution;
-  resolve(state: Readonly<S>, action: PreparedAction, random: RandomSource): ResolutionOutput;
-  /** Optional phased effect runner. When present it is the sole effect executor. */
-  resolvePhased?(state: Readonly<S>, action: PreparedAction, random: RandomSource): EventResolution;
-  resumeResolution?(state: Readonly<S>, action: PreparedAction, continuation: Json,
-    decision: ReactionDecision, random: RandomSource): EventResolution;
-  /** Derive roll-specific facts/options from current state, not a previous roll's context. */
-  /** E validates the child against the active activity/trigger and paid parent costs.
-   * Missing policy means no child execution is authorized.
-   */
-  authorizeChild?(state: Readonly<S>, invocation: ChildPreparation): readonly RuleIssue[];
-  contextForRoll?(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest,
-    scope: RuleRollScope, instance?: ActionInstance): RuleContext;
-}
-
-export type ExecutionResult<S> =
-  | { readonly status: 'completed' | 'disrupted' | 'replayed'; readonly snapshot: RuleSnapshot<S>; readonly receipt: TransactionReceipt }
-  | { readonly status: 'pending'; readonly snapshot: RuleSnapshot<S>; readonly pending: PendingTransaction<S>; readonly replayed: boolean }
-  | { readonly status: 'rejected'; readonly snapshot: RuleSnapshot<S>; readonly issues: readonly RuleIssue[]; readonly trace: readonly RuleTrace[] };
-
-export type Preparation = ActionAvailability & { readonly action?: PreparedAction };
+import type {PreparedAction,ResolverPorts,ExecutionResult,Preparation,ChildPreparation} from './resolverContracts';
+export type {PreparedAction,ResolverPorts,ExecutionResult,Preparation,ChildPreparation} from './resolverContracts';
 const issue = (code: string, ruleId: string, message: string): RuleIssue => ({ code, ruleId, message });
-
-/** Trusted internal activity/reaction invocation. No public command can select these overrides. */
-export interface ChildPreparation {
-  readonly parent: ActionInstance;
-  readonly mode: 'subordinate' | 'reaction';
-  readonly request: ActionRequest;
-  /** Explicit action-economy cost IDs covered by the parent's already-paid activity. */
-  readonly coveredActionCostIds?: readonly string[];
-}
 
 export class ActionResolver<S> {
   constructor(private readonly registry: RuleRegistry, private readonly ports: ResolverPorts<S>,
@@ -222,6 +164,10 @@ export class ActionResolver<S> {
       } else costs.push({ ...cost, amount });
     }
     const action: PreparedAction = { definition, context, costs, modifiers: collected.modifiers, exceptions };
+    if (!issues.length && definition.effects.some(e=>e.when!==undefined||e.read!==undefined||e.scope==='target')) {
+      if(!this.ports.resolvePhased||!this.ports.effectOutcomeSupport)issues.push(issue('effect-composition-unverified',definition.id,'No registered outcome composition runner installed'));
+      else issues.push(...this.ports.effectOutcomeSupport(action));
+    }
     if (!issues.length && definition.effects.length) {
       if (!this.ports.effectSupport) issues.push(issue('effect-support-unverified', definition.id, 'No effect capability preflight installed'));
       else issues.push(...this.ports.effectSupport(state, action));
@@ -322,7 +268,9 @@ export class ActionResolver<S> {
       if (!resume) return reject('resume-unsupported', 'Event continuation handler unavailable for ' + phase);
       const work = structuredClone(pending), response = structuredClone(decision);
       const tape = new RecordedRandom(random, work.random);
-      const window = resume.call(this.ports, work.workingState, work.action, work.continuation, response, tape);
+      const window = phase==='resolution'
+        ? this.ports.resumeResolution!(work.workingState,work.action,work.continuation,response,tape,{changes:work.changes,events:work.events,trace:work.trace})
+        : this.ports.resumeStart!(work.workingState,work.action,work.continuation,response,tape);
       return this.advance(snapshot, work.request, work.action, work.workingState, work, [...work.decisions, response], tape, window, phase);
     } catch (error) {
       return reject('transaction-failed', String(error));
@@ -376,6 +324,10 @@ export class ActionResolver<S> {
     }
     apply(this.ports.finalize?.(snapshot.state,state,input,action,status)??[]);
     events.push(this.event(input, status === 'completed' ? 'action.completed' : 'action.disrupted'));
+    if(this.ports.settleLifecycle){
+      const lifecycle=this.ports.settleLifecycle(state,input,{changes,events,trace});
+      apply(lifecycle.changes);events.push(...lifecycle.events);trace.push(...lifecycle.trace);
+    }
     const committed = commitResolution(snapshot, state, input, { changes, events, trace }, status, decisions);
     return { status, ...committed };
   }

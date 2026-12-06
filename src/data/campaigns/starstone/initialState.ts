@@ -11,6 +11,13 @@ import { INITIAL_SESSION_SIX } from './sessionSix';
 import { INITIAL_SESSION_SEVEN } from './sessionSeven';
 import { INITIAL_SESSION_EIGHT } from './sessionEight';
 import { INITIAL_SESSION_NINE } from './sessionNine';
+import { INITIAL_SESSION_TEN } from './sessionTen';
+import { INITIAL_SESSION_ELEVEN } from './sessionEleven';
+import { INITIAL_SESSION_TWELVE } from './sessionTwelve';
+import { INITIAL_SESSION_THIRTEEN } from './sessionThirteen';
+import { INITIAL_SESSION_FOURTEEN } from './sessionFourteen';
+import { INITIAL_SESSION_FIFTEEN } from './sessionFifteen';
+import { INITIAL_SESSION_SIXTEEN } from './sessionSixteen';
 import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
@@ -151,6 +158,26 @@ export function createInitialCampaignState(): CampaignState {
         portraitUrl: NPC_GENERATED_PORTRAITS.dwarvenArtificer,
         recognizedCharacters: {},
       },
+      {
+        id: 'npc-nexian-envoy',
+        name: 'Envoy Vaelor of Quantium',
+        role: 'Nexian Antiquarian & Embassy Broker',
+        faction: 'Quantium Scholars',
+        attitude: 'Indifferent',
+        summary: 'Silk-clad Nexian scholar hosting Alkenstar’s high-stakes Brass Auction while secretly steering Split-Astrolabe funds.',
+        portraitUrl: NPC_GENERATED_PORTRAITS.nexianEnvoy,
+        recognizedCharacters: {},
+      },
+      {
+        id: 'npc-norden-balentiir',
+        name: 'Venture-Captain Norden Balentiir',
+        role: 'Master of the Sandswept Hall · Sothis Lodge',
+        faction: 'Pathfinder Society',
+        attitude: 'Friendly',
+        summary: 'Seasoned Osirian strategist and scholar commanding Pathfinder operations along the Sphinx River and desert ruins.',
+        portraitUrl: NPC_GENERATED_PORTRAITS.nordenBalentiir,
+        recognizedCharacters: {},
+      },
     ],
     roster,
     activePartyIds: roster.slice(0, 4).map((c) => c.id),
@@ -164,6 +191,13 @@ export function createInitialCampaignState(): CampaignState {
       INITIAL_SESSION_SEVEN,
       INITIAL_SESSION_EIGHT,
       INITIAL_SESSION_NINE,
+      INITIAL_SESSION_TEN,
+      INITIAL_SESSION_ELEVEN,
+      INITIAL_SESSION_TWELVE,
+      INITIAL_SESSION_THIRTEEN,
+      INITIAL_SESSION_FOURTEEN,
+      INITIAL_SESSION_FIFTEEN,
+      INITIAL_SESSION_SIXTEEN,
     ],
     completedSessions: [],
     activeSessionId: null,

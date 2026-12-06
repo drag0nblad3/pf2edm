@@ -168,7 +168,7 @@ export interface ExplorationInlineDialogueOption extends FlagGate {
   isSecret?: boolean;
   setsFlag?: string;
   noticesSeedId?: string;
-  lootFound?: { name: string; gpValue: number; description: string };
+  lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
   outcomes: {
     criticalSuccess?: string;
     success: string;
@@ -329,7 +329,11 @@ export interface ExplorationHotspot {
   isSecret?: boolean;
   setFlagOnSuccess?: string;
   noticesSeedId?: string;
-  lootFound?: { name: string; gpValue: number; description: string };
+  lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
+  /** Independent items recovered by the same successful approach. */
+  additionalLootFound?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
+  /** Actual currency, not the market value of recovered items. */
+  goldFoundGp?: number;
   outcomes: {
     criticalSuccess?: string;
     success: string;
@@ -520,7 +524,7 @@ export interface InfiltrationObstacle {
     awarenessDeltaOnCrit?: number;
   }>;
   setsFlagOnClear?: string;
-  lootFound?: { name: string; gpValue: number; description: string };
+  lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
 }
 
 export interface InfiltrationScene extends NodeRestRules {

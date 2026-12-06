@@ -2,18 +2,18 @@ import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {addCondition,removeConditionSource,type ConditionEffect} from './conditions';
-import {isValidEffectDuration,startSustainedDuration,startTurnSustainClock,durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent} from './durations';
+import {durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent} from './durations';
+import {bindDurationTemplate,durationTemplateIssue,type DurationTemplate,type DurationBindingContext} from './durationBinding';
 import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup,settleGroupedEffectAction} from './effectGroups';
 
 import type {EffectActionRequest,EffectActionBinding} from './effectActions';
-export type CompiledDuration={kind:'until-removed'}|{kind:'encounter'}|{kind:'origin-start-or-elapsed';seconds:number;rounds:number}|{kind:'sustained';maximumSeconds:number};
+// Keep the existing reviewed compiler subset; new templates require live adapter review.
+export type CompiledDuration=Extract<DurationTemplate,{kind:'until-removed'|'encounter'|'origin-start-or-elapsed'|'sustained'}>;
 export type CompiledMember=
  | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
  | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
 export interface CompiledEffectDefinition {source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
-export type EffectActivation={id:string;originId:string;recipientId:string;clock:
- | {kind:'combat';encounterId:string;turnOwnerId:string;phase:'during-turn';nowSeconds?:number;turnCapOnly?:true}
- | {kind:'elapsed';nowSeconds:number}};
+export type EffectActivation=DurationBindingContext&{id:string};
 interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
 interface AppliedCondition {recipientId:string;condition:ConditionEffect}
 export interface AuraChildOwnership {groupId:string;sourceId:string;referenceId:string}
@@ -34,8 +34,8 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
  if(!d||!validId(d.source?.id)||!validId(d.source?.name)||d.source.kind!=='spell'||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
- if(d.duration.kind==='origin-start-or-elapsed'&&(!Number.isSafeInteger(d.duration.seconds)||d.duration.seconds<=0||!Number.isSafeInteger(d.duration.rounds)||d.duration.rounds*6!==d.duration.seconds))return 'Invalid duration template';
- if(d.duration.kind==='sustained'&&(!Number.isSafeInteger(d.duration.maximumSeconds)||d.duration.maximumSeconds<=0))return 'Invalid sustained duration template';
+ const timingIssue=durationTemplateIssue(d.duration);
+ if(timingIssue)return timingIssue;
  for(const m of d.members){
   if(!m||!validId(m.id)||!m.id.startsWith(d.source.id+'/rule:'))return 'Invalid occurrence identity';
   if(m.kind==='modifier'){
@@ -49,26 +49,10 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
  }
 }
 export function bindCompiledDuration(template:CompiledDuration,activation:EffectActivation):EffectDuration{
- const clock=activation.clock;
- if(!validId(activation.id)||!validId(activation.originId)||!validId(activation.recipientId))throw Error('Invalid effect application identity');
- if(clock.kind==='combat'&&(!validId(clock.encounterId)||clock.turnOwnerId!==activation.originId||clock.phase!=='during-turn'))throw Error('Origin-turn activation not supported');
- if(clock.kind==='elapsed'&&(!Number.isFinite(clock.nowSeconds)||clock.nowSeconds<0))throw Error('Invalid elapsed clock');
- let duration:EffectDuration;
- switch(template.kind){
-  case 'until-removed':duration={kind:'until-removed'};break;
-  case 'encounter':if(clock.kind!=='combat')throw Error('Encounter clock required');duration={kind:'encounter',encounterId:clock.encounterId};break;
-  case 'origin-start-or-elapsed':duration=clock.kind==='combat'?{kind:'turns',actorId:activation.originId,boundary:'start',remaining:template.rounds}:{kind:'elapsed',expiresAtSeconds:clock.nowSeconds+template.seconds};break;
-  case 'sustained':{
-   if(clock.kind!=='combat')throw Error('Combat clock required for Sustain');
-   if(clock.nowSeconds!==undefined&&clock.turnCapOnly!==true)duration=startSustainedDuration(activation.originId,clock.nowSeconds,true,template.maximumSeconds);
-   else if(clock.turnCapOnly===true&&clock.nowSeconds===undefined&&Number.isSafeInteger(template.maximumSeconds/6)&&template.maximumSeconds>=6)duration={kind:'sustained-turn',...startTurnSustainClock(activation.originId,template.maximumSeconds/6)};
-   else throw Error('Authoritative combat time or explicit round cap required for Sustain');
-   break;
-  }
-  default:throw Error('Unsupported duration');
- }
- if(!isValidEffectDuration(duration))throw Error('Invalid bound duration');
- return duration;
+ if(!validId(activation.id))throw Error('Invalid effect application identity');
+ if(activation.clock.kind==='combat'&&activation.clock.turnOwnerId!==activation.originId)throw Error('Origin-turn activation not supported');
+ if(!['until-removed','encounter','origin-start-or-elapsed','sustained'].includes(template.kind))throw Error('Unsupported compiled duration');
+ return bindDurationTemplate(template,activation);
 }
 /** Caller must authorize application and supply the exact reviewed definition.
  * Return a complete private state transition; do not persist partial members.

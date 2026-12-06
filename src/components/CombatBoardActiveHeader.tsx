@@ -1,3 +1,4 @@
+import {CombatBoardActionPips} from './CombatBoardActionPips';
 import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
 import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
 import {liveQuickenedActions} from '../lib/rules/combat/conditionState';
@@ -144,22 +145,10 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                             <span className="font-display text-sm font-bold text-[#F3F4F6] truncate">
                               {activeCombatant.name}
                             </span>
-                            <span className="text-xs font-bold text-[#E5B85C] tracking-wider shrink-0">
-                              {'◆'.repeat(Math.min(4, activeActionsRemaining))}
-                              <span className="text-white/20">
-                                {'◆'.repeat(
-                                  Math.max(
-                                    0,
-                                    (activeCombatant.masterCombatantId && activeCombatant.companionKind !== 'eidolon' ? 2 : 3) -
-                                      activeActionsRemaining
-                                  )
-                                )}
-                              </span>
-                            </span>
+                            <CombatBoardActionPips context={context}/>
                           </div>
                           <div className="text-[10px] text-[#9CA3AF] font-mono tabular-nums truncate">
                             HP {activeCombatant.currentHp}/{activeCombatant.maxHp} · AC {activeCombatant.ac}
-                            {activeCombatant.reactionAvailable ? ' · ↺' : ''}{activeCombatant.quickenedAction?' · +1 '+(liveQuickenedActions(activeCombatant.conditions)?.join('/')??'any action'):''}
                             {!activeCombatant.masterCombatantId && ` · HPt ${activeCombatant.heroPoints}`}
                           </div>
                         </div>

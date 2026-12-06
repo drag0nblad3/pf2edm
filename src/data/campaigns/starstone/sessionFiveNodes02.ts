@@ -40,12 +40,12 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s5-cantina-dice',
-          label: 'Play Besmara’s Bone-Dice for the Cove Signal-Code (Religion / Deception)',
+          exclusiveGroup: 's5-cantina-dice',
+          label: 'Play Besmara’s Bone-Dice for the Cove Signal-Code (Religion)',
           description: 'Invoke Besmara’s gambler’s code at the knucklebone table and bluff the signal-mate into wagering tonight’s lantern shutter pattern.',
           skill: 'religion',
           dc: 20,
           alternateLore: { names: ['Besmara', 'Games', 'Underworld'], dc: 18 },
-          utilitySpell: { names: ['Charm', 'Read Aura', 'Guidance'], minRank: 1, minutes: 5 },
           setFlagOnSuccess: 's5_semaphore_code',
           outcomes: {
             criticalSuccess:
@@ -54,6 +54,18 @@ export const nodes: Record<string, SessionNode> = {
               'You win the pot and coax tonight’s Aspis cliff-lantern shutter pattern out of the loose-tongued mate.',
             failure:
               'The mate pockets your silver and mutters only that the signal cliff watches the south channel.',
+          },
+        },
+        {
+          id: 'hs-s5-cantina-dice-magic',
+          exclusiveGroup: 's5-cantina-dice',
+          label: 'Extract the Cove Signal-Code with Charm, Mind Reading, or Shift Blame',
+          description: 'Win the loose-tongued signal-mate’s trust over a drink, read the shutter rhythm straight from his thoughts, or cover your prying smoothly.',
+          utilitySpell: { names: ['Charm', 'Mind Reading', 'Shift Blame'], minRank: 1, minutes: 5 },
+          setFlagOnSuccess: 's5_semaphore_code',
+          outcomes: {
+            success:
+              'Before the round of rum is empty, you come away with tonight’s exact Aspis cliff-lantern shutter code ("Two green, pause, one amber") without raising suspicion.',
           },
         },
         {
@@ -109,7 +121,7 @@ export const nodes: Record<string, SessionNode> = {
       encounter: S5_WHARF_SHAKEDOWN_ENCOUNTER,
       victoryFlag: 's5_wharf_cleared',
       victoryNarration:
-        'With the wharf cutthroats disarmed and both the kelpie and brine shark driven back into deep water, the freed pearl-divers thank you profusely—confirming the prism lighter-barge headed west toward Smuggler’s Cove under green shutter-lamps!',
+        'With the wharf cutthroats disarmed and both the kelpie and darting draxie driven back into the harbor mist, the freed pearl-divers thank you profusely—confirming the prism lighter-barge headed west toward Smuggler’s Cove under green shutter-lamps!',
       noticesSeedOnVictoryId: 'seed-s5-otari-buoy',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s5-wharf-hub',
@@ -147,14 +159,12 @@ export const nodes: Record<string, SessionNode> = {
           description: 'Sign Lady Varn’s seizure tally and collect the +1 Armor Potency Runestone, bullion, and Escadar cipher-slip.',
           setFlagOnSuccess: 's5_customs_secured',
           noticesSeedId: 'seed-s5-escadar-relay',
-          lootFound: {
-            name: '+1 Armor Potency Runestone & Bonded Silver (195 gp)',
-            gpValue: 195,
-            description: 'Fundamental +1 Armor Potency Runestone (160 gp) plus 35 gp in confiscated Kortos customs bars.',
-          },
+          lootFound: { name: 'Armor Potency (+1)', gpValue: 160, description: 'Fundamental armor potency runestone recovered by legal seizure.', equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr' },
+          additionalLootFound: [{ name: 'Scroll of Water Breathing (Rank 2)', gpValue: 12, description: 'Waterproof scroll from the bonded crate.' }],
+          goldFoundGp: 35,
           outcomes: {
             success:
-              'You pocket the +1 Armor Potency Runestone, 35 gp in customs silver, and the exact cove bearings without spilling a drop of blood!',
+              'You pocket the +1 Armor Potency Runestone, 35 gp in customs silver, a Water Breathing scroll, and the exact cove bearings without spilling a drop of blood!',
           },
         },
       ],

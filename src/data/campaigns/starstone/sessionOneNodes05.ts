@@ -38,6 +38,7 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-vent-grate',
+          exclusiveGroup: 's1-vent-approach',
           label: 'Inspect the Overgrown Masonry Vent',
           description: 'Examine the rusted iron grate choked with briars along the western wall.',
           skill: 'stealth',
@@ -53,6 +54,18 @@ export const nodes: Record<string, SessionNode> = {
               'Only collapsed rubble blocks the side vents—the main stair is your way in.',
             criticalFailure:
               'A loose stone tumbles loudly down the shaft; hopefully the ringing hammer blows below drowned it out.',
+          },
+        },
+        {
+          id: 'hs-s1-vent-magic',
+          exclusiveGroup: 's1-vent-approach',
+          label: 'Work the Rusted Vent Silently with Grease, Pest Form, or Vanishing Tracks',
+          description: 'Slick the seized iron hinges, scout the narrow chute in tiny beast form, or veil your footing along the western wall.',
+          utilitySpell: { names: ['Grease', 'Pest Form', 'Vanishing Tracks'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 'secret_stair_discovered',
+          outcomes: {
+            success:
+              'The rusted drainage vent yields without a scrape, giving your squad a silent overlook onto the cellar rim—catching the Aspis vanguard Off-Guard on Round 1!',
           },
         },
       ],
@@ -239,7 +252,7 @@ export const nodes: Record<string, SessionNode> = {
       location: 'Upper Antechamber Stair, Siege Tower Seven',
       backdropUrl: sunkenVaultMap,
       introNarration:
-        'Descending the spiral stair beneath the pried brass hatch, you emerge onto an arched stone landing overlooking the Sunken Starstone Antechamber. Below, four iron wall sconces flicker across a circular runic dais where a towering brass Clockwork Warden grinds its halberd. At the far doorway stands a sleek man in a burgundy coat pinned with a brass serpent—Factor Korvyn—barking final orders to his vanguard before slipping deeper into the Sanctum.',
+        'Descending the spiral stair beneath the pried brass hatch, you emerge onto an arched stone landing overlooking the Sunken Starstone Antechamber. Below, four iron wall sconces flicker across a circular runic dais where a caustic cistern ooze surges up from the flooded drains beside an armed Aspis crew. At the far doorway stands a sleek man in a burgundy coat pinned with a brass serpent—Factor Korvyn—barking final orders to his vanguard before slipping deeper into the Sanctum.',
       startTurnId: 'cellar-1',
       returnNodeId: 'node-vault-combat',
       nextNodeId: 'node-vault-combat',
@@ -250,7 +263,7 @@ export const nodes: Record<string, SessionNode> = {
           speakerRole: 'Aspis Consortium Field Overseer',
           isTopicHub: true,
           hubPrompt: 'Press Korvyn for answers or rattle his crew before the Antechamber battle begins.',
-          text: '“Well, well—Valsin’s fresh initiates made it past my roadblock. Impressive! Sadly, you’re an hour too late. The upper guardian is already awake, and the real prize lies in the Calibration Sanctum below. Stay up here and entertain my vanguard while I finish harvesting the core!”',
+          text: '“Well, well—Valsin’s fresh initiates made it past my roadblock. Impressive! Sadly, you’re an hour too late. The upper chamber is already crawling, and the real prize lies in the Calibration Sanctum below. Stay up here and entertain my vanguard while I finish harvesting the core!”',
           options: [
             {
               id: 'cellar-ask-astrolabe',
@@ -267,7 +280,7 @@ export const nodes: Record<string, SessionNode> = {
               id: 'cellar-rattle-crew',
               topicTag: 'Undermine Morale',
               stayOnTurn: true,
-              label: 'Call out that Korvyn is leaving his own crew behind as bait for a mindless clockwork!',
+              label: 'Call out that Korvyn is leaving his own crew behind as bait beside a caustic cistern ooze!',
               tone: 'Persuasive',
               skill: 'intimidation',
               dc: 15,
@@ -285,11 +298,11 @@ export const nodes: Record<string, SessionNode> = {
               id: 'cellar-breach',
               topicTag: 'Engage Vanguard',
               concludesConversation: true,
-              label: 'Drop into the Antechamber — Break Through the Aspis Vanguard & Clockwork Warden!',
+              label: 'Drop into the Antechamber — Break Through the Aspis Vanguard & Cistern Ooze!',
               tone: 'Heroic',
               outcomes: {
                 success:
-                  'Korvyn sweeps through the inner blast arch as the Clockwork Warden’s steam valves shriek and the Aspis vanguard leaps onto the raised Starstone dais!',
+                  'Korvyn sweeps through the inner blast arch as the caustic cistern ooze surges across the flagstones and the Aspis vanguard leaps onto the raised Starstone dais!',
               },
             },
           ],
@@ -305,7 +318,7 @@ export const nodes: Record<string, SessionNode> = {
       encounter: VAULT_CLIMAX_ENCOUNTER,
       victoryFlag: 'vault_relay_recovered',
       victoryNarration:
-        'With a final shriek of escaping steam, the Cairn Clockwork Warden crashes onto the circular Starstone dais and the Aspis vanguard yields. Across the northern wall, the heavy Azlanti blast doors stand cracked ajar—spilling cool azure light and a deep harmonic hum from the Calibration Gallery below. Patch your wounds with 10-Minute Recovery before pursuing Factor Korvyn!',
+        'With a final hiss of neutralizing acid, the Sunken Vault Cistern Ooze collapses onto the circular Starstone dais and the Aspis vanguard yields. Across the northern wall, the heavy Azlanti blast doors stand cracked ajar—spilling cool azure light and a deep harmonic hum from the Calibration Gallery below. Patch your wounds with 10-Minute Recovery before pursuing Factor Korvyn!',
       noticesSeedOnVictoryId: 'seed-starstone-hum',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-inner-sanctum-explore',

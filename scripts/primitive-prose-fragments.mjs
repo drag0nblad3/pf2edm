@@ -1,3 +1,4 @@
+import {descriptiveSentence,descriptiveLead} from './primitive-prose-classification.mjs';
 // Extract provisional subclauses without promoting the containing paragraph.
 // Only top-level sentence boundaries outside source macros/parentheticals.
 export function sentenceSpans(body){
@@ -33,9 +34,17 @@ export function fragmentEvidence(body,scope,context,lower){
   // An unresolved leading conditional may qualify a later statement.
   // These are evidence candidates only, not a sequence or independent effects.
   const match=lower(s.raw,scope,context);
-  return {...s,status:match?'candidate-fragment':'unresolved-fragment',...(match??{})};
+  if(match)return {...s,status:'candidate-fragment',...match};
+  if(descriptiveSentence(s.raw,scope))return {...s,status:'descriptive-fragment'};
+  // Keep the remainder in the rule queue even when its translation fails.
+  const lead=!scope.degree&&!scope.heightened&&!scope.section&&!scope.list?descriptiveLead(s.raw):null;
+  if(lead){
+   const remainder=lower(lead.remainder,scope,context);
+   return {...s,status:remainder?'candidate-fragment':'unresolved-fragment',...(remainder??{}),descriptivePrefix:{start:s.start,end:s.start+lead.offset,raw:s.raw.slice(0,lead.offset)},mechanicalRaw:s.raw.slice(lead.offset)};
+  }
+  return {...s,status:'unresolved-fragment'};
  });
- if(!rows.some(r=>r.status==='candidate-fragment'))return null;
+ if(!rows.some(r=>r.status==='candidate-fragment'||r.status==='descriptive-fragment'||r.descriptivePrefix))return null;
  return {status:'context-review-required',offsetSpace:'paragraph-body',segments:rows};
 }
 export function nestedPrimitiveIds(steps){

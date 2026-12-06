@@ -1,0 +1,1592 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "baselineRun": 47682255514,
+  "authoring": "direct semantic review of full artifact",
+  "entries": [
+    {
+      "id": "quickened-strike-stride",
+      "raw": "<p>Magic empowers the target to act faster. It gains the @UUID[Compendium.pf2e.conditionitems.Item.Quickened] condition and can use the extra action each round only for Strike and Stride actions.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 225,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Quickened",
+            "reference": "Compendium.pf2e.conditionitems.Item.Quickened",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "action.quickened-permission",
+          "input": {
+            "actor": "recipient",
+            "allowedActions": [
+              "strike",
+              "stride"
+            ],
+            "actionBinding": "owning-quickened-extra-action",
+            "arbitrationBinding": "native-quickened-multiple-sources-review"
+          }
+        }
+      ],
+      "notes": "Restriction applies only to the extra quickened action; do not alter normal action eligibility.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "message-and-response",
+      "raw": "<p>You mouth words quietly, but instead of coming out of your mouth, they're transferred directly to the ears of the target. While others can't hear your words any better than if you normally mouthed them, the target can hear your words as if they were standing next to you. The target can give a brief response as a reaction, or as a free action on their next turn if they wish, but they must be able to see you and be within range to do so. If they respond, their response is delivered directly to your ear, just like the original message.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 215,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "origin-utterance",
+            "audibility": {
+              "recipient": "as-adjacent",
+              "others": "normal-quiet-mouthing"
+            }
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "recipient",
+            "kind": "brief-response",
+            "optional": true,
+            "options": [
+              {
+                "cost": "reaction",
+                "timing": "now"
+              },
+              {
+                "cost": "free",
+                "timing": "next-own-turn"
+              }
+            ],
+            "predicate": {
+              "originVisible": true,
+              "withinRangeBinding": "owning-spell-range-review"
+            },
+            "oncePerMessage": true,
+            "then": [
+              {
+                "primitive": "composition.predicate",
+                "input": {
+                  "appliesTo": "response-utterance",
+                  "audibility": {
+                    "origin": "as-adjacent",
+                    "others": "normal-quiet-mouthing"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Brief response is optional, with either stated timing; no free response now or outside range.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "fly-speed-derived",
+      "raw": "<p>The target can soar through the air, gaining a fly Speed equal to its Speed or 20 feet, whichever is greater.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 214,
+      "steps": [
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "recipient",
+            "statistic": "fly-speed",
+            "policy": "grant",
+            "formula": "max(actor-speed, 20)",
+            "unit": "feet",
+            "durationBinding": "owning-effect",
+            "baseSpeedBinding": "recipient-native-Speed-review"
+          }
+        }
+      ],
+      "notes": "Grant fly Speed; do not overwrite ground Speed.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-hardness-increment",
+      "raw": "<p><strong>Heightened (+2)</strong> The shield's Hardness increases by 5.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+2)",
+        "section": null
+      },
+      "baselineOccurrences": 208,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+2)",
+            "statistic": "shield-hardness",
+            "value": 5,
+            "targetBinding": "owning-magical-shield"
+          }
+        }
+      ],
+      "notes": "Increment, not set.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-magical-damage-exception",
+      "raw": "<p>While the spell is in effect, you can use the @UUID[Compendium.pf2e.feats-srd.Item.Shield Block] reaction with your magic shield. The shield has Hardness 5. You can use the spell's reaction to reduce damage from any spell or magical effect, even if it doesn't deal physical damage. After you use Shield Block, the spell ends and you can't cast it again for 10 minutes.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 208,
+      "steps": [
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "origin",
+            "kind": "reaction-permission",
+            "actionReference": "Compendium.pf2e.feats-srd.Item.Shield Block",
+            "provider": "owning-magical-shield",
+            "durationBinding": "owning-effect",
+            "hardness": 5,
+            "hardnessOverrideBinding": "owning-rank-mode-review",
+            "triggerException": {
+              "anyMagicalEffectDamage": true,
+              "physicalDamageRequired": false
+            }
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "shield-block-settlement",
+            "actor": "origin",
+            "when": {
+              "shieldBinding": "owning-magical-shield"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              },
+              {
+                "primitive": "resource.frequency",
+                "input": {
+                  "owner": "origin",
+                  "policy": "cooldown",
+                  "sourceBinding": "owning-spell",
+                  "duration": {
+                    "value": 10,
+                    "unit": "minutes"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "This variant expands eligibility to any magical damage, not just a named spell.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "improved-grab-trigger",
+      "raw": "<p><strong>Trigger</strong> The monster's last action was a successful Strike that lists Improved Grab in its damage entry, or the monster has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Trigger",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.ImprovedGrab"
+      },
+      "baselineOccurrences": 204,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-improved-grab",
+            "any": [
+              {
+                "history": {
+                  "actor": "origin",
+                  "action": "strike",
+                  "position": "last-action",
+                  "degreeAtLeast": "success",
+                  "strikeEntryIncludes": "Improved Grab"
+                }
+              },
+              {
+                "ownedConditionAny": [
+                  "Grabbed",
+                  "Restrained"
+                ],
+                "sourceOwner": "origin",
+                "recipientBinding": "held-creature-review"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Trigger is distinct from action-cost mode and appendage constraint.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "improved-grab-free-grapple",
+      "raw": "<p><strong>Effect</strong> If used after a Strike, the monster attempts to [[/act grapple]] the creature using the body part it attacked with as a free action. This attempt neither applies nor counts toward the creature's multiple attack penalty.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.ImprovedGrab"
+      },
+      "baselineOccurrences": 204,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "history": {
+                "actor": "origin",
+                "action": "strike",
+                "position": "last-action",
+                "degreeAtLeast": "success",
+                "strikeEntryIncludes": "Improved Grab"
+              }
+            },
+            "then": [
+              {
+                "primitive": "action.subordinate",
+                "input": {
+                  "actor": "origin",
+                  "action": "grapple",
+                  "recipientBinding": "last-strike-recipient",
+                  "appendageBinding": "last-strike-body-part",
+                  "map": {
+                    "apply": false,
+                    "increment": false
+                  },
+                  "cost": "free"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Unlike normal Grab, post-Strike Improved Grab is explicitly free.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "improved-grab-paid-extension",
+      "raw": "<p>The monster can instead use Improved Grab as an action and choose one creature it's grabbing or restraining with an appendage that has Improved Grab to automatically extend that condition to the end of the monster's next turn.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.ImprovedGrab"
+      },
+      "baselineOccurrences": 204,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "actions",
+            "actions": 1,
+            "mode": "extension",
+            "source": "owning-activity"
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "extend-owned-grab-or-restraint",
+            "provider": "creatures-held-by-appendage-with-improved-grab-review",
+            "count": 1
+          }
+        },
+        {
+          "primitive": "effect.duration",
+          "input": {
+            "targetBinding": "selected-condition-instance",
+            "policy": "extend-to-boundary",
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next",
+            "checkPolicy": "automatic"
+          }
+        }
+      ],
+      "notes": "Extension costs one action; not free.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sigil-duration-3",
+      "raw": "<p><strong>Heightened (3rd)</strong> The sigil instead fades after 1 month.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 200,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (3rd)",
+            "duration": {
+              "value": 1,
+              "unit": "month"
+            },
+            "targetBinding": "owning-sigil-instance"
+          }
+        }
+      ],
+      "notes": "Replace the sigil expiry; other removal policies remain in source.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sigil-duration-5",
+      "raw": "<p><strong>Heightened (5th)</strong> The sigil instead fades after 1 year.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 200,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "duration": {
+              "value": 1,
+              "unit": "year"
+            },
+            "targetBinding": "owning-sigil-instance"
+          }
+        }
+      ],
+      "notes": "Replace the sigil expiry; other removal policies remain in source.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sigil-duration-7",
+      "raw": "<p><strong>Heightened (7th)</strong> The sigil never fades.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (7th)",
+        "section": null
+      },
+      "baselineOccurrences": 200,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (7th)",
+            "duration": {
+              "kind": "unlimited"
+            },
+            "targetBinding": "owning-sigil-instance"
+          }
+        }
+      ],
+      "notes": "Replace the sigil expiry; other removal policies remain in source.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "figment-illusion-modes",
+      "raw": "<p>You create a simple illusory sound or vision. A sound adds the auditory trait to the spell and the sound can't include intelligible words or elaborate music. A vision adds the visual trait, can be no larger than a 5-foot cube, and is clearly crude and undetailed if viewed from within 15 feet. When you Cast or Sustain the Spell, you can attempt to @UUID[Compendium.pf2e.actionspf2e.Item.Create a Diversion] with the illusion, gaining a +2 circumstance bonus to your Deception check. If the attempt fails against a creature, that creature disbelieves the <em>figment</em>.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 197,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "illusion-mode",
+            "options": [
+              {
+                "mode": "sound",
+                "trait": "auditory",
+                "prohibit": [
+                  "intelligible-words",
+                  "elaborate-music"
+                ]
+              },
+              {
+                "mode": "vision",
+                "trait": "visual",
+                "maxCubeFt": 5,
+                "detailPolicy": {
+                  "withinFt": 15,
+                  "quality": "crude-and-undetailed"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "illusory-figment",
+            "modeBinding": "preceding-choice",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "any": [
+              {
+                "event": "cast-owning-spell"
+              },
+              {
+                "event": "sustain-owning-spell"
+              }
+            ],
+            "then": [
+              {
+                "primitive": "action.subordinate",
+                "input": {
+                  "actor": "origin",
+                  "actionReference": "Compendium.pf2e.actionspf2e.Item.Create a Diversion",
+                  "optional": true,
+                  "costBinding": "owning-cast-or-sustain",
+                  "modifiers": [
+                    {
+                      "value": 2,
+                      "type": "circumstance",
+                      "selector": "deception-check"
+                    }
+                  ],
+                  "sourceBinding": "owning-illusion"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "on": "diversion-result-per-recipient",
+                  "when": {
+                    "degreeAtMost": "failure"
+                  },
+                  "then": [
+                    {
+                      "primitive": "composition.knowledge-state",
+                      "input": {
+                        "observer": "diversion-recipient",
+                        "fact": "disbelieves-owning-illusion",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Choose sound or vision, not both. Diversion failures are per affected creature.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "effects-duration-2",
+      "raw": "<p><strong>Heightened (2nd)</strong> The effects last for 2 rounds.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (2nd)",
+        "section": null
+      },
+      "baselineOccurrences": 193,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (2nd)",
+            "duration": {
+              "value": 2,
+              "unit": "rounds"
+            },
+            "targetBinding": "owning-source-effects-review"
+          }
+        }
+      ],
+      "notes": "Scope of affected effects must bind to the source; do not change unrelated durations.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "effects-duration-4",
+      "raw": "<p><strong>Heightened (4th)</strong> The effects last for 1 minute.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 193,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (4th)",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            },
+            "targetBinding": "owning-source-effects-review"
+          }
+        }
+      ],
+      "notes": "Scope of affected effects must bind to the source; do not change unrelated durations.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "speed-penalty-escape",
+      "raw": "<p><strong>Success</strong> The target takes a –10-foot circumstance penalty to its Speeds for 1 round. It can attempt to Escape against your spell DC to remove the penalty.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 192,
+      "steps": [
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "recipient",
+            "selector": "all-speeds",
+            "value": -10,
+            "unit": "feet",
+            "type": "circumstance",
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            },
+            "instanceBinding": "owning-speed-penalty"
+          }
+        },
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "recipient",
+            "kind": "action-permission",
+            "action": "escape",
+            "optional": true,
+            "targetBinding": "owning-speed-penalty",
+            "dcBinding": "origin-spell-dc",
+            "costBinding": "native-escape-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "successful-escape",
+            "actor": "recipient",
+            "when": {
+              "targetBinding": "owning-speed-penalty"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect",
+                  "targetBinding": "owning-speed-penalty"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Escape removes only this penalty; native Escape action costs and outcomes apply.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "spirit-beam-attack",
+      "raw": "<p>You unleash a beam of divine energy. Make a ranged spell attack against the target's AC. On a hit, the target takes 2d4 spirit damage (double damage on a critical hit).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 190,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "attackKind": "ranged",
+            "actor": "origin",
+            "recipient": "recipient",
+            "dcBinding": "target-ac"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "on": "attack-degree",
+            "branches": {
+              "success": [
+                {
+                  "primitive": "damage.combat-application",
+                  "input": {
+                    "recipient": "recipient",
+                    "type": "spirit",
+                    "formula": "2d4",
+                    "multiplier": 1
+                  }
+                }
+              ],
+              "criticalSuccess": [
+                {
+                  "primitive": "damage.combat-application",
+                  "input": {
+                    "recipient": "recipient",
+                    "type": "spirit",
+                    "formula": "2d4",
+                    "multiplier": 2
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "notes": "Native critical settlement must not double the explicit multiplier a second time.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "magic-hand-single",
+      "raw": "<p>You create a single magical hand, either invisible or ghostlike, that grasps the target object and moves it slowly up to 20 feet. Because you're levitating the object, you can move it in any direction. When you Sustain the Spell, you can move the object an additional 20 feet. If the object is in the air when the spell ends, the object falls.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 188,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "hand-appearance",
+            "options": [
+              "invisible",
+              "ghostlike"
+            ]
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "magical-hand",
+            "appearanceBinding": "preceding-choice",
+            "targetBinding": "selected-object",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "selected-object",
+            "statistic": "levitation-support",
+            "value": true,
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "movement.forced",
+          "input": {
+            "recipient": "selected-object",
+            "distanceFt": 20,
+            "distancePolicy": "up-to",
+            "direction": "any",
+            "movementMode": "levitation",
+            "destinationBinding": "origin-choice-review"
+          }
+        },
+        {
+          "primitive": "effect.compiled-sustain",
+          "input": {
+            "actor": "origin",
+            "sourceBinding": "owning-spell",
+            "then": [
+              {
+                "primitive": "movement.forced",
+                "input": {
+                  "recipient": "selected-object",
+                  "distanceFt": 20,
+                  "distancePolicy": "up-to",
+                  "direction": "any",
+                  "movementMode": "levitation",
+                  "destinationBinding": "origin-choice-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-effect-ended",
+            "when": {
+              "objectInAir": true
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "selected-object",
+                  "statistic": "levitation-support",
+                  "policy": "remove-owning-support"
+                }
+              },
+              {
+                "primitive": "movement.forced",
+                "input": {
+                  "recipient": "selected-object",
+                  "movementMode": "fall",
+                  "distanceBinding": "native-falling-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Object moves, not caster or an autonomous summoned creature. Falling uses native gravity.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "magic-hand-floating",
+      "raw": "<p>You create a floating, magical hand, either invisible or ghostlike, that grasps the target object and levitates it slowly up to 20 feet in any direction. When you Sustain the spell, you can move the object an additional 20 feet. If the object is in the air when the spell ends, the object falls.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 188,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "hand-appearance",
+            "options": [
+              "invisible",
+              "ghostlike"
+            ]
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "magical-hand",
+            "appearanceBinding": "preceding-choice",
+            "targetBinding": "selected-object",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "selected-object",
+            "statistic": "levitation-support",
+            "value": true,
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "movement.forced",
+          "input": {
+            "recipient": "selected-object",
+            "distanceFt": 20,
+            "distancePolicy": "up-to",
+            "direction": "any",
+            "movementMode": "levitation",
+            "destinationBinding": "origin-choice-review"
+          }
+        },
+        {
+          "primitive": "effect.compiled-sustain",
+          "input": {
+            "actor": "origin",
+            "sourceBinding": "owning-spell",
+            "then": [
+              {
+                "primitive": "movement.forced",
+                "input": {
+                  "recipient": "selected-object",
+                  "distanceFt": 20,
+                  "distancePolicy": "up-to",
+                  "direction": "any",
+                  "movementMode": "levitation",
+                  "destinationBinding": "origin-choice-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-effect-ended",
+            "when": {
+              "objectInAir": true
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "selected-object",
+                  "statistic": "levitation-support",
+                  "policy": "remove-owning-support"
+                }
+              },
+              {
+                "primitive": "movement.forced",
+                "input": {
+                  "recipient": "selected-object",
+                  "movementMode": "fall",
+                  "distanceBinding": "native-falling-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Object moves, not caster or an autonomous summoned creature. Falling uses native gravity.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "confusion-failure-retry",
+      "raw": "<p><strong>Failure</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Confused] for 1 minute. It can attempt a new save at the end of each of its turns to end the confusion.</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 184,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Confused",
+            "reference": "Compendium.pf2e.conditionitems.Item.Confused",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            },
+            "instanceBinding": "owning-confusion"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "turn-end",
+            "actor": "recipient",
+            "occurrence": "each-matching",
+            "when": {
+              "owningConfusionActive": true
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "recipient",
+                  "optional": true,
+                  "checkBinding": "owning-original-save-review"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "on": "retry-save-degree",
+                  "when": {
+                    "degreeAtLeast": "success"
+                  },
+                  "then": [
+                    {
+                      "primitive": "effect.duration",
+                      "input": {
+                        "policy": "end-associated-condition",
+                        "targetBinding": "owning-confusion"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Retry is optional, uses original save; successful retry ends associated confusion.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "confusion-save-and-dismiss",
+      "raw": "<p>You befuddle your target with strange impulses, causing it to act randomly. The effects are determined by the target's Will save. You can Dismiss the spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 180,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "statistic": "will",
+            "actor": "recipient",
+            "dcBinding": "owning-source-review"
+          }
+        },
+        {
+          "primitive": "effect.dismiss",
+          "input": {
+            "actor": "origin",
+            "optional": true,
+            "targetBinding": "owning-spell",
+            "costBinding": "native-dismiss-review"
+          }
+        }
+      ],
+      "notes": "Intro is conceptual; actual behavior comes from outcome and condition.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "confusion-success-stun",
+      "raw": "<p><strong>Success</strong> The target babbles incoherently and is @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 180,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Stunned",
+            "value": 1,
+            "reference": "Compendium.pf2e.conditionitems.Item.Stunned"
+          }
+        }
+      ],
+      "notes": "Babbling is descriptive, not an extra speech restriction.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "confusion-critical-no-retry",
+      "raw": "<p><strong>Critical Failure</strong> The target is Confused for 1 minute, with no save to end early.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 179,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Confused",
+            "conditionBinding": "canonical-condition-review",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            },
+            "earlySavePolicy": "none"
+          }
+        }
+      ],
+      "notes": "No granted periodic save; do not prohibit unrelated condition-ending abilities.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "true-seeing-observer-counteract",
+      "raw": "<p>You see things within 60 feet as they actually are. The GM rolls a secret counteract check against any illusion, morph or polymorph effect in the area, but only for the purpose of determining whether you see through it (for instance, if the check succeeds against a polymorph spell, you can see the creature's true form, but you don't end the polymorph spell).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 176,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "appliesTo": "true-appearance-detection",
+            "rangeFt": 60,
+            "rangeOrigin": "origin",
+            "predicate": {
+              "anyTraits": [
+                "illusion",
+                "morph",
+                "polymorph"
+              ]
+            }
+          }
+        },
+        {
+          "primitive": "composition.target-fanout",
+          "input": {
+            "groupBy": "eligible-effect-instance",
+            "then": [
+              {
+                "primitive": "effect.counteract",
+                "input": {
+                  "actor": "origin",
+                  "recipient": "eligible-effect-instance",
+                  "secret": true,
+                  "rollActor": "GM",
+                  "policy": "determine-observer-perception-only",
+                  "rankBinding": "owning-spell-rank-review",
+                  "dcBinding": "effect-counteract-review"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "counteractResult": "success"
+                  },
+                  "then": [
+                    {
+                      "primitive": "composition.knowledge-state",
+                      "input": {
+                        "observer": "origin",
+                        "subject": "affected-entity",
+                        "fact": "true-form-or-appearance",
+                        "valueBinding": "effect-original-state-review",
+                        "preserve": "actual-target-effect"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "No global effect removal or disclosure to other observers.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "telekinetic-projectile",
+      "raw": "<p>You hurl a loose, unattended object that is within range and that has 1 Bulk or less at the target. Make a spell attack roll against the target. If you hit, you deal 2d6 bludgeoning, piercing, or slashing damage—as appropriate for the object you hurled. No specific traits or magic properties of the hurled item affect the attack or the damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 172,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "projectile-object",
+            "provider": "objects-in-owning-range",
+            "predicate": {
+              "loose": true,
+              "unattended": true,
+              "maxBulk": 1
+            }
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "actor": "origin",
+            "recipient": "recipient",
+            "dcBinding": "target-ac",
+            "ignoreProjectileProperties": true
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "degreeAtLeast": "success"
+            },
+            "then": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "recipient",
+                  "formula": "2d6",
+                  "typeBinding": "selected-object-appropriate-physical-type-GM-review",
+                  "allowedTypes": [
+                    "bludgeoning",
+                    "piercing",
+                    "slashing"
+                  ],
+                  "ignoreProjectileProperties": true,
+                  "multiplierBinding": "native-attack-degree-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Use spell damage, not weapon stats; object properties don't transfer. Native attack critical rules still apply.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "greater-darkvision",
+      "raw": "<p>A creature with greater darkvision can see perfectly well in areas of darkness and dim light, though such vision is in black and white only. A creature with greater darkvision can see through even forms of magical darkness.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.GreaterDarkvision"
+      },
+      "baselineOccurrences": 171,
+      "steps": [
+        {
+          "primitive": "sense.precise-imprecise",
+          "input": {
+            "recipient": "origin",
+            "sense": "greater-darkvision",
+            "precision": "precise",
+            "illuminationCoverage": [
+              "dim-light",
+              "darkness",
+              "magical-darkness"
+            ],
+            "colorPolicy": "monochrome-in-darkness",
+            "sourceBinding": "owning-sense-profile-review"
+          }
+        }
+      ],
+      "notes": "Grant sensory capabilities without altering illumination for other creatures.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "knockdown-requirement",
+      "raw": "<p><strong>Requirements</strong> The monster's last action was a successful Strike that lists Knockdown in its damage entry</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Requirements",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Knockdown"
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-knockdown-activity",
+            "history": {
+              "actor": "origin",
+              "action": "strike",
+              "position": "last-action",
+              "degreeAtLeast": "success",
+              "strikeEntryIncludes": "Knockdown"
+            }
+          }
+        }
+      ],
+      "notes": "Use the preceding Strike's target.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "knockdown-trip",
+      "raw": "<p><strong>Effect</strong> The monster attempts to [[/act trip]] the creature. This attempt neither applies nor counts toward the monster's multiple attack penalty.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Knockdown"
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "action.subordinate",
+          "input": {
+            "actor": "origin",
+            "action": "trip",
+            "recipientBinding": "last-strike-recipient",
+            "map": {
+              "apply": false,
+              "increment": false
+            },
+            "costBinding": "owning-activity-review"
+          }
+        }
+      ],
+      "notes": "Native Trip, not automatic Prone.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "range-explicit-3-60",
+      "raw": "<p><strong>Heightened (3rd)</strong> The range increases to 60 feet.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (3rd)",
+            "rangeFt": 60
+          }
+        }
+      ],
+      "notes": "Range patch only.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "range-explicit-5-120",
+      "raw": "<p><strong>Heightened (5th)</strong> The range increases to 120 feet.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "rangeFt": 120
+          }
+        }
+      ],
+      "notes": "Range patch only.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sound-illusion",
+      "raw": "<p>You create an auditory illusion of simple sounds that has a maximum volume equal to four normal humans shouting. The sounds emanate from a square you designate within range. You can't create intelligible words or other intricate sounds (such as music).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "illusion-sound-origin",
+            "provider": "squares-in-owning-range-review"
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "auditory-illusion",
+            "locationBinding": "preceding-choice",
+            "maxVolumeBinding": "four-normal-humans-shouting",
+            "soundComplexity": "simple",
+            "prohibit": [
+              "intelligible-words",
+              "intricate-sounds",
+              "music"
+            ],
+            "durationBinding": "owning-effect"
+          }
+        }
+      ],
+      "notes": "Volume is a relative source bound; no invented decibel measurement.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mind-reading-critical-awareness",
+      "raw": "<p><strong>Critical Success</strong> The target perceives vague surface thoughts from you when you Cast the Spell.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 161,
+      "steps": [
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "recipient",
+            "subject": "origin",
+            "fact": "vague-surface-thoughts",
+            "timing": "cast-time",
+            "valueBinding": "GM-source-thoughts-review"
+          }
+        }
+      ],
+      "notes": "Reverse observer/subject direction.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mind-reading-save-immunity",
+      "raw": "<p>With a cursory mental touch, you attempt to read the target's mind. It must attempt a Will save. The target then becomes temporarily immune to your mind reading for 1 hour.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 161,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "will",
+            "dcBinding": "owning-spell-review"
+          }
+        },
+        {
+          "primitive": "composition.immunity-window",
+          "input": {
+            "recipient": "recipient",
+            "sourceOwner": "origin",
+            "sourceBinding": "owning-mind-reading-source-review",
+            "duration": {
+              "value": 1,
+              "unit": "hour"
+            },
+            "outcomePolicy": "all-degrees",
+            "timing": "after-check-settlement"
+          }
+        }
+      ],
+      "notes": "Immunity is scoped to this caster's mind reading.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mind-reading-comparison",
+      "raw": "<p><strong>Success</strong> You find out whether the target's Intelligence modifier is higher than, equal to, or lower than yours.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 161,
+      "steps": [
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "subject": "recipient",
+            "fact": "relative-intelligence-modifier",
+            "comparison": {
+              "left": "recipient-intelligence-modifier",
+              "right": "origin-intelligence-modifier",
+              "resultOnly": [
+                "higher",
+                "equal",
+                "lower"
+              ]
+            }
+          }
+        }
+      ],
+      "notes": "Reveal comparison, not either exact score.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "vampiric-damage-derived-hp",
+      "raw": "<p>Your touch leeches the lifeblood out of a target to empower yourself. You deal 6d6 void damage to the target. You gain temporary Hit Points equal to half the void damage the target takes (after applying resistances and the like). You lose any remaining temporary Hit Points after 1 minute.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 160,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "type": "void",
+            "formula": "6d6",
+            "resultBinding": "settled-void-damage",
+            "settlementBinding": "owning-save-or-other-source-review"
+          }
+        },
+        {
+          "primitive": "damage.temporary-hp",
+          "input": {
+            "recipient": "origin",
+            "formula": "floor(settled-void-damage / 2)",
+            "amountBinding": "actual-post-adjustment-void-damage",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            }
+          }
+        }
+      ],
+      "notes": "Use damage actually taken after adjustments, not rolled damage or remaining HP.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "ray-attack-save-degree",
+      "raw": "<p>A ray that saps a foe's strength flashes from your hand. Attempt a ranged spell attack against the target. If you succeed, that creature attempts a Fortitude save to determine the spell's effect. If your attack roll is a critical success, use the outcome for one degree of success worse than the result of its save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 159,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "attackKind": "ranged",
+            "actor": "origin",
+            "recipient": "recipient",
+            "dcBinding": "target-ac",
+            "resultBinding": "attack-degree"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "attackDegreeAtLeast": "success"
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "recipient",
+                  "statistic": "fortitude",
+                  "dcBinding": "owning-spell-review",
+                  "resultBinding": "save-degree"
+                }
+              },
+              {
+                "primitive": "check.degree-adjustment",
+                "input": {
+                  "checkBinding": "preceding-save",
+                  "when": {
+                    "attackDegree": "criticalSuccess"
+                  },
+                  "direction": "worse",
+                  "steps": 1,
+                  "clamp": true
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "on": "adjusted-save-degree",
+                  "outcomeBinding": "owning-save-outcomes-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Save only after a successful attack, and adjust save degree only on critical attack success.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "read-aura-legacy-illusion",
+      "raw": "<p>If the object is illusory, you detect this only if the effect's level is lower than the rank of your read aura spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 158,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-aura-illusion-disclosure",
+            "when": {
+              "targetIllusory": true
+            },
+            "requires": {
+              "effectLevelLessThan": "owning-spell-rank"
+            }
+          }
+        }
+      ],
+      "notes": "Do not remove or counteract illusion.",
+      "descriptive": [],
+      "status": "candidate"
+    }
+  ]
+}

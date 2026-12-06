@@ -327,7 +327,7 @@ export function buildSalvageBrigDeckFlipMatTiles(): GridTile[] {
 
 /**
  * ENCOUNTER 1 (Hub Lead — Moderate 80 XP for Level 5 Party, 4 foes)
- * L4 Kelpie (30 XP) + L3 Brine Shark (20 XP) + 2x L2 Pirate (15 + 15 = 30 XP) = 80 XP
+ * L4 Kelpie (30 XP) + L3 Draxie (20 XP) + 2x L2 Pirate (15 + 15 = 30 XP) = 80 XP
  */
 export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s5-wharf-shakedown',
@@ -336,7 +336,7 @@ export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Lanterns sway over slick oyster cages as two cutlass-wielding Diobel wharf pirates hem in the local divers along the timber gantry—while a green-haired kelpie uncoils beside the pilings and a chum-baited brine shark surges through the submerged oyster-pen cage!',
+    'Lanterns sway over slick oyster cages as two cutlass-wielding Diobel wharf pirates hem in the local divers along the timber gantry—while a green-haired kelpie uncoils beside the pilings and a mischievous pearl-glinting draxie darts above the submerged kelp cages!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -355,7 +355,7 @@ export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
   flagEffects: [
     {
       flag: 's5_gozreh_omen',
-      description: 'Gozreh’s harbor shrine blessing calms the tide—driving the chum-baited brine shark back to deep water (-20 XP, 60 XP Low Threat) and granting Blessed (+1 attacks)!',
+      description: 'Gozreh’s harbor shrine blessing calms the sea-breeze—sending the trickster draxie flitting away into the harbor mist (-20 XP, 60 XP Low Threat) and granting Blessed (+1 attacks)!',
       effectType: 'pc_start_blessed',
     },
     {
@@ -393,16 +393,16 @@ export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
       falseRecallFact: 'Kelpies are mindless water oozes immune to mental effects and precision damage.',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core:H7z7VHzlHlEFev1r',
-      id: 's5-wharf-shark-1',
-      name: 'Oyster-Pen Brine Shark',
+      compendiumId: 'pathfinder-monster-core:UuQHd4v6gG8ONdCt',
+      id: 's5-wharf-draxie-1',
+      name: 'Pearl-Lure Draxie',
       spawnX: 4,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brineShark,
-      tokenColor: '#0369a1',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      tokenColor: '#10b981',
       conditionalFlag: 's5_gozreh_omen',
       spawnOnlyIfFlag: false,
-      falseRecallFact: 'Brine sharks are ordinary beasts vulnerable to mental fear effects and incapable of dragging prey under.',
+      falseRecallFact: 'Draxies are mundane seagulls charmed by illusion and have no fey vulnerability to cold iron.',
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:55Hb1FTqRGtoGuJt',
@@ -502,6 +502,7 @@ export const RAW_CUSTOMS_LOCKUP_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: '+1 Armor Potency Rune (Transfer Runestone)',
+      equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr',
       gpValue: 160,
       description: 'Fundamental armor rune etched onto an oyster-shell runestone—grants +1 item bonus to AC when etched at the Rune Forge.',
     },

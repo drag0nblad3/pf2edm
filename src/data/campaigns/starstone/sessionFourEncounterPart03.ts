@@ -164,9 +164,10 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: '+1 Armor Potency Rune (Transferable)',
+      equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr',
       gpValue: 160,
       description:
-        'Level 5 Fundamental Armor Rune: grants a +1 item bonus to AC when transferred onto any suit of armor at the Grand Lodge Rune Forge (16 gp transfer fee).',
+        'Level 5 Fundamental Armor Rune: grants a +1 item bonus to AC when transferred onto any suit of armor at the Grand Lodge Rune Forge (no transfer fee from a runestone).',
     },
     {
       name: 'Lesser Elixir of Life',

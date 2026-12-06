@@ -46,10 +46,13 @@ test('backlog triage preserves unknown and descriptive spans without claiming tr
  const inventory=makeClauseInventory();
  inventory.add({id:'a',reviewKey:'g'},rows,true);
  const report=inventory.finish();
- assert.equal(report.summary.unresolvedOccurrences,5);
+ assert.equal(report.summary.unresolvedOccurrences,3);
+ assert.equal(report.summary.descriptiveOccurrences,2);
+ assert.equal(report.summary.uniqueDescriptiveClauses,2);
  assert.equal(report.summary.candidateOccurrences,0);
- for(const key of ['descriptive-review','structured-overlap-review','unknown-review','mechanical-signal-review','explicit-rule-context'])assert.equal(report.summary.unresolvedTriage[key].occurrences,1);
- assert.ok(report.rows.every(r=>r.status==='unresolved'));
+ for(const key of ['structured-overlap-review','mechanical-signal-review','explicit-rule-context'])assert.equal(report.summary.unresolvedTriage[key].occurrences,1);
+ assert.ok(report.rows.every(r=>['unresolved','descriptive'].includes(r.status)));
+ assert.equal(report.rows.filter(r=>r.status==='descriptive').length,2);
 });
 test('damage packet outcomes and rank increments preserve independent packet bindings',()=>{
  const context={resolveRef:x=>({status:'exact-source',targetId:x}),getDocument:id=>({id,type:'condition',name:'Sickened'})};
@@ -58,4 +61,38 @@ test('damage packet outcomes and rank increments preserve independent packet bin
  assert.equal(rows[0].steps[1].input.policy,'omit-packet');
  assert.equal(rows[1].steps[0].input.patch.conditionReplacement[0].input.value,2);
  assert.equal(rows[2].steps[0].input.changes[1].formula,'1d4');
+});
+
+test('conceptual introductions and standalone descriptions have no mechanical requirements',()=>{
+ const rows=translateProse('<p>The blade is ornate.</p><p>Wreathed in swirling shadows, the target takes 2 fire damage.</p><p>While the target is hidden, it takes 2 fire damage.</p><p>The target is pushed away.</p>',ctx);
+ assert.equal(rows[0].status,'descriptive');
+ assert.equal(rows[1].status,'candidate');
+ assert.equal(rows[1].steps.length,1);
+ assert.equal(rows[1].semantic.evidence[0].kind,'descriptive-prefix');
+ assert.equal(rows[2].status,'unresolved');
+ assert.equal(rows[3].status,'unresolved');
+ assert.deepEqual(proseRequirements([rows[0]]),[]);
+ const inventory=makeClauseInventory();
+ inventory.add({id:'sample',reviewKey:'sample'},rows,true);
+ const report=inventory.finish().summary;
+ assert.equal(report.candidateOccurrences,1);
+ assert.equal(report.unresolvedOccurrences,2);
+ assert.equal(report.descriptiveOccurrences,1);
+ assert.equal(report.descriptiveIntroductions,1);
+});
+
+test('direct authored data is exact-source and revision gated',()=>{
+ const context={...ctx,sourceRevision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'};
+ const raw='<p>Opening a door that bypasses normal space, you instantly transport yourself and any items you\'re wearing and holding from your current space to a clear space within range you can see. If this would bring another creature with you-even if you\'re carrying it in an extradimensional container-the spell is lost.</p>';
+ const row=translateProse(raw,context)[0];
+ assert.equal(row.family,'direct-authored');
+ assert.equal(row.directTranslation.id,'teleport-cargo-eligibility');
+ assert.equal(row.steps[1].input.when.includeExtradimensionalContents,true);
+ assert.equal(row.steps[1].input.else[0].primitive,'composition.teleport');
+ assert.equal(translateProse(raw,{...context,sourceRevision:'changed'})[0].status,'unresolved');
+ assert.equal(translateProse(raw.replace('clear space','any space'),context)[0].status,'unresolved');
+ assert.equal(translateProse('<p><strong>Failure</strong> '+raw.slice(3),context)[0].status,'unresolved');
+ const descriptive=translateProse('<p>This long piece of wood can aid in walking and deliver a mighty blow.</p>',context)[0];
+ assert.equal(descriptive.status,'descriptive');
+ assert.equal(descriptive.steps.length,0);
 });

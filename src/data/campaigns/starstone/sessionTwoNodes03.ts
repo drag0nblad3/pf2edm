@@ -149,7 +149,19 @@ export const nodes: Record<string, SessionNode> = {
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 clue in the culvert lane before returning to the district hub.',
       hotspots: [
-        {"id":"hs-s2-street-performance","label":"Draw out witnesses with a street ballad","description":"Draw out witnesses with a street ballad","skill":"performance","dc":15,"setFlagOnSuccess":"s2_street_witnesses","outcomes":{"success":"A local recognizes your account and describes the courier being taken to House Vaelen.","failure":"The rain drives the listeners indoors."}},
+        {"id":"hs-s2-street-performance","exclusiveGroup":"s2-street-witnesses","label":"Draw out witnesses with a street ballad","description":"Draw out witnesses with a street ballad","skill":"performance","dc":15,"setFlagOnSuccess":"s2_street_witnesses","outcomes":{"success":"A local recognizes your account and describes the courier being taken to House Vaelen.","failure":"The rain drives the listeners indoors."}},
+        {
+          id: 'hs-s2-witness-magic',
+          exclusiveGroup: 's2-street-witnesses',
+          label: 'Coax Out Precipice Witnesses with Charm, Illusory Disguise, or Ventriloquism',
+          description: 'Reassure a shuttered neighbor with gentle magic, look like a local lamplighter, or toss a friendly call beneath the eaves.',
+          utilitySpell: { names: ['Charm', 'Illusory Disguise', 'Ventriloquism'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 's2_street_witnesses',
+          outcomes: {
+            success:
+              'A shutter cracks open across the rain-slick lane—the resident describes hooded men dragging a bound Archive courier straight through House Vaelen’s side arch.',
+          },
+        },
         {
           id: 'hs-s2-rear-breach',
           label: 'Trace the Sunken Culvert to House Vaelen’s Cellar Wall',
@@ -158,11 +170,17 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'stealth',
           dc: 15,
           setFlagOnSuccess: 's2_cellar_flank_found',
+          lootFound: {
+            name: "Aeon Stone (Western Star)",
+            gpValue: 150,
+            equipmentSourceId: 'equipment:V5kv7e1r2qV2k3lf',
+            description: "A star-cut blue aeon stone recovered from a concealed courier niche; its resonant power aids Deception and it can cast illusory disguise once per day.",
+          },
           outcomes: {
             criticalSuccess:
-              'You map a dry masonry ledge leading straight to a collapsed opening in House Vaelen’s southern cellar wall—when you strike the Sunken Lantern Sanctum, its defenders will be caught completely **Off-Guard on Round 1**!',
+              'You map a dry masonry ledge leading straight to a collapsed opening in House Vaelen’s southern cellar wall—when you strike the Sunken Lantern Sanctum, its defenders will be caught completely **Off-Guard on Round 1**! You recover Aeon Stone (Western Star).',
             success:
-              'You pry loose two weathered bricks to open a silent flanking sightline into House Vaelen’s cellar (**enemies Off-Guard on Round 1** in the climax).',
+              'You pry loose two weathered bricks to open a silent flanking sightline into House Vaelen’s cellar (**enemies Off-Guard on Round 1** in the climax). You recover Aeon Stone (Western Star).',
             failure:
               'Loose scree clatters into the dark culvert; the passage is tight, though you still mark the safe footing back to the main street.',
           },

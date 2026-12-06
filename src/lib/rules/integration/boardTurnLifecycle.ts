@@ -7,7 +7,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
-import {applyLifeBoostAtTurnStart} from './witchHexEffects';
+import {settleConditionRecurringHealing} from './conditionRecurringHealing';
 import {advanceSummonSustain} from './combatSustain';
 import {advanceInactiveTurnDurations} from './combatTurnSettlement';
 import {expireRestoreMind} from './psychicActions';
@@ -23,7 +23,7 @@ import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageBatch } from './persistentDamage';
 import type {CombatDamageInput} from './combatDamage';
-import { startHymnTurn } from './bardHymn';
+import {expireHymnTurnGrants} from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
 import { oracleCurseFireDamage } from '../../oracleClass';
 import { settleDyingRecovery,settleHeroicRecovery } from './dyingState';
@@ -129,7 +129,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     const originalNext = combatants[nextIdx];
     if (!originalNext) return;
     const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
-    const nextActor = applyLifeBoostAtTurnStart(combatants,startIds)[nextIdx];
+    const nextActor = settleConditionRecurringHealing(combatants,startIds,'before-duration')[nextIdx];
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
     const helpless = cannotAct(nextActor);
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
@@ -159,7 +159,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     }
 
     setCombatants((prev) => {
-      const mapped = applyLifeBoostAtTurnStart(prev,startIds).map((c, idx) => {
+      const mapped = settleConditionRecurringHealing(prev,startIds,'before-duration').map((c, idx) => {
         let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
         // Hex limit is per active creature's turn, not per witch's round.
         if(updated.hexCastThisTurn)updated={...updated,hexCastThisTurn:false};
@@ -243,7 +243,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
       const startTick = tickConditionDurations(timedState, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
-      const healedState=startHymnTurn(startState,[nextActor.id,...nextLinkedIds]);
+      const healedState=settleConditionRecurringHealing(expireHymnTurnGrants(startState,[nextActor.id,...nextLinkedIds]),[nextActor.id,...nextLinkedIds],'after-duration');
       const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c;

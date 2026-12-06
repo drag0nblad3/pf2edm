@@ -1,3 +1,4 @@
+import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted} from './rules/integration/reviewedDirectSaveRanks';
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 import { sizeSpellPatch } from './rules/combat/sizeEffects';
 /**
@@ -337,7 +338,7 @@ type ReviewedSpellSavePatch=Pick<SpellEntry,'damageComponents'|'damageFormula'|'
 type ReviewedSpellSaveRecord={
   id:string;name:string;publication:{title:string;remaster:boolean;license:string};baseRank:number;
   saveType:SpellEntry['saveType'];rangeFt:number;area:{t:string;v:number}|null;focus:boolean;basic?:boolean;
-  ranks:Record<string,ReviewedSpellSavePatch>;
+  ranks:Record<string,ReviewedSpellSavePatch>;primitiveReviewFingerprint?:string;
 };
 type ReviewedSpellVariantRecord={
  id:string;name:string;file:string;publication:ReviewedSpellSaveRecord['publication'];baseRank:number;
@@ -347,6 +348,9 @@ type ReviewedSpellVariantRecord={
 const reviewedData=reviewedSpellSaveData as unknown as {records:ReviewedSpellSaveRecord[];variantRecords?:ReviewedSpellVariantRecord[]};
 const reviewedSpellSaveRecords=reviewedData.records;
 const reviewedSpellVariantRecords=reviewedData.variantRecords??[];
+export function hasReviewedPrimitiveSaveProfile(hit:CompendiumSpell){
+ return reviewedSpellSaveRecords.some(r=>r.id===hit.sourceId&&r.name===hit.n&&r.publication.title===hit.src&&!!r.primitiveReviewFingerprint);
+}
 /** Source-gated rank/cost profiles. Match the original compendium shape before
  * projecting any variant; do not infer the runtime mode from spell names. */
 function reviewedVariantEntry(hit:CompendiumSpell,entry:SpellEntry,rank:number):SpellEntry|undefined{
@@ -367,7 +371,7 @@ function reviewedVariantEntry(hit:CompendiumSpell,entry:SpellEntry,rank:number):
  * Catalog stores explicit formulas and outcomes, not executable source expressions. */
 function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|'isFocus'|'isCantrip'>,rank:number):Partial<SpellEntry>{
   const record=reviewedSpellSaveRecords.find(r=>
-    normalizeRulesName(r.name)===normalizeRulesName(hit.n)&&
+    (!r.primitiveReviewFingerprint||r.id===hit.sourceId)&&normalizeRulesName(r.name)===normalizeRulesName(hit.n)&&
     normalizeRulesName(base.name)===normalizeRulesName(hit.n)&&
     r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&
     ['ORC','OGL'].includes(r.publication.license)&&r.baseRank===hit.r&&
@@ -393,11 +397,7 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
  * route may override the broad resolved-status exclusion. Keep the generic
  * resolved flag, and compare against an independent canonical materialization
  * rather than trusting a saved status or explicit table alone. */
-const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
- 'spells:nplNt08TvokZUxtR':[3,4,5,6,7,8,9,10],
- 'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble, exact remaster source
- 'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy, exact remaster source
-};
+
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
   if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine'].includes(spell.targetType)||spell.actions!==2||
      spell.isFocus||spell.isInnate||spell.innateUsesPerDay!==undefined||
@@ -406,12 +406,18 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   if(cantrip?spell.rank!==0||!Number.isSafeInteger(casterLevel)||casterLevel!<1||casterLevel!>20:spell.rank===0)return;
   const rank=cantrip?Math.ceil(casterLevel!/2):spell.rank;
   const hit=lookupCompendiumSpell(spell.name);
-  if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
-  const matches=reviewedSpellSaveRecords.filter(r=>(cantrip
-    ? (spell.targetType==='aoeBurst'?r.id==='spells:thAHF1zxNplLCJPO'&&[1,2,3].includes(rank)&&r.area?.t==='burst'&&r.area.v===5:spell.targetType==='aoeLine'?r.id==='spells:9I8mp7RkjeXbkYfx'&&[1,2,3].includes(rank)&&r.area?.t==='line'&&r.area.v===15:['spells:4gBIw4IDrSfFHik4','spells:kBhaPuzLUSwS6vVf'].includes(r.id)&&[1,2].includes(rank))&&hit.sourceId===r.id&&r.baseRank===0
-    : spell.targetType==='aoeCone'?r.id==='spells:y6rAdMK6EFlV6U0t'&&hit.sourceId===r.id&&[1,2,3].includes(rank)&&r.area?.t==='cone'&&r.area.v===15:spell.targetType==='singleEnemy'&&reviewedAtomicDirectSaveRanks[r.id]?.includes(rank))&&r.name===hit.n&&r.publication.title===hit.src&&
-    Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&(['aoeCone','aoeBurst','aoeLine'].includes(spell.targetType)?r.area?.t===hit.ar?.t&&r.area?.v===hit.ar?.v:r.area===null)&&!r.focus&&
-    rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank)));
+  if(!hit||!hit.sourceId||hit.n!==spell.name||hit.src!==spell.sourceBook||
+     !reviewedAtomicDirectSaveRanks[hit.sourceId]?.includes(rank))return;
+  // Shared geometry and source gate for every reviewed record, rather
+  // than a spell-name conditional per area. Canonical full comparison below
+  // still rejects altered geometry, damage, conditions, traits and costs.
+  const shape=spell.targetType==='aoeCone'?'cone':spell.targetType==='aoeBurst'?'burst':spell.targetType==='aoeLine'?'line':undefined;
+  const matches=reviewedSpellSaveRecords.filter(r=>r.id===hit.sourceId&&
+    r.name===hit.n&&r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&
+    r.baseRank===hit.r&&cantrip===(r.baseRank===0)&&r.saveType===hit.sv&&!r.focus&&
+    Boolean(r.basic)===Boolean(hit.b)&&hit.a==='2'&&!hit.atk&&!hit.su&&
+    (shape?r.area?.t===shape&&r.area.t===hit.ar?.t&&r.area.v===hit.ar?.v&&r.area.v===spell.areaRadiusFt:r.area===null&&!hit.ar)&&
+    rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank))&&reviewedDirectSaveProfileAdmitted(r.id,rank,r.primitiveReviewFingerprint));
   if(matches.length!==1)return;
   const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:cantrip,isInnate:false},rank);
   if(!expected.saveOutcomes||expected.manualOnly!==false)return;

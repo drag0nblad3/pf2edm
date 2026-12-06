@@ -83,9 +83,12 @@ export function ownedResourcePaymentPort(authority:OwnedResourceAuthority){
   const ids=new Set(definitions.map(d=>JSON.stringify([d.ownerId,d.instanceId,d.sourceId,d.slug])));
   const actionCost=costs.filter(c=>c.resource==='actions').reduce((n,c)=>n+c.amount,0);
   const resources=costs.filter(c=>c.resource!=='actions');
-  if(![0,1,2,3].includes(actionCost)||!resources.length||resources.some(c=>!ids.has(c.resource)||!Number.isSafeInteger(c.amount)||c.amount<=0))
+  const declared=definition.costs.filter(c=>c.resource!=='actions');
+  // A reviewed exception may suppress every special cost or replace it with
+  // zero. Still require the underlying declared pool to be acquired.
+  if(![0,1,2,3].includes(actionCost)||!declared.length||declared.some(c=>!ids.has(c.resource))||resources.some(c=>!declared.some(d=>d.id===c.id&&d.resource===c.resource)||!Number.isSafeInteger(c.amount)||c.amount<0))
    throw Error('Unsupported owned resource action costs');
-  const request={actionId:definition.id,actionCost:actionCost as 0|1|2|3,costs:resources.map(c=>({id:c.resource,amount:c.amount})),traits:(context.traits.action??[]).map(t=>t.id)};
+  const request={actionId:definition.id,actionCost:actionCost as 0|1|2|3,costs:resources.filter(c=>c.amount>0).map(c=>({id:c.resource,amount:c.amount})),traits:(context.traits.action??[]).map(t=>t.id)};
   const result=payCombatOwnedResourceAction(state,context.actorId,authority,request);
   if(!result.ok)throw Error(result.reason);
   return {request,result};

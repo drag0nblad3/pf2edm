@@ -18,7 +18,7 @@ export function battleMapFocus(input:BattleMapFocusInput):BattleMapFocus {
 export function battleMapPresentation(focus:BattleMapFocus){
  const aiming=focus==='spell'||focus==='ability'||focus==='movement'||focus==='reposition';
  return {
-   aiming,showSecondary:focus==='idle',showTarget:focus==='idle'||aiming,
+   aiming,showSecondary:focus==='idle',showTarget:focus==='idle'||focus==='spell'||focus==='ability'||focus==='reposition',
    showMovement:focus==='movement',showArea:focus==='spell'||focus==='ability',
    showReposition:focus==='reposition',showReaction:focus==='reaction',showFortune:focus==='fortune',
    showTileLabels:focus==='idle'

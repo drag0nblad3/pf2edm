@@ -3,7 +3,7 @@ import {creatureDistanceFt,getPf2eDistanceFt,getTileElevationFt,footprintWidth,t
 import {checkCreatureLine,isWall} from '../combat/visibility';
 import {withinSpellAura} from '../../playerRules';
 
-export interface BoardEffectArea {id:string;label:string;kind:'aura'|'darkness';origin:{x:number;y:number};cells:string[];radiusFt:number;duration?:string}
+export interface BoardEffectArea {id:string;label:string;kind:'aura'|'darkness';origin:{x:number;y:number};cells:string[];radiusFt:number;duration?:string;sourceName?:string}
 
 /** Project source-owned native auras from their current radius and position.
  * Membership remains the domain of the actual aura rules, not this overlay. */
@@ -25,7 +25,7 @@ export function buildBoardEffectAreas(actors:readonly Combatant[],encounter:Comb
      }
      const duration=c.durationRounds===undefined?undefined:c.durationRounds+' round'+(c.durationRounds===1?'':'s');
      const label=c.name+(c.auraSustain?' · expand with Sustain':c.sustainClock||c.sustainSourceKind?' · Sustain':'');
-     result.push({id:actor.id+':'+(c.applicationId??c.name)+':'+i,label,kind:'aura',origin:actor,cells,radiusFt:radius,duration});
+     result.push({id:actor.id+':'+(c.applicationId??c.name)+':'+i,label,kind:'aura',origin:actor,cells,radiusFt:radius,duration,sourceName:actor.name});
    }
  }
  for(const zone of darkness){

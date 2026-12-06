@@ -508,11 +508,17 @@ export const nodes: Record<string, SessionNode> = {
         skill: 'nature',
         dc: 23,
         setFlagOnSuccess: 's8_dragon_breath_read',
+        lootFound: {
+          name: "Resilient",
+          gpValue: 340,
+          equipmentSourceId: 'equipment:eSjQgsl3pYkirOwk',
+          description: "Careful inspection of the reef reveals a sealed armor runestone among a wrecked naval survey kit.",
+        },
         outcomes: {
           criticalSuccess:
-            'Corin gasps as you point out iridescent shed scales wedged in the coral—a Young Coral Dragon! You map its preferred swoop lane and spot a camouflaged Sargassum Heap lurking beside the landing dock.',
+            'Corin gasps as you point out iridescent shed scales wedged in the coral—a Young Coral Dragon! You map its preferred swoop lane and spot a camouflaged Sargassum Heap lurking beside the landing dock. You recover Resilient.',
           success:
-            'Shed coral-pink scales and crushed kelp prove a territorial Coral Dragon guards the grotto channel alongside a predatory kelp mass.',
+            'Shed coral-pink scales and crushed kelp prove a territorial Coral Dragon guards the grotto channel alongside a predatory kelp mass. You recover Resilient.',
           failure:
             'Churning moonlight hides what moved beneath the reef ledges.',
         },
@@ -541,6 +547,7 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         id: 'hs-s8-muffled-oars',
+        exclusiveGroup: 's8-skiff-approach',
         label: 'Rig Muffled Oarlocks & Storm-Sling Lines',
         description: 'Prep Corin’s landing skiff with wrapped rowlocks and quick-release grapnels before entering the grotto.',
         skill: 'survival',
@@ -551,6 +558,40 @@ export const nodes: Record<string, SessionNode> = {
             'Your slick rigging keeps the skiff whisper-quiet right up to the timber dock—Corin flashes a silent thumbs-up from the tiller!',
           failure:
             'A stubborn oarlock creaks loudly in the cavern echo, alerting the grotto’s guardians.',
+        },
+      },
+      {
+        id: 'hs-s8-skiff-magic',
+        exclusiveGroup: 's8-skiff-approach',
+        label: 'Veil Corin’s Skiff with Silence, Veil of Privacy, Solid Fog, or Invisibility',
+        description: 'Hush the slap of oars against the cavern walls or shroud the landing launch from keen draconic senses as you enter the grotto.',
+        utilitySpell: { names: ['Silence', 'Veil of Privacy', 'Solid Fog', 'Invisibility'], minRank: 2, maxTargets: 4, minutes: 1 },
+        setFlagOnSuccess: 's8_skiff_rigged_quiet',
+        outcomes: {
+          success:
+            'Shrouded by your magic, Corin’s sloop glides ghost-quiet straight up to the timber grotto dock without tipping off the guardians.',
+        },
+      },
+      {
+        id: 'hs-s8-grotto-scry-magic',
+        label: 'Scout the Sea-Cave Guardians with Clairvoyance, Clairaudience, Locate, or Telepathy',
+        description: 'Project a magical sensor past the collapsed skylight to pinpoint the coiled dragon and whatever lurks inside the glowing kelp.',
+        utilitySpell: { names: ['Clairvoyance', 'Clairaudience', 'Locate', 'Telepathy'], minRank: 3, minutes: 1 },
+        setFlagOnSuccess: 's8_dragon_breath_read',
+        outcomes: {
+          success:
+            'Your divination maps the Young Coral Dragon’s swoop lane and exposes a camouflaged Sargassum Heap coiled beside the landing dock before you row in!',
+        },
+      },
+      {
+        id: 'hs-s8-reef-passage-magic',
+        label: 'Guide the Launch Past the Cliff Watch with Safe Passage, Water Breathing, Unfettered Movement, or Air Walk',
+        description: 'Chart a magically shielded channel through the jagged shoals so Corin’s launch slips clear of Kest’s upper cliff sentries.',
+        utilitySpell: { names: ['Safe Passage', 'Water Breathing', 'Unfettered Movement', 'Air Walk'], minRank: 2, maxTargets: 4, minutes: 1 },
+        setFlagOnSuccess: 's8_cliff_watch_fooled',
+        outcomes: {
+          success:
+            'Your spell guides the darkened launch cleanly through the reef shoals beneath Kest’s cliffside watch without drawing a single challenge lantern.',
         },
       },
     ],

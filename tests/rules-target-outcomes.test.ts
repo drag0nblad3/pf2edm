@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {createTargetOutcomeState,planTargetOutcomeBoundary,settleTargetOutcomeBoundary,type TargetOutcomePolicy,type TargetOutcomeBoundary} from '../src/lib/rules/effects/targetOutcomes';
+import {advanceEffectGroups,registerEffectGroup,type EffectGroup} from '../src/lib/rules/effects/effectGroups';
+import {evaluateCheckDegree} from '../src/lib/rules/resolution/checks';
+
+const group:EffectGroup={id:'cast-1',ownerId:'origin',sourceId:'source:fixture',duration:{kind:'elapsed',expiresAtSeconds:60},members:[]};
+const clock={nowSeconds:6};
+const policy:TargetOutcomePolicy={ruleId:'check:recipient',outcomes:['criticalSuccess','success','failure','criticalFailure'],terminal:['failure','criticalFailure'],applies:['failure','criticalFailure'],onEntry:'nonterminal',onRetry:'nonterminal',retainOutside:true};
+const boundary=(eventId:string,trigger:TargetOutcomeBoundary['trigger'],eligibleIds:string[]):TargetOutcomeBoundary=>({eventId,trigger,eligibleIds});
+const empty=createTargetOutcomeState(group,policy,clock);
+const first=boundary('move-1','entry',['alpha','beta']);
+assert.deepEqual(planTargetOutcomeBoundary(empty,group,policy,first,clock).attempts,['alpha','beta']);
+const degree=(die:number)=>evaluateCheckDegree(die,die+7,17);
+const a=settleTargetOutcomeBoundary(empty,group,policy,first,[{targetId:'alpha',outcome:degree(5)},{targetId:'beta',outcome:degree(15)}],clock);
+assert.deepEqual(a.apply,['alpha']);assert.deepEqual(a.desired,['alpha']);assert.deepEqual(empty.records,[]);
+const next=boundary('sustain-1','retry',['alpha','beta','gamma']);
+assert.deepEqual(planTargetOutcomeBoundary(a.state,group,policy,next,clock).attempts,['beta','gamma']);
+const b=settleTargetOutcomeBoundary(a.state,group,policy,next,[{targetId:'beta',outcome:degree(5)},{targetId:'gamma',outcome:degree(15)}],clock);
+assert.deepEqual(b.desired,['alpha','beta']);assert.deepEqual(b.apply,['beta']);
+const leave=boundary('leave-1','entry',['gamma']);
+const c=settleTargetOutcomeBoundary(b.state,group,policy,leave,[],clock);
+assert.deepEqual(c.remove,['alpha','beta']);assert.equal(c.state.records.length,3);
+const restored=JSON.parse(JSON.stringify(c.state)) as typeof c.state;
+const reenter=boundary('return-1','entry',['alpha','gamma']);
+assert.deepEqual(planTargetOutcomeBoundary(restored,group,policy,reenter,clock).attempts,[]);
+const d=settleTargetOutcomeBoundary(restored,group,policy,reenter,[],clock);
+assert.deepEqual(d.apply,['alpha']);
+assert.equal(settleTargetOutcomeBoundary(d.state,group,policy,reenter,[],clock).plan.replayed,true);
+assert.throws(()=>planTargetOutcomeBoundary(d.state,group,policy,{...reenter,eligibleIds:['beta']},clock),/Reused/);
+assert.throws(()=>settleTargetOutcomeBoundary(a.state,group,policy,next,[{targetId:'alpha',outcome:'failure'}],clock),/planned attempts/);
+assert.throws(()=>settleTargetOutcomeBoundary(a.state,group,policy,next,[{targetId:'beta',outcome:'unknown'},{targetId:'gamma',outcome:'success'}],clock),/planned attempts/);
+assert.throws(()=>settleTargetOutcomeBoundary(a.state,group,policy,next,[{targetId:'beta',outcome:'success'},{targetId:'beta',outcome:'success'}],clock),/planned attempts/);
+assert.throws(()=>planTargetOutcomeBoundary(a.state,{...group,id:'cast-2'},policy,next,clock),/ownership/);
+assert.throws(()=>planTargetOutcomeBoundary(a.state,group,{...policy,retainOutside:false},next,clock),/ownership/);
+assert.throws(()=>planTargetOutcomeBoundary(a.state,group,policy,next),/authoritative clock/);
+assert.throws(()=>planTargetOutcomeBoundary(a.state,group,policy,next,{nowSeconds:60}),/active effect group/);
+assert.deepEqual(advanceEffectGroups(registerEffectGroup([],group),{kind:'time',nowSeconds:60}).active,[]);
+// Same ledger, very different content shape: a hazard attempts once per
+// entry, remembers nothing outside; critical success is terminal but not
+// an applied modifier. Passive observation never spends a roll.
+const hazard:EffectGroup={id:'hazard-1',ownerId:'trap',sourceId:'hazard:fixture',duration:{kind:'encounter',encounterId:'room'},members:[]};
+const hazardClock={encounterId:'room'};
+const hazardPolicy:TargetOutcomePolicy={...policy,ruleId:'hazard:exposure',terminal:['criticalSuccess','failure','criticalFailure'],onEntry:'unresolved',onRetry:'never',retainOutside:false};
+const h0=createTargetOutcomeState(hazard,hazardPolicy,hazardClock);
+const h1=settleTargetOutcomeBoundary(h0,hazard,hazardPolicy,boundary('entry','entry',['alpha']),[{targetId:'alpha',outcome:'failure'}],hazardClock);
+const h2=settleTargetOutcomeBoundary(h1.state,hazard,hazardPolicy,boundary('left','observe',[]),[],hazardClock);
+assert.deepEqual(h2.state.records,[]);assert.deepEqual(h2.remove,['alpha']);
+const h3=settleTargetOutcomeBoundary(h2.state,hazard,hazardPolicy,boundary('reenter','entry',['alpha']),[{targetId:'alpha',outcome:'criticalSuccess'}],hazardClock);
+assert.deepEqual(h3.desired,[]);assert.equal(h3.state.records[0].attempts,1);
+assert.deepEqual(planTargetOutcomeBoundary(h3.state,hazard,hazardPolicy,boundary('retry','retry',['alpha']),hazardClock).attempts,[]);
+const observed=settleTargetOutcomeBoundary(h3.state,hazard,hazardPolicy,boundary('observe','observe',['alpha','beta']),[],hazardClock);
+assert.equal(observed.state.records.find(r=>r.targetId==='beta')?.attempts,0);
+assert.deepEqual(planTargetOutcomeBoundary(observed.state,hazard,hazardPolicy,boundary('still','entry',['alpha','beta']),hazardClock).attempts,[]);
+console.log('Source-owned target outcomes: retry policy, terminal versus applied outcomes, entry/exit, overlapping identity, explicit observation, expiration, replay and exact result inventory.');

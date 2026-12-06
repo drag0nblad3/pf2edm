@@ -750,6 +750,15 @@ function useSessionRunnerController({
   };
 
   // ---------- Exploration Node Handlers ----------
+  const grantHotspotLoot = (hs: ExplorationScene['hotspots'][number], pcId: string) => {
+    const drops = [...(hs.lootFound ? [hs.lootFound] : []), ...(hs.additionalLootFound ?? [])];
+    if (drops.length) {
+      setLootFound(prev => [...prev, ...drops.map((drop, index) => ({
+        ...drop, id: `loot-${Date.now()}-${hs.id}-${index}`, assignedToPcId: pcId,
+      }))]);
+    }
+    if (hs.goldFoundGp && hs.goldFoundGp > 0) setGoldPurseGp(gp => gp + hs.goldFoundGp!);
+  };
   const handleInspectHotspot = (scene: ExplorationScene, hsId: string, useAssurance=false) => {
     const hs = scene.hotspots.find((h) => h.id === hsId);
     const assurance = hs&&useAssurance ? resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId) : undefined;
@@ -778,12 +787,7 @@ function useSessionRunnerController({
         hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [],
         hs.noticesSeedId ? [hs.noticesSeedId] : []
       );
-      if (hs.lootFound) {
-        setLootFound((prev) => [
-          ...prev,
-          { id: `loot-${Date.now()}`, ...hs.lootFound!, assignedToPcId: actor.id },
-        ]);
-      }
+      grantHotspotLoot(hs, actor.id);
     } else {
       if(!hs.isSecret)playSfx('miss');
     }
@@ -808,7 +812,7 @@ function useSessionRunnerController({
     if(!outcome.crossed){playSfx('miss');return;}
     playSfx('hit');
     addFlagsAndSeeds(hs.setFlagOnSuccess?[hs.setFlagOnSuccess]:[],hs.noticesSeedId?[hs.noticesSeedId]:[]);
-    if(hs.lootFound)setLootFound(prev=>[...prev,{id:`loot-${Date.now()}`,...hs.lootFound!,assignedToPcId:pc.id}]);
+    grantHotspotLoot(hs, pc.id);
     setHotspotResults(prev=>commitHotspotResult(scene,prev,hs,message));
   };
 
@@ -840,6 +844,7 @@ function useSessionRunnerController({
     if (plan.resources.daily) setPartyDaily(prev => ({ ...prev, [pcId]: plan.resources.daily! }));
     advanceExplorationTime(utilityCastMinutes(plan.spell,hs.utilitySpell.minutes),`Cast ${plan.spell.name}`);
     addFlagsAndSeeds(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [], hs.noticesSeedId ? [hs.noticesSeedId] : []);
+    grantHotspotLoot(hs, pcId);
     setHotspotResults(prev => commitHotspotResult(scene, prev, hs, `${choice.pc.name} casts ${plan.spell.name}: ${hs.outcomes.success}`));
   };
 
