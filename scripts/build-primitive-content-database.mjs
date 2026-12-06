@@ -40,7 +40,7 @@ export function makeInventory(registry){
 }
 export function buildDatabase(archiveRoot,out,registry,options={}){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
- const mechanicalCatalog=makeMechanicalCatalog();
+ const mechanicalCatalog=makeMechanicalCatalog(registry);
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},embeddedFieldMatches={},embeddedFieldChanges={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
  const context={sourceRevision:archive.manifest.revision,resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};

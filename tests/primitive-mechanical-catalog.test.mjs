@@ -54,3 +54,10 @@ test('canonical links compare raw document fingerprint rather than composite eff
  assert.equal(definitions[0].aliases.find(x=>x.id==='alias').canonical.documentFingerprint,fp);
  assert.equal(definitions[0].aliases.find(x=>x.id==='alias').canonical.profileFingerprint,'c'.repeat(64));
 });
+
+test('capability demand counts each definition once and uses existing registry stages',()=>{
+ const c=makeMechanicalCatalog([{id:'damage.combat-application',stage:'integrated'},{id:'composition.prose-review',stage:'defined'}]);
+ c.add(row('a','group',{requirements:['damage.combat-application','damage.combat-application','composition.prose-review']}));
+ c.add(row('b','group'));
+ const {summary}=c.finish();assert.deepEqual(summary.capabilityDemand,[{id:'damage.combat-application',stage:'integrated',definitions:1,lowDefinitions:1}]);assert.deepEqual(summary.capabilityStages,{integrated:1});
+});
