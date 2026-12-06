@@ -32,10 +32,10 @@ export const sourceContracts={
   return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
  },
  'condition.apply':i=>{
-  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration'])||!actor(i.recipient)||
+  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding'])||!actor(i.recipient)||
    ![i.conditionId,i.name].every(text)||!(i.value===null||pos(i.value))||
    (i.reference!==undefined&&!text(i.reference))||(i.referenceStatus!==undefined&&!['exact-source','name-review'].includes(i.referenceStatus))||
-   Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration))
+   Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration)||i.durationBinding!==undefined&&(i.durationBinding!=='owning-effect'||i.duration!=null))
    return issue('Expected source-linked condition and reviewed duration');
   return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[])]};
  },

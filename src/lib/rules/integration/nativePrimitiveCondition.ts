@@ -59,6 +59,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
     return {ok:false,reason:'Unknown condition reference'};
    const timing=authority.durations?.[op.id];
    const explicit=d.duration!==undefined&&d.duration!==null;
+   if(d.durationBinding!==undefined&&(d.durationBinding!=='owning-effect'||timing?.kind!=='inherited'))return {ok:false,reason:'Missing independently reviewed owning duration'};
    let duration:DurationTemplate|undefined;
    if(explicit){
     if(timing?.kind!=='explicit')return {ok:false,reason:'Explicit condition duration requires native clock binding'};
