@@ -138,3 +138,29 @@ test('recovery events terminate only associated packets and effects',()=>{
  assert.equal(p.steps[0].input.then[1].input.policy,'end-owning-effect');
  assert.equal(parse('If the target recovers from being Sickened, the spell ends unless it is heightened.'),null);
 });
+
+test('conditional consequences reuse action policies, saves and termination',()=>{
+ const p=parse('If the target is undead, it cannot use reactions.');
+ assert.equal(p.steps[0].input.when.recipient.trait,'undead');
+ assert.equal(p.steps[0].input.then[0].primitive,'composition.action-restriction');
+ const q=parse('If the target is undead, the spell ends.');
+ assert.equal(q.steps[0].input.then[0].input.policy,'end-owning-effect');
+ const v=parse('If the target is undead, it must attempt a Will save.');
+ assert.equal(v.steps[0].input.then[0].primitive,'check.roll');
+});
+test('action policy preserves permission scope and action costs',()=>{
+ const p=parse('The target can use reactions.');
+ assert.equal(p.steps[0].input.policy,'permit');
+ assert.equal(p.steps[0].input.permissionBinding,'source-scope-and-action-cost-review');
+ const q=parse('The target cannot use actions with the manipulate trait until the end of its next turn.');
+ assert.equal(q.steps[0].input.predicate.actionTrait,'manipulate');
+ assert.equal(q.steps[0].input.duration.owner,'recipient');
+ assert.equal(parse('The target can use reactions against you.'),null);
+});
+test('hostile action triggers compose numeric consequences with correct ownership',()=>{
+ const p=parse('When the target uses a hostile action, it takes 2d6 fire damage.');
+ assert.equal(p.steps[0].input.actor,'recipient');
+ assert.equal(p.steps[0].input.then[0].input.formula,'2d6');
+ assert.equal(p.steps[0].input.then[0].input.recipient,'recipient');
+ assert.equal(parse('When the target uses a hostile action, it takes 2 fire damage unless immune.'),null);
+});
