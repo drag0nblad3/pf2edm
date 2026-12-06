@@ -35,7 +35,7 @@ export const SCHEMA=1;
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
  'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','foundry-source-supplement-join.mjs','foundry-compact-feat-projection.mjs','foundry-compact-spell-projection.mjs','build-pf2e-bestiary.mjs','audit-content-fidelity.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-predicate-shape.mjs','foundry-preparation-handoff.mjs','foundry-lifecycle-review.mjs','foundry-choice-query-review.mjs','foundry-choice-root-review.mjs','foundry-damage-review.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
- 'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
+ 'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs','../src/lib/rules/integration/recipientEffectPlan.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
 
@@ -221,6 +221,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
    definitions.push({id:meta.id,sourceFingerprint,stages:document.stages,blockers:document.blockers,
     rules:rows.filter(x=>x.translations.length).map(x=>({id:x.id,translations:x.translations})),
     ...(sp?.draftRankProfiles?{spell:{rankProfiles:sp.draftRankProfiles,effectLinks:sp.effectLinks}}:{}),
+    ...(ef?.recipientApplicationCandidate?{recipientApplicationCandidate:ef.recipientApplicationCandidate}:{}),
     ...(ef?.draft?{effect:ef.draft}:{}),...(ef?.rankDrafts?{rankedEffect:{rankDrafts:ef.rankDrafts,rankBindingRequired:ef.rankBindingRequired}}:{})});
   }
  }

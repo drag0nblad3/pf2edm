@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import type {ActionRequest,RuleSource,RuleEvent} from '../src/lib/rules/core/contracts';
+import {commitResolution,type RuleSnapshot} from '../src/lib/rules/core/transactions';
+import type {EffectGroup} from '../src/lib/rules/effects/effectGroups';
+import {createTargetOutcomeState,settleTargetOutcomeBoundary,type TargetOutcomePolicy} from '../src/lib/rules/effects/targetOutcomes';
+import {targetOutcomeChange,requireTargetOutcomeState,deriveTargetOutcomeState,type TargetOutcomeAuthority,type TargetOutcomeEvidence} from '../src/lib/rules/effects/targetOutcomeEvidence';
+const source:RuleSource={id:'source:fixture',kind:'hazard',name:'Fixture'};
+const group:EffectGroup={id:'instance-1',ownerId:'origin',sourceId:source.id,duration:{kind:'elapsed',expiresAtSeconds:60},members:[]};
+const policy:TargetOutcomePolicy={ruleId:'exposure',outcomes:['success','failure'],applies:['failure'],terminal:['failure'],onEntry:'nonterminal',onRetry:'nonterminal',retainOutside:true};
+const request=(id:string):ActionRequest=>({id,actorId:'origin',actionId:'fixture:boundary',targetIds:[]});
+const activationRequest=request('cast');
+let snapshot:RuleSnapshot<null>={revision:0,state:null,receipts:[]};
+snapshot=commitResolution(snapshot,null,activationRequest,{changes:[],events:[],trace:[]},'completed').snapshot;
+const a:TargetOutcomeEvidence={request:request('entry'),boundary:{eventId:'entry:movement',trigger:'entry',eligibleIds:['alpha','beta']},results:[{targetId:'alpha',outcome:'failure'},{targetId:'beta',outcome:'success'}],clock:{nowSeconds:6}};
+const b:TargetOutcomeEvidence={request:request('retry'),boundary:{eventId:'retry:turn',trigger:'retry',eligibleIds:['alpha','beta']},results:[{targetId:'beta',outcome:'failure'}],clock:{nowSeconds:12}};
+const c:TargetOutcomeEvidence={request:request('leave'),boundary:{eventId:'leave:movement',trigger:'entry',eligibleIds:['beta']},results:[],clock:{nowSeconds:18}};
+let state=createTargetOutcomeState(group,policy,{nowSeconds:0});
+for(const evidence of [a,b,c]){
+ state=settleTargetOutcomeBoundary(state,group,policy,evidence.boundary,evidence.results,evidence.clock).state;
+ const e:RuleEvent={id:evidence.boundary.eventId,type:'movement.enter',transactionId:evidence.request.id,actorId:'origin',actionId:evidence.request.actionId,targetIds:[],data:{}};
+ snapshot=commitResolution(snapshot,null,evidence.request,{changes:[targetOutcomeChange(group,source,policy,evidence)],events:[e],trace:[]},'completed').snapshot;
+}
+const authority:TargetOutcomeAuthority={group,source,policy,activationRequest,activationClock:{nowSeconds:0},history:[a,b,c]};
+assert.deepEqual(deriveTargetOutcomeState(snapshot,authority,{nowSeconds:24}),state);
+requireTargetOutcomeState(snapshot,JSON.parse(JSON.stringify(state)),authority,{nowSeconds:24});
+assert.throws(()=>requireTargetOutcomeState(snapshot,{...state,records:state.records.map(r=>({...r,attempts:999}))},authority,{nowSeconds:24}),/differs/);
+assert.throws(()=>deriveTargetOutcomeState(snapshot,{...authority,history:[a,c]},{nowSeconds:24}),/Incomplete/);
+assert.throws(()=>deriveTargetOutcomeState(snapshot,{...authority,history:[a,a,c]},{nowSeconds:24}),/duplicate/);
+assert.throws(()=>deriveTargetOutcomeState(snapshot,{...authority,history:[a,{...b,results:[{targetId:'beta',outcome:'success'}]},c]},{nowSeconds:24}),/Invalid target outcome receipt/);
+assert.throws(()=>deriveTargetOutcomeState({...snapshot,receipts:snapshot.receipts.map(r=>r.request.id==='retry'?{...r,events:[]}:r)},authority,{nowSeconds:24}),/Missing native/);
+assert.throws(()=>deriveTargetOutcomeState(snapshot,{...authority,activationRequest:request('absent')},{nowSeconds:24}),/Missing completed/);
+assert.throws(()=>deriveTargetOutcomeState(snapshot,authority,{nowSeconds:60}),/active effect group/);
+assert.throws(()=>deriveTargetOutcomeState(snapshot,authority,{nowSeconds:12}),/history clock/);
+console.log('Target outcome checkpoint authority: exact complete native receipt census, independent policy/clock/activation, original saved state tamper rejection and current liveness.');

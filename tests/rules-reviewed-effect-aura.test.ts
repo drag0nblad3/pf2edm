@@ -1,3 +1,4 @@
+import {testTargetRecipientEffects} from './rules-target-recipient-effect.cases';
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
 import type {RuleSource} from '../src/lib/rules/core/contracts';
@@ -30,6 +31,9 @@ const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,ran
 const request=compiledEffectSpellRequest('cast:fixture',selection,ally.id);
 const initial=initialCombatantSnapshot([caster,ally]);
 const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{throw Error('Unexpected die');}});
+assert.equal(cast.status,'completed');
+if(cast.status!=='completed')throw Error('Missing compiled recipient cast');
+assert.deepEqual(cast.receipt.events.filter(e=>e.type==='effect.outcome').map(e=>[e.data.effectId,e.data.status,e.data.outcome]),[['recipient','completed','eligible'],['apply','completed',undefined]]);
 assert.equal(cast.status,'completed',JSON.stringify(cast));
 const proof:ReviewedEffectApplication={requestId:request.id,originId:caster.id,recipientId:ally.id,rank:1,optionKey:selection.optionKey,spellSource:{id:spell.id,kind:'spell',name:spell.name},actionCost:2,revision,fingerprint,definition};
 const snapshot=cast.snapshot;
@@ -250,3 +254,5 @@ verifyAuraImmunity(actors,encounter,tileMap,executableAura,bindings,groups,hero,
 
 import {verifyPaidAuraCast} from './rules-paid-aura-cast.cases';
 verifyPaidAuraCast(actors,encounter,tileMap,executableAura,bindings,hero,ally,outside);
+
+testTargetRecipientEffects({hero,ally,foe,encounter,source,definition});
