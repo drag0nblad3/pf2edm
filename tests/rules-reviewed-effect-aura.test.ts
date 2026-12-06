@@ -247,3 +247,6 @@ verifyIntrinsicAuraAcquisition(actors,encounter,tileMap,executableAura,bindings,
 
 import {verifyAuraImmunity} from './rules-aura-immunity.cases';
 verifyAuraImmunity(actors,encounter,tileMap,executableAura,bindings,groups,hero,ally);
+
+import {verifyPaidAuraCast} from './rules-paid-aura-cast.cases';
+verifyPaidAuraCast(actors,encounter,tileMap,executableAura,bindings,hero,ally,outside);
