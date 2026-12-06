@@ -1,7 +1,7 @@
-import type {ActionDefinition,EffectDefinition,Json,RuleIssue} from './contracts';
+import type {ActionDefinition,EffectDefinition,EffectOutcomeGate,Json,RuleIssue} from './contracts';
 import type {EffectHandler} from './effectRegistry';
 import {EffectRegistry} from './effectRegistry';
-import {validateActionDefinition} from './definitionValidation';
+import {validEffectOutcomeGate,validateActionDefinition} from './definitionValidation';
 import {equalJson,isJson,isNonemptyString,isRecord} from './predicates';
 import {compilePrimitiveSteps} from './primitiveCompositionCompiler.mjs';
 
@@ -36,9 +36,8 @@ function validOperation(v:unknown):v is PrimitiveOperation{
 }
 /** One registry couples binding contracts to actual native EffectRegistry
  * handlers. No independent execution engine. This initial backend accepts
- * immediate actions and projects a singleton recipient into the existing
- * root scope. Multi-recipient, gated and scheduled plans remain blocked
- * until the corresponding native backends are connected. */
+ * immediate actions with native recipient scopes and typed outcome edges.
+ * Scheduled plans and arbitrary prior-value bindings remain blocked. */
 export class PrimitiveNativeRegistry<S,A>{
  private readonly contracts=new Map<string,PrimitiveNativeContract<S,A>>();
  readonly effects=new EffectRegistry<S>();
@@ -68,23 +67,43 @@ export class PrimitiveNativeRegistry<S,A>{
     isNonemptyString(review.activationCostId)&&costs.length===1&&costs[0].id===review.activationCostId&&costs[0].amount===declared.actions;
    if(!fixed)fail(review.action.id,'unbound-declarations','Source/profile declarations require independent binding');
   }else if(review.activationCostId!==undefined)fail(review.action.id,'unexpected-cost-review','No activation declaration to bind');
-  if(plan.outcomeMarkers.length)fail(review.action.id,'unsupported-outcome-markers','Native outcome binding not connected');
+
   if(plan.schedules.length)fail(review.action.id,'unsupported-schedule','Native scheduled binding not connected');
   if(!plan.operations.length)fail(review.action.id,'empty-plan','No immediate operations');
   const effects:EffectDefinition[]=[];
+  const domains=new Map<string,readonly string[]>();
   for(const raw of plan.operations as unknown[]){
    if(!validOperation(raw)){fail(review.action.id,'invalid-operation','Malformed normalized operation');continue;}
    const op=raw;
-   if(op.when!==undefined||Object.hasOwn(op.data,'producerId')){fail(op.id,'unsupported-outcome-edge','Native outcome binding not connected');continue;}
+   if(Object.hasOwn(op.data,'producerId')){fail(op.id,'unsupported-value-edge','Native prior-value binding not connected');continue;}
+   let when:EffectOutcomeGate|undefined;
+   if(op.when!==undefined){
+    if(!validEffectOutcomeGate(op.when)){fail(op.id,'invalid-outcome-edge','Invalid outcome gate');continue;}
+    when=op.when as EffectOutcomeGate;
+    const prior=effects.find(e=>e.id===when!.effectId),domain=domains.get(when.effectId);
+    if(!prior||!domain||op.scope!=='target'&&prior.scope==='target'||!when.outcomes.every(v=>domain.includes(v))){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
+   }
    if(op.scope==='target'&&(review.action.target.min!==1||review.action.target.max!==1||op.data.recipient==='each-recipient'||op.data.actor==='each-recipient')){
     fail(op.id,'unsupported-target-scope','Only independently authorized singleton targets are supported');continue;
    }
    const contract=this.contracts.get(op.type);
    if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
+   if(op.scope==='target'&&contract.handler.targetScoped!==true){fail(op.id,'unsupported-target-handler','Native target scope not declared');continue;}
    const bound=contract.bind(op,review,authority);
    if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);continue;}
    if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');continue;}
-   effects.push({id:op.id,type:contract.handler.type,data:bound.data});
+   effects.push({id:op.id,type:contract.handler.type,scope:op.scope,data:bound.data,...(when?{when}:{})});
+   if(contract.handler.outcomes)domains.set(op.id,contract.handler.outcomes);
+  }
+  // Explicit empty outcomes have no native mutation. Validate their exact
+  // producer and reject contradictory same-degree effects instead of
+  // throwing away a meaningful no-effect declaration.
+  for(const marker of plan.outcomeMarkers){
+   const m=marker as {id:string;outcome:string;when:EffectOutcomeGate};
+   const domain=domains.get(m.when.effectId);
+   if(!validEffectOutcomeGate(m.when)||!domain||!m.when.outcomes.every(v=>domain.includes(v))||
+    effects.some(e=>e.id!==m.when.effectId&&e.scope==='target'&&(!e.when||e.when.effectId===m.when.effectId&&e.when.outcomes.some(v=>m.when.outcomes.includes(v)))))
+    fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
   }
   if(issues.length)return {ok:false,issues};
   const definition:ActionDefinition={...review.action,effects,automation:'automated'};
