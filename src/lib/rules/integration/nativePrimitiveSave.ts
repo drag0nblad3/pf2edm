@@ -66,9 +66,9 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
  },bind(op,review,authority){
   const d=op.data;
   if(!authority||authority.normalSpellSave!==true||review.action.source.kind!=='spell'||!exact(d,['actor','statistic','basic','dc'])||
-   d.actor!=='recipient'||d.basic!==false||!stats.includes(String(d.statistic))||!isRecord(d.dc)||
+   d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc)||
    !(exact(d.dc,['kind'])&&d.dc.kind==='reviewed-dc'||exact(d.dc,['kind','value'])&&d.dc.kind==='literal'&&validDC(d.dc.value)))
-   return {ok:false,reason:'Only independently reviewed ordinary non-basic spell saves supported'};
+   return {ok:false,reason:'Only independently reviewed ordinary spell saves supported'};
   const traits=review.action.traits.spell??[];
   if(traits.some(t=>t.parameter!==undefined))return {ok:false,reason:'Parameterized spell traits require native binding'};
   const data={statistic:d.statistic,dc:d.dc.kind==='literal'?d.dc.value as number:null,rank:authority.castRank,traits:traits.map(t=>t.id)};
