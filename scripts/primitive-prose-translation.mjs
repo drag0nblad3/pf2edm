@@ -95,13 +95,13 @@ function matchBody(body,scope,context){
  // Split only a narrow sequence of complete independent sentences, all
  // with explicit subjects. Never split inside UUIDs/macros or accept a
  // subset as the complete paragraph. Raw parent paragraph remains intact.
- const semantic=semanticProse(body,scope,context,lowerAtomic);
- if(semantic)return semantic;
  const parts=body.split(/(?<=\.)\s+(?=The target |The creature |You )/);
  if(parts.length>1&&parts.length<=8){
   const parsed=parts.map(part=>lowerAtomic(part,scope,context));
   if(parsed.every(Boolean))return {family:'explicit-sequence',steps:parsed.flatMap(x=>x.steps),requires:unique(['composition.sequence',...parsed.flatMap(x=>x.requires)]),clauseFamilies:parsed.map(x=>x.family)};
  }
+ const semantic=semanticProse(body,scope,context,lowerAtomic);
+ if(semantic)return semantic;
 }
 export function translateProse(html,context){
  if(typeof html!=='string'||!html.trim())return [];
