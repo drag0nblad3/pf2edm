@@ -41,5 +41,6 @@ semantic.compositionReview.layers[0].segments[0].clauses[0].family='semantic-com
 Object.assign(semantic.prose[0].steps[0].input.then[0].input,{basic:false,optional:true});
 assert.equal(admitReviewedRetryClause(semantic,authority).ok,true);
 const wrongDegree=structuredClone(row);
-Object.assign(wrongDegree.prose[0].steps[0].input.then[1].input.when,{degreeAtLeast:'failure'});
+const gate=wrongDegree.prose[0].steps[0].input.then[1].input.when;
+assert.ok(gate);gate.degreeAtLeast='failure';
 assert.equal(admitReviewedRetryClause(wrongDegree,authority).ok,false);
