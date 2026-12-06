@@ -239,15 +239,5 @@ assert.equal(execute(timed.actors,timed.groups,executableAura,60).plan.exit.leng
 assert.throws(()=>execute(applied.actors.map(a=>a.id===ally.id?{...a,compiledEffects:undefined}:a),applied.groups),/Missing or mismatched/);
 assert.throws(()=>settleReviewedAuraChildren(actors,encounter,tileMap,groups,executableAura,[{...bindings[0],fingerprint:'wrong'}]),/stale/);
 
-const auraCheckpoint:EncounterCheckpoint={...checkpoint,snapshot:initialCombatantSnapshot(applied.actors),presentedReceipts:0,auraGroups:applied.groups};
-const auraAuthority={groups:applied.groups,applications:[{application:executableAura,bindings}]};
-const restoreAura=(saved:EncounterCheckpoint,authority=auraAuthority)=>decodeEncounterCheckpoint(JSON.stringify(saved),'fixture',undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,authority);
-assert.deepEqual(restoreAura(auraCheckpoint),JSON.parse(JSON.stringify(auraCheckpoint)));
-assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(auraCheckpoint),'fixture'));
-assert.throws(()=>restoreAura({...auraCheckpoint,auraGroups:[]}),/authoritative lifecycle/);
-const staleGeometry={...auraCheckpoint,snapshot:{...auraCheckpoint.snapshot,state:auraCheckpoint.snapshot.state.map(a=>a.id===ally.id?{...a,x:4}:a)}};
-assert.throws(()=>restoreAura(staleGeometry),/membership is not settled/);
-const forgedChild=JSON.parse(JSON.stringify(auraCheckpoint)) as EncounterCheckpoint;
-forgedChild.snapshot.state.find(a=>a.id===ally.id)!.compiledEffects!.modifiers[0].member.value=99;
-assert.throws(()=>restoreAura(forgedChild),/forged aura child/);
-assert.throws(()=>restoreAura(auraCheckpoint,{...auraAuthority,applications:[]}),/inventory/);
+import {verifyAuraCheckpointBoundary} from './rules-aura-boundary-fixtures';
+verifyAuraCheckpointBoundary({checkpoint,applied,executableAura,bindings,encounter,tileMap,actors,hero,ally,foe,outside,groups,absoluteAura});
