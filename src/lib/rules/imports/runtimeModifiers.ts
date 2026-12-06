@@ -1,15 +1,20 @@
 import type { ImportedFeat,SkillKey,SaveKey } from '../../../types/pf2e';
-import type { RuleContext,RuleModifier,RuleIssue } from '../core/contracts';
-import { isPredicate,matchesPredicate } from '../core/predicates';
+import type { RuleContext,RuleElement,RuleModifier,RuleIssue } from '../core/contracts';
+import { isPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
-import { translateRule } from './foundryTranslation.mjs';
+import { RuleRegistry } from '../core/ruleRegistry';
+import { effectTraitScope } from './effectTraitScope';
+import { translateRule,translatePredicate } from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
-export type RuntimeSelector='initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
-export type FeatOwner={id:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'>[]};
-export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
+import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
+
+const registry = new RuleRegistry();
+export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
+export type FeatOwner={id:string;level?:number;side?:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'|'sourceLink'>[]};
+export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;level?:number;legacyNameFallback?:boolean;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
 const canonical=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const exactIdentity=(f:Pick<ImportedFeat,'name'|'sourceBook'>,r:SourceRecord)=>canonical(f.name)===canonical(r.name)&&(!f.sourceBook||f.sourceBook===r.publication.title);
@@ -27,24 +32,53 @@ export interface SelectorBinding {
  /** Optional reviewed occurrence allowlist; sibling mechanics remain visible in the raw catalog. */
  ruleIds?:ReadonlySet<string>;
  allowDisplayLabel?:boolean;
+ /** New sources require an explicit compendium identity; only legacy records may opt into name recovery. */
+ requireCompendiumId?:boolean;
+ /** Explicit target of a transient attack-only condition contribution. */
+ ephemeralTargetId?:string;
 }
 export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[]}
+/** Resolve acquisition to a pinned document ID before evaluating any occurrence.
+ * Old unlinked snapshots retain exact unique name/book recovery only for the
+ * preexisting adapters and explicitly flagged migrated source records. */
+function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourceCatalog:FeatRuleCatalog,binding:SelectorBinding){
+ if(feat.sourceLink)return feat.sourceLink.revision===sourceCatalog.revision
+   ?sourceCatalog.records.filter(r=>r.id===feat.sourceLink!.documentId):[];
+ const direct=sourceCatalog.records.filter(r=>r.id===feat.id||r.id==='feats:'+feat.id);
+ if(direct.length||feat.id.startsWith('feats:'))return direct;
+ return sourceCatalog.records.filter(r=>(!binding.requireCompendiumId||r.legacyNameFallback===true)&&exactIdentity(feat,r));
+}
+
+const attackTargetSelectors=['strike-attack-roll','spell-attack-roll'] as const;
+function ephemeralElement(r:SourceRecord,raw:Record<string,unknown>,id:string,source:RuleElement['source'],binding:SelectorBinding):RuleElement|undefined{
+ if(raw.key!=='EphemeralEffect'||raw.uuid!=='Compendium.pf2e.conditionitems.Item.Off-Guard'||
+    Object.keys(raw).some(k=>!['key','uuid','predicate','selectors'].includes(k))||
+    !Array.isArray(raw.selectors)||!raw.selectors.length||
+    !raw.selectors.every(s=>typeof s==='string'&&['strike-attack-roll','spell-attack-roll','strike-damage','attack-spell-damage'].includes(s)))return;
+ const translated=translatePredicate(raw.predicate??[],binding.options);
+ if(translated.status!=='candidate'||!isPredicate(translated.predicate))return;
+ return {id,source,type:'EphemeralEffect',predicate:translated.predicate,data:{selector:'ac',condition:'off-guard'}};
+}
+
 export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sourceCatalog:FeatRuleCatalog=catalog):RuntimeModifierCollection{
- const modifiers:RuleModifier[]=[],issues:RuleIssue[]=[];
+ const elements:RuleElement[]=[],issues:RuleIssue[]=[];
  const issue=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
  if(sourceCatalog.schemaVersion!==1||sourceCatalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(sourceCatalog.revision))throw Error('Unverified rule catalog');
- const uniqueSources=new Set<string>(),seenGrants=new Set<string>();
+ const uniqueSources=new Set<string>(),seenGrants=new Set<string>(),seenOccurrences=new Set<string>();
  const selected=binding.sourceSelectors?new Map(binding.sourceSelectors.map(s=>[s,binding.selector])):selectors;
  for(const feat of owner.feats??[]){
-   const records=sourceCatalog.records.filter(r=>exactIdentity(feat,r));
-   if(!records.length)continue;
-   if(records.length!==1){issue('ambiguous-source',feat.id,'Ambiguous exact feat source: '+feat.name);continue;}
-   const r=records[0];
-   // An unrelated active feat (including a native reaction with no rule
-   // elements) is not an unresolved activation for this statistic. Use
-   // the same occurrence/selector scope as the translation loop below.
+   const records=sourceRecords(feat,sourceCatalog,binding);
+   // A merged catalog can repeat the same exact record; collapse by canonical
+   // identity, not by acquisition slot or the visible feat label.
+   const unique=[...new Map(records.map(r=>[r.id,r])).values()];
+   if(!unique.length)continue;
+   if(unique.length!==1){issue('ambiguous-source',feat.id,'Ambiguous exact feat source: '+feat.name);continue;}
+   const r=unique[0];
    const appliesToBinding=(raw:Record<string,unknown>,index:number)=>{
      if(binding.ruleIds&&!binding.ruleIds.has(r.id+'/rule:'+index))return false;
+     if(binding.ephemeralTargetId)return raw.key==='EphemeralEffect'&&Array.isArray(raw.selectors)&&
+       raw.selectors.some(s=>attackTargetSelectors.some(a=>a===s));
+     if(raw.key==='EphemeralEffect')return false;
      const rawSelector=Array.isArray(raw.selector)?raw.selector:[raw.selector];
      return rawSelector.some(s=>typeof s==='string'&&selected.get(s)===binding.selector);
    };
@@ -52,29 +86,77 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
    if(uniqueSources.has(r.id)||seenGrants.has(feat.id))continue;
    uniqueSources.add(r.id);seenGrants.add(feat.id);
    if(feat.actions!==undefined&&feat.actions!=='passive'){issue('activation-unknown',r.id,'Not a passive acquired feat');continue;}
+   if(r.type!=='feat'||r.parentId||r.system.actionType.value!=='passive'){issue('activation-unknown',r.id,'Not a standalone passive feat');continue;}
+   if(r.level!==undefined&&owner.level!==undefined&&r.level>owner.level)continue;
+   if(owner.level!==undefined&&feat.level>owner.level)continue;
    if(r.publication.license!=='ORC'&&r.publication.license!=='OGL'){issue('source-license',r.id,'Source is not open licensed');continue;}
+   const source:RuleElement['source']={id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',
+     origin:'foundryvtt/pf2e@'+sourceCatalog.revision+':'+r.file};
    for(const [index,raw] of r.system.rules.entries()){
      if(!appliesToBinding(raw,index))continue;
+     const occurrence=r.id+'/rule:'+index;
+     if(seenOccurrences.has(occurrence))continue;
+     seenOccurrences.add(occurrence);
+     const id=JSON.stringify([owner.id,r.id,index]);
+     if(raw.ignored===true)continue;
+     if(binding.baseIncludesFeatModifiers){issue('base-already-modified',occurrence,'Imported statistic may already contain this feat modifier');continue;}
+     if(binding.ephemeralTargetId){
+       const element=ephemeralElement(r,raw,id,source,binding);
+       if(element)elements.push(element);
+       else issue('unsupported-ephemeral',occurrence,'Unsupported target-local ephemeral rule');
+       continue;
+     }
      const translated=translateRule(r,raw,index,{selectors:selected,options:binding.options,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
      if(translated.status==='disabled')continue;
      if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
      const m=translated.modifier as RuleModifier;
-     if(binding.baseIncludesFeatModifiers){issue('base-already-modified',m.id,'Imported statistic may already contain this feat modifier');continue;}
      if(!Number.isSafeInteger(m.value)||!isPredicate(m.predicate)){issue('invalid-modifier',m.id,'Invalid modifier candidate');continue;}
-     modifiers.push({...m,id:JSON.stringify([owner.id,r.id,index]),source:{...m.source,origin:'foundryvtt/pf2e@'+sourceCatalog.revision+':'+r.file}});
+     elements.push({id,source,type:'FlatModifier',predicate:m.predicate,data:{selector:m.selector,type:m.type,value:m.value}});
    }
  }
- return {modifiers,issues};
+ const context:RuleContext={actorId:owner.id,targetIds:binding.ephemeralTargetId?[binding.ephemeralTargetId]:[],
+   actionId:'stat:'+binding.selector,source:{id:'stat:'+binding.selector,kind:'basic',name:'Statistic'},
+   traits:{},options:binding.activeOptions,facts:{}};
+ const collected=registry.collect(elements,context);
+ return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues]};
 }
 export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBinding,base:number,existing:readonly NumericModifier[]=[],sourceCatalog?:FeatRuleCatalog){
  if(!Number.isSafeInteger(base))throw Error('Invalid base statistic');
  const {modifiers,issues}=collectFeatModifiers(owner,binding,sourceCatalog);
- const numeric=modifiers.map(m=>{
-   const context:RuleContext={actorId:owner.id,targetIds:[],actionId:'stat:'+binding.selector,source:m.source,traits:{},options:binding.activeOptions,facts:{}};
-   return {source:m.id,type:m.type,value:m.value,applicable:matchesPredicate(m.predicate,context)};
- });
+ const numeric=modifiers.map(m=>({source:m.id,type:m.type,value:m.value}));
  const stacked=stackModifiers([...existing,...numeric]);
  return {total:base+stacked.total,base,modifiers,issues,trace:stacked.trace};
+}
+
+/** Existing reviewed check records retain legacy identity recovery. The new
+ * compact catalog is pinned to the same archive and admits ID-owned sources. */
+export const combatFeatCatalog:FeatRuleCatalog={...checkCatalog,records:[
+ ...checkCatalog.records.map(r=>({...r,legacyNameFallback:true})),...statisticCatalog.records
+]};
+export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.flatMap(r=>
+ r.system.rules.flatMap((rule,index)=>rule.key==='FlatModifier'?[r.id+'/rule:'+index]:[]));
+
+/** Strike and incoming AC use only explicitly known context. The ordinary
+ * sheet base can already contain unconditional bonuses, so this bounded
+ * source catalog contains contextual clauses only. */
+export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',trap?:boolean){
+ const scope=effectTraitScope(trap===true?['trap']:undefined,['trap']);
+ const result=resolveInheritedStatistic(owner,{
+   selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
+   options:scope.options,activeOptions:scope.activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
+   ruleIds:new Set(newCombatFlatRuleIds)
+ },0,[],combatFeatCatalog);
+ return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
+}
+
+/** Off-guard is resolved from the attacker's owned effects against exactly
+ * this target. Geometry supplies effective (including source-scoped) conditions. */
+export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,conditions:{has(name:string):boolean}):boolean{
+ const option='target:condition:frightened';
+ const result=collectFeatModifiers(owner,{selector:'ac',baseIncludesFeatModifiers:false,
+   options:new Map([[option,option]]),activeOptions:conditions.has('frightened')?[option]:[],
+   requireCompendiumId:true,ephemeralTargetId:targetId},statisticCatalog);
+ return result.modifiers.some(m=>m.selector==='ac'&&m.type==='circumstance'&&m.value===-2);
 }
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
