@@ -33,18 +33,18 @@ export function reviewComposition(row,clauses,registry){
   // neighboring check/outcome link across a descriptive sentence.
   if(c.status==='descriptive'){descriptiveCount++;continue;}
   const key=layerKey(c);
-  if(!layers.has(key))layers.set(key,{key,sourceLayer:c.scope.sourceLayer??'base',localizationKey:c.scope.localizationKey??null,segments:[],current:null});
+  if(!layers.has(key))layers.set(key,{key,sourceLayer:c.scope.sourceLayer??'base',localizationKey:c.scope.localizationKey??null,segments:[],current:null,separatorPending:false});
   const layer=layers.get(key);
   if(c.status==='structural'){
-   if(c.kind==='separator')layer.current=null;
+   if(c.kind==='separator'){layer.current=null;layer.separatorPending=true;}
    continue;
   }
   // A new outcome block begins after a separator, a different section or
   // heightening heading, or after the preceding block returns to base text.
   const scopeKey=JSON.stringify([c.scope.heightened??null,c.scope.section??null,c.scope.degree?'outcomes':'ordinary',c.scope.list??null]);
   if(layer.current?.scopeKey!==scopeKey){
-   layer.current={scopeKey,section:c.scope.section??null,heightened:c.scope.heightened??null,list:c.scope.list??null,kind:c.scope.degree?'outcomes':'ordinary',clauses:[],branches:{},unresolved:[]};
-   layer.segments.push(layer.current);
+   layer.current={scopeKey,...(layer.separatorPending?{separatorBefore:true}:{}),section:c.scope.section??null,heightened:c.scope.heightened??null,list:c.scope.list??null,kind:c.scope.degree?'outcomes':'ordinary',clauses:[],branches:{},unresolved:[]};
+   layer.segments.push(layer.current);layer.separatorPending=false;
   }
   const segment=layer.current,link=ref(c,index);
   if(c.status==='candidate'){
@@ -85,7 +85,7 @@ export function reviewComposition(row,clauses,registry){
    if(s.heightened)gaps.add('rank-patch-binding-review');
    if(s.unresolved.length)gaps.add('unresolved-source-span');
   }
-  const {current,...out}=l;return out;
+  const {current,separatorPending,...out}=l;return out;
  });
  const rules=row.structuredRuleReview??[],profiles=row.profiles??[];
  const ruleCount=rules.filter(r=>r.status!=='disabled').length,ruleLowered=rules.filter(r=>r.status==='lowered').length;

@@ -20,7 +20,7 @@ export function compileReviewedOutcomeComponent(row,review){
  const layers=row.compositionReview.layers.filter(l=>l.key===review.layerKey&&l.sourceLayer==='base'&&l.localizationKey===null);
  if(layers.length!==1||!Array.isArray(layers[0].segments))return reject('Unsupported source layer');
  const check=layers[0].segments[review.checkSegment],outcomes=layers[0].segments[review.outcomeSegment];
- if(!unscoped(check)||!unscoped(outcomes)||check.kind!=='ordinary'||outcomes.kind!=='outcomes'||check.clauses?.length!==1||
+ if(!unscoped(check)||!unscoped(outcomes)||check.kind!=='ordinary'||outcomes.kind!=='outcomes'||outcomes.separatorBefore===true||check.clauses?.length!==1||
   !record(outcomes.branches)||Object.keys(outcomes.branches).length!==4||!degrees.every(d=>Array.isArray(outcomes.branches[d])&&outcomes.branches[d].length))
   return reject('Incomplete or ambiguous check/outcome blocks');
  // Check source offsets and exact bodies against the base prose inventory
@@ -50,6 +50,7 @@ export function compileReviewedOutcomeComponent(row,review){
   last=clause.end;
  }
  for(const degree of degrees)branches[degree]=outcomes.branches[degree].flatMap(c=>c.steps);
- const plan=compilePrimitiveSteps([...producer.steps,{primitive:'composition.branch',input:{on:'recipient-save-degree',branches}}],{namespace:'reviewed-outcomes'});
- return {ok:plan.status==='compiled-unbound',plan,provenance:{rowId:review.rowId,sourceFingerprint:review.sourceFingerprint,layerKey:review.layerKey,checkSegment:review.checkSegment,outcomeSegment:review.outcomeSegment}};
+ const steps=[...producer.steps,{primitive:'composition.branch',input:{on:'recipient-save-degree',branches}}];
+ const plan=compilePrimitiveSteps(steps,{namespace:'reviewed-outcomes'});
+ return {ok:plan.status==='compiled-unbound',steps,plan,provenance:{rowId:review.rowId,sourceFingerprint:review.sourceFingerprint,layerKey:review.layerKey,checkSegment:review.checkSegment,outcomeSegment:review.outcomeSegment}};
 }

@@ -25,6 +25,9 @@ export interface PrimitiveSaveProfileAuthority {
  readonly castOnOriginTurn:true;
  readonly recipientsExcludeOrigin:boolean;
  readonly conditions:NativeConditionReview;
+ /** Exact independently reviewed owning-action packet list, only for a
+  * non-basic table that explicitly references those packets. */
+ readonly owningDamage?:readonly DamageComponent[];
 }
 type Result={ok:true;profile:PrimitiveSaveProfile}|{ok:false;reason:string};
 const reject=(reason:string):Result=>({ok:false,reason});
@@ -57,7 +60,8 @@ export function bindReviewedPrimitiveSaveProfile(candidate:{sourceId:string;sour
  const damageComponents:DamageComponent[]=[];
  const outcome=():SpellSaveOutcomes[DegreeOfSuccess]=>({damageMultiplier:0,conditions:[],persistent:[]});
  const saveOutcomes:SpellSaveOutcomes={criticalFailure:outcome(),failure:outcome(),success:outcome(),criticalSuccess:outcome()};
- const covered=new Set<DegreeOfSuccess>(),markers=new Set<DegreeOfSuccess>();
+ const covered=new Set<DegreeOfSuccess>(),markers=new Set<DegreeOfSuccess>(),scales=new Set<DegreeOfSuccess>();
+ let usesOwningDamage=false;
  for(const op of operations.slice(1)){
   const active=activeDegrees(op,first.id),d=op.data;
   if(!active||op.scope!=='target'||!['recipient','each-recipient'].includes(String(d.recipient)))return reject('Unsupported recipient or gate');
@@ -67,6 +71,15 @@ export function bindReviewedPrimitiveSaveProfile(candidate:{sourceId:string;sour
    if(!basic||op.when||d.scale!=='basic-save-degree'||d.producerId!==first.id||!isReviewedAmountFormula(d.formula)||!types.includes(String(d.type))||
     damageComponents.some(p=>p.type===d.type))return reject('Unsupported or overlapping initial damage packet');
    damageComponents.push({formula:d.formula,type:d.type as string});continue;
+  }
+  if(op.type==='damage.scale-owning'){
+   if(basic||!op.when||d.producerId!==first.id||typeof d.multiplier!=='number'||![0,.5,1,2].includes(d.multiplier))return reject('Unbound or conflicting owning damage scale');
+   for(const degree of active){
+    if(scales.has(degree))return reject('Overlapping owning damage scale');
+    scales.add(degree);covered.add(degree);
+    saveOutcomes[degree].damageMultiplier=d.multiplier as 0|0.5|1|2;
+   }
+   usesOwningDamage=true;continue;
   }
   if(op.type==='damage.persistent'){
    if(!op.when||!isReviewedAmountFormula(d.formula)||!types.includes(String(d.type))&&d.type!=='bleed')return reject('Unsupported persistent packet');
@@ -101,16 +114,24 @@ export function bindReviewedPrimitiveSaveProfile(candidate:{sourceId:string;sour
   }
   return reject('Unsupported native save-profile operation: '+op.type);
  }
+ if(usesOwningDamage){
+  const packets=authority.owningDamage;
+  if(!Array.isArray(packets)||!packets.length||packets.length>16||packets.some(p=>!isRecord(p)||Object.keys(p).length!==2||!isReviewedAmountFormula(p.formula)||!types.includes(String(p.type)))||new Set(packets.map(p=>p.type)).size!==packets.length)return reject('Missing independently reviewed owning damage packets');
+  damageComponents.push(...packets.map(p=>({formula:p.formula,type:p.type})));
+ }else if(authority.owningDamage!==undefined)return reject('Unexpected owning damage authority');
  if(basic&&!damageComponents.length)return reject('Basic save requires initial damage');
  if(basic)for(const degree of degrees)saveOutcomes[degree].damageMultiplier=basicSaveMultiplier(degree);
  for(const marker of plan.outcomeMarkers){
   if(!validEffectOutcomeGate(marker.when)||marker.when.effectId!==first.id)return reject('Unbound outcome marker');
   for(const degree of marker.when.outcomes as DegreeOfSuccess[]){
-   if(!degrees.includes(degree)||markers.has(degree)||covered.has(degree)||saveOutcomes[degree].damageMultiplier!==0)return reject('Conflicting explicit empty outcome');
+   if(!degrees.includes(degree)||markers.has(degree)||saveOutcomes[degree].damageMultiplier!==0||marker.outcome!=='no-damage'&&covered.has(degree))return reject('Conflicting explicit empty outcome');
+   // A no-damage statement is not an unaffected statement. Other explicitly
+   // listed non-damage consequences remain intact.
    markers.add(degree);
   }
  }
  if(!basic&&!degrees.every(d=>covered.has(d)||markers.has(d)))return reject('Incomplete non-basic outcome table');
+ if(usesOwningDamage&&!degrees.every(d=>scales.has(d)||markers.has(d)))return reject('Owning packet scale missing for explicit degree');
  // Normalize absent empty persistent arrays to the existing profile shape.
  for(const degree of degrees)if(!saveOutcomes[degree].persistent!.length)delete saveOutcomes[degree].persistent;
  const profile={saveType:first.data.statistic as SaveKey,damageComponents,saveOutcomes};

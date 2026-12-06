@@ -49,3 +49,9 @@ test('positively classified description is retained in the census, not a missing
  assert.ok(!plan.gaps.includes('unresolved-source-span'));assert.equal(plan.executable,false);
  assert.equal(reviewComposition(row,[clause(null,[],'descriptive')],ids).status,'no-composition-candidate');
 });
+
+test('separator boundaries are preserved even between candidate blocks',()=>{
+ const row={id:'spell:separator',reviewKey:'g'};
+ const plan=reviewComposition(row,[clause(null,[op('check.roll')]),{...clause(null,[],'structural'),kind:'separator'},clause('failure',[op('condition.apply')])],ids);
+ assert.equal(plan.layers[0].segments[1].separatorBefore,true);
+});
