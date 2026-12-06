@@ -87,7 +87,7 @@ function exercise(row:Row,clause:Clause,source:Source,expected:Expected){
  const bound=registry.bind(candidate,review,authority);
  if(bound.ok===false)return {stage:'binding-blocked',issues:bound.issues};
  rules.registerAction(bound.definition);
- const mutate=(state:Combatant[],change:StateChange)=>change.type==='primitive.native-healing'?heal.mutate(state,change):condition.mutate(state,change);
+ const mutate=(state:Readonly<Combatant[]>,change:StateChange)=>change.type==='primitive.native-healing'?heal.mutate(state,change):condition.mutate(state,change);
  const resolver=new ActionResolver(rules,{
   ...registry.effects.ports(mutate),mutate,
   context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),
@@ -144,7 +144,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   let result:ReturnType<typeof exercise>|{stage:string;error:string};
   try{result=exercise(row,c,s,expected);}catch(e){result={stage:'exception',error:String(e).slice(0,240)};}
   count('component:'+result.stage);
-  if(result.stage!=='component-executed')block(result.stage+('issues' in result?':'+result.issues.map(i=>i.code).join(','):'') ,row.name);
+  if(result.stage!=='component-executed')block(result.stage+('issues' in result?':'+(result.issues??[]).map(i=>i.code).join(','):'') ,row.name);
   components.push({id:row.id,name:row.name,sourceFingerprint:row.sourceFingerprint,clauseKey:c.clauseKey,span:[c.start,c.end],degree:c.scope.degree,raw:c.raw,family:c.family,steps:c.steps,expected,...result});
  }
 }
