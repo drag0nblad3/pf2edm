@@ -296,5 +296,43 @@ export const publishedPreparedSpellChecks=cases.map<{id:string;sourceFile:string
  assert.equal(result.snapshot.state.find(a=>a.id===outside.id)?.currentHp,outside.currentHp);
  assert.equal(result.snapshot.receipts[0].changes.filter(c=>c.type==='spell.debit').length,1);
  assert.equal(executeDirectSaveSpell(result.snapshot,request,0,g,noRoll).status,'replayed');
- console.log('Independent rank-one Breathe Fire: geometry-derived targets, shared damage, slot debit and forged-list rejection.');
+
+ const empty=areaSaveSpellRequest('g-empty-cone',selection,{x:1,y:0},actors,option.spell,g);
+ assert.ok(empty);assert.deepEqual(empty.targetIds,[]);
+ assert.ok(previewDirectSaveSpell(snapshot,empty,g).allowed);
+ const wasted=executeDirectSaveSpell(snapshot,empty,0,g,noRoll);
+ assert.equal(wasted.status,'completed',JSON.stringify(wasted));
+ assert.equal(wasted.snapshot.state.find(a=>a.id===caster.id)?.actionsRemaining,1);
+ assert.equal(buildCastOptions(wasted.snapshot.state.find(a=>a.id===caster.id)!).find(o=>o.key===option.key)?.remaining??0,option.remaining-1);
+ assert.deepEqual(wasted.snapshot.state.filter(a=>a.id!==caster.id),actors.filter(a=>a.id!==caster.id));
+ assert.equal(wasted.snapshot.receipts[0].changes.filter(c=>c.type==='spell.debit').length,1);
+ assert.ok(wasted.snapshot.receipts[0].events.some(e=>e.data.emptyArea===true));
+ const invalidAim={...empty,choices:{...empty.choices,aimX:caster.x,aimY:caster.y}};
+ assert.equal(executeDirectSaveSpell(snapshot,invalidAim,0,g,noRoll).status,'rejected');
+ // An empty cast does not bypass source/caster/action restrictions.
+ assert.equal(executeDirectSaveSpell(snapshot,empty,0,{...g,turnOwnerId:outside.id},noRoll).status,'rejected');
+ const allySheet={...sheet,id:'cone-friendly-agent',name:'Cone ally'};
+ const mixedEncounter={...encounter,pcSpawns:[{x:1,y:1},{x:2,y:1}],enemies:encounter.enemies.filter(e=>e.id!=='cone-one')};
+ const mixed=initializeCombatants([sheet,allySheet],mixedEncounter,[]);
+ const mixedCaster=mixed.find(a=>a.sourceCharacterId===sheet.id)!;
+ const ally=mixed.find(a=>a.sourceCharacterId===allySheet.id)!;
+ assert.ok(mixedCaster&&ally);
+ const mixedOption=buildCastOptions(mixedCaster).find(o=>o.kind==='prepared'&&o.spell.name===name&&o.defaultRank===1&&!o.bondedRecall)!;
+ const mixedGeometry={...g,encounter:mixedEncounter,turnOwnerId:mixedCaster.id};
+ const mixedSelection={...selection,actorId:mixedCaster.id,optionKey:mixedOption.key};
+ const mixedRequest=areaSaveSpellRequest('g-friendly-fire',mixedSelection,{x:4,y:1},mixed,mixedOption.spell,mixedGeometry);
+ assert.ok(mixedRequest);assert.ok(mixedRequest.targetIds.includes(ally.id));
+ const mixedSnapshot=initialCombatantSnapshot(mixed);
+ assert.ok(previewDirectSaveSpell(mixedSnapshot,mixedRequest,mixedGeometry).allowed);
+ const omitAlly={...mixedRequest,targetIds:mixedRequest.targetIds.filter(id=>id!==ally.id)};
+ assert.equal(executeDirectSaveSpell(mixedSnapshot,omitAlly,0,mixedGeometry,noRoll).status,'rejected');
+ const friendly=executeDirectSaveSpell(mixedSnapshot,mixedRequest,0,mixedGeometry,{next:()=>.025});
+ assert.equal(friendly.status,'completed',JSON.stringify(friendly));
+ const allyAfter=friendly.snapshot.state.find(a=>a.id===ally.id)!;
+ assert.ok(allyAfter.currentHp<ally.currentHp,'Area damage must not exempt friendly creatures');
+ assert.equal(friendly.snapshot.receipts[0].changes.filter(c=>c.type==='spell.debit').length,1);
+ assert.ok(friendly.snapshot.receipts[0].events.some(e=>e.type==='damage.after'&&e.targetIds[0]===ally.id&&e.data.damageType==='fire'));
+ assert.equal(executeDirectSaveSpell(friendly.snapshot,mixedRequest,0,mixedGeometry,noRoll).status,'replayed');
+ console.log('Independent rank-one Breathe Fire: exact area recipients, friendly fire, empty-area debit, shared damage and replay.');
+
 }
