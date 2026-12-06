@@ -2,303 +2,97 @@ import {buildTacticalActionList} from './buildTacticalActionList';
 import {presentTacticalReceipts} from './presentTacticalReceipts';
 import {createTacticalVfxActions} from './createTacticalVfxActions';
 import {useTacticalEncounterState} from './useTacticalEncounterState';
-import {presentSpellReceipt} from './presentSpellReceipt';
+
 import { executeLegacyBoardStrike } from './executeLegacyBoardStrike';
 import { executeLegacyBoardSpell } from './executeLegacyBoardSpell';
 import { executeLegacyBoardSkill } from './executeLegacyBoardSkill';
 import { executeLegacyBoardReaction } from './executeLegacyBoardReaction';
 import { executeLegacyEnemyTurn } from './executeLegacyEnemyTurn';
-import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
-import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
-import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
-import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
-import {liveQuickenedActions} from '../lib/rules/combat/conditionState';
-import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
-import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
-import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
-import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
-import { classCriticalEligibility } from '../lib/rules/integration/classCriticalPredicates';
-import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
-import {combatActionRestrictions} from '../lib/rules/integration/combatConditionProjection';
-import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
-import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
-import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
-import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
-import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
-import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
-import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
-import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,planCompiledCackle,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
-import {planRetch,escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
-import {witchHex} from '../lib/rules/integration/witchPatrons';
-import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
-import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
+
+import { settleCombatConditionGrants } from '../lib/rules/integration/combatConditionGrants';
+
+import { planDragonbloodBreath, spendDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
+
+import { evilEyeSickenedFloor } from '../lib/rules/integration/witchHexEffects';
+import { planRetch } from '../lib/rules/integration/conditionRecoveryActions';
+
 import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
-import { footprintCenter } from '../lib/rules/combat/gridGeometry';
-import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
+
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
 import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
 import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
-import { AlchemistOracleActions } from './AlchemistOracleActions';
-import {encounterRoundSeconds,encounterTimeScope} from '../lib/rules/integration/encounterTime';
+
+import { encounterRoundSeconds } from '../lib/rules/integration/encounterTime';
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
-import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
+import { horizontalLeapDistance } from '../lib/rules/combat/jumping';
 import { executeBoardMovement } from '../lib/rules/integration/boardMovementActions';
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
-import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
+import { createBoardCheckActions, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid, type BoardMoveMode, type ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
-import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement, forcedMovementPermission } from '../lib/rules/combat/legacyBoardMovement';
+import { isBoardWallTile, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
-import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
+
 import { useTacticalCamera } from './useTacticalCamera';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
-import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
-import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
+
 import type { TurnWeaponAttempt } from '../types/pf2e';
-import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
-import { SUDDEN_CHARGE, planSuddenCharge, suddenChargeStrikeChoices } from '../lib/rules/integration/suddenCharge';
-import { runningReloadRequest } from '../lib/rules/integration/basicCombatActions';
-import { RUNNING_RELOAD, planRunningReload } from '../lib/rules/integration/runningReload';
-import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
-import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
-import { hasActionGrant } from '../lib/rules/imports/actionGrants';
-import { resolveScopedModifier } from '../lib/rules/imports/scopedModifiers';
+
 import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
-import { planEquipmentAction, CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,hasCrossbowAce, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
-import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
-import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
-import {ACTIVATE_DEFENSES,clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
-import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
-import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
-import {MIST_CONSTRICT,WOLF_WORRY,mistConstrictRequest,wolfWorryRequest} from '../lib/rules/integration/monsterConstrict';
-import {MORAY_PHARYNGEAL_JAWS,morayJawsRequest} from '../lib/rules/integration/morayJaws';
-import {MONSTER_GRAB,monsterGrabRequest,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
-import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
-import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
-import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
-import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
-import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
-import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
-import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
-import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
-import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
-import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
-import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
-import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
-import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
-import { expectedWornSaveAcquisitions, expectedEncounterWornSkills } from '../lib/rules/imports/wornItemModifiers';
-import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../lib/rules/combat/enemyAbilityLimits';
-import { followupAbility } from '../lib/monsterRules';
-import { settleDyingRecovery } from '../lib/rules/integration/dyingState';
-import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
-import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
-import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
-import {expectedDiehardAcquisitions} from '../lib/rules/integration/dyingState';
-import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
-import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
-import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
-import { pendingCombatPrompt, combatPromptDecision } from '../lib/rules/integration/combatPrompt';
+import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
+
+import { combatLightsForState } from '../lib/rules/integration/wispAbilities';
+
+import { refreshEidolonWeaponLinks } from '../lib/rules/imports/eidolonWeaponLink';
+
+import { saveEncounterCheckpoint, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
+import { dispatchCombatAction, resumeCombatAction } from '../lib/rules/integration/basicCombatActions';
+
+import { combatPromptDecision } from '../lib/rules/integration/combatPrompt';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
-import {canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
-import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+
 import type { ActionRequest } from '../lib/rules/core/contracts';
 import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
-import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
-import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
-import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
-import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
-import { outwitSkillBonus, recordScoundrelFeint, applyDistractingFeint, scoundrelCanStepAfterFeint } from '../lib/playerRules';
-import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
-import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
-import { planGroundMovement, scoundrelStepOptions, settleScoundrelStep, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
+import { planCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
+
+import { planGroundMovement, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
-import {
-  CharacterSheet,
-  Combatant,
-  CombatEncounterData,
-  CombatLogEntry,
-  ConditionInstance,
-  SkillKey,
-  ConditionName,
-  DarknessZone,
-  DegreeOfSuccess,
-  FloatingText,
-  ImportedFeat,
-  MapLightSource,
-  PendingHeroReroll,
-  CombatObjective,
-  PendingReaction,
-  RecallQuestionKey,
-  SaveKey,
-  SpellEntry,
-  SpellcasterProfile,
-  DailyResources,
-  WeaponAttack,
-} from '../types/pf2e';
-import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
-  hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
-} from '../lib/combatEngine';
-import {
-  dcBoundToModBound,
-  deduceBaseTargetFromRoll,
-  deduceSaveModFromHiddenSave,
-  formatEnemyAcLabel,
-  formatEnemyHpStatus,
-  formatNumericBound,
-  getEnemyKnowledge,
-  getEnemyWoundStatus,
-  getRecallEscalationInfo,
-  mergeBound,
-  RecallSkillOption,
-  resolveOrganizedPlayRecallKnowledge,
-  updateCombatantsWithEnemyIntel,
-} from '../lib/enemyIntel';
-import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
-import { getCritSpecDescription } from '../lib/pf2eCompendium';
-import {
-  computeMAP,
-  degreeColorClass,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  extractCritTraitDie,
-  formatMod,
-  getLevelDC,
-  rollD20,
-  rollDie,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
-import { playSfx } from '../lib/sfx';
-import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage, resolveDamagePackets } from '../lib/damagePackets';
-import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import {canPsiBurst,planPsiBurst,type PsiBurstMode} from '../lib/rules/integration/psychicFeats';
-import {ownedPsycheAction,canUsePsycheAction,planPsycheAction,restoreMindEligible,type PsycheAction} from '../lib/rules/integration/psychicActions';
-import {canUnleashPsyche,unleashPsyche,recordPsychicCast,psycheDamageBonus} from '../lib/rules/integration/psychicPsyche';
-import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSpellStatusDamage,sorcerousPotency } from '../lib/spellEffects';
-import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
-import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
-import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
-import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
-import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
-import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
-import { loremasterEtudeOptions, counterPerformanceModes, planCounterPerformance, betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
-import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
-import { beginHymn } from '../lib/rules/integration/bardHymn';
-import {planSustainSummon,summonSustainReady,sustainConditionChoices,planSustainCondition,dismissSustainChoices,planNativeEffectLifecycle,compiledSustainChoices,planLiveCompiledSustain,eligibleAuraSustain} from '../lib/rules/integration/combatSustain';
-import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
-import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
-import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
-import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
-import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
-import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, grandeurReveal, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
-import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
-import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
-import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
-import {activeClassStance,stanceStrikeProblem} from '../lib/earlyClassFeatures';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
-import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
-import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
-import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
-import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
-import { spendArchetypeItem } from '../lib/dailyResources';
-import { ArchetypeItemCounters } from './ArchetypeItemCounters';
-import { withMarshalAura, stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
-import { lookupTactic } from '../lib/pf2eRulesCompendium';
-import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
-import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
-import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
-import { getCombatantConditionSummary } from '../lib/conditionBadges';
-import { RecallKnowledgeModal } from './RecallKnowledgeModal';
-import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
-import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
-  vfxColorForDamageType,
-} from './CombatVfxLayer';
-import {
-  buildCombatantInspect,
-  buildConsumableInspect,
-  buildFeatInspect,
-  buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
-} from './InspectOverlay';
+import { previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
+import { Shield } from 'lucide-react';
+import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, CombatObjective, PendingReaction, SpellEntry, WeaponAttack } from '../types/pf2e';
+import { addOrUpdateCondition, resolveRolledEffectSave, cannotAct, getEffectiveSkill, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
 
-import { CombatAvatarThumb, CombatantStandeeToken } from './CombatBoardTokens';
+import { degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../lib/pf2eRules';
+import { playSfx } from '../lib/sfx';
+
+import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
+import { planPsiBurst, type PsiBurstMode } from '../lib/rules/integration/psychicFeats';
+import { planPsycheAction, type PsycheAction } from '../lib/rules/integration/psychicActions';
+
+import { basicDamage } from '../lib/spellEffects';
+
+import { rollSpellDisruption } from '../lib/rules/integration/spellDisruption';
+import { counterPerformanceModes, planCounterPerformance, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
+
+import { clearBardComposition } from '../lib/rules/integration/bardComposition';
+
+import type { PlayerActionKind } from '../lib/playerRules';
+
+import { equipWeapon, equipShield } from '../lib/playerRules';
+
+import { CastOption } from '../lib/spellcasting';
+
+import { type CastSelection } from '../lib/rules/integration/spellCastResources';
+
+import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY } from '../lib/rulesFilter';
+import { loadPinnedActions } from './CombatActionFilter';
+
+import { useDmMode } from '../lib/dmMode';
+import { CombatResultBanner, CombatVfxEvent } from './CombatVfxLayer';
+import { useInspect } from './InspectOverlay';
 
 export type { CombatCompletionPayload } from '../lib/rules/integration/encounterSettlement';
 import { settleEncounter, type CombatCompletionPayload } from '../lib/rules/integration/encounterSettlement';
@@ -612,7 +406,6 @@ function useTacticalBoardController({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnIndex]);
-
 
   // Spell Target Selection helper info (valid tokens & live AoE/Cone/Line/Emanation preview cells with LoE!)
   const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
@@ -1147,7 +940,6 @@ function useTacticalBoardController({
     if (!result.ok) { setCheckpointWarning('Encounter settlement rejected: ' + result.reason); return; }
     onComplete(result.payload);
   };
-
 
   const {castOptions, activeFeats, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts}=buildTacticalActionList(activeCombatant,activeActionsRemaining,actionQuery,pinnedActions,setPinnedActions);
 
