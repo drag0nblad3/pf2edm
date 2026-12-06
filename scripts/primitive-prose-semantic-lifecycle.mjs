@@ -24,6 +24,23 @@ export function lifecycleAtom(body,prior,ctx){
   if(!steps)return null;
   return make('action-event',actor,[op('composition.event-trigger',{event:'hostile-action',actor,...(against?{against}:{}),triggerBinding:'requires-review',then:steps})],['effect.duration','composition.instance-state','composition.predicate']);
  }
+ // Dismissal is an optional source-owned action with native action cost.
+ if((m=/^(You|The monster|The target|The creature) can Dismiss the (spell|effect)$/.exec(body))){
+  const actor=role(m[1].toLowerCase());
+  return make('dismiss-permission',actor,[op('effect.dismiss',{actor,optional:true,targetBinding:'owning-'+m[2],costBinding:'native-dismiss-review'})],['composition.instance-state','resource.cost']);
+ }
+ // Preserve linked action purpose and the skill it uses; do not infer
+ // modifiers from a mere equivalence statement.
+ if((m=/^(?:Using|Casting) (this action|this spell|[A-Za-z][A-Za-z -]{0,60}) counts as (?:creating|setting up) a disguise for the (@UUID\[[^\]]+\](?:\{[^}]+\})?) (?:use of (Deception)|action|activity)$/.exec(body))){
+  const action=identity(ctx,m[2]);if(action?.type!=='action')return null;
+  return make('disguise-equivalence',prior??'origin',[op('composition.transform',{recipient:prior??'origin',policy:'counts-as-disguise',action,sourceActionLabel:m[1],...(m[3]?{skill:m[3].toLowerCase()}:{}),formBinding:'owning-transformation-review'})],['composition.source-reference','composition.instance-state']);
+ }
+ // Rendering an explicitly referenced condition is a complete
+ // mechanical consequence of the preceding conceptual imagery.
+ if((m=/^Illusions bend light around the target, rendering it (@UUID\[[^\]]+\](?:\{[^}]+\})?)$/.exec(body))){
+  const condition=identity(ctx,m[1]);if(condition?.type!=='condition'||condition.name!=='Invisible')return null;
+  return make('condition-rendering','recipient',[op('condition.apply',{recipient:'recipient',conditionId:condition.targetId,name:condition.name,referenceStatus:condition.referenceStatus,durationBinding:'owning-effect-review'})],['composition.instance-state','composition.source-reference','effect.duration']);
+ }
  // Shape selection is a source-provided choice, not a new creature grant.
  if((m=/^(The monster|The target|The creature) changes its (?:shape|form) (indefinitely|for the duration)$/.exec(body))){
   const actor=role(m[1].toLowerCase());
