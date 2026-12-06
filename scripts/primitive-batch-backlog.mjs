@@ -1,0 +1,104 @@
+// Whole-source work queue, not another interpreter. Count exact records AND
+// review groups; keep evidence lanes distinct. No source is auto-approved.
+import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
+import fs from 'node:fs';
+import readline from 'node:readline';
+const degrees=['criticalFailure','failure','success','criticalSuccess'];
+const nativeLeaves=new Set(['vitality.healing','condition.apply','check.save']);
+const mechanicalTypes=new Set(['spell','feat','action','ability','melee','affliction','effect','condition']);
+const isLow=row=>Number.isSafeInteger(row.priorityLevel)?row.priorityLevel<=6:Number.isSafeInteger(row.level)&&row.level<=(row.type==='spell'?3:6);
+export function makeContentBacklog(){
+ const batches=new Map(),groups=new Map(),counts={records:0,lowRecords:0,lowGroups:0,lowGroupsWithCandidates:0,lowGroupsWithCompleteProse:0,lowGroupsWithBoundedSyntax:0,lowGroupsWithNativeLeafShape:0,completeOutcomeBlocks:0,structurallyLinkedOutcomeBlocks:0};
+ function add(row){
+  if(!mechanicalTypes.has(row.type))return;
+  counts.records++;
+  if(!isLow(row))return;
+  counts.lowRecords++;
+  const group=row.reviewKey||row.id;
+  if(!groups.has(group))groups.set(group,{id:group,types:new Set(),members:[],reasons:new Set(),candidate:false,completeProse:true,syntax:true,nativeShape:true});
+  const g=groups.get(group);g.types.add(row.type);g.members.push({id:row.id,name:row.name,type:row.type,level:row.level,priorityLevel:row.priorityLevel,sourceFingerprint:row.sourceFingerprint});
+  const reasons=new Set();
+  const addReason=(lane,key)=>reasons.add(lane+':'+key);
+  const inspect=(steps,linked=false)=>{
+   const plan=compilePrimitiveSteps(steps);
+   for(const i of plan.issues)addReason('compile',i.primitive+'/'+i.code);
+   if(plan.issues.length)g.syntax=false;
+   for(const o of [...plan.operations,...plan.schedules.flatMap(s=>s.operations)]){
+    if(!nativeLeaves.has(o.type)){addReason('handler',o.type);g.nativeShape=false;}
+    if(o.data?.producerId){addReason('binding','prior-value-edge');g.nativeShape=false;}
+    if(o.data?.actor==='each-recipient'||o.data?.recipient==='each-recipient'){addReason('binding','multi-recipient');g.nativeShape=false;}
+   }
+   for(const s of plan.schedules){addReason('binding','scheduled-composition');g.nativeShape=false;}
+   for(const d of plan.declarations){
+    addReason('declaration',d.type);
+    if(d.type!=='activation-cost'||d.data.kind!=='actions'||d.data.action!==null)g.nativeShape=false;
+   }
+   if(linked)addReason('review','cross-clause-check-owner');
+   return plan;
+  };
+  const cr=row.compositionReview??{};
+  let candidateCount=0,unresolved=0,mechanical=false;
+  for(const l of cr.layers??[]){
+   for(let index=0;index<l.segments.length;index++){
+    const s=l.segments[index],clauses=[...(s.clauses??[]),...Object.values(s.branches??{}).flat()];
+    candidateCount+=clauses.length;unresolved+=(s.unresolved??[]).length;
+    // Count potential grouping wins, without treating adjacency as authority.
+    const next=l.segments[index+1];
+    const producer=s.clauses?.length===1?s.clauses[0].steps:undefined;
+    const link=l.sourceLayer==='base'&&s.kind==='ordinary'&&s.section===null&&s.heightened===null&&s.list===null&&!s.unresolved?.length&&
+      next?.kind==='outcomes'&&next.section===null&&next.heightened===null&&next.list===null&&!next.unresolved?.length&&
+      producer?.length===1&&producer[0].primitive==='check.roll'&&producer[0].input?.kind==='save'&&producer[0].input?.basic!==true&&
+      degrees.every(d=>next.branches?.[d]?.length);
+    if(link){
+     const branches=Object.fromEntries(degrees.map(d=>[d,next.branches[d].flatMap(c=>c.steps)]));
+     const plan=inspect([...producer,{primitive:'composition.branch',input:{on:'recipient-save-degree',branches}}],true);
+     counts.completeOutcomeBlocks++;
+     if(plan.status==='compiled-unbound')counts.structurallyLinkedOutcomeBlocks++;
+     candidateCount+=degrees.reduce((n,d)=>n+next.branches[d].length,0);
+     mechanical||=plan.operations.length>0;
+     index++;continue;
+    }
+    if(s.kind==='outcomes')addReason('binding','outcome-check-owner');
+    for(const c of clauses){
+     if(c.parserComparison==='different-operations-review')addReason('review','parser-disagreement');
+     const plan=inspect(c.steps);mechanical||=plan.operations.length>0||plan.schedules.length>0;
+    }
+   }
+  }
+  if(candidateCount)g.candidate=true;
+  if(!candidateCount||unresolved){g.completeProse=false;addReason('source',unresolved?'unresolved-prose':'no-candidate-prose');}
+  if(!mechanical)g.nativeShape=false;
+  for(const gap of cr.gaps??[])addReason('review',gap);
+  for(const b of row.blockers??[])if(b!=='source-and-runtime-review-required'&&b!=='complete-prose-review')addReason('source',b);
+  for(const p of row.profiles??[])for(const b of p.blockers??[])addReason('profile',b);
+  for(const rule of row.structuredRuleReview??[])if(rule.status==='unsupported'||rule.status==='blocked')addReason('structured',rule.key+'/'+rule.status);
+  for(const reason of reasons){
+   g.reasons.add(reason);
+   if(!batches.has(reason))batches.set(reason,{key:reason,records:0,groups:new Set(),types:{},examples:[]});
+   const b=batches.get(reason);b.records++;b.groups.add(group);b.types[row.type]=(b.types[row.type]??0)+1;
+   if(b.examples.length<5)b.examples.push({id:row.id,name:row.name,level:row.level,type:row.type});
+  }
+ }
+ return {add,finish(){
+  counts.lowGroups=groups.size;
+  const queue=[...groups.values()].map(g=>{
+   if(g.candidate)counts.lowGroupsWithCandidates++;
+   if(g.candidate&&g.completeProse)counts.lowGroupsWithCompleteProse++;
+   if(g.candidate&&g.completeProse&&g.syntax)counts.lowGroupsWithBoundedSyntax++;
+   if(g.candidate&&g.completeProse&&g.syntax&&g.nativeShape)counts.lowGroupsWithNativeLeafShape++;
+   return {...g,types:[...g.types].sort(),reasons:[...g.reasons].sort()};
+  }).sort((a,b)=>Number(b.candidate&&b.completeProse&&b.syntax&&b.nativeShape)-Number(a.candidate&&a.completeProse&&a.syntax&&a.nativeShape)||a.reasons.length-b.reasons.length||a.id.localeCompare(b.id));
+  const batchList=[...batches.values()].map(b=>({...b,groupCount:b.groups.size,groups:[...b.groups].sort()})).sort((a,b)=>b.groupCount-a.groupCount||b.records-a.records||a.key.localeCompare(b.key));
+  return {schemaVersion:1,scope:'Low-level whole-source review backlog, not executable certification. Structural link candidates and leaf shapes do not authorize a source.',...counts,batches:batchList,groups:queue};
+ }};
+}
+if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
+ const [, , input, output]=process.argv;
+ if(!input||!output)throw Error('Usage: node scripts/primitive-batch-backlog.mjs content.jsonl batch-backlog.json');
+ const backlog=makeContentBacklog();
+ for await(const line of readline.createInterface({input:fs.createReadStream(input),crlfDelay:Infinity}))if(line.trim())backlog.add(JSON.parse(line));
+ const result=backlog.finish();
+ fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+ const {groups,batches,...summary}=result;
+ console.log('WHOLE_CONTENT_BACKLOG '+JSON.stringify({...summary,topBatches:batches.slice(0,20).map(({groups,...b})=>b),nearTerm:groups.filter(g=>g.candidate&&g.completeProse&&g.syntax&&g.nativeShape).slice(0,15).map(g=>({id:g.id,members:g.members.slice(0,2),reasons:g.reasons}))}));
+}
