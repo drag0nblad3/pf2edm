@@ -1,3 +1,4 @@
+import {checkPublishedLineAndHeightenedCone} from './integration-published-line-cone.cases';
 import assert from 'node:assert/strict';
 import type {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -171,4 +172,6 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  }
  console.log('Independent Caustic Blast effective ranks 1–3: exact burst geometry, shared damage, persistent acid on critical failure, no slot cost, forged aim rejection and replay.');
  }
+
+checkPublishedLineAndHeightenedCone(source,wolf,expectedDegree);
 }

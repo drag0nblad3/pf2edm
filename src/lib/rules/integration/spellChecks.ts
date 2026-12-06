@@ -1,3 +1,4 @@
+import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {bindCombatRuntimeContext,type CombatContextInput} from './combatRuntimeContext';
 import {projectBeforeRollContributions} from '../core/beforeRollContributions';
 import type {RuntimeContribution} from '../core/runtimeOwnership';
@@ -106,6 +107,7 @@ export function projectSpellBeforeRoll(input:SpellBeforeRollInput|undefined,cast
  return result.projection.candidates;
 }
 export interface ScopedSpellCheckAdjustments {
+ effectClock?:CompiledEffectClockContext;
  beforeRoll?:SpellBeforeRollInput;
  ephemeral?:SpellEphemeralInput;
  modifierAdjustments?:readonly NumericModifierAdjustment[];
@@ -140,7 +142,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
  const candidates:NumericModifier[]=[
    ...combatConditionCandidates(caster,'attack-spell',context.attribute),
    ...combatStatusCandidates(caster,'attack'),
-   ...liveCompiledModifiers(caster,'attack'),
+   ...liveCompiledModifiers(caster,'attack',undefined,context.effectClock),
    {source:'guidance',type:'status',value:context.guidance?guidanceBonus(caster.conditions):0},
    {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
    ...(context.extra??[]),

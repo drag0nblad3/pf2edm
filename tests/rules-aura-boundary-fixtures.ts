@@ -1,4 +1,10 @@
-import {executeReviewedAuraStep,commitReviewedAuraBoundary,executeReviewedAuraLifecycle,executeReviewedAuraStrike} from '../src/lib/rules/integration/reviewedAuraTransactions';
+import {auraAnchor} from '../src/lib/rules/integration/reviewedAuraMembership';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {directSaveSpellRequest,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {executeReviewedAuraStep,commitReviewedAuraBoundary,executeReviewedAuraLifecycle,executeReviewedAuraStrike,executeReviewedAuraSave} from '../src/lib/rules/integration/reviewedAuraTransactions';
 
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
@@ -146,4 +152,30 @@ assert.equal(boundary(actors,{groups,applications:auraAuthority.applications}).a
  assert.equal(killed.value.snapshot.state.find(a=>a.id===hero.id)?.defeated,true);
  assert.equal(killed.value.authority.groups.length,0);
  assert.ok(killed.value.snapshot.state.every(a=>!a.compiledEffects));
+
+ // Real published cantrip and legal Wizard acquisition, not isolated save math.
+ const draft=createRecommendedDraft('Wizard',1);
+ const sheet=buildCharacterSheetFromDraft({...draft,attachCompanion:false,selectedCantrips:['Daze',...draft.selectedCantrips.filter(n=>n!=='Daze')]});
+ const wolf=searchCreatures('Wolf').find(c=>c.name==='Wolf');assert.ok(wolf);
+ const saveEncounter:CombatEncounterData={...encounter,id:'reviewed-aura-save',pcSpawns:[{x:1,y:1}],enemies:[instantiateCreature({compendiumId:wolf.id,id:'aura-save-wolf',spawnX:2,spawnY:1})]};
+ const saveActors=initializeCombatants([sheet],saveEncounter,[]),saveCaster=saveActors.find(a=>a.side==='pc')!,victim=saveActors.find(a=>a.side==='enemy')!;
+ const option=buildCastOptions(saveCaster).find(o=>o.kind==='cantrip'&&o.spell.name==='Daze');assert.ok(option?.usable);
+ const saveApp={...strikeApp,groupId:'save-aura',originId:saveCaster.id,source:{...strikeApp.source,acquisition:{...strikeApp.source.acquisition,ownerId:saveCaster.id}},definition:{...strikeApp.definition}};
+ const saveBindings=bindings.map(b=>({...b,definition:{...b.definition,members:[{...b.definition.members[0],selectors:['will']}]}}));
+ const parent:EffectGroup={id:saveApp.groupId,ownerId:saveCaster.id,sourceId:saveApp.definition.occurrence.source.id,duration:{kind:'encounter',encounterId:saveEncounter.id},members:[auraAnchor(saveApp)]};
+ const saveAura=settleReviewedAuraBoundary(saveActors,saveEncounter,tileMap,{groups:[parent],applications:[{application:saveApp,bindings:saveBindings}]});
+ const saveValue={snapshot:initialCombatantSnapshot(saveAura.actors),authority:saveAura.authority};
+ const saveG={encounter:saveEncounter,tileMap,strike:{encounter:saveEncounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:saveCaster.id}};
+ const saveRequest=directSaveSpellRequest('aura-save-daze',{actorId:saveCaster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},victim.id);
+ assert.equal(executeDirectSaveSpell(saveValue.snapshot,saveRequest,0,saveG.strike,noRoll).status,'rejected');
+ const dc=saveCaster.spellcasters![option.casterIndex].spellDC,natural=dc-victim.saves.will-1;
+ assert.ok(natural>1&&natural<20);
+ const saveTape=[(natural-.5)/20,.75];
+ const saved=executeReviewedAuraSave(saveValue,0,saveRequest,saveG,{next:()=>{const n=saveTape.shift();assert.ok(n!==undefined);return n;}});
+ assert.equal(saved.status,'completed',JSON.stringify(saved));assert.equal(saveTape.length,0);
+ const saveReceipt=saved.value.snapshot.receipts[0];
+ assert.equal(saveReceipt.events.find(e=>e.type==='check.degree')?.data.degree,'success');
+ assert.equal(saveReceipt.changes.find(c=>c.type==='spell.save-outcome')?.data.saveDelta,2);
+ assert.equal(saved.value.snapshot.state.find(a=>a.id===saveCaster.id)?.actionsRemaining,1);
+ assert.equal(executeReviewedAuraSave(saved.value,0,saveRequest,saveG,noRoll).status,'replayed');
 }
