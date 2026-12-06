@@ -2,6 +2,7 @@
 // and outcome slots. Full consumption required; no unknown suffix discarded.
 // This is an offline review IR, never an executable runtime instruction.
 import {sentenceSpans} from './primitive-prose-fragments.mjs';
+import {lifecycleAtom} from './primitive-prose-semantic-lifecycle.mjs';
 const op=(primitive,input)=>({primitive,input});
 const unique=xs=>[...new Set(xs)].sort();
 const actors={'the target':'recipient','the creature':'recipient','each creature':'each-recipient','each target':'each-recipient','you':'origin','the monster':'origin'};
@@ -147,6 +148,8 @@ function parseAtom(raw,prior,scope,ctx,lower){
  if((m=/^Attempt to counteract the affliction if it is a (curse|disease|poison)(?:, (curse|disease|poison))?(?:,? or (curse|disease|poison))?$/.exec(body))){
   return {kind:'conditional-counteract',actor:'origin',traits:unique(m.slice(1).filter(Boolean))};
  }
+ const lifecycle=lifecycleAtom(body,prior,ctx);
+ if(lifecycle)return lifecycle;
  const recovery=recoveryEvent(body,ctx);
  if(recovery){
   const outcomes=recovery.consequence.split(/,? and /);
@@ -201,6 +204,7 @@ function parseAtom(raw,prior,scope,ctx,lower){
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.steps&&n.requires)return {steps:n.steps,requires:n.requires};
  if(n.kind==='packet-multiplier')return {steps:[op('damage.combat-application',{recipient:n.actor,multiplier:n.multiplier,damageBinding:'owning-initial-packet-review'}),op('damage.persistent-apply',{recipient:n.actor,multiplier:n.multiplier,damageBinding:'owning-persistent-packet-review'})],requires:['composition.value-binding','composition.sequence','composition.instance-state','damage.persistent-tick','damage.persistent-recovery','check.degree']};
  if(n.kind==='end-persistent-packet')return {steps:[op('effect.duration',{policy:'end-associated-persistent-damage',packetBinding:'owning-persistent-packet-review'})],requires:['damage.persistent-apply','composition.instance-state','composition.value-binding']};
  if(n.kind==='recovery-event'){
