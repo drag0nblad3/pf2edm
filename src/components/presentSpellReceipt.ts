@@ -40,6 +40,13 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
       }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){
         const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
+        if(!receipt.request.targetIds.length){
+          const disrupted=receipt.status==='disrupted';
+          const detail=disrupted?'Casting disrupted; actions and resources spent.':'No creatures in the area; actions and resources spent.';
+          pushLog({actorName:actor.name,side:actor.side,action:name,detail});
+          showResultBanner({actorName:actor.name,actionName:name,headline:disrupted?'Spell disrupted':'Empty area',detail,tone:'info'});
+          return true;
+        }
         const recipientIds=receipt.status==='disrupted'?receipt.request.targetIds.slice(0,1):receipt.request.targetIds;
         for(const recipientId of recipientIds){
         const target=actors.find(c=>c.id===recipientId);
