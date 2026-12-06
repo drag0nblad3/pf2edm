@@ -10,6 +10,10 @@ on:
       - 'src/lib/rules/core/primitiveNativeBinding.ts'
       - 'src/lib/rules/core/primitiveSourceBundle.ts'
       - 'tests/rules-primitive-source-bundle.cases.ts'
+      - 'tests/rules-primitive-source-acquisition.cases.ts'
+      - 'src/lib/rules/integration/boundSourceRecurring.ts'
+      - 'src/lib/rules/integration/reviewedRecurringPrimitive.ts'
+      - 'tests/rules-reviewed-lifecycle-effects.cases.ts'
       - 'src/lib/rules/integration/nativePrimitive*.ts'
       - 'tests/rules-primitive-native-binding.test.ts'
       - 'tests/rules-primitive-predicate.cases.ts'
@@ -50,6 +54,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/rules-primitive-native-binding.test.ts
       - run: bun tests/rules-primitive-source-bundle.cases.ts
+      - run: bun tests/rules-reviewed-lifecycle-effects.cases.ts
       - run: bun tests/rules-primitive-native-damage.test.ts
       - run: bun tests/rules-primitive-save-profile.test.ts
       - run: bun tests/rules-primitive-basic-save-production.test.ts
