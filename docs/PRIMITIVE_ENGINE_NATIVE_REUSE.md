@@ -212,3 +212,7 @@ Rank packet increments, including separate immediate and persistent packets, are
 ## Recipient contextual binding
 
 Bound reviewed living/undead/construct and willingness conditionals to the existing native predicate evaluator. Explicit authoritative recipient-relative boolean facts are required; absence, malformed fact values, mismatched subjects, guessed willingness and unsupported nested branches remain blocked. Validate both candidate bodies with the shared compiler before selection. The adapter returns a selected plan only; the root transaction still owns execution, payment and replay. Regression exercises translated conditional healing against true, false and missing context.
+
+## Subordinate action reuse
+
+Simple reviewed Stride/Step/Strike/Stand/Leap sequences compile as child declarations, not immediate free actions. The adapter compares exact reviewed child IDs, optionality, sequential MAP, and individual covered action-cost IDs and projects into the existing ReviewedActivityBinding. Native child authorization still checks the paid parent and live target/movement/weapon selection. No new activity executor. Complex MAP, special damage groups and additional targeting policy remain separate review lanes.

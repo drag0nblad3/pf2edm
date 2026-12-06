@@ -44,6 +44,10 @@ export const sourceContracts={
   if(!exact(i,['actor','policy','predicate','durationBinding'])||!actor(i.actor)||i.policy!=='prohibit'||!exact(i.predicate,['actionCost'])||i.predicate.actionCost!=='reaction'||i.durationBinding!=='owning-effect-review')return issue('Expected source-bound reaction prohibition');
   return {scope:i.actor==='origin'?'action':'target',operation:'restriction.apply',data:i,requires:['owning-application','restriction-authority','duration-policy']};
  },
+ 'action.subordinate':i=>{
+  if(!exact(i,['actor','action','optional','costBinding'])||i.actor!=='origin'||!['stride','step','strike','stand','leap'].includes(i.action)||typeof i.optional!=='boolean'||i.costBinding!=='requires-review')return issue('Expected simple source-reviewed child action');
+  return declaration('subordinate-action',i,['registered-child-action','parent-payment-authority','child-selection-authority','map-policy']);
+ },
  'composition.rank-mode':i=>{
   if(exact(i,['heading','kind','changes'])&&text(i.heading)&&i.kind==='increments'&&Array.isArray(i.changes)&&i.changes.length===2&&i.changes.every(c=>exact(c,['formula','packetBinding'])&&incrementFormula(c.formula)&&['initial-damage-review','persistent-damage-review'].includes(c.packetBinding))&&new Set(i.changes.map(c=>c.packetBinding)).size===2)return declaration('rank-packet-increments',i,['rank-profile-review','rank-packet-binding']);
   if(exact(i,['heading','kind','duration'])&&text(i.heading)&&i.kind==='patch'&&exact(i.duration,['value','unit'])&&pos(i.duration.value)&&unit(i.duration.unit))return declaration('rank-duration',i,['rank-profile-review','duration-policy']);
