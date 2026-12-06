@@ -36,3 +36,8 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
   }
   return found;
 }
+
+/** One suppression policy for route classification, legacy execution and previews. */
+export function movementSuppressesReactions(actor:Combatant,mode:string,costFt:number):boolean{
+ return mode==='step'||mode==='running_reload_step'||(['stride','sudden_charge','running_reload_stride'].includes(mode)&&costFt<=actor.speedFt/2&&!!actor.feats?.some(f=>f.name.toLowerCase()==='mobility'));
+}

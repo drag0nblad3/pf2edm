@@ -1,10 +1,11 @@
+import {executeBoardShove} from './executeBoardShove';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
 import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
 import {planRetch,escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
-import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
+import { repositionOptions, repositionResult, settleRepositionPath } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
@@ -483,49 +484,11 @@ export function executeLegacyBoardSkill(ports:Ports,
         const permission=forcedMovementPermission(combatants,target,forceCheck);
         if(permission.status==='manual'){setAdjNote('Reposition: '+permission.reason);setShowAdjudicate(true);extraNote=' GM adjudication: '+permission.reason;}
         else if(permission.status==='blocked')extraNote=' '+permission.reason;
-        else if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>{
-          const live=prev.find(c=>c.id===target.id);
-          return live&&forcedMovementPermission(prev,live,forceCheck).status==='allowed'?reconcileReachBoundConditions(applyLegacyMovementPlacement(prev,live,dest.x,dest.y,dest.zFt)):prev;
-        });appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
+        else if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>settleRepositionPath(prev,activeCombatant.id,target.id,maneuverReachFt,repositionPath!,deg==='criticalSuccess',encounter,tileMap,forceCheck));appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
       } else if (kind === 'shove') {
-        const displacement={direction:'away' as const,feet:deg==='criticalSuccess'?10:5};
-        const preview=settleRadialForcedMovement(combatants,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}});
-        const dest=preview.state.find(c=>c.id===target.id);
-        if(preview.status==='manual'){
-          extraNote=' GM adjudication: '+preview.reason;
-          setAdjNote('Shove: '+preview.reason);setShowAdjudicate(true);
-        } else if(preview.status==='moved'&&dest){
-          const destX=dest.x,destY=dest.y,nz=dest.zFt,prevZ=target.zFt;
-          triggerUnitSlide([target.id],target.x,target.y,destX,destY,target.side);
-          setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}}).state);
-          appliedLabel = `SHOVED ${preview.distanceFt}FT`;
-          extraNote = ` Pushed back to (${destX}, ${destY})!`;
-
-          // Check Shove into Elevation Drop or Hazard!
-          const dropFt = prevZ - nz;
-          if (dropFt >= 5) {
-            const fallDmg = ancestryFallingDamage(target,dropFt);
-            if (fallDmg > 0) {
-              applyDamageToCombatant(target.id,fallDmg,'bludgeoning',false,'Shove Fall',{falling:true});
-              extraNote += ` Dropped ${dropFt} ft (${fallDmg} raw falling damage).`;
-            }
-          }
-          const destTile = occupiedSquareKeys({...target,x:destX,y:destY}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
-          if (destTile?.terrain === 'hazard') {
-            // Unstatted hazard tiles use a simple hazard of the encounter's level: level-based DC (GM Core).
-            const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
-            const hazRoll = rollD20();
-            const hazDeg = evaluateDegreeOfSuccess(hazRoll, hazRoll + getEffectiveSave(target, 'reflex',{trap:destTile.hazardKind==='trap'}), hazDc);
-            const rawHaz = rollFormula(destTile.hazardDamage ?? '1d8').total;
-            const hazDmg = hazDeg === 'criticalSuccess' ? 0 : hazDeg === 'success' ? Math.floor(rawHaz / 2) : hazDeg === 'criticalFailure' ? rawHaz * 2 : rawHaz;
-            if (hazDmg > 0) {
-              applyDamageToCombatant(target.id, hazDmg, 'force', hazDeg === 'criticalFailure', destTile.label ?? 'Hazard');
-              extraNote += ` Triggered ${destTile.label ?? 'Hazard'} (${hazDmg} dmg)!`;
-            }
-          }
-        } else {
-          extraNote = ' Blocked from moving further back.';
-        }
+        const shove=executeBoardShove(ports,activeCombatant,target,deg,total,fixed?10:nat);
+        extraNote=shove.extraNote;
+        if(shove.appliedLabel)appliedLabel=shove.appliedLabel;
       } else if (kind === 'grapple') {
         const cond: ConditionName = deg === 'criticalSuccess' ? 'Restrained' : 'Grabbed';
         appliedLabel = cond.toUpperCase();
@@ -591,7 +554,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       // PF2e Remastered RAW Critical Failure penalties!
       if(kind==='reposition'){
         const choice=repositionOptions(target,activeCombatant,meleeReachFt(target),5,combatants,encounter,tileMap)[0];
-        if(choice&&forcedMovementPermission(combatants,activeCombatant).status==='allowed'){triggerUnitSlide([activeCombatant.id],activeCombatant.x,activeCombatant.y,choice.x,choice.y,activeCombatant.side);setCombatants(prev=>reconcileReachBoundConditions(applyLegacyMovementPlacement(prev,activeCombatant,choice.x,choice.y,choice.zFt)));extraNote=' Target repositions you 5 ft.';}
+        if(choice&&forcedMovementPermission(combatants,activeCombatant).status==='allowed'){triggerUnitSlide([activeCombatant.id],activeCombatant.x,activeCombatant.y,choice.x,choice.y,activeCombatant.side);setCombatants(prev=>settleRepositionPath(prev,target.id,activeCombatant.id,meleeReachFt(target),choice,false,encounter,tileMap));extraNote=' Target repositions you 5 ft.';}
         else if(choice){setAdjNote('Counter-reposition requires a force check or adjudication.');setShowAdjudicate(true);extraNote=' Counter-reposition requires adjudication.';}
         else extraNote=' Target has no legal counter-reposition.';
       } else if (kind === 'trip' || kind === 'shove') {
