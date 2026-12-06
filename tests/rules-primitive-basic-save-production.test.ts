@@ -17,8 +17,8 @@ for(const record of profiles){
   const patch=record.ranks[String(rank)],spell=heightenSpell(acquired,rank);
   assert.deepEqual(spell.damageComponents,patch.damageComponents);assert.deepEqual(spell.saveOutcomes,patch.saveOutcomes);
   assert.equal(spell.rangeFt,record.rangeFt);assert.equal(spell.areaRadiusFt,record.area.v);
-  assert.equal(reviewedAtomicDirectSaveSource(spell,rank*2),rank===record.baseRank?record.id:undefined);
-  if(rank===record.baseRank)assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType}]},rank*2),undefined);
+  assert.equal(reviewedAtomicDirectSaveSource(spell,rank*2),record.id);
+  assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType}]},rank*2),undefined);
   validated++;
  }
  const approval=primitiveBasicSaveApprovals.find(a=>a.id===record.id)!;
@@ -26,7 +26,7 @@ for(const record of profiles){
  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening/);
 }
 assert.equal(validated,16);
-console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact base-rank gateway admissions and acquisition');
+console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact all-rank gateway admissions and acquisition');
 
  // Source-specific policy now lives entirely in reviewed data. A different
  // approved source can be added without modifying any runtime TypeScript.
@@ -38,7 +38,7 @@ for(const a of primitiveBasicSaveApprovals){
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,a.fingerprint),true);
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,'0'.repeat(64)),false);
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank),false);
- assert.deepEqual(reviewedAtomicDirectSaveRanks[a.id],[a.baseRank]);
+ assert.deepEqual(reviewedAtomicDirectSaveRanks[a.id],Array.from({length:11-a.baseRank},(_,i)=>a.baseRank+i));
 }
 const fixture={id:'spells:FixtureOnly',ranks:[1,3],kind:'primitive-reviewed-profile',profileFingerprint:'a'.repeat(64)};
 const parsed=parseReviewedDirectSaveAdmissions({schemaVersion:1,records:[fixture]});
@@ -48,3 +48,5 @@ assert.equal(directSaveAdmissionMatches(parsed,'spells:Other',3,fixture.profileF
 for(const records of [[fixture,fixture],[{...fixture,ranks:[0]}],[{...fixture,ranks:[1,1]}],[{...fixture,profileFingerprint:'stale'}],[{...fixture,kind:'legacy-reviewed-profile'}]])
  assert.throws(()=>parseReviewedDirectSaveAdmissions({schemaVersion:1,records}));
 console.log('Direct-save gateway reads validated independent data admission, rejecting stale fingerprints and unauthorized ranks');
+
+import './rules-primitive-heightened-save.cases';

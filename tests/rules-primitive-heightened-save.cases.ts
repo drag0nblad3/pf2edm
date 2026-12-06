@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {areaSaveSpellRequest,executeDirectSaveSpell,canRouteDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
+
+// Independent expected dice scaling; imported-style explicit prepared slot
+// fixtures exercise the same board ownership, geometry, payment and outcome
+// settlement used by the live route. Fixed save modifiers make all degrees
+// reachable at each rank; not a test of high-level character progression.
+const cases=[
+ {name:'Fireball',id:'spells:sxQZ6yqTn0czJxVd',sides:6,count:(rank:number)=>rank*2,targetX:7},
+ {name:'Lightning Bolt',id:'spells:9AAkVUCwF6WVNNY2',sides:12,count:(rank:number)=>rank+1,targetX:2}
+];
+const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
+const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',5),attachCompanion:false});
+let journeys=0;
+for(const test of cases)for(let rank=3;rank<=10;rank++){
+ const level=2*rank-1,base=resolveSpellEntry(test.name,3,'arcane',level);
+ const profile:SpellcasterProfile={name:'Reviewed prepared fixture',tradition:'arcane',castingType:'prepared',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},spells:[base],preparedSlots:{[rank]:[{spellName:base.name,expended:false}]}};
+ const encounter:CombatEncounterData={id:test.name+':'+rank,title:'Heightened native save',subtitle:'Regression',description:'Prepared spell profile and exact recipient geometry',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
+  instantiateCreature({compendiumId:wolf.id,id:'target',spawnX:test.targetX,spawnY:1}),
+  instantiateCreature({compendiumId:wolf.id,id:'peer',spawnX:test.targetX+1,spawnY:1}),
+  instantiateCreature({compendiumId:wolf.id,id:'outside',spawnX:9,spawnY:9})]};
+ const actors=initializeCombatants([sheet],encounter,[]).map(a=>a.side==='pc'?{...a,level,spellcasters:[profile],conditions:[],feats:[],actionsRemaining:3}:{...a,currentHp:1000,maxHp:1000,tempHp:0,saves:{...a.saves,reflex:7},conditions:[],reactionAvailable:false});
+ const caster=actors.find(a=>a.side==='pc')!;const option=buildCastOptions(caster).find(o=>o.spell.name===test.name&&o.defaultRank===rank&&o.kind==='prepared')!;
+ assert.ok(option?.usable);assert.equal(reviewedAtomicDirectSaveSource(option.spell,level),test.id);
+ assert.equal(option.spell.damageFormula,test.count(rank)+'d'+test.sides);
+ const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
+ const request=areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.targetX===7?{x:7,y:1}:{x:4,y:1},actors,option.spell,g);
+ assert.ok(request);assert.equal(request.targetIds.length,2);assert.ok(!request.targetIds.includes(caster.id));
+ const initial=initialCombatantSnapshot(actors);
+ assert.equal(canRouteDirectSaveSpell(initial,request,g,option.spell),true,JSON.stringify(previewDirectSaveSpell(initial,request,g)));
+ const raw=test.count(rank)*3;
+ for(const [natural,degree,multiplier] of [[1,'criticalFailure',2],[5,'failure',1],[10,'success',.5],[20,'criticalSuccess',0]] as const){
+  let draws=0;
+  const tx={...request,id:request.id+':'+natural};
+  const result=executeDirectSaveSpell(initial,tx,0,g,{next:()=>++draws<=request.targetIds.length?(natural-.5)/20:2.5/test.sides});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  if(result.status!=='completed')throw Error('Missing heightened receipt');
+  for(const id of request.targetIds){
+   assert.equal(result.snapshot.state.find(a=>a.id===id)?.currentHp,1000-Math.floor(raw*multiplier));
+   assert.equal(result.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(id))?.data.degree,degree);
+  }
+  const casterAfter=result.snapshot.state.find(a=>a.id===caster.id)!;
+  assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
+  const changes=result.receipt.changes.filter(c=>c.type==='spell.save-outcome');assert.equal(changes.length,2);
+  assert.ok(changes.every(c=>c.source.id===test.id));assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
+  assert.equal(draws,request.targetIds.length+(multiplier===0?0:test.count(rank)));
+  assert.equal(result.snapshot.state.find(a=>a.side==='enemy'&&!request.targetIds.includes(a.id))?.currentHp,1000);
+  assert.equal(executeDirectSaveSpell(result.snapshot,tx,0,g,{next:()=>{throw Error('Heightened replay consumed die');}}).status,'replayed');
+  journeys++;
+ }
+}
+assert.equal(journeys,64);
+console.log('64 heightened production gateway journeys across 16 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
