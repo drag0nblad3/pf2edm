@@ -95,3 +95,5 @@ import './rules-reviewed-optional-decision.cases';
 import './rules-reviewed-save-retry.cases';
 
 import './rules-reviewed-spell-retry-composition.cases';
+
+import './rules-reviewed-retry-clause-admission.cases';
