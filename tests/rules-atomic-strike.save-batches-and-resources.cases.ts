@@ -48,7 +48,26 @@ assert.ok(composedResult.state.find(c=>c.id===liveHero.id)?.conditions.some(c=>c
 assert.equal(JSON.stringify(compositionInitial),compositionBefore);
 assert.throws(()=>settleSaveOutcome(compositionInitial,composedOutcome,{...settlementContext,targetId:'missing'},()=>1));
 assert.throws(()=>settleSaveOutcome([...compositionInitial,compositionInitial[0]],composedOutcome,settlementContext,()=>1));
-console.log('Shared save composition: non-spell origin, all degrees, rank gate, pure native settlement and identity rejection passed.');
+// Persistent damage keeps the same trusted application identity as ordinary
+// outcome conditions. Stronger same-type damage owns the replacement.
+{
+ const payload={packets:[],conditions:[],persistent:[{formula:'1d4',type:'acid'}]};
+ const apply=(state:Combatant[],applicationId:string,formula:string)=>settleSaveOutcome(state,{...payload,persistent:[{formula,type:'acid'}]},{...settlementContext,applicationId},()=>{throw Error('Persistent application must not roll');}).state;
+ const find=(state:Combatant[])=>state.find(c=>c.id===liveHero.id)!.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='acid');
+ const first=apply(compositionInitial,'acid-first','1d4');
+ assert.deepEqual(find(first),{name:'Persistent Damage',damageFormula:'1d4',damageType:'acid',sourceId:liveEnemy.id,applicationId:'acid-first'});
+ const weaker=apply(first,'acid-weaker','1');
+ assert.deepEqual(find(weaker),find(first));
+ const stronger=apply(weaker,'acid-stronger','2d4');
+ assert.equal(find(stronger)?.applicationId,'acid-stronger');
+ assert.equal(find(stronger)?.sourceId,liveEnemy.id);
+ assert.equal(find(stronger)?.damageFormula,'2d4');
+ assert.deepEqual(find(JSON.parse(JSON.stringify(stronger))),find(stronger));
+ const immunity=compositionInitial.map(a=>a.id===liveHero.id?{...a,immunities:['acid']}:a);
+ assert.equal(find(apply(immunity,'acid-immune','1d4')),undefined);
+ assert.equal(find(compositionInitial),undefined);
+}
+console.log('Shared save composition: non-spell origin, all degrees, rank gate, pure native settlement, persistent source ownership and identity rejection passed.');
 
 const thirdSaveTarget={...compositionInitial[0],id:'third-save-target',name:'Third save target'};
 const batchActors=[...compositionInitial,thirdSaveTarget];
