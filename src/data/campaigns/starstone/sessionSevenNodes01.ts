@@ -307,11 +307,17 @@ export const nodes: Record<string, SessionNode> = {
         skill: 'medicine',
         dc: 21,
         setFlagOnSuccess: 's7_diver_stabilized',
+        lootFound: {
+          name: "Staff of Protection",
+          gpValue: 230,
+          equipmentSourceId: 'equipment:4O00N0HoPz5ywNyz',
+          description: "Rina reveals a dry emergency equipment niche containing a staff of protection in gratitude for her rescue.",
+        },
         outcomes: {
           criticalSuccess:
-            'Grateful to be left alive, Rina whispers Selene Varr’s exact crossfire layout in the Relay Vault (+1 Blessed in the climax) and reveals Selene came straight from Escadar’s naval signal tower!',
+            'Grateful to be left alive, Rina whispers Selene Varr’s exact crossfire layout in the Relay Vault (+1 Blessed in the climax) and reveals Selene came straight from Escadar’s naval signal tower! You recover Staff of Protection.',
           success:
-            'Rina steadies her breathing and warns you that Tide-Archivist Selene Varr rewired two First Age clockworks with an Alkenstar pyrite rod.',
+            'Rina steadies her breathing and warns you that Tide-Archivist Selene Varr rewired two First Age clockworks with an Alkenstar pyrite rod. You recover Staff of Protection.',
           failure:
             'You bandage her bruises cleanly, though shock keeps her shivering too hard to give tactical details.',
         },

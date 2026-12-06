@@ -54,11 +54,17 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'stealth',
           dc: 19,
           setFlagOnSuccess: 's4_perimeter_deduced',
+          lootFound: {
+            name: "Lifting Belt",
+            gpValue: 80,
+            equipmentSourceId: 'equipment:g2oaOGSpttfH1q6W',
+            description: "An enchanted lifting belt recovered from an abandoned scout's equipment cache while tracing the raiders.",
+          },
           outcomes: {
             criticalSuccess:
-              'You trace the shale strata straight to the Bonekeep Watch-Road and spot the exact herding pattern—the raiders aren’t looting caravans clean, they are driving witnesses away from a guarded perimeter!',
+              'You trace the shale strata straight to the Bonekeep Watch-Road and spot the exact herding pattern—the raiders aren’t looting caravans clean, they are driving witnesses away from a guarded perimeter! You recover Lifting Belt.',
             success:
-              'You trace the shale strata straight to the twin basalt spires flanking the Bonekeep Watch-Road—and notice the raiders are herding caravans south rather than looting them clean. They are guarding a fixed perimeter!',
+              'You trace the shale strata straight to the twin basalt spires flanking the Bonekeep Watch-Road—and notice the raiders are herding caravans south rather than looting them clean. They are guarding a fixed perimeter! You recover Lifting Belt.',
             failure:
               'The tracks point generally toward the Bonekeep Watch-Road, though windblown dust blurs the exact perimeter.',
           },

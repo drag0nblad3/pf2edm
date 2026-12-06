@@ -373,9 +373,15 @@ export const nodes: Record<string, SessionNode> = {
           dc: 20,
           alternateLore: { names: ['Sailing', 'Engineering'], dc: 18 },
           setFlagOnSuccess: 's6_longboat_patched',
+          lootFound: {
+            name: "Armor Potency (+1)",
+            gpValue: 160,
+            equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr',
+            description: "A transferable armor potency runestone Corin awards for preserving his expedition's chart-tube and equipment.",
+          },
           outcomes: {
             success:
-              'Your quick resin patch seals the backup soundings dry and earns Corin’s lasting respect.',
+              'Your quick resin patch seals the backup soundings dry and earns Corin’s lasting respect. You recover Armor Potency (+1).',
             failure:
               'Damp sea-spray cools the pitch early, forcing you to wrap the charts in oilcloth instead.',
           },
