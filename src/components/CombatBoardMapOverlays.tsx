@@ -123,7 +123,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewContext}) {
-  const { encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, confirmMovementAim, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
+  const { encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, drawnPath, canDrawMovement, confirmMovementAim, abilityAimDraft, setAbilityAimDraft, abilityAimReady, confirmAbilityAim, abilityAimPreview, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
   return (<>
             {/* BOTTOM-RIM FLOATING OVERLAY STACK: Reactions, Spell Targets, Move Mode, Tile Info, & Non-Blocking Result Toast */}
             <div
@@ -280,6 +280,12 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                 </div>
               )}
 
+              {abilityAimDraft&&<div className="pointer-events-auto rounded-lg border border-[#F5C563]/75 bg-[#1A160E]/95 p-2 text-xs flex flex-wrap gap-2 items-center">
+                <strong>{abilityAimDraft.kind==='breath'?'Breath of the Dragon':'Psi Burst'} · Tap or drag to aim</strong>
+                {abilityAimPreview&&<span>{abilityAimPreview.targets.length} creatures in area</span>}
+                <button type="button" disabled={!abilityAimReady} onClick={confirmAbilityAim} className="px-3 py-2 rounded bg-[#F5C563] text-[#11141B] disabled:opacity-35 font-semibold">Confirm ability</button>
+                <button type="button" onClick={()=>setAbilityAimDraft(null)} className="px-2 py-2 rounded bg-white/10">Cancel</button>
+              </div>}
               {/* Active Movement Mode Strip */}
               {!pendingSpellCast && moveMode !== 'none' && activeCombatant && (
                 <div className="pointer-events-auto rounded-lg bg-[#0F1E18]/94 backdrop-blur-md border border-[#62C38E]/65 px-3 py-1.5 flex items-center gap-2.5 text-xs shadow-lg">
@@ -287,6 +293,8 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                   <span className="text-[#D1FAE5] font-medium">
                     {moveMode==='sudden_charge'?(chargeDraft?.second?'Choose a melee Strike or finish without attacking.':chargeDraft?.first?'Choose second Stride destination.':'Choose first Stride destination.'):<span>Tap to preview; double-tap to confirm  <strong className="capitalize">{moveMode.replace(/_/g, ' ')}</strong></span>}
                   </span>
+                  {canDrawMovement&&<span className="text-[10px]">Drag from your token to draw.</span>}
+                  {drawnPath&&!movementPreview&&<span className="text-red-300">Invalid route</span>}
                   {movementPreview&&<button type="button" onClick={confirmMovementAim} className="px-2 py-1 rounded bg-[#62C38E] text-[#11141B] font-bold">Confirm · {movementPreview.cost} ft</button>}
                   <button
                     type="button"
