@@ -114,7 +114,7 @@ for(const spec of specs){
    });
    const tape=[dice[0],...damageDice,...dice.slice(1)];
    const roll=(sides:number)=>{const n=tape.shift();assert.ok(n&&n<=sides,'Unexpected damage or save die');return n;};
-   const result=composeSaveBatch(plan.state,caster.id,recipients,{
+   const result=composeSaveBatch<ReturnType<typeof resolveSpellSave>,never,ReturnType<typeof settleSaveOutcome>>(plan.state,caster.id,recipients,{
     check:(_snapshot,origin,target,_recipient,die)=>({kind:'resolved',check:resolveSpellSave(origin,target,spell,spec.save,die(20),dc)}),
     rollDamage:die=>rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),
     settle:(state,target,check,packets,die)=>settleSaveOutcome(state,resolveSpellSaveOutcome(spell,check.degree,packets,{casterId:caster.id,casterLevel:level,targetId:target.id,spellDC:dc}),{
