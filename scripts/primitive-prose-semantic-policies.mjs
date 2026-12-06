@@ -9,6 +9,30 @@ export function policyAtom(body,scope,prior){
  if((m=/^You must have seen an individual to replicate its appearance and heard (?:it|its voice) to replicate its voice$/.exec(body))){
   return make('form-history-predicates','origin',[op('composition.predicate',{all:[{history:{actor:'origin',target:'selected-individual',event:'seen'},qualifies:'replicate-appearance'},{history:{actor:'origin',target:'selected-individual',event:'heard'},qualifies:'replicate-voice'}]})],['composition.target-history','composition.choice']);
  }
+ // Explicit sensory modality and medium; the source label binds to the
+ // owning ability, while its operational constraints are separate predicates.
+ if((m=/^([A-Z][A-Za-z -]{0,40}) allows a monster to feel the vibrations through a solid surface caused by movement$/.exec(body))){
+  return make('surface-sense-capability','origin',[op('sense.precise-imprecise',{recipient:'origin',senseLabel:m[1],senseBinding:'owning-sense-review',modality:'vibration',medium:'solid-surface',signal:'movement',precisionBinding:'owning-sense-profile-review'})],['sense.consequences','composition.source-reference']);
+ }
+ // Action-mode declarations do not execute an action. They bind later
+ // changes in geometry, recipients, and effect parameters to cast cost.
+ if(/^The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters$/.test(body)){
+  return make('action-mode-parameter-binding',null,[op('composition.rank-mode',{kind:'action-mode',selector:'cast-action-count',affected:['targets','range','area','other-source-parameters'],modeBinding:'owning-source-mode-declarations-review'})],['resource.cost','composition.value-binding','composition.source-reference']);
+ }
+ // A source policy may impose an appearance constraint rather than a new
+ // transformation operation. A GM judgement remains an explicit binding.
+ if((m=/^The target can appear as any creature of the same size, even a specific individual$/.exec(body))){
+  return make('form-eligibility','recipient',[op('composition.transform',{recipient:'recipient',policy:'appearance-choice',formBinding:'owning-transformation-review',eligibility:{sameSize:true,allowSpecificIndividual:true}})],['composition.choice','composition.target-eligibility']);
+ }
+ if((m=/^The entire image must fit within the spell's area$/.exec(body))){
+  return make('image-area-constraint',null,[op('composition.predicate',{appliesTo:'owning-illusion-image',spatialRelation:'fully-contained',areaBinding:'owning-spell-area-review'})],['target.area','composition.target-eligibility']);
+ }
+ if(/^The object appears to animate naturally, but it doesn't make sounds or generate smells$/.test(body)){
+  return make('sensory-projection-policy',null,[op('composition.predicate',{appliesTo:'owning-illusion-image',capabilities:{apparentAnimation:true,sound:false,smell:false}})],['sense.consequences','composition.source-reference']);
+ }
+ if(/^You create an illusory visual image of a stationary object$/.test(body)){
+  return make('visual-projection','origin',[op('composition.spawn',{kind:'illusory-image',objectBinding:'source-selected-object-review',stationary:true,sensoryChannels:['visual'],areaBinding:'owning-spell-area-review'})],['composition.choice','target.area','sense.consequences']);
+ }
  // The source can refer to a sensory mode without repeating its definition.
  // Range is bound to the owning ability, not inferred from the prose.
  if((m=/^It is an (imprecise|precise|vague) sense with a limited range \(listed in the ability\)$/.exec(body))){
