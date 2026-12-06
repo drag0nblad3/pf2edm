@@ -8,8 +8,9 @@ import {metadataProse,commonCompound} from './primitive-prose-metadata.mjs';
 import {lifecycleProse} from './primitive-prose-lifecycle.mjs';
 import {saveEventProse} from './primitive-prose-save-events.mjs';
 import {compositionProse} from './primitive-prose-composition.mjs';
-import {fragmentEvidence,nestedPrimitiveIds} from './primitive-prose-fragments.mjs';
+import {fragmentEvidence,nestedPrimitiveIds,sentenceSpans} from './primitive-prose-fragments.mjs';
 import {semanticProse} from './primitive-prose-semantic.mjs';
+import {descriptiveSentence} from './primitive-prose-classification.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -138,7 +139,9 @@ export function translateProse(html,context){
  const push=(start,end,raw,kind,body)=>{
   const scope={degree,heightened,section,...(listStack.length?{list:listStack.map(x=>({kind:x.kind,id:x.id,item:x.item}))}:{})};
   const result=kind==='paragraph'||kind==='nested-markup'?matchBody(body,scope,context):null;
-  const status=result?'candidate':['separator','list-boundary'].includes(kind)?'structural':'unresolved';
+  const spans=!result&&kind==='paragraph'?sentenceSpans(body):[];
+  const descriptive=!result&&kind==='paragraph'&&(descriptiveSentence(body,scope)||spans.length>0&&spans.every(s=>descriptiveSentence(s.raw,scope)));
+  const status=result?'candidate':['separator','list-boundary'].includes(kind)?'structural':descriptive?'descriptive':'unresolved';
   const partial=status==='unresolved'&&kind==='paragraph'?fragmentEvidence(body,scope,context,lowerAtomic):null;
   rows.push({start,end,raw,scope,status,kind,...(result??{}),...(partial?{partial,bodyOffset:raw.indexOf(body)}:{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
  };
@@ -195,14 +198,15 @@ export function classifyUnresolvedClause(r){
 }
 export function makeClauseInventory(){
  const map=new Map();
- let candidates=0,unresolved=0,partialParagraphs=0,partialCandidateFragments=0;
+ let candidates=0,unresolved=0,descriptive=0,descriptiveIntroductions=0,partialParagraphs=0,partialCandidateFragments=0;
  const partialFamilies={},parserComparisonCounts={},parserComparisonGroups=new Map();
  return {
   add(entry,rows,low){
    for(const r of rows){
     if(r.status==='structural')continue;
     if(r.parserComparison){const k=r.parserComparison.status;parserComparisonCounts[k]=(parserComparisonCounts[k]??0)+1;if(!parserComparisonGroups.has(k))parserComparisonGroups.set(k,new Set());parserComparisonGroups.get(k).add(entry.reviewKey);}
-    if(r.status==='candidate')candidates++;else unresolved++;
+    if(r.status==='candidate')candidates++;else if(r.status==='descriptive')descriptive++;else unresolved++;
+    descriptiveIntroductions+=(r.semantic?.evidence??[]).filter(e=>['descriptive-prefix','descriptive','reviewed-narrative'].includes(e.kind)).length;
     if(r.partial){partialParagraphs++;for(const s of r.partial.segments)if(s.status==='candidate-fragment'){partialCandidateFragments++;partialFamilies[s.family]=(partialFamilies[s.family]??0)+1;}}
     // Identical unresolved wording shares review work, not contextual meaning.
     // Include candidate semantics in key to separate context-dependent UUIDs.
@@ -215,7 +219,7 @@ export function makeClauseInventory(){
   finish(){
    const rows=[...map.values()].map(r=>({...r,groups:r.groups.size,lowGroups:r.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||(a.key<b.key?-1:1));
    const families={},unresolvedTriage={};for(const r of rows){if(r.family)families[r.family]=(families[r.family]??0)+r.occurrences;if(r.triage){const t=unresolvedTriage[r.triage]??={uniqueClauses:0,occurrences:0};t.uniqueClauses++;t.occurrences+=r.occurrences;}}
-   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage,parserComparisonCounts,parserComparisonGroups:Object.fromEntries([...parserComparisonGroups].map(([k,v])=>[k,v.size]))}};
+   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,descriptiveOccurrences:descriptive,descriptiveIntroductions,uniqueDescriptiveClauses:rows.filter(r=>r.status==='descriptive').length,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage,parserComparisonCounts,parserComparisonGroups:Object.fromEntries([...parserComparisonGroups].map(([k,v])=>[k,v.size]))}};
   }
  };
 }
