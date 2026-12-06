@@ -495,3 +495,43 @@ const boundedBreak=settleGroupedEffectAction([boundedGroup],{...boundedRequest,o
 assert.ok(boundedBreak.ok);
 if(boundedBreak.ok)assert.equal(boundedBreak.cleanup[0].reason,'disrupted');
 assert.equal(settleEffectAction(active,{...request,nowSeconds:undefined},binding).ok,false);
+
+
+// Shared definition-time scheduling; compiled and scoped effects use the
+// same persisted duration and existing boundary advancement.
+import {bindDurationTemplate,durationTemplateIssue,type DurationBindingContext} from '../src/lib/rules/effects/durationBinding';
+const bindingContext:DurationBindingContext={originId:'caster',recipientId:'target',clock:{kind:'combat',encounterId:'enc',turnOwnerId:'caster',phase:'during-turn',nowSeconds:100}};
+const elapsedContext:DurationBindingContext={originId:'caster',recipientId:'target',clock:{kind:'elapsed',nowSeconds:100}};
+const recipientEnd=bindDurationTemplate({kind:'actor-boundary',subject:'recipient',boundary:'end',occurrences:2},bindingContext);
+assert.deepEqual(recipientEnd,{kind:'turns',actorId:'target',boundary:'end',remaining:2});
+assert.equal(advanceDuration(recipientEnd,end('caster')),recipientEnd);
+assert.equal(advanceDuration(advanceDuration(recipientEnd,end('target'))!,end('target')),null);
+const nextDaily=bindDurationTemplate({kind:'daily-preparations',subject:'recipient'},elapsedContext);
+assert.equal(advanceDuration(nextDaily,{kind:'daily-preparations',actorId:'caster'}),nextDaily);
+assert.equal(advanceDuration(nextDaily,{kind:'daily-preparations',actorId:'target'}),null);
+const deadline=bindDurationTemplate({kind:'elapsed',seconds:60},bindingContext);
+assert.deepEqual(deadline,bindDurationTemplate({kind:'elapsed',seconds:60},elapsedContext));
+assert.equal(advanceDuration(deadline,{kind:'time',nowSeconds:159}),deadline);
+assert.equal(advanceDuration(deadline,{kind:'time',nowSeconds:160}),null);
+assert.deepEqual(bindDurationTemplate({kind:'origin-start-or-elapsed',rounds:10,seconds:60},elapsedContext),deadline);
+assert.deepEqual(bindDurationTemplate({kind:'origin-start-or-elapsed',rounds:10,seconds:60},bindingContext),{kind:'turns',actorId:'caster',boundary:'start',remaining:10});
+const encounterClock=bindDurationTemplate({kind:'encounter'},bindingContext);
+assert.equal(advanceDuration(encounterClock,{kind:'encounter-end',encounterId:'other'}),encounterClock);
+assert.equal(advanceDuration(encounterClock,{kind:'encounter-end',encounterId:'enc'}),null);
+const otherTurn:DurationBindingContext={...bindingContext,clock:{kind:'combat',encounterId:'enc',turnOwnerId:'target',phase:'during-turn',nowSeconds:100}};
+const offTurn=bindDurationTemplate({kind:'sustained',maximumSeconds:600},otherTurn);
+assert.deepEqual(offTurn,startSustainedDuration('caster',100,false));
+assert.equal(advanceDuration(offTurn,end('caster')),null);
+const roundOnly:DurationBindingContext={...bindingContext,clock:{kind:'combat',encounterId:'enc',turnOwnerId:'caster',phase:'during-turn',turnCapOnly:true}};
+assert.deepEqual(bindDurationTemplate({kind:'sustained',maximumSeconds:60},roundOnly),{kind:'sustained-turn',ownerId:'caster',remainingEnds:2,maximumStartsRemaining:10});
+assert.throws(()=>bindDurationTemplate({kind:'elapsed',seconds:60},roundOnly));
+assert.throws(()=>bindDurationTemplate({kind:'actor-boundary',subject:'origin',boundary:'start',occurrences:1},elapsedContext));
+assert.throws(()=>bindDurationTemplate({kind:'encounter'},elapsedContext));
+assert.throws(()=>bindDurationTemplate({kind:'sustained',maximumSeconds:61},roundOnly));
+assert.throws(()=>bindDurationTemplate({kind:'elapsed',seconds:Number.MAX_SAFE_INTEGER},elapsedContext));
+assert.ok(durationTemplateIssue({kind:'actor-boundary',subject:'other',boundary:'end',occurrences:1}));
+assert.ok(durationTemplateIssue({kind:'origin-start-or-elapsed',rounds:2,seconds:6}));
+assert.ok(durationTemplateIssue({kind:'until-removed',actorId:'forged'}));
+assert.ok(durationTemplateIssue({kind:'elapsed',seconds:0}));
+assert.equal(durationTemplateIssue({kind:'daily-preparations',subject:'origin'}),undefined);
+console.log('Shared duration binding fixtures passed');
