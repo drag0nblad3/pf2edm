@@ -7,11 +7,11 @@ const steps=[{primitive:'composition.event-trigger',input:{event:'turn-end',acto
 ]}}];
 const authority:ReviewedRetryClauseAuthority={rowId:'spells:fixture',sourceFingerprint:'a'.repeat(64),clauseKey:'b'.repeat(64),start:0,end:raw.length,raw,
  original:{applicationId:'application',sourceId:'spell-a',recipientId:'target',instance:{id:'cast',rootId:'cast',actorId:'origin',actionId:'cast-spell',mode:'ordinary'},statistic:'will',eventId:'cast:save',changeId:'cast:outcome'},
- spell:{id:'spell-a',rank:1,traits:[],saveType:'will'},originalCasterLevel:1,operationId:'retry',retrySubscriptionId:'retry',expirySubscriptionId:'expire',crossSourceReview:'approved'};
+ spell:{id:'spell-a',rank:1,traits:[],saveType:'will'},originalCasterLevel:1,operationId:'retry',retrySubscriptionId:'retry',expirySubscriptionId:'expire',crossSourceReview:'approved',boundary:'end'};
 const clause={start:0,end:raw.length,clauseKey:authority.clauseKey,raw,kind:'paragraph',status:'candidate',family:'periodic-save-until-success',scope:{degree:null,heightened:null,section:null},steps};
 const segment={kind:'ordinary',section:null,heightened:null,list:null,clauses:[{index:0,start:0,end:raw.length,clauseKey:authority.clauseKey,sourceLayer:'base',family:clause.family,steps}]};
 const row={id:authority.rowId,sourceFingerprint:authority.sourceFingerprint,prose:[clause],compositionReview:{status:'partial-source-review',executable:false,verified:false,layers:[{sourceLayer:'base',segments:[segment]}]}};
-const result=admitReviewedRetryClause(row,authority);
+export const result=admitReviewedRetryClause(row,authority);
 assert.ok(result.ok,JSON.stringify(result));
 assert.deepEqual(result.review.decision.binding.trigger,{kind:'turn',boundary:'end',subject:'recipient',occurrence:'each-matching',optional:true});
 assert.deepEqual(result.review.expiryDegrees,['success','criticalSuccess']);
@@ -28,3 +28,7 @@ changed.prose[0].steps[0].input.then[0].input.statistic='reflex';
 assert.equal(admitReviewedRetryClause(changed,authority).ok,false);
 assert.equal(admitReviewedRetryClause(row,{...authority,crossSourceReview:'unknown' as never}).ok,false);
 console.log('Pinned translation retry clause admission fixtures passed');
+
+const wrongTiming=structuredClone(row);
+wrongTiming.prose[0].steps[0].input.event='turn-start';
+assert.equal(admitReviewedRetryClause(wrongTiming,authority).ok,false);

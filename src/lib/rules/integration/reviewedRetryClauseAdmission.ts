@@ -23,6 +23,8 @@ export interface ReviewedRetryClauseAuthority extends CastProfile {
  readonly retrySubscriptionId:string;
  readonly expirySubscriptionId:string;
  readonly crossSourceReview:'approved';
+ /** Independently reviewed timing, not taken from the candidate. */
+ readonly boundary:'start'|'end';
 }
 export type RetryClauseAdmission={ok:true;review:ReviewedSpellRetry;provenance:{rowId:string;sourceFingerprint:string;clauseKey:string;start:number;end:number}}|{ok:false;reason:string};
 function oneStep(x:unknown,primitive:string):Record<string,unknown>|undefined{
@@ -35,7 +37,7 @@ function oneStep(x:unknown,primitive:string):Record<string,unknown>|undefined{
  * executable action. Unrelated clauses remain outside this admission. */
 export function admitReviewedRetryClause(row:unknown,authority:ReviewedRetryClauseAuthority):RetryClauseAdmission{
  const reject=(reason:string):RetryClauseAdmission=>({ok:false,reason});
- if(!authority||authority.crossSourceReview!=='approved'||!digest(authority.sourceFingerprint)||!digest(authority.clauseKey)||
+ if(!authority||!['start','end'].includes(authority.boundary)||authority.crossSourceReview!=='approved'||!digest(authority.sourceFingerprint)||!digest(authority.clauseKey)||
   ![authority.rowId,authority.raw,authority.operationId,authority.retrySubscriptionId,authority.expirySubscriptionId].every(isNonemptyString)||
   authority.retrySubscriptionId===authority.expirySubscriptionId||!Number.isSafeInteger(authority.start)||!Number.isSafeInteger(authority.end)||
   authority.start<0||authority.end<=authority.start||authority.end-authority.start!==authority.raw.length)
@@ -55,7 +57,7 @@ export function admitReviewedRetryClause(row:unknown,authority:ReviewedRetryClau
  if(!event||!exact(event,['event','actor','occurrence','optional','then'])||!Array.isArray(event.then)||event.then.length!==2)
   return reject('Unsupported retry event structure');
  const trigger=lowerReviewedTurnTrigger({event:event.event,actor:event.actor,occurrence:event.occurrence,optional:event.optional});
- if(!trigger||trigger.subject!=='recipient'||trigger.occurrence!=='each-matching'||!trigger.optional)return reject('Unsupported retry cadence');
+ if(!trigger||trigger.boundary!==authority.boundary||trigger.subject!=='recipient'||trigger.occurrence!=='each-matching'||!trigger.optional)return reject('Unsupported retry cadence');
  const check=oneStep(event.then[0],'check.roll'),branch=oneStep(event.then[1],'composition.branch');
  if(!check||!exact(check,['kind','statistic','checkBinding','actor'])||check.kind!=='save'||check.actor!=='recipient'||check.checkBinding!=='owning-effect-original-save-review'||
   !authority.original||check.statistic!==null&&check.statistic!==authority.original.statistic||
