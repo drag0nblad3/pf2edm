@@ -17,17 +17,37 @@ export interface CompiledRecipientBinding {
  * or duplicate the check engine. */
 export type RecipientEligibility={outcome:'eligible'|'immune'|'missed';events:readonly RuleEvent[]};
 export interface RecipientEffectPorts {
+ /** The native adapter must explicitly support per-target authorization and event identities. */
+ readonly targetScoped?:true;
  bind(state:readonly Combatant[],invocation:EffectInvocation):CompiledRecipientBinding;
  eligibility(state:readonly Combatant[],invocation:EffectInvocation,random:RandomSource):RecipientEligibility;
+}
+/** Select exactly one recipient from the authorized root target list. */
+export function recipientEffectTarget(v:EffectInvocation):string{
+ const ids=v.action.context.targetIds;
+ if(v.effect.scope==='target'){
+  if(!isNonemptyString(v.targetId)||!ids.includes(v.targetId))throw Error('Unbound target-scoped recipient');
+  return v.targetId;
+ }
+ if(v.targetId!==undefined||ids.length!==1||!isNonemptyString(ids[0]))throw Error('Exact single recipient required');
+ return ids[0];
 }
 /** The route owns source/target authority. Both primitives are general
  * single-recipient operations; they do not spend action or spell resources.
  * Existing spell receipt shape is retained during migration. */
 export function registerCompiledRecipientPrimitives(registry:EffectRegistry<Combatant[]>,ports:RecipientEffectPorts){
- registry.register({type:'recipient.eligibility',outcomes:['eligible','immune','missed'],
-  validate:(_s,v)=>v.action.context.targetIds.length===1&&Object.keys(v.effect.data).length===0?[]:[{code:'invalid-recipient-gate',ruleId:v.effect.id,message:'Exact recipient and empty eligibility payload required'}],
-  begin:(s,v,rng)=>{const result=ports.eligibility(s,v,rng);return {status:'continue',outcome:result.outcome,events:result.events,changes:[],trace:[]};}});
- registry.register({type:'recipient.compiled-effect',
+ const scope=ports.targetScoped===true?{targetScoped:true as const}:{};
+ registry.register({type:'recipient.eligibility',...scope,outcomes:['eligible','immune','missed'],
+  validate:(_s,v)=>{
+   try{recipientEffectTarget(v);if(Object.keys(v.effect.data).length!==0)throw Error('Empty eligibility payload required');return [];}
+   catch(e){return [{code:'invalid-recipient-gate',ruleId:v.effect.id,message:e instanceof Error?e.message:String(e)}];}
+  },
+  begin:(s,v,rng)=>{
+   const recipient=recipientEffectTarget(v),result=ports.eligibility(s,v,rng);
+   if(v.targetId!==undefined&&result.events.some(e=>e.targetIds.length!==1||e.targetIds[0]!==recipient))throw Error('Eligibility event has incorrect target scope');
+   return {status:'continue',outcome:result.outcome,events:result.events,changes:[],trace:[]};
+  }});
+ registry.register({type:'recipient.compiled-effect',...scope,
   validate:(s,v)=>{
    try{
     const binding=ports.bind(s,v),application=compiledRecipientApplication(v,binding);
@@ -44,17 +64,17 @@ export function registerCompiledRecipientPrimitives(registry:EffectRegistry<Comb
  });
 }
 export function compiledRecipientApplication(v:EffectInvocation,binding:CompiledRecipientBinding){
- const c=v.action.context,instance=c.instance,data=v.effect.data;
- if(!instance||c.targetIds.length!==1||!isRecord(data)||Object.keys(data).length!==1||
+ const c=v.action.context,instance=c.instance,data=v.effect.data,recipientId=recipientEffectTarget(v);
+ if(!instance||!isRecord(data)||Object.keys(data).length!==1||
    !isNonemptyString(data.applicationSuffix)||!isNonemptyString(binding.changeType)||
    !/^[a-z][a-z0-9-]*$/.test(data.applicationSuffix)||!/^[a-z][a-z0-9.-]*$/.test(binding.changeType)||
    !isNonemptyString(binding.encounterId)||!isNonemptyString(binding.turnOwnerId))
   throw Error('Invalid compiled recipient operation');
- return {id:instance.id+':'+data.applicationSuffix,originId:c.actorId,recipientId:c.targetIds[0],encounterId:binding.encounterId,turnOwnerId:binding.turnOwnerId};
+ return {id:v.targetId===undefined?instance.id+':'+data.applicationSuffix:JSON.stringify([instance.id,data.applicationSuffix,recipientId]),originId:c.actorId,recipientId,encounterId:binding.encounterId,turnOwnerId:binding.turnOwnerId};
 }
 function compiledRecipientChange(v:EffectInvocation,b:CompiledRecipientBinding,a:ReturnType<typeof compiledRecipientApplication>):StateChange{
  const d=b.definition;
- return {id:v.action.context.instance!.id+':'+v.effect.id,entityId:a.recipientId,type:b.changeType,source:d.source,
+ return {id:v.targetId===undefined?v.action.context.instance!.id+':'+v.effect.id:v.occurrenceId,entityId:a.recipientId,type:b.changeType,source:d.source,
   data:{groupId:a.id,originId:a.originId,effectName:d.source.name,rounds:d.duration.kind==='origin-start-or-elapsed'?d.duration.rounds:0}};
 }
 /** Exact native receipt and independently bound definition are the authority,

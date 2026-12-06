@@ -103,7 +103,7 @@ export class EffectRegistry<S> {
       const invocation=schedule[i],effect=invocation.effect,handler=this.handlers.get(effect.type);
       if(!handler)throw Error('Effect handler unavailable: '+effect.type);
       const domain=this.domains.get(effect.type);
-      if(!domain&&!effect.when)continue;
+      if(!domain&&!effect.when&&invocation.targetId===undefined)continue;
       const allowed=gateAllows(invocation,results),event=recorded[next++];
       const outcome=event?.data.outcome;
       if(allowed&&domain&&(typeof outcome!=='string'||!domain.includes(outcome)))throw Error('Invalid preceding effect outcome');
@@ -158,7 +158,7 @@ export class EffectRegistry<S> {
         if(result.status==='continue'){
           if(domain?(typeof result.outcome!=='string'||!domain.includes(result.outcome)):result.outcome!==undefined)
             throw Error('Effect result outside declared outcome domain: '+invocation.effect.type);
-          if(domain||invocation.effect.when){
+          if(domain||invocation.effect.when||invocation.targetId!==undefined){
             const completed:OutcomeState={status:'completed',...(result.outcome===undefined?{}:{outcome:result.outcome})};
             outcomes.set(invocation.occurrenceId,completed);
             branchEvent=outcomeEvent(invocation,completed);
