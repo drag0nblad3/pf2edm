@@ -130,3 +130,23 @@ that shared mechanism, not an extra scheduler or persisted counter. The
 present helpers are private settlement adapters and have no live routing
 or checkpoint activation. Tests exercise native group ownership, exact
 removal, consumption replay, strongest-family healing and suppression.
+
+## Conditional branches and prior values
+
+The reviewed recipient predicate adapter selects a branch only after native
+predicate completeness is proven for the exact recipient. No false fallback
+for unknown traits, even under negation. The prior damage reference adapter
+reuses native post-resolution event and HP witness validation, distinguishes
+applied damage from actual HP lost, rejects cross-transaction or ambiguous
+results, and never rerolls. A source may bind the result to its existing
+contextual numeric fact map after independent authority review. Rolled base
+amounts and cross-recipient aggregates remain separate contracts.
+
+The existing atomic save spell path now routes its immunity grant through
+the shared template binder with actual encounter/turn clock authority.
+Legacy callers without the clock retain the previous explicit duration
+path; this is not a new admission of spell definitions. Regression fixtures
+compare the old and new path and reject mismatched encounter clocks.
+
+CI checkpoint 7325315 passed integrated runtime fixtures but lint failed on
+the event selection union and a minimal fixture cast; both are corrected.

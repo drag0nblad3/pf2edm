@@ -5,7 +5,7 @@ import type {RuntimeContext} from '../src/lib/rules/core/runtimeOwnership';
 import type {ReviewedEventBinding,EventBindingAuthority} from '../src/lib/rules/integration/reviewedEventBinding';
 import {settleReviewedCompiledExpiry,settleReviewedRecurringHealing} from '../src/lib/rules/integration/reviewedLifecycleEffects';
 import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
-const actor=(id:string)=>({id,name:id,currentHp:5,maxHp:20,tempHp:0,conditions:[],level:1,defeated:false,side:'pc'} as Combatant);
+const actor=(id:string)=>({id,name:id,currentHp:5,maxHp:20,tempHp:0,conditions:[],level:1,defeated:false,side:'pc'} as unknown as Combatant);
 const origin=actor('origin'),target=actor('target');
 const definition=(id:string):CompiledEffectDefinition=>({
  source:{id,kind:'spell',name:id,origin:'fixture'},

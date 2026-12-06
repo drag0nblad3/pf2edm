@@ -1,6 +1,7 @@
 import type {Combatant,DegreeOfSuccess,SpellEntry,SpellSaveImmunity} from '../../../types/pf2e';
-import {grantTemporaryImmunity,hasTemporaryImmunity} from '../effects/temporaryImmunity';
+import {grantTemporaryImmunity,grantTemporaryImmunityFromTemplate,hasTemporaryImmunity} from '../effects/temporaryImmunity';
 import type {EffectDuration} from '../effects/durations';
+import type {DurationBindingContext,DurationTemplate} from '../effects/durationBinding';
 
 const degrees=['criticalSuccess','success','failure','criticalFailure'];
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -33,10 +34,16 @@ function durationFor(rule:SpellSaveImmunity,casterId:string,targetId:string,enco
 }
 /** Only a resolved save grants the immunity; skipped/immune targets don't
  * refresh it. No extra condition name, source removal or damage inference. */
-export function applySpellSaveImmunity<T extends Target>(target:T,spell:SpellImmunitySource,degree:DegreeOfSuccess,casterId:string,encounterId:string):T{
+export function applySpellSaveImmunity<T extends Target>(target:T,spell:SpellImmunitySource,degree:DegreeOfSuccess,casterId:string,encounterId:string,clock?:DurationBindingContext['clock']):T{
  const issue=validateSpellImmunity(spell);
  if(issue)throw Error(issue);
  const rule=spell.saveImmunity;
  if(!rule||!rule.degrees.includes(degree)||isImmuneToSpell(target,spell,casterId,encounterId))return target;
+ if(clock){
+  if(clock.kind!=='combat'||clock.encounterId!==encounterId)throw Error('Spell immunity encounter clock mismatch');
+  const d=rule.duration;
+  const template:DurationTemplate=d.kind==='encounter'?{kind:'encounter'}:{kind:'actor-boundary',subject:d.actor==='caster'?'origin':'recipient',boundary:d.boundary,occurrences:d.remaining};
+  return {...target,sourceScopedEffects:grantTemporaryImmunityFromTemplate(target.sourceScopedEffects??[],rule,template,{originId:casterId,recipientId:target.id,clock})};
+ }
  return {...target,sourceScopedEffects:grantTemporaryImmunity(target.sourceScopedEffects??[],rule,target.id,casterId,durationFor(rule,casterId,target.id,encounterId),{encounterId})};
 }

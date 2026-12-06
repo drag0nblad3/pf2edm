@@ -50,7 +50,7 @@ export interface EventBindingAuthority {
   * belongs to this application and recipient. Not just the same action ID. */
  readonly save?:{groupId:string;sourceId:string;eventId:string;instance:ActionInstance};
 }
-export type EventSelection={status:'match';key:string;optional:boolean}|{status:'no-match'|'unresolved';reason:string};
+export type EventSelection={status:'match';key:string;optional:boolean}|{status:'no-match';reason:string}|{status:'unresolved';reason:string};
 const no=(reason:string):EventSelection=>({status:'no-match',reason});
 const unknown=(reason:string):EventSelection=>({status:'unresolved',reason});
 /** Side-effect-free selection for the existing dispatcher and transaction.
