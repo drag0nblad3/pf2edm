@@ -1,4 +1,5 @@
-import { dialogueMinutes,mapTravelMinutes } from '../lib/campaigns/explorationTime';
+import { dialogueMinutes,mapTravelMinutes,hotspotMinutes } from '../lib/campaigns/explorationTime';
+import {formatDuration} from '../lib/restTracking';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -1066,7 +1067,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                           ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
                               hsCheck?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`
-                          : `Inspect with ${hsActor.name}`}
+                          : `Inspect with ${hsActor.name}`} · {formatDuration(hotspotMinutes(activeHotspot))}
                         {dmMode && activeHotspot.isSecret && (
                           <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
@@ -1164,7 +1165,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span>
+                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
