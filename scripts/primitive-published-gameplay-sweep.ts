@@ -9,6 +9,8 @@ import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/p
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,canRouteDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
+import {settleMidTurnStun} from '../src/lib/rules/integration/combatTurnSettlement';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
@@ -125,8 +127,28 @@ for await(const line of readline.createInterface({input:createReadStream(input),
    if(result.status!=='completed'){reason='transaction-'+result.status;break;}
    const after=result.snapshot.state.find(a=>a.id===caster.id);
    const saves=result.receipt.events.filter(e=>e.type==='check.degree');
-   if(!after||after.actionsRemaining!==caster.actionsRemaining-spell.actions||result.receipt.changes.filter(c=>c.type==='spell.debit').length!==1||
-      rank>0&&(buildCastOptions(after).find(o=>o.key===option.key)?.remaining??0)!==option.remaining-1){reason='payment-invariant';break;}
+   const debitChanges=result.receipt.changes.filter(c=>c.type==='spell.debit');
+   const debit=planSpellCastDebit(snapshot.state,selection,spell);
+   const paid=debit.ok?debit.state.find(a=>a.id===caster.id):undefined;
+   const paidRemaining=paid?buildCastOptions(paid).find(o=>o.key===option.key)?.remaining??0:undefined;
+   if(!after||!paid||debitChanges.length!==1||debitChanges[0].entityId!==caster.id||
+      debitChanges[0].data.cost!==spell.actions||debitChanges[0].data.rank!==rank||debitChanges[0].data.optionKey!==option.key||
+      paid.actionsRemaining!==caster.actionsRemaining-spell.actions||
+      rank>0&&(paidRemaining!==option.remaining-1||(buildCastOptions(after).find(o=>o.key===option.key)?.remaining??0)!==paidRemaining)){reason='payment-invariant';break;}
+   // Area spells can also hit their caster. Separate the native post-effect
+   // action-loss settlement from payment without accepting arbitrary loss.
+   const casterStuns=result.receipt.events.filter(e=>e.type==='condition.apply'&&e.targetIds.includes(caster.id)&&e.data.condition==='Stunned'&&typeof e.data.value==='number');
+   const stunChanges=result.receipt.changes.filter(c=>c.type==='combat.midturn-stun');
+   const selfDamage=result.receipt.events.some(e=>e.type==='damage.after'&&e.targetIds.includes(caster.id)&&typeof e.data.hpLost==='number'&&e.data.hpLost>0);
+   let expectedActions=paid.actionsRemaining;
+   if(stunChanges.length){
+    if(stunChanges.length!==1||stunChanges[0].entityId!==caster.id||!request.targetIds.includes(caster.id)||!casterStuns.length){reason='unattributed-stun-settlement';break;}
+    const stunValue=Math.max(...casterStuns.map(e=>Number(e.data.value)));
+    expectedActions=settleMidTurnStun({...paid,conditions:[...paid.conditions,{name:'Stunned',value:stunValue}]}).actionsRemaining;
+   }else if(request.targetIds.includes(caster.id)&&selfDamage&&after.currentHp===0){
+    expectedActions=0;
+   }
+   if(after.actionsRemaining!==expectedActions){reason='post-effect-action-invariant';break;}
    if(!saves.length){reason='no-save-evidence';break;}
    if(batch){
     const actual=saves.find(e=>e.targetIds.includes(batchTarget!.id));
