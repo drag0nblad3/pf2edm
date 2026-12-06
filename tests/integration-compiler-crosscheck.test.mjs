@@ -235,3 +235,25 @@ test('independent reference census classifies new lifecycle references by exact 
  f.report.dependencies.at(-1).kind='reference';
  assert.ok(audit(f).issues.some(i=>i.code==='dependency-mismatch'&&i.detail==='kind'));
 });
+
+test('independent item review accepts bounded expanded properties, rejects invalid modes and operands',()=>{
+ function auditItem(property,itemType,mode,value){
+  const f=fixture(),id='feats:f',doc=f.report.documents[1],raw={key:'ItemAlteration',itemType,property,mode,value};
+  const row={id:id+'/rule:0',sourceId:id,index:0,key:raw.key,raw,rawFingerprint:hash(raw),stages:stage('blocked'),translations:[],dependencyIds:[],blockers:['review-only']};
+  f.archive.rules.push({record:{...f.archive.docs.get(id),system:{rules:[raw]}}});
+  f.report.occurrences.push(row);f.report.summary.occurrences++;doc.occurrenceIds=[row.id];
+  const candidate={id:row.id,rawFingerprint:row.rawFingerprint,sourceProperty:property,nativeProperty:property,itemType,mode,value,sourcePriority:null,selection:'reviewed-physical-instance-required'};
+  f.report.itemReview=[{id,revision,fingerprint:sha,status:'item-shape-review',inventory:[{id:row.id,rawFingerprint:row.rawFingerprint}],candidates:[candidate],runic:null,issues:[],siblingIds:[],dependencyIds:[],inventoryComplete:false}];
+  f.report.summary.itemReviewCounts={'item-shape-review':1};f.report.summary.itemPropertyCounts={[property]:1};
+  return audit(f);
+ }
+ for(const input of [
+  ['damage-dice-faces','weapon','upgrade',null],['damage-dice-faces','weapon','downgrade',null],['damage-dice-faces','weapon','override',8],
+  ['range-increment','weapon','multiply',2],['strength','armor','remove',1],['damage-dice','weapon','subtract',1],['dex-cap','armor','remove',1]
+ ]){const result=auditItem(...input);assert.equal(result.issueCount,0,JSON.stringify({input,issues:result.issues}));}
+ for(const input of [
+  ['damage-dice-faces','weapon','upgrade',6],['damage-dice-faces','weapon','override',7],['damage-dice-faces','armor','upgrade',null],
+  ['range-increment','weapon','upgrade',1],['range-increment','armor','multiply',2],['strength','armor','remove',0],
+  ['damage-dice','weapon','subtract',0],['runes-potency','weapon','override',1],['__proto__','weapon','override',1]
+ ])assert.ok(has(auditItem(...input),'item-candidate-outside-contract'),JSON.stringify(input));
+});
