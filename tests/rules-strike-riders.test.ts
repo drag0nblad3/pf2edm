@@ -300,3 +300,20 @@ assert.deepEqual(deferredDamage.extraPackets,[{type:'fire',amount:4,precision:4}
 assert.deepEqual(deferredDamage.weaponDiceOverrideIds,['fixture:deferred-faces']);
 assert.equal(plan(pack,weapon,false,false,packState).baseDmg,11);
 assert.equal(snapshotStrikeDamageContributions(),undefined);
+
+import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from '../src/lib/rules/integration/ephemeralModifiers';
+import type {RuleContext} from '../src/lib/rules/core/contracts';
+const ephemeralSource={id:'fixture:ephemeral',kind:'feat' as const,name:'Fixture'};
+const ephemeralContext:RuleContext={actorId:hero.id,targetIds:[target.id,'other'],source:ephemeralSource,actionId:'basic:strike',traits:{},options:['fixture:enabled'],facts:{},instance:{id:'child',rootId:'root',actionId:'basic:strike',actorId:hero.id,mode:'subordinate',parentId:'parent'},roll:{id:'attack-roll',kind:'attack',selector:'attack',subjectId:hero.id,opposingId:target.id}};
+const ephemeralRow:EphemeralModifierOccurrence={id:'occurrence',rootId:'root',instanceId:'child',rollId:'attack-roll',originId:hero.id,targetId:target.id,recipient:'origin',modifier:{id:'modifier',source:ephemeralSource,selector:'attack',type:'status',value:2,predicate:{option:'fixture:enabled'}}};
+assert.equal(projectEphemeralModifiers(ephemeralContext,[ephemeralRow]).modifiers[0].value,2);
+assert.equal(projectEphemeralModifiers({...ephemeralContext,options:[]},[ephemeralRow]).modifiers.length,0);
+assert.equal(projectEphemeralModifiers({...ephemeralContext,roll:{...ephemeralContext.roll!,opposingId:'other'}},[ephemeralRow]).modifiers.length,0);
+assert.equal(projectEphemeralModifiers({...ephemeralContext,instance:{...ephemeralContext.instance!,id:'sibling'}},[ephemeralRow]).modifiers.length,0);
+assert.equal(projectEphemeralModifiers({...ephemeralContext,roll:undefined},[ephemeralRow]).modifiers.length,0);
+assert.throws(()=>projectEphemeralModifiers(ephemeralContext,[ephemeralRow,ephemeralRow]));
+const ephemeralSave:RuleContext={...ephemeralContext,roll:{id:'save-roll',kind:'save',selector:'fortitude',subjectId:target.id,opposingId:hero.id}};
+const targetEffect:EphemeralModifierOccurrence={...ephemeralRow,rollId:'save-roll',recipient:'target',modifier:{...ephemeralRow.modifier,selector:'fortitude',value:-2}};
+assert.equal(projectEphemeralModifiers(ephemeralSave,[targetEffect]).modifiers[0].value,-2);
+assert.equal(projectEphemeralModifiers(ephemeralSave,[{...targetEffect,recipient:'origin'}]).modifiers.length,0);
+assert.equal(projectEphemeralModifiers(ephemeralContext,[targetEffect]).modifiers.length,0);
