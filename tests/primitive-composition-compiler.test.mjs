@@ -137,3 +137,14 @@ test('semantic comparison disagreement is preserved in composition review and ce
  assert.equal(row.compositionReview.layers[0].segments[0].clauses[0].parserComparison,'different-operations-review');
  const census=makePrimitiveCompilationCensus();census.add(row);assert.equal(census.finish().parserDisagreements,1);
 });
+
+test('activation and variable action costs are declarations, not payment effects',()=>{
+ const [activation]=translateProse('<p><strong>Activate</strong> <span class="action-glyph">2</span> (concentrate)</p>',ctx);
+ const fixed=compilePrimitiveSteps(activation.steps);
+ assert.equal(fixed.status,'compiled-unbound',JSON.stringify(fixed.issues));
+ assert.equal(fixed.operations.length,0);assert.equal(fixed.declarations[0].data.actions,2);
+ const variable=compilePrimitiveSteps([op('resource.cost',{kind:'choice',min:1,max:3,source:'action-glyph'})]);
+ assert.equal(variable.status,'compiled-unbound');assert.equal(variable.declarations[0].type,'variable-action-cost');
+ const ambiguous=compilePrimitiveSteps([op('resource.cost',{kind:'unresolved-glyph',glyph:'A',source:'activation',action:null,traits:[],costBinding:'requires-review'})]);
+ assert.equal(ambiguous.status,'blocked');
+});

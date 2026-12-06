@@ -6,7 +6,7 @@ import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
-import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
+import {validSpellOutcomeCondition} from './spellSaveOutcomes';
 
 const type='primitive.native-condition';
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -27,8 +27,7 @@ function policy(v:unknown){
  const condition={name:v.name,...(v.value===null?{}:{value:v.value})} as ConditionInstance;
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
- const branch={damageMultiplier:0,conditions:[condition]};
- if(validateExplicitSaveOutcomes({criticalSuccess:branch,success:branch,failure:branch,criticalFailure:branch}))return;
+ if(!validSpellOutcomeCondition(condition))return;
  return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,condition};
 }
 export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{

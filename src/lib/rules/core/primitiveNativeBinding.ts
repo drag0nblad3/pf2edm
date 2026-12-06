@@ -20,6 +20,8 @@ export interface PrimitiveActionReview {
  readonly fullActionReview:'approved';
  readonly steps:Json;
  readonly action:Omit<ActionDefinition,'effects'|'automation'>;
+ /** Exact reviewed native cost identity for a fixed activation declaration. */
+ readonly activationCostId?:string;
 }
 export type PrimitiveBindingResult={ok:true;definition:ActionDefinition}|{ok:false;issues:readonly RuleIssue[]};
 export interface PrimitiveNativeContract<S,A> {
@@ -54,7 +56,18 @@ export class PrimitiveNativeRegistry<S,A>{
     return {ok:false,issues:[{ruleId:review?.sourceId??'unknown',code:'source-review-mismatch',message:'Independent complete action review required'}]};
   const plan=compilePrimitiveSteps(review.steps,{namespace:review.action.id});
   for(const i of plan.issues)fail(i.path,i.code,i.message);
-  if(plan.declarations.length)fail(review.action.id,'unbound-declarations','Source/profile declarations require independent binding');
+  // A fixed activation glyph may corroborate a preexisting reviewed native
+  // cost. It is never a second cost or a payment-producing effect.
+  if(plan.declarations.length){
+   const ds=plan.declarations;
+   const entry=ds[0];
+   const costs=review.action.costs.filter(c=>c.resource==='actions');
+   const declared=entry?.data;
+   const fixed=ds.length===1&&entry.type==='activation-cost'&&declared.kind==='actions'&&declared.action===null&&
+    Array.isArray(declared.traits)&&declared.traits.every(t=>review.action.traits.action?.some(r=>r.id===t))&&
+    isNonemptyString(review.activationCostId)&&costs.length===1&&costs[0].id===review.activationCostId&&costs[0].amount===declared.actions;
+   if(!fixed)fail(review.action.id,'unbound-declarations','Source/profile declarations require independent binding');
+  }else if(review.activationCostId!==undefined)fail(review.action.id,'unexpected-cost-review','No activation declaration to bind');
   if(plan.outcomeMarkers.length)fail(review.action.id,'unsupported-outcome-markers','Native outcome binding not connected');
   if(plan.schedules.length)fail(review.action.id,'unsupported-schedule','Native scheduled binding not connected');
   if(!plan.operations.length)fail(review.action.id,'empty-plan','No immediate operations');
