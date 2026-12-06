@@ -11,9 +11,8 @@ import { pendingCombatPrompt } from '../lib/rules/integration/combatPrompt';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { initialCombatantSnapshot, updateLegacyCombatants } from '../lib/rules/integration/basicCombatActions';
 import { Combatant } from '../types/pf2e';
-import { hasCondition, initializeEncounterWithExploration, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
-import { effectiveRunicWeapon, withinSpellAura } from '../lib/playerRules';
-import { withMarshalAura } from '../lib/rules/integration/dedicationCombatEffects';
+import { initializeEncounterWithExploration } from '../lib/combatEngine';
+import { projectCombatReadState } from '../lib/rules/integration/combatReadProjection';
 import type { RestrictedSpellAuthority } from '../lib/rules/integration/restrictedSpellAuthority';
 import type { TacticalCombatBoardProps } from './TacticalCombatBoard';
 export function useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate='none',checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority=[],restrictedSpellAuthority}: Omit<TacticalCombatBoardProps,'onComplete'>) {
@@ -49,18 +48,7 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const pilotOwnerRef=useRef<string|undefined>(restored?.snapshot.pending?restored.ownerId:undefined);
   const [pilotError,setPilotError]=useState('');
   const resolverPending=useMemo(()=>pendingCombatPrompt(combatantSnapshot),[combatantSnapshot]);
-  // A moving Bless aura is derived from current positions, not copied into lasting buffs.
-  const combatants=useMemo(()=>storedCombatants.map(c=>{
-    if(c.defeated)return c;
-    const inAura=(a:Combatant,r:number)=>withinSpellAura(r,creatureDistanceFt(a,c),checkCreatureLine(a,c,tileMap).blocked);
-    const bane=storedCombatants.find(a=>a.side==='pc'&&c.side==='enemy'&&!a.defeated&&a.conditions.some(k=>k.name==='Bane Aura'&&k.affectedIds?.includes(c.id)&&inAura(a,k.auraRadiusFt??10)));
-    if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
-    const marshal=(x:Combatant)=>withMarshalAura(x,storedCombatants,inAura);
-    const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&inAura(a,k.auraRadiusFt??15)));
-    const runic=c.conditions.filter(k=>k.name==='Runic Weapon');
-    const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
-    return marshal(aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c);
-  }),[storedCombatants,tileMap]);
+  const combatants=useMemo(()=>projectCombatReadState(storedCombatants,tileMap),[storedCombatants,tileMap]);
   const [turnIndex, setTurnIndex] = useState(()=>restored?restored.snapshot.state.findIndex(c=>c.id===restored.ownerId):0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;

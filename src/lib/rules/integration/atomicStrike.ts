@@ -1,3 +1,4 @@
+import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {applyStrikeChange} from './strikeChanges';
@@ -135,6 +136,9 @@ export interface StrikeGeometry {
  nowSeconds?:number;
  /** Only the combined aura encounter owner supplies this validated inventory. */
  reviewedAuras?:ReviewedAuraAuthority;
+ /** Trusted board opt-in for ordinary Strike only; legacy effect lifetime
+  * ownership is unchanged and cannot be mixed with reviewed aura authority. */
+ legacyDynamicStrike?:boolean;
  /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
@@ -163,8 +167,11 @@ export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction
  * critical specializations cannot silently disappear. This is not the
  * live-board ownership switch. */
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false,actionId=STRIKE):string[]{
+ if(geometry.legacyDynamicStrike&&(geometry.reviewedAuras||mode!=='ordinary'||actionId!==STRIKE))return ['Legacy dynamic projection is restricted to ordinary Strike'];
+ if(hasLegacyDynamicEffects(state)&&!geometry.legacyDynamicStrike)return ['Legacy dynamic combat projection requires explicit Strike authority'];
  if(geometry.reviewedAuras&&(mode!=='ordinary'||actionId!==STRIKE||geometry.defensiveWindows||geometry.outcomeWindows))return ['Aura Strike requires uninterrupted ordinary transaction'];
  try{strikeEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
+ if(geometry.legacyDynamicStrike)state=projectCombatReadState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
@@ -261,9 +268,10 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(mode==='subordinate'&&(instance.parentId===undefined||options.mapOverride===undefined))throw Error('Subordinate Strike requires an authorized activity plan');
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid,instance.actionId);
  if(issues.length)throw Error(issues.join('; '));
- const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+ const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):state;
+ const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  const effectClock=strikeEffectClock(state,geometry);
- const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(state,instance,targetId,weaponId,geometry,options.beforeRoll):[];
+ const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
  if(aim&&(mode!=='ordinary'||!huntersAimAvailable(attacker,targetId,weapon)))throw Error('Hunter\'s Aim requires the feat, current prey and a ranged weapon');
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
@@ -317,7 +325,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);
   const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
- const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:defensiveProjected.modifiers});
+ const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:defensiveProjected.modifiers});
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};

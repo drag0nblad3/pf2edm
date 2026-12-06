@@ -1,3 +1,4 @@
+import { hasLegacyDynamicEffects } from '../lib/rules/integration/combatReadProjection';
 import {partyTriggeredTrapKeys,projectVisibleTiles} from '../lib/rules/integration/mapHazardKnowledge';
 import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
 import {readMapPreference,writeMapPreference,isMapLayerPreference} from '../lib/battleMapPreferences';
@@ -312,13 +313,13 @@ function useTacticalBoardController({
     setSpellshapeActive(null);
     setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision));
   };
-  // Ownership is classified before dispatch, never after a failed execution.
-  // Aura and Runic Weapon are still render projections. Do not route a
-  // transaction through raw state when it would miss a dynamic modifier.
-  const boardStrikeGeometry=():GroundGeometry=>{
+  // Ownership is classified before dispatch. Ordinary Strike can consume the
+  // shared read-only projection; other actions retain the existing guard.
+  const boardStrikeGeometry=(allowDynamicStrike=false):GroundGeometry=>{
     const base:GroundGeometry={encounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
-    if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return base;
-    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true}};
+    const dynamic=hasLegacyDynamicEffects(storedCombatants);
+    if(!turnOwner||(dynamic&&!allowDynamicStrike))return base;
+    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,...(dynamic?{legacyDynamicStrike:true}:{})}};
   };
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
@@ -337,7 +338,7 @@ function useTacticalBoardController({
   };
   const respondToPilot=(choiceId:string|null)=>{
     if(!resolverPending||pilotBusyRef.current)return;
-    const geometry=boardStrikeGeometry();
+    const geometry=boardStrikeGeometry(resolverPending.actionId==='basic:strike');
     if(!geometry.strike){setPilotError('Reaction geometry is unavailable. No changes have been committed.');return;}
     const decision=combatPromptDecision(resolverPending,choiceId);
     const result=resumeCombatAction(combatantSnapshot,decision,resolverPending.revision,geometry,new SeededRandom(0));

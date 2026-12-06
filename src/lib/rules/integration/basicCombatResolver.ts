@@ -1,3 +1,4 @@
+import { projectCombatReadState } from './combatReadProjection';
 import {createBoardMovementHandler} from './boardMovementHandler';
 import {ordinaryCombatEffects} from './ordinaryCombatEffects';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
@@ -214,8 +215,9 @@ const ports: ResolverPorts<Combatant[]> = {
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions,...(plan.passedEnemyId?{'movement.passedEnemyId':plan.passedEnemyId}:{}),...(plan.assured?{'movement.assured':true}:{})});
       }
     }
-    const actor=actorFor(state,r.actorId);
-    const selectedTarget=r.targetIds.length===1?actorFor(state,r.targetIds[0]):undefined;
+    const readState=geometry?.strike?.legacyDynamicStrike&&d.id===STRIKE?projectCombatReadState(state,geometry.strike.tileMap):state;
+    const actor=actorFor(readState,r.actorId);
+    const selectedTarget=r.targetIds.length===1?actorFor(readState,r.targetIds[0]):undefined;
     const projected=actor?combatContextOptions(actor,selectedTarget,(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE)&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
     return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:projected?.weaponTraits?{...d.traits,weapon:projected.weaponTraits}:d.traits,options:projected?.options??[],facts};
   },
@@ -223,6 +225,7 @@ const ports: ResolverPorts<Combatant[]> = {
   validate: (state, action) => {
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
     if (actor && action.definition.id!=='basic:release-grip' && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
   },
