@@ -51,6 +51,7 @@ export function makeContentBacklog(){
     if(o.data?.producerId){
      const producer=operations.find(p=>p.id===o.data.producerId);
      if(o.type==='damage.apply'&&o.data.scale==='basic-save-degree'&&producer?.type==='check.save'&&producer.data.basic===true&&producer.scope===o.scope)addReason('review','finite-degree-authority');
+     else if(o.type==='vitality.healing'&&['damage','hp-lost'].includes(o.data.valueOutput)&&producer?.type==='damage.apply'&&!producer.data.scale&&(producer.scope===o.scope||producer.scope==='target'&&o.scope==='action'))addReason('review','prior-native-amount-authority');
      else{addReason('binding','prior-value-edge');g.nativeShape=false;}
     }
     if(o.data?.actor==='each-recipient'||o.data?.recipient==='each-recipient'){
