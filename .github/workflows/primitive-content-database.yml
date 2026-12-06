@@ -1,0 +1,27 @@
+name: Primitive content database
+on:
+  pull_request:
+    paths:
+      - 'scripts/primitive-content-lowering.mjs'
+      - 'scripts/build-primitive-content-database.mjs'
+      - 'scripts/foundry-*.mjs'
+      - 'tests/primitive-content-database.test.mjs'
+      - 'data/pf2e-source/**'
+      - 'src/lib/rules/diagnostics/mechanicalConcepts.json'
+      - '.github/workflows/primitive-content-database.yml'
+  workflow_dispatch:
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/primitive-content-database.test.mjs
+      - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-content-database
+          path: ${{ runner.temp }}/primitive-content/
