@@ -64,20 +64,35 @@ function degreeSet(when){
  * operation descriptors. Branches carry typed producer edges; event bodies
  * form isolated schedules. Unknown syntax fails closed with exact paths.
  * No output is executable until source review and actual native registration.
- * Current backend supports one outcome gate per leaf; nested gates are
- * intentionally reported, not silently flattened or discarded. */
+ * Preserve the existing single native gate format when nested conditions
+ * can be proven equivalent to one gate; unrelated conjunctions fail closed.
+ * Explicit result names allow distinct producers without implicit shadowing. */
 export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegistry(),namespace='clause'}={}){
  const issues=[],schedules=[],declarations=[],requirements=new Set(),operations=[],outcomeMarkers=[];
  const fail=(path,primitive,code,message)=>issues.push({path,primitive,code,message});
  const need=xs=>xs.forEach(x=>requirements.add(x));
  let count=0;
+ const reservedResults=new Set(['retry-save-degree','defender-degree','recipient-save-degree']);
+ // A nested gate can narrow the same producer or depend on a producer
+ // that could only have run within the enclosing gate. Otherwise it needs
+ // an actual multi-producer conjunction, not a guessed flattened edge.
+ function combineGate(outer,producer,values){
+  const inner={effectId:producer.id,outcomes:values};
+  if(!outer)return inner;
+  if(outer.effectId===inner.effectId)return {...inner,outcomes:values.filter(v=>outer.outcomes.includes(v))};
+  if(producer.guard?.effectId===outer.effectId&&producer.guard.outcomes.every(v=>outer.outcomes.includes(v)))return inner;
+  return null;
+ }
  function compile(list,path,env,out,gate,depth,inEvent,optionalEvent=false){
   if(depth>24||!Array.isArray(list)||!list.length){fail(path,'composition.sequence','invalid-sequence','Expected bounded nonempty sequence');return;}
   for(let index=0;index<list.length;index++){
    const p=path+'.'+index,step=list[index];
    if(++count>512){fail(p,'composition.sequence','size-limit','Composition exceeds operation budget');return;}
-   if(!exact(step,['primitive','input'])||!text(step.primitive)||!record(step.input)){fail(p,'unknown','invalid-operation','Expected primitive/input object');continue;}
+   if(!exact(step,['primitive','input'],['result'])||!text(step.primitive)||!record(step.input)||Object.hasOwn(step,'result')&&(typeof step.result!=='string'||! /^[a-z][a-zA-Z0-9-]{0,63}$/.test(step.result)||reservedResults.has(step.result))){fail(p,'unknown','invalid-operation','Expected primitive/input object');continue;}
    const {primitive:id,input:i}=step;
+   if(Object.hasOwn(step,'result')&&['composition.sequence','composition.branch','composition.event-trigger'].includes(id)){
+    fail(p,id,'invalid-result-name','Only an outcome-producing leaf can name a result');continue;
+   }
    if(id==='composition.sequence'){
     if(!exact(i,['steps'])){fail(p,id,'unsupported-input','Expected sequence steps');continue;}
     compile(i.steps,p+'.steps',env,out,gate,depth+1,inEvent,optionalEvent);continue;
@@ -97,25 +112,30 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
     }
     if(exact(i,['on','branches'])&&record(i.branches)){
      const producer=env.get(i.on);
-     if(gate||!producer||producer.kind!=='degree'||!exact(i.branches,degrees)||!Object.values(i.branches).every(Array.isArray)){
+     if(!producer||producer.kind!=='degree'||!exact(i.branches,degrees)||!Object.values(i.branches).every(Array.isArray)){
       fail(p,id,'invalid-outcome-table','Expected all four explicit outcomes and one preceding degree producer');continue;
      }
      for(const degree of degrees){
-      const body=i.branches[degree],edge={effectId:producer.id,outcomes:[degree]};
+      const body=i.branches[degree],edge=combineGate(gate,producer,[degree]);
+      if(!edge){fail(p,id,'nested-gate','Independent outcome conjunction requires native support');break;}
+      if(!edge.outcomes.length){if(body.length)fail(p+'.branches.'+degree,id,'unreachable-branch','Nonempty branch contradicts enclosing outcome');continue;}
       if(body.length)compile(body,p+'.branches.'+degree,new Map(env),out,edge,depth+1,inEvent,optionalEvent);
       else outcomeMarkers.push({id:namespace+':'+p+'.branches.'+degree,scope:'target',outcome:'explicit-empty',when:edge});
      }
      continue;
     }
     const values=degreeSet(i.when),producer=env.get(i.on);
-    if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'||gate){
-     fail(p,id,gate?'nested-gate':'unbound-outcome','Branch requires a preceding compatible degree producer and a single gate');continue;
+    if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'){
+     fail(p,id,'unbound-outcome','Branch requires a preceding compatible degree producer');continue;
     }
-    compile(i.then,p+'.then',new Map(env),out,{effectId:producer.id,outcomes:values},depth+1,inEvent,optionalEvent);
+    const edge=combineGate(gate,producer,values);
+    if(!edge){fail(p,id,'nested-gate','Independent outcome conjunction requires native support');continue;}
+    if(!edge.outcomes.length){fail(p,id,'unreachable-branch','Branch contradicts enclosing outcome');continue;}
+    compile(i.then,p+'.then',new Map(env),out,edge,depth+1,inEvent,optionalEvent);
     if(Object.hasOwn(i,'otherwise')){
-     const rest=degrees.filter(d=>!values.includes(d));
-     if(!rest.length)fail(p,id,'unreachable-branch','Empty complement');
-     else compile(i.otherwise,p+'.otherwise',new Map(env),out,{effectId:producer.id,outcomes:rest},depth+1,inEvent,optionalEvent);
+     const rest=degrees.filter(d=>!values.includes(d)),alternative=combineGate(gate,producer,rest);
+     if(!alternative||!alternative.outcomes.length)fail(p,id,'unreachable-branch','Empty complement within enclosing outcome');
+     else compile(i.otherwise,p+'.otherwise',new Map(env),out,alternative,depth+1,inEvent,optionalEvent);
     }
     continue;
    }
@@ -123,6 +143,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(!lower){fail(p,id,'missing-contract','No primitive compilation contract');continue;}
    const leaf=lower(i);
    if(leaf.code){fail(p,id,leaf.code,leaf.message);continue;}
+   if(Object.hasOwn(step,'result')&&(!leaf.output||leaf.declaration)){fail(p,id,'invalid-result-name','Only an outcome-producing leaf can name a result');continue;}
    if(leaf.operation==='check.save'&&leaf.data.optional===true&&!optionalEvent){fail(p,id,'optional-check-authority','Optional check requires explicit decision continuation');continue;}
    if(leaf.declaration){
     if(gate||inEvent){fail(p,id,'declaration-scope','Declarations must be bound outside executable effect bodies');continue;}
@@ -138,9 +159,9 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(leaf.scope==='target')need(['recipient-identity','target-eligibility']);
    if(leaf.data.actor==='each-recipient'||leaf.data.recipient==='each-recipient')need(['target-fanout']);
    if(leaf.output){
-    for(const alias of leaf.output.aliases){
+    for(const alias of step.result===undefined?leaf.output.aliases:[step.result]){
      if(env.has(alias)){fail(p,id,'ambiguous-output','Multiple preceding producers for '+alias);continue;}
-     env.set(alias,{id:effectId,kind:leaf.output.kind,scope:leaf.scope,basic:leaf.data.basic});
+     env.set(alias,{id:effectId,kind:leaf.output.kind,scope:leaf.scope,basic:leaf.data.basic,guard:gate});
     }
    }
   }

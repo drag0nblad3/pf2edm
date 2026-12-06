@@ -159,3 +159,29 @@ test('legacy null DC sentinel may corroborate a reviewed dynamic DC, literal con
  assert.equal(compilePrimitiveSteps([step]).status,'compiled-unbound');
  assert.equal(compilePrimitiveSteps([{...step,input:{...step.input,dc:20}}]).status,'blocked');
 });
+
+test('nested outcomes narrow one native gate and named producers preserve exact result identity',()=>{
+ const save=(result,statistic='will')=>({...op('check.roll',{kind:'save',statistic,actor:'recipient',dc:20}),result});
+ const branch=(on,when,then,otherwise)=>op('composition.branch',{on,when,then,...(otherwise?{otherwise}:{})});
+ const heal=op('vitality.healing',{recipient:'recipient',formula:'2'});
+ const hit=op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'});
+ const nested=compilePrimitiveSteps([save('first'),branch('first',{degreeAtMost:'failure'},[branch('first',{degree:'criticalFailure'},[hit],[heal])])]);
+ assert.equal(nested.status,'compiled-unbound',JSON.stringify(nested.issues));
+ assert.deepEqual(nested.operations.slice(1).map(o=>o.when),[{effectId:nested.operations[0].id,outcomes:['criticalFailure']},{effectId:nested.operations[0].id,outcomes:['failure']}]);
+ const dependent=compilePrimitiveSteps([save('first'),branch('first',{degreeAtMost:'failure'},[save('second','reflex'),branch('second',{degreeAtMost:'failure'},[hit])])]);
+ assert.equal(dependent.status,'compiled-unbound',JSON.stringify(dependent.issues));
+ assert.equal(dependent.operations[1].when.effectId,dependent.operations[0].id);
+ assert.equal(dependent.operations[2].when.effectId,dependent.operations[1].id);
+ const sequential=compilePrimitiveSteps([save('first'),save('second','reflex'),branch('first',{degree:'failure'},[heal]),branch('second',{degree:'success'},[hit])]);
+ assert.equal(sequential.status,'compiled-unbound',JSON.stringify(sequential.issues));
+ assert.equal(sequential.operations[2].when.effectId,sequential.operations[0].id);
+ assert.equal(sequential.operations[3].when.effectId,sequential.operations[1].id);
+ for(const steps of [
+  [save('first'),save('first')],
+  [save('recipient-save-degree')],
+  [{...heal,result:'not-a-producer'}],
+  [save('first'),branch('first',{degree:'failure'},[save('local')]),branch('local',{degree:'failure'},[hit])],
+  [save('first'),save('second'),branch('first',{degree:'failure'},[branch('second',{degree:'failure'},[hit])])],
+  [save('first'),branch('first',{degree:'failure'},[branch('first',{degree:'success'},[hit])])]
+ ])assert.equal(compilePrimitiveSteps(steps).status,'blocked',JSON.stringify(steps));
+});

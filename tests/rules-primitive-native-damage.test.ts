@@ -81,3 +81,30 @@ const rejected=registry.bind({...candidate,steps:overlap},{...explicitReview,ste
 assert.equal(rejected.ok,false);
 if(rejected.ok===false)assert.ok(rejected.issues.some(i=>i.code==='unsupported-effect-batching'));
 console.log('Exclusive degree branches reuse singleton native damage; overlapping packets reject');
+
+ // Two independently named native checks: the second occurs only if the
+ // first fails. The existing dispatcher records and skips exact occurrences.
+const chained=[
+ {primitive:'check.roll',result:'first-save',input:{kind:'save',statistic:'will',actor:'recipient',basic:false,dc:18}},
+ {primitive:'composition.branch',input:{on:'first-save',when:{degreeAtMost:'failure'},then:[
+  {primitive:'check.roll',result:'second-save',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:false,dc:18}},
+  {primitive:'composition.branch',input:{on:'second-save',when:{degreeAtMost:'failure'},then:[packet('1d6')]}}
+ ]}}
+];
+assert.ok(isJson(chained));
+const chainReview:PrimitiveActionReview={...review,steps:chained,action:{...action,id:'chained-save'}};
+const chainBound=registry.bind({...candidate,steps:chained},chainReview,authority);
+assert.ok(chainBound.ok,JSON.stringify(chainBound));rules.registerAction(chainBound.definition);
+assert.equal(chainBound.definition.effects[1].when?.effectId,chainBound.definition.effects[0].id);
+assert.equal(chainBound.definition.effects[2].when?.effectId,chainBound.definition.effects[1].id);
+for(const [rolls,hp] of [[[20],30],[[10,20],30],[[10,10,10],28]] as const){
+ let count=0;
+ const tx={...req,id:'chain-'+rolls.join('-'),actionId:'chained-save'};
+ const result=resolver.execute(initial,tx,0,{next:()=>{assert.ok(count<rolls.length);return (rolls[count++]-.5)/20;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing chained receipt');
+ assert.equal(count,rolls.length);assert.equal(result.snapshot.state[1].currentHp,hp);
+ assert.equal(result.receipt.events.filter(e=>e.type==='check.degree').length,Math.min(2,rolls.length));
+ assert.equal(resolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
+}
+console.log('Nested dependent saves execute via native gates without custom ability logic');
