@@ -26,11 +26,18 @@ function components(nodes,adj,reverse){
  }
  return out.sort((a,b)=>cmp(a[0],b[0]));
 }
+// An observed producer is not necessarily active. Suffixes are recorded only
+// for a completely lowered finite family, never a partial/dynamic provider.
+function optionOutputs(row){
+ if(row.key!=='RollOption'||!row.syntax?.option)return [];
+ const base=row.syntax.option,subs=row.reviewOperation?.status==='lowered-review'?row.reviewOperation.operation.suboptions??[]:[];
+ return [base,...subs.map(s=>base+':'+s.value)];
+}
 export function analyzeDependencies(documents,occurrences,dependencies){
  const docs=new Map(documents.map(d=>[d.id,d])),adj=new Map(),reverse=new Map(),potential=[];
  const byRule=new Map();for(const e of dependencies){const at=e.id.indexOf('/ref:');if(at>=0)push(byRule,e.id.slice(0,at),e);}
  const occurrenceById=new Map(occurrences.map(r=>[r.id,r]));
- const edges=dependencies.filter(e=>['grant','progression','choice','aura','spell-effect-link'].includes(e.kind));
+ const edges=dependencies.filter(e=>['grant','progression','choice','aura','spell-effect-link','ephemeral-effect','resource-item'].includes(e.kind));
  for(const e of edges){
   if(!pinnedTarget(e)||!docs.has(e.targetId)){potential.push(e.id);continue;}
   push(adj,e.sourceId,e.targetId);push(reverse,e.targetId,e.sourceId);
@@ -46,7 +53,7 @@ export function analyzeDependencies(documents,occurrences,dependencies){
   if(row.stages.translation==='disabled')continue;
   const x=local.get(row.sourceId)??{choices:new Map(),options:new Map(),rows:[]};x.rows.push(row);
   if(row.key==='ChoiceSet'&&typeof row.raw?.flag==='string'&&/^[A-Za-z0-9_-]+$/.test(row.raw.flag))push(x.choices,row.raw.flag,row.id);
-  if(row.key==='RollOption'&&row.syntax?.option)push(x.options,row.syntax.option,row.id);
+  for(const option of optionOutputs(row))push(x.options,option,row.id);
   local.set(row.sourceId,x);
  }
  const optionCycles=[];
@@ -72,18 +79,28 @@ export function analyzeDependencies(documents,occurrences,dependencies){
       ...(alternatives?{alternatives,explicitUuidAlternatives}:{}),selectionRequired:true});
     }
    }
-   for(const option of row.syntax?.predicate?.requiredOptions??[]){
+   for(const option of sorted([...(row.syntax?.predicate?.requiredOptions??[]),...(row.reviewOperation?.operation?.requiredOptions??[])])){
     const producerIds=sorted(x.options.get(option)??[]);
     optionConsumers.push({sourceId,consumerId:row.id,option,producerIds,status:producerIds.length?'local-producers-review':'external-context-required'});
     // Multiple producers are allowed by A's runtime contract; no selection.
-    if(row.key==='RollOption'&&row.syntax.option&&producerIds.length){
-     push(oa,row.syntax.option,option);push(or,option,row.syntax.option);
+    if(producerIds.length)for(const output of optionOutputs(row)){
+     push(oa,output,option);push(or,option,output);
     }
    }
   }
   for(const options of components(sorted([...oa.keys(),...or.keys()]),oa,or))optionCycles.push({sourceId,options});
  }
- const rootOf=id=>{let d=docs.get(id);while(d?.parentId)d=docs.get(d.parentId);return d;};
+ const rootCache=new Map();
+ const rootOf=id=>{
+  const seen=new Set();let cursor=id;
+  while(!rootCache.has(cursor)){
+   if(seen.has(cursor))throw Error('Cyclic dependency ownership '+cursor);
+   seen.add(cursor);const d=docs.get(cursor);
+   if(!d)throw Error('Missing dependency owner '+cursor);
+   if(!d.parentId){rootCache.set(cursor,d);break;}cursor=d.parentId;
+  }
+  const root=rootCache.get(cursor);for(const x of seen)rootCache.set(x,root);return root;
+ };
  // Propagate local blockers upstream across exact references and embedded
  // ownership. Only pinned identities enter this graph. Relationship propagation
  // denotes possible review impact, not an assertion of automatic acquisition.
