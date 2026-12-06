@@ -73,6 +73,8 @@ function parseAtom(raw,prior,scope,ctx,lower){
   if(save&&(!outcome||t.event&&save.retry)&&(!t.event||sub.actor!=='origin'&&((sub.actor==='each-recipient')===t.event.ownerWord.includes('their')))){
    return {...save,actor:sub.actor,subject:sub.subject,mode:mood.mode,event:t.event,outcome:outcome?'end-on-success':null};
   }
+  const numeric=numericOperation(mood.rest);
+  if(numeric&&!outcome&&mood.mode==='declared'&&(!t.event||sub.actor!=='origin'&&((sub.actor==='each-recipient')===t.event.ownerWord.includes('their'))))return {...numeric,actor:sub.actor,event:t.event};
   if(/^(?:can't|cannot|can not) use reactions$/.test(sub.rest))return {kind:'reaction-restriction',actor:sub.actor,subject:sub.subject};
  }
  // Reuse bounded atom grammar with a resolved pronoun, but never guess a
@@ -80,10 +82,27 @@ function parseAtom(raw,prior,scope,ctx,lower){
  const normalized=sub.subject&&/^(it|they)$/i.test(sub.subject)&&sub.actor?(sub.actor==='recipient'?'The target ':'Each creature ')+sub.rest+'.':raw;
  const legacy=lower(normalized,scope,ctx);
  if(legacy)return {kind:'existing-atom',actor:sub.actor,translation:legacy};
+ const parts=sub.actor&&splitConjunction(sub.rest);
+ if(parts&&parts.every(p=>p&&!/\b(?:if|unless|until|or|but|except|when)\b/i.test(p))){
+  const prefix=sub.actor==='recipient'?'The target ':sub.actor==='each-recipient'?'Each creature ':sub.actor==='origin'?'You ':null;
+  const children=prefix&&parts.map(p=>parseAtom(prefix+p+'.',null,scope,ctx,lower));
+  if(children&&children.every(n=>n&&['damage','healing','reaction-restriction'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
+ }
  return null;
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.kind==='conjunction'){
+  const children=n.children.map(lowerNode);
+  return {steps:children.flatMap(c=>c.steps),requires:unique(['composition.sequence',...children.flatMap(c=>c.requires)])};
+ }
+ if(n.kind==='damage'||n.kind==='healing'){
+  const primitive=n.kind==='healing'?'vitality.healing':n.persistent?'damage.persistent-apply':'damage.combat-application';
+  const steps=[op(primitive,{recipient:n.actor,formula:n.formula,...(n.damageType?{type:n.damageType}:{})})];
+  const requires=['composition.value-binding',...(n.actor==='each-recipient'?['composition.target-fanout']:[]),...(n.persistent?['damage.persistent-tick','damage.persistent-recovery','composition.instance-state']:[])];
+  if(n.event)return {steps:[op('composition.event-trigger',{event:n.event.event,actor:n.actor,occurrence:n.event.occurrence,then:steps})],requires:unique([...requires,'composition.instance-state'])};
+  return {steps,requires};
+ }
  if(n.kind==='rank-duration')return {steps:[op('composition.rank-mode',{heading:n.heading,kind:'patch',duration:n.duration})],requires:['effect.duration','composition.instance-state']};
  if(n.kind==='conditional-counteract')return {steps:[op('composition.branch',{when:{selectedAffliction:{anyTraits:n.traits}},then:[op('effect.counteract',{actor:'origin',recipient:'selected-affliction',rankBinding:'owning-source-review',dcBinding:'selected-affliction-review'})]})],requires:['composition.predicate','composition.choice','check.roll','check.dc','check.degree','composition.value-binding']};
  if(n.kind==='reaction-restriction')return {steps:[op('composition.action-restriction',{actor:n.actor,policy:'prohibit',predicate:{actionCost:'reaction'},durationBinding:'owning-effect-review'})],requires:['composition.instance-state','composition.predicate','effect.duration']};
