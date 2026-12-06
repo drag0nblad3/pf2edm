@@ -45,6 +45,16 @@ function numericOperation(text){
   return {kind:'healing',formula:m[1].replace(/\s/g,'')};
  return null;
 }
+// Modifiers use independent amount, stacking type, selector and duration
+// slots. Unknown selectors and predicates must not become global bonuses.
+const selectors='AC|Perception checks|Fortitude saves|Reflex saves|Will saves|attack rolls|damage rolls|saving throws|skill checks';
+function modifierOperation(text){
+ const m=new RegExp('^(?:gains?|takes?|receives?) (?:a |an )?([+−–-]?[1-9][0-9]?) (status|circumstance|item) (bonus|penalty) (?:to|on) ('+selectors+')(?: against (mental|fear|poison|disease) effects)?(?: for ([1-9][0-9]{0,3}) ('+units+')| (for the duration))?$','i').exec(text);
+ if(!m)return null;
+ const number=Number(m[1].replace(/[−–]/g,'-'));
+ if(m[3].toLowerCase()==='bonus'&&number<0||m[3].toLowerCase()==='penalty'&&m[1].startsWith('+'))return null;
+ return {kind:'modifier',value:m[3].toLowerCase()==='bonus'?Math.abs(number):-Math.abs(number),type:m[2].toLowerCase(),selector:m[4],predicate:m[5]?{incomingEffectTrait:m[5].toLowerCase()}:null,duration:m[6]?{value:Number(m[6]),unit:m[7]}:null,durationBinding:m[8]?'owning-effect':null};
+}
 function splitConjunction(text){
  // Only top-level conjunctions; never split a macro, parenthesis or
  // a list inside a qualifier. Each side must independently lower.
@@ -75,6 +85,8 @@ function parseAtom(raw,prior,scope,ctx,lower){
   }
   const numeric=numericOperation(mood.rest);
   if(numeric&&!outcome&&mood.mode==='declared'&&(!t.event||sub.actor!=='origin'&&((sub.actor==='each-recipient')===t.event.ownerWord.includes('their'))))return {...numeric,actor:sub.actor,event:t.event};
+  const modifier=modifierOperation(mood.rest);
+  if(modifier&&!t.event&&!outcome&&mood.mode==='declared')return {...modifier,actor:sub.actor};
   if(/^(?:can't|cannot|can not) use reactions$/.test(sub.rest))return {kind:'reaction-restriction',actor:sub.actor,subject:sub.subject};
  }
  // Reuse bounded atom grammar with a resolved pronoun, but never guess a
@@ -86,7 +98,7 @@ function parseAtom(raw,prior,scope,ctx,lower){
  if(parts&&parts.every(p=>p&&!/\b(?:if|unless|until|or|but|except|when)\b/i.test(p))){
   const prefix=sub.actor==='recipient'?'The target ':sub.actor==='each-recipient'?'Each creature ':sub.actor==='origin'?'You ':null;
   const children=prefix&&parts.map(p=>parseAtom(prefix+p+'.',null,scope,ctx,lower));
-  if(children&&children.every(n=>n&&['damage','healing','reaction-restriction'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
+  if(children&&children.every(n=>n&&['damage','healing','modifier','reaction-restriction'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
  }
  return null;
 }
@@ -102,6 +114,10 @@ function lowerNode(n){
   const requires=['composition.value-binding',...(n.actor==='each-recipient'?['composition.target-fanout']:[]),...(n.persistent?['damage.persistent-tick','damage.persistent-recovery','composition.instance-state']:[])];
   if(n.event)return {steps:[op('composition.event-trigger',{event:n.event.event,actor:n.actor,occurrence:n.event.occurrence,then:steps})],requires:unique([...requires,'composition.instance-state'])};
   return {steps,requires};
+ }
+ if(n.kind==='modifier'){
+  const {value,type,selector,predicate,duration,durationBinding}=n;
+  return {steps:[op('effect.check-modifier',{recipient:n.actor,value,type,selector,duration,...(predicate?{predicate}:{}),...(durationBinding?{durationBinding}:{})})],requires:['modifier.typed-stacking','composition.instance-state',...(predicate?['composition.predicate']:[]),...(duration||durationBinding?['effect.duration']:[]),...(n.actor==='each-recipient'?['composition.target-fanout']:[])]};
  }
  if(n.kind==='rank-duration')return {steps:[op('composition.rank-mode',{heading:n.heading,kind:'patch',duration:n.duration})],requires:['effect.duration','composition.instance-state']};
  if(n.kind==='conditional-counteract')return {steps:[op('composition.branch',{when:{selectedAffliction:{anyTraits:n.traits}},then:[op('effect.counteract',{actor:'origin',recipient:'selected-affliction',rankBinding:'owning-source-review',dcBinding:'selected-affliction-review'})]})],requires:['composition.predicate','composition.choice','check.roll','check.dc','check.degree','composition.value-binding']};
