@@ -14,6 +14,7 @@ import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant,SpellSaveOutc
 import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
 import checkFeats from '../src/data/compendium/runtime-check-feat-rules.json';
 import contextualFeats from '../src/data/compendium/runtime-contextual-feat-rules.json';
+import ownedStats from '../src/data/compendium/runtime-owned-statistic-rules.json';
 import {inheritedEffectSaveDegree,inheritedActionCheckDegree,reviewedDegreeIds} from '../src/lib/rules/imports/inheritedCheckEffects';
 import {resolveContextualFeatCheck} from '../src/lib/rules/imports/runtimeModifiers';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
@@ -36,6 +37,17 @@ assert.equal(spells.revision,archive.manifest.revision);
 assert.equal(monsterSaves.revision,archive.manifest.revision);
 for(const c of [wornSaves,checkFeats,contextualFeats])assert.equal(c.revision,archive.manifest.revision);
 const sources=new Map(archive.rules.map(({record})=>[record.id,record]));
+assert.equal(ownedStats.revision,archive.manifest.revision);
+for(const record of ownedStats.records){
+ const raw=sources.get(record.id);
+ assert.ok(raw,record.id);
+ assert.equal(raw.name,record.name);assert.equal(raw.file,record.file);
+ assert.equal(raw.system.level.value,record.level);assert.ok(record.level<=5);
+ assert.deepEqual(raw.publication,record.publication);
+ assert.deepEqual(raw.system.actionType,record.system.actionType);
+ assert.deepEqual(raw.system.rules,record.system.rules);
+}
+
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Agent D source evidence'});
 const encounter:CombatEncounterData={id:'source-evidence',title:'Source evidence fixture',subtitle:'Verification only',description:'Native integration regression',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
 const spawn=(pc:CharacterSheet)=>initializeCombatants([JSON.parse(JSON.stringify(pc))],encounter,[]).find(c=>c.side==='pc')!;
