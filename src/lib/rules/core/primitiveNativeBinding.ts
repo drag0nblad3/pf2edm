@@ -26,6 +26,9 @@ export interface PrimitiveActionReview {
   * Shared damage rolls, linked pools, selection and geometry remain owned by
   * the native action provider; this is not permission to invent recipients. */
  readonly targetFanout?:'independent';
+ /** Native effect-major order: action-wide leaves once, target leaves in
+  * the authoritative target order. Explicit only for mixed-scope fanout. */
+ readonly targetOrder?:'effect-major';
 }
 export type PrimitiveBindingResult={ok:true;definition:ActionDefinition}|{ok:false;issues:readonly RuleIssue[]};
 export interface PrimitiveNativeContract<S,A> {
@@ -86,6 +89,12 @@ export class PrimitiveNativeRegistry<S,A>{
   const multi=target.min!==1||target.max!==1;
   if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<1||target.max<target.min||target.max>128))
    fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
+  const hasAction=plan.operations.some(o=>o.scope==='action'),hasTarget=plan.operations.some(o=>o.scope==='target');
+  const mixed=multi&&hasAction&&hasTarget;
+  if(mixed&&(!fanout||review.targetOrder!=='effect-major'))
+   fail(review.action.id,'unsupported-mixed-fanout','Mixed scopes require reviewed native effect-major order');
+  if(!mixed&&review.targetOrder!==undefined)
+   fail(review.action.id,'unexpected-target-order','Mixed-scope ordering is not applicable');
   const effects:EffectDefinition[]=[];
   const domains=new Map<string,readonly string[]>();
   const producers=new Map<string,PrimitiveOperation>();
@@ -128,10 +137,7 @@ export class PrimitiveNativeRegistry<S,A>{
    if(op.scope==='target'&&(multi||explicitEach)&&!fanout){
     fail(op.id,'unsupported-target-scope','Independent target fanout requires full source review');continue;
    }
-   if(fanout&&multi&&op.scope!=='target'){
-    fail(op.id,'unsupported-mixed-fanout','Mixed action and target effects need a reviewed ordering policy');continue;
-   }
-   const contract=this.contracts.get(op.type);
+    const contract=this.contracts.get(op.type);
    if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
    if(contract.maxPlanOccurrences!==undefined&&(operationCounts.get(op.type)??0)>contract.maxPlanOccurrences){fail(op.id,'unsupported-effect-batching','Multiple leaf occurrences need a reviewed shared effect settlement');continue;}
    if(op.scope==='target'&&contract.handler.targetScoped!==true){fail(op.id,'unsupported-target-handler','Native target scope not declared');continue;}

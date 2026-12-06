@@ -43,7 +43,8 @@ for(const [natural,degree,hp,draws] of [[2,'criticalFailure',24,2],[10,'failure'
  assert.throws(()=>damage.mutate(initial.state,{...r.receipt.changes[0],data:{...r.receipt.changes[0].data,scaled:999}}));
 }
 const multiReview={...review,targetFanout:'independent' as const,action:{...action,target:{kind:'multi',min:1,max:2}}};
-assert.equal(registry.bind(candidate,multiReview,authority).ok,false);
+assert.equal(registry.bind(candidate,{...multiReview,targetFanout:undefined},authority).ok,false);
+assert.equal(registry.bind(candidate,multiReview,authority).ok,true);
 const duplicate=[...steps,steps[1]];
 assert.ok(isJson(duplicate));assert.equal(registry.bind({...candidate,steps:duplicate},{...review,steps:duplicate},authority).ok,false);
 const direct=translateProse('The target takes 1d6 fire damage.',ctx)[0]?.steps;
@@ -133,3 +134,38 @@ for(const [rolls,hp] of [[[20,10],30],[[10,20],30],[[10,10,11],28],[[10,2,11],24
  assert.equal(resolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
 }
 console.log('Independent outcome conjunction and named prior degree reuse existing transaction dispatch');
+
+ // Unrelated mixed-scope composition: origin heals once, then each recipient
+ // independently saves and takes their own packet. The existing schedule
+ // owns effect-major ordering and the root owns payment/replay.
+import {nativePrimitiveHealing,type NativeHealingReview} from '../src/lib/rules/integration/nativePrimitiveHealing';
+const mixedRules=new RuleRegistry();
+const mixedSave=nativePrimitiveSave(id=>mixedRules.action(id),(_s,o,t)=>o.id==='caster'&&['target','other'].includes(t.id)?{ordinaryRollAuthorized:true,dc:18}:undefined);
+const mixedDamage=nativePrimitiveDamage(id=>mixedRules.action(id),(_s,o,t)=>o.id==='caster'&&['target','other'].includes(t.id)?{ordinarySettlementAuthorized:true,turnOwnerId:'caster'}:undefined);
+const mixedHeal=nativePrimitiveHealing(id=>mixedRules.action(id),(_s,o,t)=>o==='caster'&&t==='caster');
+const mixedRegistry=new PrimitiveNativeRegistry<Combatant[],NativeDamageReview&NativeSaveReview&NativeHealingReview>();
+mixedRegistry.register('check.save',mixedSave);mixedRegistry.register('damage.apply',mixedDamage.contract);mixedRegistry.register('vitality.healing',mixedHeal.contract);
+const mixedSteps=[{primitive:'vitality.healing',input:{recipient:'origin',formula:'3'}},
+ {primitive:'check.roll',input:{kind:'save',statistic:'reflex',actor:'each-recipient',basic:true,dc:18}},
+ {primitive:'damage.combat-application',input:{recipient:'each-recipient',formula:'1d6',type:'fire',multiplierBinding:'basic-save-degree'}}];
+assert.ok(isJson(mixedSteps));
+const mixedReview:PrimitiveActionReview={...review,steps:mixedSteps,targetFanout:'independent',targetOrder:'effect-major',action:{...action,id:'mixed-saves',target:{kind:'multi',min:1,max:2}}};
+const mixedAuthority={...authority,ordinaryHealing:true as const};
+const mixedCandidate={...candidate,steps:mixedSteps};
+assert.equal(mixedRegistry.bind(mixedCandidate,{...mixedReview,targetOrder:undefined},mixedAuthority).ok,false);
+assert.equal(mixedRegistry.bind(mixedCandidate,{...mixedReview,targetFanout:undefined},mixedAuthority).ok,false);
+const mixedBound=mixedRegistry.bind(mixedCandidate,mixedReview,mixedAuthority);
+assert.ok(mixedBound.ok,JSON.stringify(mixedBound));mixedRules.registerAction(mixedBound.definition);
+const mixedMutate:import('../src/lib/rules/core/transactions').MutationPort<Combatant[]>=(state,change)=>change.type==='primitive.native-healing'?mixedHeal.mutate(state,change):mixedDamage.mutate(state,change);
+const mixedResolver=new ActionResolver(mixedRules,{...mixedRegistry.effects.ports(mixedMutate),mutate:mixedMutate,context:(_s,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native mixed registry');}});
+const mixedInitial={...initial,state:initial.state.map(a=>a.id==='caster'?{...a,currentHp:20}:a)};
+const mixedReq={...req,id:'mixed-tx',actionId:mixedReview.action.id,targetIds:['target','other']};
+let mixedDraws=0;const mixedDice=[.475,.975,.5];
+const mixedResult=mixedResolver.execute(mixedInitial,mixedReq,0,{next:()=>{assert.ok(mixedDraws<mixedDice.length);return mixedDice[mixedDraws++];}});
+assert.equal(mixedResult.status,'completed',JSON.stringify(mixedResult));
+if(mixedResult.status!=='completed')throw Error('Missing mixed receipt');
+assert.equal(mixedDraws,3);assert.deepEqual(mixedResult.snapshot.state.map(a=>a.currentHp),[23,28,30]);
+assert.equal(mixedResult.receipt.changes.filter(c=>c.type==='primitive.native-healing').length,1);
+assert.deepEqual(mixedResult.receipt.events.filter(e=>e.type==='check.degree').map(e=>e.targetIds[0]),['target','other']);
+assert.equal(mixedResolver.execute(mixedResult.snapshot,mixedReq,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
+console.log('Mixed scopes execute origin once and individual target damage without custom runtime logic');
