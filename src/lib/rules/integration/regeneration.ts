@@ -184,3 +184,17 @@ export function regenerationCheckpointIssue(actors:readonly Combatant[],encounte
   }
  }catch(e){return e instanceof Error?e.message:'Malformed regeneration checkpoint';}
 }
+
+/** Reconcile an explicitly complete trusted acquisition inventory. Removing
+ * one source does not reset another source's suppression or the turn stamps.
+ * When the final source is removed, the entire actor-local state ends. */
+export function reconcileRegenerationActor(actor:Combatant,grants:readonly RegenerationGrant[],encounterId:string,turnIndex:number):Combatant{
+ const own=grants.filter(g=>g.recipientId===actor.id);
+ validateGrants(own);
+ const state=actor.regenerationState;
+ if(!state)return actor;
+ if(state.ownerId!==actor.id||state.encounterId!==encounterId)throw Error('Foreign regeneration state');
+ const candidate={...actor,regenerationState:{...state,suppressions:reconcileRegenerationSuppressions(own,state.suppressions)}};
+ validateRegenerationActorState(candidate,own,encounterId,turnIndex);
+ return own.length?candidate:{...candidate,regenerationState:undefined};
+}
