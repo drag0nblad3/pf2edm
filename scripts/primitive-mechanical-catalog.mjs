@@ -70,7 +70,8 @@ function definition(row,rankComponents){
   gaps:sorted((cr.gaps??[]).filter(b=>b!=='source-and-runtime-authority-review')),
   arbitrationRequired:(cr.gaps??[]).includes('cross-source-effect-arbitration'),executable:false,verified:false};
 }
-export function makeMechanicalCatalog(){
+export function makeMechanicalCatalog(registry=[]){
+ const capabilities=new Map(registry.map(c=>[c.id,c]));
  const groups=new Map(),records=new Map(),links=[],stats={records:0,evidenceRows:0,descriptiveOrStructural:0,disabledOrPresentation:0,materializedProfileRows:0,rankScalingBindings:0,basicPacketDefinitions:0,corroboratedBasicPacketProse:0,exactAliasRecords:0,canonicalSpellAliases:0,contextualStrikeRecords:0};
  function add(row,rankComponents=[]){
   if(records.has(row.id))throw Error('Duplicate mechanical catalog record '+row.id);
@@ -127,7 +128,12 @@ export function makeMechanicalCatalog(){
    stats.rankScalingBindings+=d.rank?.corroborated.length??0;
    if(d.basicPacket){stats.basicPacketDefinitions++;stats.corroboratedBasicPacketProse+=d.basicPacket.provenance.corroboratingProse.length;}
    if(d.mechanical)for(const id of d.requirements){
-    const count=capabilityDemand.get(id)??{id,definitions:0,lowDefinitions:0};
+    // Prose/identity review and source binding are not missing algorithms.
+    // Use the existing capability inventory, never infer implementation
+    // status from translator demand or whether a source has prose.
+    if(id==='composition.prose-review'&&!d.unresolvedSpans&&!d.rank?.unresolved.length)continue;
+    const stage=capabilities.get(id)?.stage??'unknown';
+    const count=capabilityDemand.get(id)??{id,stage,definitions:0,lowDefinitions:0};
     count.definitions++;if(low)count.lowDefinitions++;capabilityDemand.set(id,count);
    }
    rows.push({...g,low});
@@ -136,7 +142,9 @@ export function makeMechanicalCatalog(){
   stats.exactAliasRecords=stats.records-originalGroups;
   stats.canonicalGroupsEliminated=originalGroups-rows.length;
   stats.totalAliasRecords=stats.records-rows.length;
-  return {definitions:rows,summary:{schemaVersion:1,scope:'Canonical review definitions; provenance retained, no executable certification or automatic cross-lane ownership',...stats,uniqueDefinitions:rows.length,lowDefinitions,mechanicalDefinitions,lowMechanicalDefinitions,unresolvedDefinitions,arbitrationDefinitions,proseFreeStructuredDefinitions,capabilityDemand:[...capabilityDemand.values()].sort((a,b)=>b.lowDefinitions-a.lowDefinitions||b.definitions-a.definitions||cmp(a.id,b.id))}};
+  const demand=[...capabilityDemand.values()].sort((a,b)=>b.lowDefinitions-a.lowDefinitions||b.definitions-a.definitions||cmp(a.id,b.id));
+  const capabilityStages={};for(const c of demand)capabilityStages[c.stage]=(capabilityStages[c.stage]??0)+1;
+  return {definitions:rows,summary:{schemaVersion:1,scope:'Canonical review definitions; provenance retained, no executable certification or automatic cross-lane ownership',...stats,uniqueDefinitions:rows.length,lowDefinitions,mechanicalDefinitions,lowMechanicalDefinitions,unresolvedDefinitions,arbitrationDefinitions,proseFreeStructuredDefinitions,capabilityStages,capabilityDemand:demand}};
  }
  return {add,finish};
 }
