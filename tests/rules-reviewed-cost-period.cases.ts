@@ -20,7 +20,7 @@ assert.equal(projectReviewedCostExceptions(definition,scope,[row,row]).issues.le
 assert.equal(projectReviewedCostExceptions(definition,scope,[{...row,activation:'unknown'}]).issues.length,1);
 const conflict=projectReviewedCostExceptions(definition,scope,[row,{...row,occurrenceId:'other',operation:{type:'replace',value:0}}]);
 assert.equal(resolveException('cost','focus',conflict.exceptions,context).issues[0].code,'exception-conflict');
-const binding={ownerId:'owner',sourceId:'ability',instanceId:'instance',resourceId:'frequency'};
+const binding={timelineId:'campaign-slot',ownerId:'owner',sourceId:'ability',instanceId:'instance',resourceId:'frequency'};
 const period={limit:1,seconds:60};
 const clock=(totalMinutes:number)=>({kind:'session' as const,clock:{totalMinutes}});
 assert.equal(sessionClockSeconds({totalMinutes:0.3}),18);
@@ -33,3 +33,9 @@ assert.equal(planReviewedPeriodUse(use.history,{...binding,instanceId:'other'},p
 assert.throws(()=>planReviewedPeriodUse(use.history,binding,period,clock(0)));
 assert.throws(()=>planReviewedPeriodUse(use.history,binding,period,{kind:'encounter',startSeconds:NaN,round:1}));
 console.log('Reviewed costs and elapsed frequency fixtures passed');
+
+const completed={sessionId:'first',gameTime:{elapsedSeconds:60,downtimeDays:1}} as import('../src/types/pf2e').CompletedSessionRecord;
+const campaign={completedSessions:[completed],activeSessionId:'second'};
+assert.equal(bindPeriodClock({kind:'campaign',campaign,active:{sessionId:'second',clock:{totalMinutes:1}}}),86520);
+assert.throws(()=>bindPeriodClock({kind:'campaign',campaign:{...campaign,completedSessions:[{...completed,gameTime:undefined}]}}));
+assert.equal(planReviewedPeriodUse(use.history,{...binding,timelineId:'different-slot'},period,clock(1)).ok,true);
