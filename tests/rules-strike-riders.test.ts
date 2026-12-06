@@ -248,3 +248,18 @@ assert.equal(cancelledCheck.fortuneCancelled,true);
 assert.equal(cancelledDraws,1);
 const substitutedCheck=rollStrikeCheck(hero,target.id,weapon,10,20,()=>{throw Error('unexpected die')},{substitution:{source:'fixture:substitution',value:20,effectType:'fortune'}});
 assert.equal(substitutedCheck.degree,'criticalSuccess');
+
+import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
+const volleyBow={...weapon,isRanged:true,rangeIncrement:100,traits:['Volley 30 ft','Deadly d10']};
+const volleyArcher={...hero,feats:[],weapons:[volleyBow]};
+for(const spelling of ['Volley 30 ft','volley-30','Volley 30']){
+ for(const [squares,expected] of [[5,-2],[6,-2],[7,0]]){
+  const defender={...target,x:squares};
+  const result=getEffectiveAttackBonus(volleyArcher,{...volleyBow,traits:[spelling]},defender,0);
+  assert.equal(result.modifierTrace.find(t=>t.applied&&t.modifier.source==='Volley')?.modifier.value??0,expected);
+ }
+}
+assert.equal(normalizeTraits(['Volley 30 ft','Volley 20 ft'],'weapon').conflicts.includes('volley'),true);
+assert.equal(normalizeTraits(['Volley 30 ft garbage'],'weapon').inputs[0].status,'invalid-parameter');
+assert.equal(normalizeTraits(['Volley 0 ft'],'weapon').inputs[0].status,'invalid-parameter');
