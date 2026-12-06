@@ -306,3 +306,25 @@ assert.equal(settleTreatmentVitality(patientVital,10,lastingVital,20,0,true).hp,
 assert.equal(restClearsWounded(patientVital,16,lastingVital,10),true);
 assert.equal(settleNightlyVitality(patientVital,10,lastingVital,20).hp,18);
 assert.deepEqual(settleNightlyVitality(patientVital,10,lastingVital,20).conditions,[{name:'Drained',value:1,sourceId:'a'}]);
+
+import {gameTimeTicks,encounterMinutes,formatDuration} from '../src/lib/restTracking';
+test('six-second encounter clock composes with exploration, rest and medicine expiry',()=>{
+ let clock=advanceMinutes(newRestClock(),encounterMinutes(3));
+ assert.equal(clock.totalMinutes,.3);assert.equal(formatDuration(clock.totalMinutes),'18 sec');
+ for(let i=0;i<7;i++)clock=advanceMinutes(clock,encounterMinutes(1));
+ assert.equal(clock.totalMinutes,1);assert.equal(gameTimeTicks(clock.totalMinutes),10);
+ const start=advanceMinutes(clock,encounterMinutes(7));
+ const end=advanceMinutes(start,encounterMinutes(3));
+ const settled=settleBattleMedicineClock(end,start.totalMinutes,{patient:{medic:601}});
+ assert.deepEqual(battleMedicineEncounterRounds(settled,'patient'),{medic:598});
+ assert.deepEqual(battleMedicineEncounterRounds(advanceMinutes(settled,59.7),'patient'),{});
+ const recovery=takeShortRest(end,'rest');
+ const treated=logTreatWounds(recovery,'patient','treated',end.totalMinutes,60);
+ assert.equal(treatWoundsCooldown(treated,'patient'),50);
+ assert.equal(treatWoundsCooldown(advanceMinutes(treated,50),'patient'),0);
+ assert.equal(takeDailyRest(treated,'daily').minutesSinceDailyPrep,0);
+ assert.throws(()=>encounterMinutes(0));assert.throws(()=>advanceMinutes(clock,-1));
+ assert.throws(()=>advanceMinutes(clock,.01));
+ const restored=JSON.parse(JSON.stringify(advanceMinutes(newRestClock(),encounterMinutes(13))));
+ assert.equal(gameTimeTicks(restored.totalMinutes),13);
+});

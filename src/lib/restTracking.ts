@@ -58,11 +58,25 @@ function withLog(clock: RestClock, kind: RestLogEntry['kind'], text: string): Re
   return { ...clock, log: [{ at: clock.totalMinutes, day: clock.day, kind, text }, ...clock.log].slice(0, MAX_LOG) };
 }
 
+/** The minute fields are UI projections of integer six-second game ticks.
+ * Normalize before arithmetic so repeated short combats cannot accumulate
+ * floating-point error or shift immunity boundaries. */
+export function gameTimeTicks(minutes:number):number{
+ const ticks=minutes*10,rounded=Math.round(ticks);
+ if(!Number.isFinite(minutes)||minutes<0||!Number.isSafeInteger(rounded)||Math.abs(ticks-rounded)>1e-7)throw new RangeError('Invalid game-time tick');
+ return rounded;
+}
+export function encounterMinutes(rounds:number):number{
+ if(!Number.isSafeInteger(rounds)||rounds<1)throw new RangeError('Invalid encounter round count');
+ return rounds/10;
+}
 export function advanceMinutes(clock: RestClock, minutes: number, note?: string): RestClock {
+  const delta=gameTimeTicks(minutes),total=gameTimeTicks(clock.totalMinutes)+delta,awake=gameTimeTicks(clock.minutesSinceDailyPrep)+delta;
+  if(!Number.isSafeInteger(total)||!Number.isSafeInteger(awake))throw new RangeError('Game time overflow');
   const next: RestClock = {
     ...clock,
-    totalMinutes: clock.totalMinutes + minutes,
-    minutesSinceDailyPrep: clock.minutesSinceDailyPrep + minutes,
+    totalMinutes: total/10,
+    minutesSinceDailyPrep: awake/10,
   };
   return note ? withLog(next, 'note', note) : next;
 }
@@ -94,30 +108,30 @@ export function canTreatWoundsTargets(clock:RestClock,medic:MedicinePractitioner
     new Set(patientIds).size===patientIds.length&&patientIds.every(id=>!!id&&treatWoundsCooldown(clock,id)===0);
 }
 export function logTreatWounds(clock: RestClock, patientId: string, text: string, startedAt=clock.totalMinutes, immunityMinutes=60): RestClock {
-  if(!Number.isSafeInteger(startedAt)||startedAt<0||startedAt>clock.totalMinutes||![10,60].includes(immunityMinutes))throw new RangeError('Invalid Treat Wounds timing');
+  if(gameTimeTicks(startedAt)>gameTimeTicks(clock.totalMinutes)||![10,60].includes(immunityMinutes))throw new RangeError('Invalid Treat Wounds timing');
   return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: startedAt },
-    treatWoundsUntil:{...clock.treatWoundsUntil,[patientId]:startedAt+immunityMinutes} }, 'treat', text);
+    treatWoundsUntil:{...clock.treatWoundsUntil,[patientId]:(gameTimeTicks(startedAt)+gameTimeTicks(immunityMinutes))/10} }, 'treat', text);
 }
 
 /** Minutes until a PC can benefit from Treat Wounds again (0 = now). */
 export function treatWoundsCooldown(clock: RestClock, patientId: string): number {
   const at = clock.treatWoundsAt[patientId];
   if (at === undefined) return 0;
-  return Math.max(0, (clock.treatWoundsUntil?.[patientId] ?? at + 60) - clock.totalMinutes);
+  return Math.max(0,gameTimeTicks(clock.treatWoundsUntil?.[patientId]??at+60)-gameTimeTicks(clock.totalMinutes))/10;
 }
 
 const forensicKey=(patientId:string,medicId:string)=>JSON.stringify([patientId,medicId]);
 export function battleMedicineActive(clock:RestClock,patientId:string,medicId:string):boolean{
  const until=clock.forensicMedicineUntil?.[forensicKey(patientId,medicId)];
- return until===undefined||clock.totalMinutes<until;
+ return until===undefined||gameTimeTicks(clock.totalMinutes)<gameTimeTicks(until);
 }
 /** Record only newly acquired immunity, not carry-over immunity. The scene clock
- * allocates ten minutes for combat; use the completion boundary conservatively. */
+ * uses six-second rounds; this older day-scoped adapter uses completion conservatively. */
 export function recordForensicMedicine(clock:RestClock,previous:Record<string,string[]>,next:Record<string,string[]>,party:readonly Pick<CharacterSheet,'id'|'className'|'subclass'>[],encounterStartMinutes=clock.totalMinutes):RestClock{
  const until={...clock.forensicMedicineUntil};
  const forensicIds=new Set(party.filter(pc=>pc.className.trim().toLowerCase()==='investigator'&&pc.subclass?.trim().toLowerCase()==='forensic medicine').map(pc=>pc.id));
  for(const [patient,medics] of Object.entries(next))for(const medic of medics){
-  if(forensicIds.has(medic)&&(!(previous[patient]??[]).includes(medic)||!battleMedicineActive({...clock,totalMinutes:encounterStartMinutes},patient,medic)))until[forensicKey(patient,medic)]=clock.totalMinutes+60;
+  if(forensicIds.has(medic)&&(!(previous[patient]??[]).includes(medic)||!battleMedicineActive({...clock,totalMinutes:encounterStartMinutes},patient,medic)))until[forensicKey(patient,medic)]=(gameTimeTicks(clock.totalMinutes)+600)/10;
  }
  return {...clock,forensicMedicineUntil:until};
 }
@@ -227,10 +241,9 @@ export function canTakeDailyRestNow(
 }
 
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  const seconds=gameTimeTicks(minutes)*6;
+  const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;
+  return [h?`${h} h`:'',m?`${m} min`:'',s?`${s} sec`:''].filter(Boolean).join(' ')||'0 min';
 }
 
 export function formatClock(clock: RestClock): string {
@@ -353,14 +366,14 @@ export function setDailyChoiceFeat(feats: ImportedFeat[], choiceId: string, feat
 
 /** Expired entries are omitted, never restarted by entering a new battle. */
 export function battleMedicineEncounterRounds(clock:RestClock,patientId:string):Record<string,number>{
- const start=clock.totalMinutes*10;
+ const start=gameTimeTicks(clock.totalMinutes);
  return Object.fromEntries(Object.entries(clock.battleMedicineUntilTick?.[patientId]??{})
   .filter(([,tick])=>Number.isSafeInteger(tick)&&tick>start)
   .map(([medic,tick])=>[medic,tick-start+1]));
 }
 /** Preserve the actual use round, not the encounter's finish time. */
 export function settleBattleMedicineClock(clock:RestClock,encounterStartMinute:number,expiries:Record<string,Record<string,number>>):RestClock{
- const start=encounterStartMinute*10,now=clock.totalMinutes*10;
+ const start=gameTimeTicks(encounterStartMinute),now=gameTimeTicks(clock.totalMinutes);
  if(!Number.isSafeInteger(start)||start<0||start>now)throw Error('Invalid encounter start');
  const result={...clock.battleMedicineUntilTick};
  for(const [patient,medics] of Object.entries(expiries)){
