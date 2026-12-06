@@ -1,3 +1,6 @@
+import {campaignElapsedSeconds,campaignElapsedEvent,completeSessionGameTime} from '../src/lib/campaigns/campaignElapsedTime';
+import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
+import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
 import { INITIAL_SESSION_ONE as pack1 } from '../src/data/campaigns/starstone/sessionOne';
 import { INITIAL_SESSION_ONE as legacy1 } from '../src/data/initialCampaign';
 import { INITIAL_SESSION_TWO as pack2 } from '../src/data/campaigns/starstone/sessionTwo';
@@ -326,3 +329,37 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
  assert.equal(atCap[0].conditions[0].durationRounds,2);
  assert.equal(atCap[0].conditions[0].sustainClock?.maximumStartsRemaining,4);
 }
+
+ // Campaign game-time history is independent of playtest wall time and save slot.
+ {
+  const session=original.sessions[0];
+  const record:import('../src/types/pf2e').CompletedSessionRecord={
+   sessionId:session.id,sessionNumber:session.sessionNumber,title:session.title,completedAt:'2026-01-01T00:00:00Z',
+   partyIds:[],partyNames:[],visitedNodes:[],skippedLeads:[],flagsEarned:[],noticedSeeds:[],missedSeeds:[],
+   adjudicationNotes:[],chronicleSummary:'',perCharacterDeltas:[],gameTime:completeSessionGameTime({totalMinutes:70})
+  };
+  assert.equal(campaignElapsedSeconds(original),0);
+  assert.equal(campaignElapsedSeconds(original,{sessionId:session.id,clock:{totalMinutes:70}}),4200);
+  assert.equal(completeSessionGameTime({totalMinutes:-1}),undefined);
+  assert.equal(completeSessionGameTime({totalMinutes:Infinity}),undefined);
+  const settled=settleCompletedSession(original,record,[],[],{faction:'Grand Archive',amount:0},{});
+  assert.equal(campaignElapsedSeconds(settled),4200);
+  assert.equal(settleCompletedSession(settled,record,[],[],{faction:'Grand Archive',amount:0},{}),settled);
+  const first=settled.roster[0],second=settled.roster[1];
+  const activity=(characterId:string,id:string,days:number)=>({id,characterId,timestamp:'2026-01-01T00:00:00Z',afterSessionNumber:session.sessionNumber,activityType:'downtime_project' as const,description:'Test',daysSpent:days,goldDeltaGp:0});
+  const one=settleDowntimeActivity(settled,activity(first.id,'clock-a',2),0);
+  assert.equal(campaignElapsedSeconds(one),4200+2*86400);
+  const parallel=settleDowntimeActivity(one,activity(second.id,'clock-b',1),0);
+  assert.equal(campaignElapsedSeconds(parallel),4200+2*86400);
+  const more=settleDowntimeActivity(parallel,activity(second.id,'clock-c',2),1);
+  assert.equal(campaignElapsedSeconds(more),4200+3*86400);
+  assert.equal(settleDowntimeActivity(more,activity(second.id,'clock-c',2),3),more);
+  const restored=JSON.parse(JSON.stringify({...more,downtimeLog:[]}));
+  assert.equal(campaignElapsedSeconds(restored),4200+3*86400);
+  const active={sessionId:'next',clock:{totalMinutes:10}};
+  assert.deepEqual(campaignElapsedEvent(restored,active,4200+3*86400),{kind:'time',nowSeconds:4800+3*86400});
+  assert.equal(campaignElapsedEvent(restored,active,4801+3*86400),undefined);
+  assert.equal(campaignElapsedSeconds({...settled,completedSessions:[{...record,gameTime:undefined}]}),undefined);
+  assert.equal(campaignElapsedSeconds({...settled,completedSessions:[record,record]}),undefined);
+  assert.equal(campaignElapsedSeconds(custom),0);
+ }
