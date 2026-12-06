@@ -1,6 +1,4 @@
-import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
-import {diagonalSteps} from '../combat/gridGeometry';
-import {resolveMovementEntry} from './movementEntryConsequences';
+import {createBoardMovementHandler} from './boardMovementHandler';
 import {ordinaryCombatEffects} from './ordinaryCombatEffects';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
 import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
@@ -31,14 +29,8 @@ import { WISP_FEED, createWispFeedHandler, createWispGoDarkHandler } from './wis
 import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
-import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
+import { createStrikeWindows } from './strikeWindows';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, huntersAimAvailable, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, snaggingStrikeAvailable, intimidatingStrikeAvailable, viciousSwingAvailable, exactingStrikeAvailable, strikePilotIssues } from './atomicStrike';
-import type { RuleEvent, ReactionChoice } from '../core/contracts';
-import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
-import { getTileElevationFt, tileKey } from '../../combatEngine';
-import { reviewedFlySpeed,movementAllowanceFt } from '../combat/reachability';
-import { reactiveStrikeCandidates } from './legacyReactiveStrike';
-import { checkCreatureLine, footprintsOverlap, occupiedSquareKeys, canTransitCreature, canShareFootprint, footprintStepFits } from '../../combatEngine';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition } from '../../combatEngine';
@@ -47,7 +39,7 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedSource, devotedGuardianReady, STEP, STRIDE, FLY, CRAWL, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedSource, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
 import { actorFor, payment, actionIssues, mutate } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
@@ -77,17 +69,6 @@ localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
 if(geometry?.strike){localEffects.register(createClockworkDefenseHandler(geometry.strike));localEffects.register(createPackSeekHandler(geometry.strike));localEffects.register(createWolfKnockdownHandler(geometry.strike));localEffects.register(createMonsterGrabHandler(geometry.strike));localEffects.register(createMistConstrictHandler(geometry.strike));localEffects.register(createMistConstrictHandler(geometry.strike,WOLF_WORRY));localEffects.register(createMorayJawsHandler(geometry.strike));localEffects.register(createPairedActivityHandler(geometry.strike));localEffects.register(createBosunCommandHandler(geometry.strike));localEffects.register(createDockhandSwigHandler(geometry.strike));localEffects.register(createDockhandBottleDrawHandler(geometry.strike));localEffects.register(createGuardReloadHandler(geometry.strike));localEffects.register(createHeftCrateHandler(geometry.strike));localEffects.register(createAstralBlinkHandler(geometry.strike));localEffects.register(createWispFeedHandler(geometry.strike));localEffects.register(createWispGoDarkHandler(geometry.strike));localEffects.register(createGoblinSongHandler(geometry.strike));localEffects.register(createCatfolkDanceHandler(geometry.strike));localEffects.register(createGraspingReachHandler(geometry.strike));}
-const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
-  const actor=actorFor(state,actorId);
-  if(!actor||!geometry||cannotAct(actor))return [];
-  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
-  if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
-  return candidates.map(({reactor,weapon})=>{
-    if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
-    const choice:ReactionChoice={id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'};
-    return {choice,weapon};
-  });
-};
 localEffects.register({
  type:'strike.resolve',
  validate:(state,invocation)=>{
@@ -131,66 +112,7 @@ localEffects.register({
 });
 // Share non-movement handlers with the existing registry through its ports.
 // The separate movement registry is geometry-scoped, not a second state owner.
-const movementHandler=createMovementWindowHandler<Combatant[]>({
-  path:(_state,invocation)=>{
-    const f=invocation.action.context.facts,raw=f['movement.path'],cost=f['movement.cost'];
-    if(!geometry||f['movement.route']!=='resolver'||!Array.isArray(raw)||typeof cost!=='number')return null;
-    const points:MovementPoint[]=[];
-    for(const key of raw){
-      if(typeof key!=='string')return null;
-      const [x,y]=key.split(',').map(Number);
-      points.push({x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)});
-    }
-    return {points,cost,suppressReactions:f['movement.suppressReactions']===true};
-  },
-  position:(state,id)=>actorFor(state,id),
-  canContinue:(state,invocation,next)=>{
-    const actor=actorFor(state,invocation.action.context.actorId);
-    if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
-    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
-      actor.zFt!==next.zFt||actor.mountedOnId||actor.mountedRiderId||
-      actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    const projected={...actor,...next};
-    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
-    const raw=invocation.action.context.facts['movement.path'];
-    const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
-    return (!final||canShareFootprint(projected,state))&&!state.some(c=>!c.defeated&&!c.mountedOnId&&c.id!==actor.id&&!canTransitCreature(actor,c)&&footprintsOverlap(c,projected));
-  },
-  move:(_state,invocation,from,to,index,path)=>[{
-    id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
-    data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost},
-  }],
-  step:(state,invocation,from,to,progress)=>{
-    const actor=actorFor(state,invocation.action.context.actorId);
-    if(!actor||!geometry)return null;
-    const mode=movementMode(invocation.action.definition.id),profile=movementTraversalProfile(actor,mode);
-    const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed);
-    if(!step)return null;
-    const spentFt=progress.spentFt+step.cost;
-    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined);
-    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
-  },
-  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random):{status:'continue',changes:[],events:[],trace:[]},
-  candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
-    geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
-  beginReaction:(state,action,choice,event,random)=>{
-    if(event.type!=='movement.leave'){
-      if(!geometry?.strike)throw Error('Defensive geometry unavailable');
-      return applyDefensiveReaction(state,choice,event,geometry.strike);
-    }
-    const selected=candidatesFor(state,action.context.actorId,event).find(x=>x.choice.id===choice.id);
-    const parent=action.context.instance;
-    if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
-    const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-    return beginStrikePhase(state,{instance:child,targetId:action.context.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random);
-  },
-  resumeReaction:(state,_action,_choice,continuation,outcome,random)=>{
-    if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');
-    if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
-    return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
-  },
-  mutate,
-});
+const movementHandler=createBoardMovementHandler(geometry);
 localEffects.register(createClassStanceHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
@@ -198,7 +120,7 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=ordinaryCombatEffects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>classStanceActionIds.includes(action.definition.id)||ancestryActionIds.some(id=>id===action.definition.id)||action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===DEVOTED_GUARDIAN||action.definition.id===POINT_BLANK_STANCE||action.definition.id===EVERSTAND_STANCE||action.definition.id===AGILE_SHIELD_GRIP||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===WOLF_WORRY||action.definition.id===MORAY_PHARYNGEAL_JAWS||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||action.definition.id===LIGHTNING_SWAP||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===HUNTERS_AIM||action.definition.id===ASSISTING_SHOT||action.definition.id===COMBAT_GRAB||action.definition.id===COMBAT_ASSESSMENT||action.definition.id===UNITED_ASSAULT||action.definition.id===BRUTISH_SHOVE||action.definition.id===DRAGGING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>classStanceActionIds.includes(action.definition.id)||ancestryActionIds.some(id=>id===action.definition.id)||action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===DEVOTED_GUARDIAN||action.definition.id===POINT_BLANK_STANCE||action.definition.id===EVERSTAND_STANCE||action.definition.id===AGILE_SHIELD_GRIP||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===WOLF_WORRY||action.definition.id===MORAY_PHARYNGEAL_JAWS||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||action.definition.id===LIGHTNING_SWAP||equipmentActionIds.some(id=>id===action.definition.id)||movementActionIds.includes(action.definition.id)||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===HUNTERS_AIM||action.definition.id===ASSISTING_SHOT||action.definition.id===COMBAT_GRAB||action.definition.id===COMBAT_ASSESSMENT||action.definition.id===UNITED_ASSAULT||action.definition.id===BRUTISH_SHOVE||action.definition.id===DRAGGING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -281,15 +203,15 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.inEncounter']=true;
     }
-    if(d.id===STEP||d.id===STRIDE||d.id===FLY||d.id===CRAWL){
+    if(movementActionIds.includes(d.id)){
       const x=r.choices?.x,y=r.choices?.y;
       if(geometry&&typeof x==='number'&&typeof y==='number'){
         const route=r.choices?.path;
         const path=Array.isArray(route)&&route.every(k=>typeof k==='string')?route as string[]:undefined;
-        const plan=route!==undefined&&!path?{route:'rejected' as const,reason:'Invalid selected route'}:planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry,path);
+        const plan=route!==undefined&&!path?{route:'rejected' as const,reason:'Invalid selected route'}:planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry,path,r.choices?.assured===true);
         facts['movement.route']=plan.route;
         if(plan.route==='resolver')Object.assign(facts,{'movement.x':plan.x,'movement.y':plan.y,'movement.z':plan.zFt,
-          'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});
+          'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions,...(plan.passedEnemyId?{'movement.passedEnemyId':plan.passedEnemyId}:{}),...(plan.assured?{'movement.assured':true}:{})});
       }
     }
     const actor=actorFor(state,r.actorId);
