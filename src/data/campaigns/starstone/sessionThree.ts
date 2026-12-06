@@ -1,3 +1,4 @@
+import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionThreeNodes01';
 import { nodes as nodes2 } from './sessionThreeNodes02';
 import { nodes as nodes3 } from './sessionThreeNodes03';
@@ -94,9 +95,9 @@ export const INITIAL_SESSION_THREE: SessionModule = {
   startNodeId: 'node-s3-evidence-room',
   authoredBy: 'builtin',
   createdAt: '2026-12-03T00:00:00.000Z',
-  nodes: {
+  nodes: withStarstoneTiming({
     ...nodes1,
     ...nodes2,
     ...nodes3,
-  },
+  }),
 };
