@@ -65,7 +65,7 @@ assert.equal(resolveContextualFeatCheck(wrongBook,'escape','athletics',7).total,
 assert.equal(inheritedActionCheckDegree(wrongBook,'escape','athletics','success').degree,'success');
 const noFeats={...pc,feats:[] as ImportedFeat[]};
 assert.equal(resolveEffectSave(noFeats,'will',['emotion']).total,5);
-console.log('Inherited check effects: save traits, scope, stacking, degrees, Aid and Escape passed.');
+console.log('Inherited check effects passed.');
 
 const monsterFear=resolveRolledEffectSave(pc,'will',10,16,['fear','emotion']);
 assert.equal(monsterFear.total,6);
@@ -130,7 +130,7 @@ assert.equal(rawAttack.degree,'failure');
 assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},{level:2},rankOne,10,10,20,{onOwnTurn:true}).degree,'success');
 assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},spellTarget,rankOne,10,20,20,{onOwnTurn:true}).degree,'success');
 assert.equal(spellCaster.attacksThisTurn,1);
-console.log('Shared spell checks: rank, Incapacitation thresholds, raw degrees, saves, typed attack modifiers, MAP and DCs passed.');
+console.log('Shared spell checks passed.');
 
 
 import {rollSpellDamagePackets,scaleSpellAttackPackets,scaleBasicPackets} from '../src/lib/spellEffects';
@@ -607,7 +607,7 @@ console.log('Atomic save target planning: exact choices, authoritative area reci
  assert.equal(inheritedEffectSaveDegree(divine,'will','criticalFailure',['disease']).degree,'criticalFailure');
  const poisoned={...pc,feats:divine.feats} as unknown as Combatant;
  assert.equal(resolveEffectSave(poisoned,'will',['poison'],[{source:'other-status',type:'status',value:3},{source:'other-circumstance',type:'circumstance',value:1}]).total,9);
- const wrongDivine={...divine,feats:divine.feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+ const wrongDivine={...divine,feats:divine.feats?.map(f=>({...f,sourceBook:'Homebrew',publishedFeatSourceId:undefined}))};
  assert.equal(bonus(wrongDivine,'will',['poison']),0);
  assert.equal(inheritedEffectSaveDegree(wrongDivine,'will','success',['poison']).degree,'success');
 
@@ -645,7 +645,7 @@ assert.equal(resolveEffectSave(waveActor,'will',['air','emotion']).total,7);
 assert.equal(resolveEffectSave(waveActor,'will',['air','emotion'],[{source:'cover',type:'circumstance',value:3}]).total,8);
 assert.equal(resolveEffectSave(waveActor,'will').total,5);
 assert.equal(applySaveFeatures(waveActor,'will','success',{traits:['emotion','fear']}),'criticalSuccess');
-const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew',publishedFeatSourceId:undefined}))};
 assert.equal(bonus(wrongCold,'will',['emotion']),0);
 assert.equal(inheritedEffectSaveDegree(wrongCold,'will','success',['emotion']).degree,'success');
 
