@@ -129,8 +129,13 @@ test('semantic save modality survives generic compilation without implicit choic
  assert.equal(scheduled.schedules[0].operations[0].data.formula,'2d6-3');
 });
 test('semantic comparison disagreement is preserved in composition review and census',()=>{
- const prose=translateProse('The target must attempt a Will save.',ctx);
- assert.equal(prose[0].parserComparison.status,'different-operations-review');
+ const refined=translateProse('The target must attempt a Will save.',ctx);
+ assert.equal(refined[0].parserComparison.status,'semantic-refinement');
+ assert.equal(compilePrimitiveSteps(refined[0].steps).status,'compiled-unbound');
+ // Use an explicitly divergent review fixture; a recognized semantic
+ // refinement should no longer be counted as disagreement.
+ const prose=structuredClone(refined);
+ prose[0].parserComparison.status='different-operations-review';
  const row={id:'fixture',prose};
  row.compositionReview=reviewComposition(row,prose,new Set(['check.roll','check.dc','check.degree']));
  assert.ok(row.compositionReview.gaps.includes('parser-disagreement-review'));
@@ -147,4 +152,10 @@ test('activation and variable action costs are declarations, not payment effects
  assert.equal(variable.status,'compiled-unbound');assert.equal(variable.declarations[0].type,'variable-action-cost');
  const ambiguous=compilePrimitiveSteps([op('resource.cost',{kind:'unresolved-glyph',glyph:'A',source:'activation',action:null,traits:[],costBinding:'requires-review'})]);
  assert.equal(ambiguous.status,'blocked');
+});
+
+test('legacy null DC sentinel may corroborate a reviewed dynamic DC, literal conflict still rejects',()=>{
+ const step=op('check.roll',{kind:'save',statistic:'will',actor:'recipient',dc:null,dcBinding:'requires-review',basic:false,optional:false});
+ assert.equal(compilePrimitiveSteps([step]).status,'compiled-unbound');
+ assert.equal(compilePrimitiveSteps([{...step,input:{...step.input,dc:20}}]).status,'blocked');
 });
