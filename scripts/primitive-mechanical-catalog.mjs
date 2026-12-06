@@ -2,6 +2,7 @@
 // Use exact existing review keys and fingerprint-pinned canonical spell links.
 // Source evidence remains in content.jsonl. Aliases retain instance ownership;
 // even exact textual equivalence does not imply identical actor context.
+import {consolidateBasicPacket} from './primitive-basic-packet-consolidation.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const sorted=v=>[...new Set(v)].sort(cmp);
 const isLow=row=>Number.isSafeInteger(row.priorityLevel)?row.priorityLevel<=(row.type==='spell'&&!row.parentId?3:6):Number.isSafeInteger(row.level)&&row.level<=(row.type==='spell'&&!row.parentId?3:6);
@@ -36,7 +37,7 @@ function definition(row,rankComponents){
  // references, source fields and profile snapshots do not become effects.
  // Unresolved prose remains scoped work. No semantic equality from names
  // or identical-looking steps in different branches/sections.
- const fields=ops.filter(o=>o.status!=='hypothesis'&&!/^system\.rules\.\d+$/.test(o.evidence??'')&&!String(o.evidence??'').startsWith('description.')&&!['system.heightening','system.overlays'].includes(o.evidence));
+ let fields=ops.filter(o=>o.status!=='hypothesis'&&!/^system\.rules\.\d+$/.test(o.evidence??'')&&!String(o.evidence??'').startsWith('description.')&&!['system.heightening','system.overlays'].includes(o.evidence));
  const structured=rules.filter(r=>r.status!=='disabled'&&!presentation(r)).map(r=>({id:r.id,index:r.index,key:r.key,rawFingerprint:r.sourceFingerprint,status:r.status,review:r.review,supplement:r.supplement}));
  const layers=(cr.layers??[]).map(compactLayer);
  // The rank binder has already compared exact source spans and packet
@@ -51,12 +52,15 @@ function definition(row,rankComponents){
    rankCorroboration.push({clauseKey:c.clauseKey,start:c.start,end:c.end});return false;
   });
  }
+ const basicPacket=consolidateBasicPacket(row,fields,layers);
+ if(basicPacket)fields=fields.filter(f=>f!==basicPacket.save&&f!==basicPacket.packet);
  const dependencies=(row.sourceDependencies??[]).filter(r=>!r.disabled&&r.kind!=='source-origin').map(r=>({reference:r.reference,path:r.path,status:r.status,targetId:r.targetId,identity:r.identity}));
  const actionType=ops.find(o=>o.evidence==='system.actionType/actions/time')?.input?.actionType??null;
  const candidates=layers.flatMap(l=>l.segments).reduce((n,s)=>n+clausesOf(s).length,0),unresolved=layers.flatMap(l=>l.segments).reduce((n,s)=>n+s.unresolved.length,0);
  const profiles=row.profiles??[];
- const mechanical=!!(fields.length||structured.length||candidates||unresolved||dependencies.length||row.strikeSource||rank||profiles.length);
- return {type:row.type,name:row.name,actionType,mechanical,fields,structured,layers,dependencies,rank,
+ const nontrivialFields=fields.filter(o=>!(o.evidence==='system.actionType/actions/time'&&o.input?.actionType==='passive'&&!o.input?.cost));
+ const mechanical=!!(nontrivialFields.length||structured.length||candidates||unresolved||dependencies.length||row.strikeSource||rank||profiles.length||basicPacket);
+ return {type:row.type,name:row.name,actionType,mechanical,fields,structured,layers,dependencies,rank,...(basicPacket?{basicPacket}:{}),
   ...(row.strikeSource?{strike:{...row.strikeSource,effects:[]}}:{}),
   rankCorroboration,
   profileChecks:{total:profiles.length,materialized:profiles.filter(p=>p.status==='structured-candidate').length,blocked:profiles.filter(p=>p.status==='blocked').map(p=>({rank:p.rank,overlayId:p.overlayId,blockers:p.blockers}))},
@@ -67,7 +71,7 @@ function definition(row,rankComponents){
   arbitrationRequired:(cr.gaps??[]).includes('cross-source-effect-arbitration'),executable:false,verified:false};
 }
 export function makeMechanicalCatalog(){
- const groups=new Map(),records=new Map(),links=[],stats={records:0,evidenceRows:0,descriptiveOrStructural:0,disabledOrPresentation:0,materializedProfileRows:0,rankScalingBindings:0,exactAliasRecords:0,canonicalSpellAliases:0,contextualStrikeRecords:0};
+ const groups=new Map(),records=new Map(),links=[],stats={records:0,evidenceRows:0,descriptiveOrStructural:0,disabledOrPresentation:0,materializedProfileRows:0,rankScalingBindings:0,basicPacketDefinitions:0,corroboratedBasicPacketProse:0,exactAliasRecords:0,canonicalSpellAliases:0,contextualStrikeRecords:0};
  function add(row,rankComponents=[]){
   if(records.has(row.id))throw Error('Duplicate mechanical catalog record '+row.id);
   const a=member(row);stats.records++;
@@ -114,6 +118,7 @@ export function makeMechanicalCatalog(){
    if(d.arbitrationRequired)arbitrationDefinitions++;
    if(!d.candidateClauses&&!d.unresolvedSpans&&d.structured.length)proseFreeStructuredDefinitions++;
    stats.rankScalingBindings+=d.rank?.corroborated.length??0;
+   if(d.basicPacket){stats.basicPacketDefinitions++;stats.corroboratedBasicPacketProse+=d.basicPacket.provenance.corroboratingProse.length;}
    if(d.mechanical)for(const id of d.requirements){
     const count=capabilityDemand.get(id)??{id,definitions:0,lowDefinitions:0};
     count.definitions++;if(low)count.lowDefinitions++;capabilityDemand.set(id,count);

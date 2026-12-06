@@ -22,7 +22,7 @@ const isLow=row=>Number.isSafeInteger(row.priorityLevel)?row.priorityLevel<=6:Nu
 export function makeContentBacklog(){
  const batches=new Map(),groups=new Map(),roleEvidence=new Map(),counts={records:0,lowRecords:0,lowGroups:0,lowGroupsWithCandidates:0,lowGroupsWithCompleteProse:0,lowGroupsWithBoundedSyntax:0,lowGroupsWithNativeLeafShape:0,completeOutcomeBlocks:0,structurallyLinkedOutcomeBlocks:0};
  function add(row){
-  if(!mechanicalTypes.has(row.type))return;
+  if(!mechanicalTypes.has(row.type)&&row.canonicalDefinition!==true)return;
   counts.records++;
   if(!isLow(row))return;
   counts.lowRecords++;
@@ -152,7 +152,7 @@ export function canonicalBacklogRow(group){
   operations:d.fields,structuredRuleReview:d.structured,strikeSource:d.strike,rankSource:d.rank,sourceDependencies:d.dependencies,
   // One materialized profile family is evidence, not one queue entry per rank.
   profiles:[...(d.profileChecks.materialized?[{status:'structured-candidate'}]:[]),...d.profileChecks.blocked],
-  blockers:d.blockers,compositionReview:{layers:d.layers,gaps:d.gaps}};
+  blockers:d.blockers,compositionReview:{layers:[...d.layers,...(d.basicPacket?[{sourceLayer:'structured-profile',segments:[{kind:'ordinary',section:null,heightened:null,list:null,clauses:[{steps:d.basicPacket.steps}],unresolved:[],branches:{}}]}]:[])],gaps:d.gaps}};
 }
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  const [, , input, output]=process.argv;
