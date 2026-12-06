@@ -87,3 +87,28 @@ test('declarations under events are not executed and incomplete outcome tables r
  assert.equal(compilePrimitiveSteps([check,op('composition.branch',{on:'defender-degree',branches:{success:[]}})]).status,'blocked');
  assert.equal(compilePrimitiveSteps([op('composition.event-trigger',{event:'turn-start',actor:'origin',occurrence:'each-matching',then:[op('resource.frequency',{count:1,period:'day',owner:'origin'})]})]).status,'blocked');
 });
+
+import {reviewComposition} from '../scripts/primitive-composition-review.mjs';
+import {compileReviewedOutcomeComponent} from '../src/lib/rules/core/primitiveOutcomeBinding.mjs';
+test('reviewed cross-clause producer binds actual translated four-degree source paragraphs',()=>{
+ const sourceCtx={resolveRef:()=>({status:'exact-source',targetId:'conditions:1'}),getDocument:()=>({id:'conditions:1',type:'condition',name:'Frightened'})};
+ const raw='<p>The target must attempt a Will save.</p><p><strong>Critical Success</strong> The target is unaffected.</p><p><strong>Success</strong> The target is unaffected.</p><p><strong>Failure</strong> The target is @UUID[fixture]{Frightened 1}.</p><p><strong>Critical Failure</strong> The target is @UUID[fixture]{Frightened 2}.</p>';
+ const prose=translateProse(raw,sourceCtx);
+ assert.ok(prose.every(c=>c.status==='candidate'),JSON.stringify(prose));
+ const row={id:'spell:fixture',sourceFingerprint:'a'.repeat(64),prose};
+ row.compositionReview=reviewComposition(row,prose,new Set(['check.roll','check.dc','check.degree','composition.branch','condition.apply','composition.instance-state','effect.duration','composition.source-reference']));
+ const layer=row.compositionReview.layers[0];
+ const pin=c=>({ref:{index:c.index,start:c.start,end:c.end,clauseKey:c.clauseKey,sourceLayer:c.sourceLayer},raw:prose[c.index].raw,steps:structuredClone(c.steps)});
+ const review={approval:'explicit-check-and-outcomes',rowId:row.id,sourceFingerprint:row.sourceFingerprint,layerKey:layer.key,checkSegment:0,outcomeSegment:1,check:pin(layer.segments[0].clauses[0]),outcomes:Object.fromEntries(Object.entries(layer.segments[1].branches).map(([degree,cs])=>[degree,cs.map(pin)]))};
+ const result=compileReviewedOutcomeComponent(row,review);
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.equal(result.plan.operations.filter(o=>o.type==='check.save').length,1);
+ assert.equal(result.plan.outcomeMarkers.length,2);
+ assert.deepEqual(result.plan.operations.slice(1).map(o=>o.data.value),[2,1]);
+ assert.equal(compileReviewedOutcomeComponent(row,{...review,approval:'guessed'}).ok,false);
+ assert.equal(compileReviewedOutcomeComponent(row,{...review,sourceFingerprint:'b'.repeat(64)}).ok,false);
+ const changed=structuredClone(row);changed.compositionReview.layers[0].segments[1].branches.failure[0].steps[0].input.value=3;
+ assert.equal(compileReviewedOutcomeComponent(changed,review).ok,false);
+ const incomplete=structuredClone(row);delete incomplete.compositionReview.layers[0].segments[1].branches.criticalSuccess;
+ assert.equal(compileReviewedOutcomeComponent(incomplete,review).ok,false);
+});
