@@ -129,6 +129,8 @@ export interface StrikeGeometry {
  lightSources:Parameters<typeof getTargetVisibilityState>[4];
  darknessZones:Parameters<typeof getTargetVisibilityState>[5];
  round:number;turnOwnerId:string;
+ /** Trusted game time at the beginning of the current round, when available. */
+ nowSeconds?:number;
  /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
