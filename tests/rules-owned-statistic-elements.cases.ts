@@ -30,6 +30,37 @@ assert.equal(resolveEffectSave({...ownedActor,feats:[ownedWell,{...ownedWell,id:
 assert.equal(inheritedEffectSaveModifiers({...ownedActor,feats:[ownedWell,{...ownedWell,id:'second-grant'}]},'will',['sonic']).candidates.length,1);
 assert.equal(resolveEffectSave(ownedActor,'will',['sonic','water'],[{source:'larger',type:'circumstance',value:2},{source:'status',type:'status',value:1}]).total,8);
 
+// Each newly admitted save clause must pass the real statistic path, not
+// merely translate to a candidate. The same generic engine serves every row.
+for(const [name,level,save,traits,expected] of [
+ ['Waxed Feathers',1,'reflex',['water'],1],
+ ['Animalistic Resistance',5,'fortitude',['disease'],2],
+ ['Animalistic Resistance',5,'will',['poison'],2],
+ ['Aegis of the Dissolution',1,'will',['darkness'],1],
+ ['Aegis of the Dissolution',1,'reflex',['shadow'],1],
+ ['Noble Resolve',5,'will',['mental'],1],
+ ['Noble Resolve',5,'fortitude',['mental'],0],
+ ["Tangle-Tongue's Wit",1,'will',['linguistic'],2],
+] as const){
+ const feat=classifyImportedFeat(name,'Ancestry',level);
+ assert.ok(feat.publishedFeatSourceId,name);
+ const actor={...pc,level,feats:[feat]};
+ const result=resolveEffectSave(actor,save,traits);
+ assert.equal(result.total,pc.saves[save]+expected,name+' matching selector/traits');
+ assert.equal(result.trace.filter(t=>t.applied&&t.modifier.source===JSON.stringify([actor.id,feat.publishedFeatSourceId,0])).length,expected?1:0,name+' exact occurrence');
+ assert.equal(resolveEffectSave(actor,save,['force']).total,pc.saves[save],name+' predicate miss');
+ assert.equal(resolveEffectSave({...actor,feats:[]},save,traits).total,pc.saves[save],name+' unowned');
+ assert.equal(getEffectiveSave(actor,save),pc.saves[save],name+' static save');
+}
+const linked={...ownedWell,publishedFeatSourceId:undefined,sourceLink:{
+ documentId:'feats:iX5HEqRImhKzfPR2',revision:ownedCatalog.revision,
+ acquisitionId:'fixture:acquisition',fingerprint:'fixture:fingerprint',selectionKey:'fixture:selection'
+}};
+assert.equal(resolveEffectSave({...ownedActor,feats:[linked]},'will',['sonic']).total,6);
+assert.equal(resolveEffectSave({...ownedActor,feats:[{...linked,sourceLink:{...linked.sourceLink,revision:'0'.repeat(40)}}]},'will',['sonic']).total,5);
+assert.equal(resolveEffectSave({...ownedActor,feats:[{...linked,publishedFeatSourceId:'feats:bogus'}]},'will',['sonic']).total,5);
+assert.equal(resolveEffectSave({...ownedActor,level:0,feats:[ownedWell]},'will',['sonic']).total,5);
+
 const basicWeapon={id:'test-sword',name:'Sword',attackBonus:10,damageDice:1,damageDie:8,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as WeaponAttack;
 const fighter={...ownedActor,name:'Attacker',className:'Rogue',x:0,y:0,zFt:0,weapons:[basicWeapon],attacksThisTurn:0,ac:15,conditions:[],feats:[ownedDread]} as Combatant;
 const frightened={...fighter,id:'foe',name:'Foe',side:'enemy' as const,className:undefined,x:1,feats:[],conditions:[{name:'Frightened' as const,value:1}]};
