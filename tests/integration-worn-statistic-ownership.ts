@@ -42,6 +42,7 @@ const owned={...base,equipment:[...base.equipment,...items.map(i=>i.name)]};
 const encounter:CombatEncounterData={id:'g-worn-statistic',title:'Worn source verification',subtitle:'Verification',description:'Explicit common item inventory and active investments',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
 const spawn=(sheet:CharacterSheet)=>initializeCombatants([JSON.parse(JSON.stringify(sheet))],encounter,[]).find(c=>c.side==='pc')!;
 const naked=spawn(base),nativeInt=naked.skills.intimidation,nativeMed=naked.skills.medicine;
+assert.ok(typeof nativeInt==='number'&&typeof nativeMed==='number','Fixture must have both native skill statistics');
 const withMask=setWornItemRule(owned,mask.id,true);
 const withBoth=setWornItemRule(withMask,belt.id,true);
 assert.deepEqual(withBoth.wornItemRules?.map(x=>x.sourceId).sort(),[mask.id,belt.id].sort());
