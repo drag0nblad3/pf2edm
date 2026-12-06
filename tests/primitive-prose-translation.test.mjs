@@ -171,3 +171,19 @@ test('observer state is not a global condition and command uses the target turn 
  assert.equal(r[2].steps[0].input.actionSlots.count,1);
  assert.equal(r[3].steps[0].input.actionSlots.kind,'all-available');
 });
+
+test('recurring save requests retain event ownership and explicit success expiry',()=>{
+ const rows=translateProse('<p>The target can attempt another Will save at the end of each of its turns, ending the effect on a success.</p><p>Each creature must attempt a basic Fortitude save at the start of their turn.</p>',ctx);
+ assert.equal(rows[0].family,'periodic-save-until-success');
+ const event=rows[0].steps[0].input;
+ assert.equal(event.optional,true);
+ assert.equal(event.occurrence,'each-matching');
+ assert.equal(event.then[0].input.statistic,'will');
+ assert.equal(event.then[1].input.when.degreeAtLeast,'success');
+ assert.equal(event.then[1].input.then[0].input.policy,'end-owning-effect');
+ assert.equal(rows[1].family,'turn-boundary-save');
+ assert.equal(rows[1].steps[0].input.actor,'each-recipient');
+ assert.equal(rows[1].steps[0].input.then[0].input.basic,true);
+ assert.ok(proseRequirements(rows).includes('composition.target-fanout'));
+ assert.equal(translateProse('The target must attempt a Will save at the end of its turn unless it is immune.',ctx)[0].status,'unresolved');
+});
