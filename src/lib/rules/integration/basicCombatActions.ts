@@ -47,8 +47,8 @@ export function shieldRequest(id: string, actorId: string): ActionRequest {
 export function standRequest(id:string,actorId:string):ActionRequest{
   return {id,actorId,actionId:STAND,targetIds:[]};
 }
-export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number):ActionRequest{
-  return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='crawl'?CRAWL:STRIDE,targetIds:[],choices:{x,y}};
+export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number,path?:readonly string[]):ActionRequest{
+  return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='crawl'?CRAWL:STRIDE,targetIds:[],choices:{x,y,...(path?{path:[...path]}:{})}};
 }
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry):GroundGeometry{
  const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);

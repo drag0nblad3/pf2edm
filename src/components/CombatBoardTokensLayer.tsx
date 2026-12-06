@@ -52,7 +52,7 @@ import { CombatAvatarThumb, CombatantStandeeToken } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewContext}) {
-  const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, executeSpellCast } = context;
+  const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
   return (<>
               {/* Localized Light Sources */}
               {lightSources.map((ls) => (
@@ -72,7 +72,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                 .filter((c) => !c.defeated)
                 .map((c) => {
                   const isActive = activeCombatant?.id === c.id;
-                  const isTarget = selectedTargetId === c.id;
+                  const isTarget = pendingSpellCast ? multiSpellTargetIds.includes(c.id)||!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
                   const flanked = Boolean(
                     activeCombatant &&
                       c.side !== activeCombatant.side &&
@@ -94,14 +94,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                       isSpellTargetable={isSpellTargetable}
                       spellTargetTone={spellTargetingInfo.mode === 'ally' ? 'ally' : 'enemy'}
                       onSelect={() => {
-                        if (pendingSpellCast) {
-                          if (isSpellTargetable || spellTargetingInfo.mode === 'tile') {
-                            executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, c, { x: c.x, y: c.y });
-                          }
-                          return;
-                        }
-                        setSelectedTargetId(c.id);
-                        setInspectedTile(null);
+                        handleTileClick(c.x,c.y);
                       }}
                     />
                   );
