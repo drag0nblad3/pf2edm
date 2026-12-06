@@ -1,3 +1,4 @@
+import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionNineNodes01';
 import { nodes as nodes2 } from './sessionNineNodes02';
 import {
@@ -71,8 +72,8 @@ export const INITIAL_SESSION_NINE: SessionModule = {
   startNodeId: 'node-s9-stella-briefing',
   authoredBy: 'builtin',
   createdAt: '2026-04-14T00:00:00.000Z',
-  nodes: {
+  nodes: withStarstoneTiming({
     ...nodes1,
     ...nodes2,
-  },
+  }),
 };
