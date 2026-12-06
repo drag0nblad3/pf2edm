@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, PendingReaction, SpellEntry } from '../types/pf2e';
+import { partyTriggeredTrapKeys, projectVisibleTiles } from '../lib/rules/integration/mapHazardKnowledge';
+import { readMapPreference, writeMapPreference, isMapLayerPreference } from '../lib/battleMapPreferences';
+import { combatLightsForState } from '../lib/rules/integration/wispAbilities';
+import type { BoardMoveMode, ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
+import type { PsiBurstMode } from '../lib/rules/integration/psychicFeats';
+import type { CastSelection } from '../lib/rules/integration/spellCastResources';
+import { type ActionListQuery, DEFAULT_ACTION_LIST_QUERY } from '../lib/rulesFilter';
+import { loadPinnedActions } from './CombatActionFilter';
+import type { CombatResultBanner, CombatVfxEvent } from './CombatVfxLayer';
+import { useTacticalCamera } from './useTacticalCamera';
+import type { useTacticalEncounterState } from './useTacticalEncounterState';
+
+type MapLayerMode = 'art_rules' | 'rules_high' | 'clean_art';
+type ActionTab = 'strikes' | 'move' | 'feats' | 'spells' | 'tactics' | 'log';
+
+type EncounterPresentationInputs = Pick<ReturnType<typeof useTacticalEncounterState>,
+  'restored' | 'initBundle' | 'storedCombatants' | 'combatantSnapshot' | 'tileMap'>;
+
+/** Board-local state only; authoritative actions and checkpoints remain in the existing rules pipeline. */
+export function useTacticalBoardPresentationState(encounter: CombatEncounterData, dmMode: boolean,
+  { restored, initBundle, storedCombatants, combatantSnapshot, tileMap }: EncounterPresentationInputs) {
+  const [round, setRound] = useState(restored?.round??1);
+  const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+  const [scoundrelStepDraft,setScoundrelStepDraft]=useState<{actorId:string;round:number;x:number;y:number}|null>(null);
+  const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string;assuranceSkill?:SkillKey}|null>(null);
+  const [repositionAim,setRepositionAim]=useState<string|null>(null);
+  useEffect(()=>setRepositionAim(null),[repositionDraft]);
+  const [moveMode, setMoveModeRaw] = useState<BoardMoveMode>('none');
+  /** Player's lethality choice for Strikes; a weapon used against its own nonlethal trait takes -2. */
+  const [nonlethalStrikes, setNonlethalStrikes] = useState(false);
+  const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'|'quick_jump'}|null>(null);
+  const setMoveMode=useCallback((mode:BoardMoveMode)=>{setMoveAssurance(null);setMoveModeRaw(mode);},[]);
+  const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
+  const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
+  const [actionTab, setActionTab] = useState<ActionTab>('strikes');
+  const [spellshapeActive,setSpellshapeActive]=useState<'reach'|'widen'|null>(null);
+  const reachSpellActive=spellshapeActive==='reach',widenSpellActive=spellshapeActive==='widen';
+  const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
+  const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
+  const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
+  const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
+  const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
+  const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
+  const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);
+  const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
+
+  // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
+  const [storedLightSources, setLightSources] = useState<MapLightSource[]>(() => restored?.lightSources??[
+    ...(encounter.lightSources ?? []),
+    ...initBundle.extraLightSources,
+  ]);
+  const lightSources=useMemo(()=>combatLightsForState(storedLightSources,storedCombatants),[storedLightSources,storedCombatants]);
+  const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
+  const [objectiveProgress, setObjectiveProgress] = useState<Record<string, number>>(restored?.objectiveProgress??{});
+  const [completedObjectiveIds, setCompletedObjectiveIds] = useState<string[]>(restored?.completedObjectiveIds??[]);
+  const [hazardsDisabled, setHazardsDisabled] = useState(()=>!!encounter.objectives?.some(o=>o.tacticalReward==='disable_hazards'&&restored?.completedObjectiveIds?.includes(o.id)));
+
+  // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
+  const { viewportRef, tilePx, pan, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp } = useTacticalCamera(encounter);
+  const knownTrapKeys=useMemo(()=>partyTriggeredTrapKeys(combatantSnapshot),[combatantSnapshot]);
+  const visibleTileMap=useMemo(()=>projectVisibleTiles(tileMap,knownTrapKeys,dmMode),[tileMap,knownTrapKeys,dmMode]);
+  const [mapLayerMode, setMapLayerMode] = useState<MapLayerMode>(()=>readMapPreference('layer','art_rules',isMapLayerPreference));
+  useEffect(()=>writeMapPreference('layer',mapLayerMode),[mapLayerMode]);
+  const [inspectedTile, setInspectedTile] = useState<{ x: number; y: number } | null>(null);
+
+  // Combat UX state (seeded with Exploration Activity Round-0 triggers!)
+  const [logs, setLogs] = useState<CombatLogEntry[]>(() => restored?.logs??[
+    {
+      id: 'init-log',
+      round: 1,
+      actorName: 'Encounter',
+      side: 'system',
+      action: 'Initiative Rolled',
+      detail: `${encounter.title} (${encounter.gridWidth}×${encounter.gridHeight} Flip-Mat · Ambient Light: ${encounter.ambientLight}).`,
+    },
+    ...initBundle.explorationLogs.map((entry, idx) => ({
+      id: `exp-init-${idx}`,
+      round: 1,
+      actorName: entry.actorName,
+      side: 'pc' as const,
+      action: entry.summary,
+      detail: entry.detail,
+    })),
+  ]);
+  const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
+  const [movingUnits, setMovingUnits] = useState<Record<string, number>>({});
+  const [vfxEvents, setVfxEvents] = useState<CombatVfxEvent[]>([]);
+  const [resultBanner, setResultBanner] = useState<CombatResultBanner | null>(null);
+  const [overtureSkill,setOvertureSkill]=useState<SkillKey|undefined>();
+  const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
+  const [bloodMagicSelection,setBloodMagicSelection]=useState('');
+  /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
+  const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
+  const castChoiceRef = useRef<CastSelection | null>(null);
+  const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
+  const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
+  const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi';mode?:PsiBurstMode;aim:{x:number;y:number}|null}|null>(null);
+  const [boardAim,setBoardAim]=useState<{x:number;y:number}|null>(null);
+  const [spellAimTargetId,setSpellAimTargetId]=useState<string|null>(null);
+  const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);
+
+  const bannerTimerRef = useRef<number | null>(null);
+  const enemyStepDelayRef = useRef<number>(620);
+
+  const [reactionQueue,setReactionQueue]=useState<PendingReaction[]>([]);
+  const pendingReaction=reactionQueue[0]??null;
+  const setPendingReaction=(reaction:PendingReaction|null)=>setReactionQueue(prev=>reaction?[...prev,reaction]:prev.slice(1));
+  const [pendingHeroReroll, setPendingHeroReroll] = useState<PendingHeroReroll | null>(null);
+  const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>(restored?.consumablesUsedByPc??{});
+  const [adjudicationNotes, setAdjudicationNotes] = useState<string[]>(restored?.adjudicationNotes??[]);
+  const [showAdjudicate, setShowAdjudicate] = useState(false);
+  const [adjNote, setAdjNote] = useState('');
+  const [adjHpDelta, setAdjHpDelta] = useState<number>(0);
+  const [adjCondition, setAdjCondition] = useState<'' | ConditionName>('');
+  const [controlledUnitId, setControlledUnitId] = useState<string | null>(null);
+  const [recallSelection,setRecallSelection]=useState<{targetId:string;hunterId?:string}|null>(null);
+  const recallModalTargetId=recallSelection?.targetId??null;
+  const setRecallModalTargetId=(id:string|null)=>setRecallSelection(id?{targetId:id}:null);
+  const [battleOutcome, setBattleOutcome] = useState<'active' | 'victory' | 'defeat'>(restored?.outcome??'active');
+
+  return {
+    round, setRound, selectedTargetId, setSelectedTargetId, scoundrelStepDraft, setScoundrelStepDraft,
+    repositionDraft, setRepositionDraft, repositionAim, setRepositionAim, moveMode, setMoveModeRaw,
+    nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft,
+    setChargeDraft, reloadMoveChoice, setReloadMoveChoice, actionTab, setActionTab, spellshapeActive,
+    setSpellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setWidenSpellActive, rageChoice,
+    setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId,
+    setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, storedLightSources,
+    setLightSources, lightSources, darknessZones, setDarknessZones, objectiveProgress, setObjectiveProgress,
+    completedObjectiveIds, setCompletedObjectiveIds, hazardsDisabled, setHazardsDisabled, viewportRef, tilePx,
+    pan, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat,
+    onPointerDown, onPointerMove, onPointerUp, knownTrapKeys, visibleTileMap, mapLayerMode,
+    setMapLayerMode, inspectedTile, setInspectedTile, logs, setLogs, floatingTexts,
+    setFloatingTexts, movingUnits, setMovingUnits, vfxEvents, setVfxEvents, resultBanner,
+    setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection,
+    setBloodMagicSelection, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery,
+    pinnedActions, setPinnedActions, abilityAimDraft, setAbilityAimDraft, boardAim, setBoardAim,
+    spellAimTargetId, setSpellAimTargetId, spellHoverTile, setSpellHoverTile, bannerTimerRef, enemyStepDelayRef,
+    pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, consumablesUsedByPc, setConsumablesUsedByPc,
+    adjudicationNotes, setAdjudicationNotes, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote,
+    adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, controlledUnitId, setControlledUnitId,
+    recallSelection, setRecallSelection, recallModalTargetId, setRecallModalTargetId, battleOutcome, setBattleOutcome,
+  };
+}
