@@ -415,10 +415,12 @@ const RAW_BEACON_PATROL_ENCOUNTER: CombatEncounterData = {
       description: 'First Age astrolabe dial recovered from the sentinel housing alongside 75 gp in salt-bright Azlanti silver.',
     },
     {
-      name: 'Moderate Sea Touch Elixirs (x2)',
-      gpValue: 60,
-      description: 'Two shimmering aquamarine elixirs (30 gp each) granting a 20-foot Swim speed and underwater breathing for 10 minutes.',
+      name: 'Lesser Sea Touch Elixir',
+      gpValue: 22,
+      description: 'Grants a 20-foot swim Speed for 10 minutes.',
     },
+    { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Second intact elixir from the beacon coffer.' },
+    { name: 'Scroll of Water Breathing (Rank 2)', gpValue: 12, description: 'Waterproof scroll for the submerged descent.' },
   ],
 };
 

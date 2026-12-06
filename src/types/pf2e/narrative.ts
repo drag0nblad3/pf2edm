@@ -330,6 +330,10 @@ export interface ExplorationHotspot {
   setFlagOnSuccess?: string;
   noticesSeedId?: string;
   lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
+  /** Independent items recovered by the same successful approach. */
+  additionalLootFound?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
+  /** Actual currency, not the market value of recovered items. */
+  goldFoundGp?: number;
   outcomes: {
     criticalSuccess?: string;
     success: string;

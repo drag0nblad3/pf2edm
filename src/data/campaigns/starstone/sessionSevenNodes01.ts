@@ -251,14 +251,16 @@ export const nodes: Record<string, SessionNode> = {
         label: 'Claim the First Age Beacon-Tender’s Waterproof Coffer',
         description: 'Unlatch the bronze service box before descending into the Gearworks Airlock.',
         setFlagOnSuccess: 's7_outer_ring_cleared',
-        lootFound: {
-          name: 'Azlanti Compass-Key, Silver & Two Moderate Sea Touch Elixirs (135 gp)',
-          gpValue: 135,
-          description: 'An engraved First Age bronze compass-key with 75 gp in Azlanti silver plus two Moderate Sea Touch Elixirs (60 gp).',
-        },
+        lootFound: { name: 'Azlanti Bronze Compass-Key', gpValue: 0, description: 'First Age beacon service key.' },
+        additionalLootFound: [
+          { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Grants a 20-foot swim Speed for 10 minutes.' },
+          { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Grants a 20-foot swim Speed for 10 minutes.' },
+          { name: 'Scroll of Water Breathing (Rank 2)', gpValue: 12, description: 'Waterproof scroll for the submerged descent.' },
+        ],
+        goldFoundGp: 75,
         outcomes: {
           success:
-            'You pocket the Azlanti compass-key and both Sea Touch Elixirs without spending a single spell slot or hit point on the outer ring!',
+            'You pocket the Azlanti compass-key, 75 gp, both Sea Touch Elixirs and a Water Breathing scroll without spending a single spell slot or hit point on the outer ring!',
         },
       },
     ],

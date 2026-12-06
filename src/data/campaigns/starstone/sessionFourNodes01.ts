@@ -36,11 +36,12 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'crafting',
           dc: 19,
           setFlagOnSuccess: 's4_hound_weakness_known',
+          lootFound: { name: "Hunter's Bow", gpValue: 60, equipmentSourceId: 'equipment:RapaDb10oJZOjujo', description: "A +1 magic shortbow rescued from the damaged wagon's concealed scout compartment." },
           outcomes: {
             criticalSuccess:
-              'Masterwork diagnosis! The jaw geometry matches First Age clockwork siege-hounds refitted with modern Alkenstar mainsprings—their exposed copper relay coils suffer Weakness 5 electricity and let you bypass their physical armor plating!',
+              'Masterwork diagnosis! The jaw geometry matches First Age clockwork siege-hounds refitted with modern Alkenstar mainsprings—their exposed copper relay coils suffer Weakness 5 electricity and let you bypass their physical armor plating! You recover Hunter\'s Bow.',
             success:
-              'The jaw geometry matches First Age clockwork siege-hounds—refitted with modern Alkenstar mainsprings! Their exposed copper relay coils are vulnerable to electricity (Weakness 5 electricity).',
+              'The jaw geometry matches First Age clockwork siege-hounds—refitted with modern Alkenstar mainsprings! Their exposed copper relay coils are vulnerable to electricity (Weakness 5 electricity). You recover Hunter\'s Bow.',
             failure:
               'The heavy tooth marks are definitely mechanical, though you cannot pin down their exact internal weakness yet.',
           },
