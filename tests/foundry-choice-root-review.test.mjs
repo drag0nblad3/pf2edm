@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {fixture} from './foundry-capability-inventory.test.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
-import {inspectFeatChoiceCohort,buildOwnedWeaponChoiceRootHandoff} from '../scripts/foundry-choice-root-review.mjs';
+import {inspectFeatChoiceCohort,buildOwnedWeaponChoiceRootHandoff,buildChoiceQueryCensus} from '../scripts/foundry-choice-root-review.mjs';
 const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const owned={key:'ChoiceSet',flag:'weapon',choices:{ownedItems:true,types:['weapon'],predicate:['item:category:martial']}};
 test('owned weapon root includes every source occurrence and refuses unresolved grant consumers',()=>{
@@ -40,4 +40,12 @@ test('feat cohort accounts for entire archived pack and retains unavailable comp
  assert.equal(inspectFeatChoiceCohort(doc,row,a,docs,[target]).code,'incomplete-feat-pack-inventory');
  assert.equal(inspectFeatChoiceCohort(doc,row,a,docs,[owner,{...target,system:{...target.system,maxTakable:2}}]).code,'stale-feat-cohort-source');
  assert.equal(inspectFeatChoiceCohort(doc,row,a,docs,sources.slice().reverse()).cohortFingerprint,full.cohortFingerprint);
+ const census=buildChoiceQueryCensus(a,docs,r.occurrences,sources);
+ assert.equal(census.status,'query-census-review');assert.equal(census.counts.featCohortShape,1);assert.equal(census.queryRoots,1);
+ assert.equal(census.queries[0].cohortFingerprint,full.cohortFingerprint);assert.equal(census.inventoryComplete,false);
+ const blocked=buildChoiceQueryCensus(a,r.documents,r.occurrences,sources);
+ assert.equal(blocked.counts.featCohortBlocked,1);assert.equal(blocked.blockers[0].reason,'missing-or-ambiguous-compact-source-link');
+ assert.equal(buildChoiceQueryCensus(a,docs,[],sources).code,'incomplete-choice-occurrence-census');
+ assert.equal(buildChoiceQueryCensus(a,docs,[row,row],sources).code,'invalid-choice-occurrence-census');
+ assert.deepEqual(buildChoiceQueryCensus(a,docs.slice().reverse(),r.occurrences,sources.slice().reverse()),census);
 });

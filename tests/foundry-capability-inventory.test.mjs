@@ -11,6 +11,7 @@ import {checkSupplementFields,validateCompactLink} from '../scripts/foundry-sour
 import {projectCompactFeat} from '../scripts/foundry-compact-feat-projection.mjs';
 import {createHash} from 'node:crypto';
 import {joinSourceDatabases} from '../scripts/foundry-source-database-join.mjs';
+import {readChoiceQueryCensus} from '../scripts/foundry-choice-root-review.mjs';
 import {buildCapabilityInventory} from '../scripts/foundry-capability-inventory.mjs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
@@ -153,6 +154,9 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  assert.equal(report.documents.filter(d=>d.sourceSupplement).length,report.sourceSupplementSummary.counts.reduce((n,c)=>n+c.records,0));
  assert.equal(report.capabilityInventory.families.reduce((n,f)=>n+f.occurrences,0),report.summary.occurrences);
  assert.ok(report.capabilityInventory.families.every(f=>f.combinations.reduce((n,c)=>n+c.occurrences,0)===f.occurrences));
+ const queries=readChoiceQueryCensus(archive,report.documents,report.occurrences,path.join(root,'data/pf2e-source'));
+ assert.equal(queries.status,'query-census-review');assert.equal(Object.values(queries.counts).reduce((a,b)=>a+b,0),report.occurrences.filter(x=>x.key==='ChoiceSet').length);
+ console.log(JSON.stringify({choiceQueryCensus:queries.counts,blockers:queries.blockers.slice(0,15),reviewShapes:{...shapes,blockers:shapes.blockers.slice(0,15)}}));
  assert.equal(report.summary.verified,0);
  assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
  assert.equal(report.definitions.some(x=>x.stages.executable),false);
