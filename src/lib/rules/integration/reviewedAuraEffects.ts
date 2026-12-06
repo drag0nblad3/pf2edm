@@ -109,3 +109,41 @@ export function removeReviewedAuraApplication(actors:readonly Combatant[],encoun
  if(removed.cleanup.length!==1)throw Error('Aura parent cleanup mismatch');
  return {...result,groups:removed.active};
 }
+
+/** A complete independently authorized active aura application inventory.
+ * Parent clocks must come from the authoritative encounter lifecycle, not
+ * from the checkpoint being validated. */
+export interface ReviewedAuraAuthority {
+ groups:readonly EffectGroup[];
+ applications:readonly {application:ReviewedAuraApplication;bindings:readonly ReviewedAuraChildBinding[]}[];
+ nowSeconds?:number;
+}
+/** Closed roster validation for restore and pre-check authority. Require
+ * settled geometry, the complete exact child inventory and authoritative
+ * parent clocks. Do not repair or create effects while validating a save. */
+export function validateReviewedAuraRoster(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,
+ savedGroups:readonly EffectGroup[],authority:ReviewedAuraAuthority):string|undefined{
+ try{
+  if(!Array.isArray(savedGroups)||validateEffectGroups(savedGroups)||validateEffectGroups(authority.groups)||
+   canonical(savedGroups)!==canonical(authority.groups))return 'Aura parent groups differ from authoritative lifecycle';
+  const apps=authority.applications;
+  if(new Set(apps.map(a=>a.application.groupId)).size!==apps.length||
+   apps.length!==savedGroups.length||savedGroups.some(g=>!apps.some(a=>a.application.groupId===g.id)))
+   return 'Incomplete authoritative aura inventory';
+  const parentIds=new Set(savedGroups.map(g=>g.id));
+  for(const actor of actors){
+   const state=actor.compiledEffects;
+   if(!state)continue;
+   if(!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length||
+    validateEffectGroups(state.groups))return 'Malformed aura recipient state';
+   if(state.groups.some(g=>g.auraParent&&!parentIds.has(g.auraParent.groupId)))return 'Unknown aura parent';
+   const links=state.groups.flatMap(g=>g.members);
+   if(state.modifiers.some(m=>links.filter(l=>l.kind==='modifier'&&l.entityId===actor.id&&l.occurrenceId===m.id).length!==1))
+    return 'Orphan aura recipient modifier';
+  }
+  for(const {application,bindings} of apps){
+   const result=settleReviewedAuraChildren(actors,encounter,tileMap,savedGroups,application,bindings,authority.nowSeconds);
+   if(result.plan.enter.length||result.plan.exit.length)return 'Aura geometry or source membership is not settled';
+  }
+ }catch(e){return e instanceof Error?e.message:'Malformed aura roster';}
+}
