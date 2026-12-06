@@ -19,12 +19,25 @@ import type {ReviewedAuraEncounter} from './reviewedAuraTransactions';
 /** Trusted independent source review, NOT a player selection or a saved
  * effect. Only fixed-rank, fixed-duration, uninterrupted emanations whose
  * entire payload is the reviewed aura and has no counteract behavior. */
+/** Exact spell-to-effect dependency reviewed separately from the parent
+ * rule. The source may refer by UUID or adjudicated archive name, but must
+ * never be recovered from a saved child or the display name at cast time. */
+export interface ReviewedAuraCastDependency {
+ readonly spellSourceId:string;
+ readonly spellSourceFingerprint:string;
+ readonly revision:string;
+ readonly effectSourceId:string;
+ readonly effectSourceFingerprint:string;
+ readonly reference:string;
+ readonly identity:'exact-id'|'reviewed-name';
+}
 export interface ReviewedPaidAuraCast {
  readonly spell:SpellEntry;
  readonly definition:ReviewedAuraDefinition;
  readonly bindings:readonly ReviewedAuraChildBinding[];
  readonly durationSeconds:number;
  readonly counteractPolicy:'none';
+ readonly grantedEffect?:ReviewedAuraCastDependency;
 }
 export interface ReviewedAuraCastProof {
  readonly requestId:string;
@@ -40,12 +53,21 @@ const nonempty=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0;
 const time=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const hash=(x:unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const actionId='spell:reviewed-aura';
+function grantedSourceMatches(r:ReviewedPaidAuraCast):boolean{
+ const d=r.definition,s=r.spell,g=r.grantedEffect;
+ if(!g)return d.occurrence.source.id.startsWith('spells:')&&s.publishedSpellSourceId===d.occurrence.source.id&&s.name===d.occurrence.source.name;
+ if(!g.spellSourceId.startsWith('spells:')||s.publishedSpellSourceId!==g.spellSourceId||
+    !hash(g.spellSourceFingerprint)||g.revision!==d.occurrence.revision||
+    !g.effectSourceId.startsWith('spell-effects:')||g.effectSourceId!==d.occurrence.source.id||g.effectSourceFingerprint!==d.sourceFingerprint||
+    !['exact-id','reviewed-name'].includes(g.identity)||!nonempty(g.reference)||!g.reference.startsWith('Compendium.pf2e.spell-effects.Item.'))return false;
+ const reference=g.reference.slice('Compendium.pf2e.spell-effects.Item.'.length);
+ return g.identity==='exact-id'?reference===g.effectSourceId.slice('spell-effects:'.length):reference===d.occurrence.source.name;
+}
 function reviewIssue(r:ReviewedPaidAuraCast){
  const s=r.spell,d=r.definition;
  if(r.counteractPolicy!=='none'||!time(r.durationSeconds)||r.durationSeconds<=0||
     !nonempty(d.reviewId)||!nonempty(d.occurrence.revision)||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||
-    d.occurrence.source.kind!=='spell'||!d.occurrence.source.id.startsWith('spells:')||s.publishedSpellSourceId!==d.occurrence.source.id||
-    s.name!==d.occurrence.source.name||!nonempty(s.id)||!Number.isSafeInteger(s.rank)||s.rank<1||s.rank>10||
+    d.occurrence.source.kind!=='spell'||!grantedSourceMatches(r)||!nonempty(s.id)||!Number.isSafeInteger(s.rank)||s.rank<1||s.rank>10||
     ![1,2,3].includes(Number(s.actions))||typeof s.actions!=='number'||s.manualOnly||s.ruleStatus==='resolved'||
     s.targetType!=='emanation'||s.rangeFt!==0||s.areaRadiusFt!==d.radiusFt||
     s.saveType||s.isSpellAttack||s.damageFormula||s.damageComponents||s.damageType||s.healFormula||s.persistentDamage||
@@ -54,7 +76,7 @@ function reviewIssue(r:ReviewedPaidAuraCast){
     !Array.isArray(s.traits)||s.traits.some(t=>['attack','flourish','finisher','stance','auditory','visual'].includes(t.toLowerCase())))return 'Unsupported or incomplete paid aura source review';
 }
 function requestFor(id:string,s:CastExecutionSelection,r:ReviewedPaidAuraCast):ActionRequest{
- return {id,actorId:s.actorId,actionId,targetIds:[],choices:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds}};
+ return {id,actorId:s.actorId,actionId,targetIds:[],choices:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds,...(r.grantedEffect?{grantedEffect:json(r.grantedEffect)}:{})}};
 }
 function nativeSource(spell:SpellEntry):RuleSource{
  return {id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})};
@@ -71,7 +93,7 @@ function debitFor(p:ReviewedAuraCastProof):StateChange{
 }
 function activationFor(p:ReviewedAuraCastProof):StateChange{
  const a=reviewedPaidAuraApplication(p);
- return {id:p.requestId+':activate',entityId:a.originId,type:'aura.cast',source:a.definition.occurrence.source,data:{groupId:a.groupId,castRound:p.castRound,castSeconds:p.castSeconds,expiresAtSeconds:p.castSeconds+p.review.durationSeconds,reviewId:a.definition.reviewId}};
+ return {id:p.requestId+':activate',entityId:a.originId,type:'aura.cast',source:a.definition.occurrence.source,data:{groupId:a.groupId,castRound:p.castRound,castSeconds:p.castSeconds,expiresAtSeconds:p.castSeconds+p.review.durationSeconds,reviewId:a.definition.reviewId,...(p.review.grantedEffect?{grantedEffect:json(p.review.grantedEffect)}:{})}};
 }
 /** Independent cast evidence is checked against native receipt; it does not
  * infer source review, growth state or current active lifetime from a save. */
