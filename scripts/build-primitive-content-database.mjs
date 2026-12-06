@@ -106,7 +106,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
         const {system}=materializeSourceRank(r,p.rank,p.overlayId);
         const html=system.description?.value??'';
         if(html===(r.system.description?.value??''))continue;
-        if(!variantProse.has(html))variantProse.set(html,{rankModes:[],clauses:translateProse(html,context)});
+        if(!variantProse.has(html))variantProse.set(html,{rankModes:[],clauses:translateProse(html,{...context,directSourceScope:{sourceLayer:'rank-mode'}})});
         variantProse.get(html).rankModes.push({rank:p.rank,overlayId:p.overlayId});variantModes++;
        }catch(e){const reason=String(e.message);variantErrors.push({rank:p.rank,overlayId:p.overlayId,reason});variantFailures++;variantFailureReasons[reason]=(variantFailureReasons[reason]??0)+1;}
       }
@@ -128,7 +128,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
         rankCounts.byKind[layer.kind]=(rankCounts.byKind[layer.kind]??0)+1;
         if(layer.html!==null){
          rankCounts.describedLayers++;
-         layer.clauses=translateProse(layer.html,context).map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}));
+         layer.clauses=translateProse(layer.html,{...context,directSourceScope:{sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}).map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}));
          clauses.add(row,layer.clauses,low);
         }
        }
