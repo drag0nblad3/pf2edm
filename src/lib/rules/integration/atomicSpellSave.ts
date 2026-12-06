@@ -108,7 +108,7 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent)};
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
- return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
+ return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
  * unsupported reaction and special-handler paths must not dispatch here. */
