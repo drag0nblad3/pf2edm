@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 export function makePrimitiveCompilationCensus(){
- const totals={records:0,candidateClauses:0,compiledUnbound:0,declarationOnly:0,blocked:0,unresolvedSpans:0,recordsWithCompiledClause:0,recordsAllCandidateClausesCompiled:0,executableRecords:0};
+ const totals={records:0,candidateClauses:0,compiledUnbound:0,declarationOnly:0,parserDisagreements:0,blocked:0,unresolvedSpans:0,recordsWithCompiledClause:0,recordsAllCandidateClausesCompiled:0,executableRecords:0};
  const issues=new Map(),requirements=new Map();
  return {
   add(row){
@@ -12,6 +12,7 @@ export function makePrimitiveCompilationCensus(){
     totals.unresolvedSpans+=(segment.unresolved??[]).length;
     for(const clause of [...(segment.clauses??[]),...Object.values(segment.branches??{}).flat()]){
      count++;totals.candidateClauses++;
+     if(clause.parserComparison==='different-operations-review')totals.parserDisagreements++;
      const plan=compilePrimitiveSteps(clause.steps,{namespace:'clause'});
      if(plan.status==='compiled-unbound'){compiled++;if(!plan.operations.length&&!plan.schedules.length&&plan.declarations.length)totals.declarationOnly++;else totals.compiledUnbound++;}
      else totals.blocked++;

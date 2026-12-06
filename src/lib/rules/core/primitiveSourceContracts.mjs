@@ -30,7 +30,12 @@ export const sourceContracts={
    return issue('Expected source-linked condition and reviewed duration');
   return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[])]};
  },
+ 'composition.action-restriction':i=>{
+  if(!exact(i,['actor','policy','predicate','durationBinding'])||!actor(i.actor)||i.policy!=='prohibit'||!exact(i.predicate,['actionCost'])||i.predicate.actionCost!=='reaction'||i.durationBinding!=='owning-effect-review')return issue('Expected source-bound reaction prohibition');
+  return {scope:i.actor==='origin'?'action':'target',operation:'restriction.apply',data:i,requires:['owning-application','restriction-authority','duration-policy']};
+ },
  'composition.rank-mode':i=>{
+  if(exact(i,['heading','kind','duration'])&&text(i.heading)&&i.kind==='patch'&&exact(i.duration,['value','unit'])&&pos(i.duration.value)&&unit(i.duration.unit))return declaration('rank-duration',i,['rank-profile-review','duration-policy']);
   if(!exact(i,['kind','heading','statistic','formula','packetBinding'])||i.kind!=='increment'||!text(i.heading)||!['healing','damage'].includes(i.statistic)||
    typeof i.formula!=='string'||! /^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(i.formula)||i.packetBinding!=='requires-review')
    return issue('Expected explicit rank packet increment');
