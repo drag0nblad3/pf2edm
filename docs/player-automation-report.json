@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "eda75228f285edd763739a678789539c04908b19",
+  "sourceCommit": "2e891091f34141b856223215fa2e09883f00c1b0",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "scope": "Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.",
   "summary": {
@@ -93977,7 +93977,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "77a9dee25d1c914cfc98bfe9b45dd05266775b7277a2868bc424b5f633119cfd",
         "direct": "4e16b44c30aab3512ec4498e7e7646253de53a302bd8c294dd2da407521e8533",
@@ -94012,7 +94012,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "548c16395289137bf1e33048275d86e650ae4f88dadd39cbd937079a88ee19e2",
         "direct": "762ddd6f50803e8152ee098ecbf3323cfeca1760487e512d1fd8778f98564f74",
@@ -94047,7 +94047,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e4b5da94b51260265f17221f6fcb2ce11a985ef11518833e06a8e373f2648b2c",
         "direct": "6c4c78df29de939cba603880c2c8fa0a1fe907e37ab0e67f8220349f89791b6a",
@@ -94154,7 +94154,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "17d4b68cb1e4b0194e060db25ae9d10de54685250de0dd7ab4115edff22cf7b5",
         "direct": "0894422de61a545f9a0329136f59c92fd36ace6ba1140803f1e462b43df7297f",
@@ -94258,7 +94258,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2ca0b19bfe314e3df2ce95be66c1b43dc3b6151dcac9150b855b68e4f260ec93",
         "direct": "df051c697a81a6be19875b7316393deb399696042013b7dbf9d9204858668c2e",
@@ -94542,7 +94542,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "32af644a14bd5f6e8391c89177695850943c6b180a4b097be3487c5f230ccb1b",
         "direct": "40361ab00c4d8157015dc2ae382d0dd34ae484539ba2774d0cd21894758f72e9",
@@ -94575,7 +94575,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "eba3fcbb9fe4b971091233f4f2caae9fbabdc0a6523f8d376c3c2495830731aa",
         "direct": "af9fd05466ec9d6bd9e6be4746d12af319d2f9e3e7c7390512f9990a9b644978",
@@ -94610,7 +94610,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "09ec7698c19bea3d8acd8fd2ae22a1288b923aae011b32474de48fc6e2c71584",
         "direct": "077900c2b08070350dc80a1692e5c2a5a33c3f7d5426b2a23aa45d566acc37a3",
@@ -94643,7 +94643,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "790521ccd60388faf751ea10707e385efc97a53f0cc807049058daae55ff9008",
         "direct": "b55c67d572b69f76768f96150966f732acb437eff02c6fe04f6869bccd252db2",
@@ -94678,7 +94678,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ea95f8d1562733fc36e55614a387c7a355e500665af25d34beab9b36f8b854fb",
         "direct": "6da4dbe40fb63b8caca1c69d4e95b0585306e8df53be96692392a58d00d50fc7",
@@ -94750,7 +94750,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bcb754c8fc361ca81f7aba27a277f6200c0f626b1b19abd2aa7c719e0d89d93e",
         "direct": "71777e1a868788c802b16435168b748df31d6f7642caec6e24e6d73ef02d3ef9",
@@ -94787,7 +94787,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e1cae99c0777ffd2d85b6f62dc5036a8c3b6e181343f603b371850670dc8c9e1",
         "direct": "2fd897d3aa653025b74a015828e97c20e791f95c26d93d60356d1b2a202bf019",
@@ -94866,7 +94866,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a6dc93ccf120213cc70d666835ed7982cad5dac2ab81b2c75d7f4e396aa399b2",
         "direct": "0ffdb959792dd3c3406ba6c57652405b26ddaee564568cc36403807b326fd1f5",
@@ -95009,7 +95009,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "984038d32b3f16a252cdba7986c2dfebbfb8113dab1a19d5288b517d22ad7df1",
         "direct": "1aee1d760ca2f113d3fcc4ea306faec09dbd0c5a1fc7c6f16b5f145095b197d0",
@@ -95075,7 +95075,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "af3cde3d946aece4f645775934f16efe1739b2792acd8495f0c4b478f61989a7",
         "direct": "7cfc144d11510e8e8d2d7de0503d7883023063839c225fd5bc9d67ee345a3fd9",
@@ -95112,7 +95112,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f28123f57474dfa66c894d75f2cc7637d14421464be9ea0a379fbe0f7536f0c9",
         "direct": "4d2466ce403114dcf3000e181b9931e691b69917ced043eef12d12681a51d156",
@@ -95145,7 +95145,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "33e68013e1ab86eaf9396576f26c208a3257b4cf3e45d354bfa97d2008bc10f3",
         "direct": "ed67fe745e0007f719592c2fadf47e08457831693e72f2c039d8f6bd8465c74f",
@@ -95182,7 +95182,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d5967014111602620bede14c7ba018bc371c714ad70e3524d8e406b797f2b938",
         "direct": "326449d97d6d0bbe7fb833fbe41c2bed258a5bceb2a648efec07abfbdf6210bb",
@@ -95217,7 +95217,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "63fcbf0b3c42b3803a065c099f76db3ee62182657e0f6ff9a104a75079dc6c21",
         "direct": "8bb34e2a33b4f2068fb11d4308c987a225ee59a9e00dfbbf8bf2ffee4d45fa55",
@@ -95291,7 +95291,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a322b3cafc226e5706470bd9069d19437fef3556c23ebe975580fcc328cd4c87",
         "direct": "c3e31b408c57eb940c7c623035c14179c3a8199f0764cfc277aeb02753b3e549",
@@ -95326,7 +95326,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "b94c3669e7847377f8f4957a475fa919004790170ff226e7b6a5acd89eae7e46",
         "direct": "ae6e7f64ca3bca7895a785a15e1cdefbdb4df8e74c7aaa3a91556cd0ed078d7a",
@@ -95431,7 +95431,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f3168a9db7a99c90cdeabd44d7d428c8293ff149079138bb5f7060b925b7799a",
         "direct": "13244a605fb1e453762514ed2842e7aba32d5185110876c9048d5cd2fa71c85e",
@@ -95466,7 +95466,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f1cb53a87b370913784f8a71db2adce7ee5deb1b25861bac185b4b115cd67dbb",
         "direct": "38bd01a105611f751622cc7726b737dce923b8cd553452f0fab07f6004166cb0",
@@ -95501,7 +95501,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "499809e2a78d91fa3ec9d765461c7a0c34a1f519871a00f815c33e3f31ff0b2e",
         "direct": "b4cfaa019fece6ca7bd4a82fd0fe7f7f1e3f42737683bde18351b4cf43afad89",
@@ -95538,7 +95538,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0ff3f2119c2df17540d2bd4effb05cf0ca45b834d3b32b8bae83a9b665e23299",
         "direct": "4bb82ec5f2bc7061c3002a05195fdfb911dd69dac5d1cd938597c4ec5ca14bf0",
@@ -95573,7 +95573,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4b8724637307baa62fea42ec74582d531d061853fff0086b3664644e5b35eefa",
         "direct": "09aa7872223e921af39abb59f0c5ef5dd2f3d46578486feba0311155619ca4d4",
@@ -95610,7 +95610,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "9d6b6248adbf76525fcb77aacf5db92a2e9b3f742dec8cf5b9c8fc7b16f2414d",
         "direct": "b240c753afe1b81d43158a539a50315b6af485d55188a98d834192feae11f90e",
@@ -95645,7 +95645,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "37defd794801029dce5fe6673a5b9ef10f2cf069462808e1e0b6df9659dad864",
         "direct": "7e6f4eed65a604b61eda4b62aaf406bce32f4e65c52e2e36754445cdbb44b954",
@@ -95715,7 +95715,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "aec42016108d39e998e2abe634fc636a2e964ac10042e211e7b16533898ff7a9",
         "direct": "becdb4b7ab057d714033e2a0d83830f76fcae99bc03705170f0c17e690b1a962",
@@ -95750,7 +95750,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "222e179a40a44acfcab466fa43fef44d46b282e01e93d79b8bcc071d33fc7cc3",
         "direct": "c5e3c4910b23b09c259e8afb954758d8241ce85dcbb2390705bea2ba72dc2a89",
@@ -95785,7 +95785,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "c672b177659632e0f9e0e9e2221dd9c57257539733a0b01f3a8c40fec53eb5fd",
         "direct": "33767d1d7e84efcf86a4c8e97bac5d7b1d442eb417b98d2c85379dee2f79ea44",
@@ -95822,7 +95822,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "248020b02ad0deb56783151bfca8b5a52106e65ef6192424c683e51d37c9d49a",
         "direct": "29dafe8ce1cd67f8723d1edf8d2f937ef64acbbc460902b7d9f0d49410c7e3a0",
@@ -95857,7 +95857,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "b4fae6344ed81931e91ec7157aef87ad57540f93a7a7af1edb0512a2e1e6d159",
         "direct": "0d7ac9ab8fc5d928ef2ce59f9f818431a40cd6f46b567b12472c8e9435f383b4",
@@ -95894,7 +95894,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "640358d42323d2e90a21214182f8a58fb3c7cf109bd592d9747ac619ee8431a4",
         "direct": "9d4c9811cd313ccda844acc65ef0dfcfd03f6c03119306c6ce8f4ab6d9fd360f",
@@ -95930,7 +95930,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "c5e675f0e493d3a0a048be62dc8274c90aa90c3fbbf6a9a4f04c8b81f4825e69",
         "direct": "f81d8b22f25eeb8d86f2cbe7f271b03f53072a8c2fbc3058f698e0c99a081d98",
@@ -95967,7 +95967,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "cf5067b0638dc8229cfe2ad8735d448b1d53c732df76ae4c50a5f0b1d7470507",
         "direct": "d61de491361c8e29371fa4459a07a1b9d4902c6344c559d0b2e65cc9b0002f36",
@@ -96002,7 +96002,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f7d61085ac7bd0da38b267eef9f12f90e15ee2d090880ccbd14327d10747f291",
         "direct": "741fe65264af1ce7004cf6e798fd16513c748548960de4c7a4089c80a2336fb3",
@@ -96037,7 +96037,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "71cec2cee6ab07375850b3a9e143c91267dc994c1a1c6ea100a2ede432265433",
         "direct": "6cc8775c2a675a03ea54926821f93e840faaf6edd8255f55a7f494a259b12f91",
@@ -96109,7 +96109,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "03e8a694f789795916e19021a7225d676f4d54c1d8b67e782feb0f9813988afa",
         "direct": "53cb87f89e03dd4e379a7ad5e6546fcee4c535bacba9bd983c87454b0ff1a872",
@@ -96144,7 +96144,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e1ab422c35974b73851f9d823413a69dd8162c5dc00aa06f5599545e6c39afe9",
         "direct": "0850436fc9164241847b4f69ac85daf465a2e60fc75f0f2c57adc6678483693a",
@@ -96179,7 +96179,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "9670e3772e7e85ef4c1fdbd40263e492cf5c00908f59e2e14c4e02eb85134b97",
         "direct": "27af044cc2c7502dfb7f77488d0aba731986026b2140667c3d93f3056adaf60f",
@@ -96212,7 +96212,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "444c1fa7e2e145e6c8a3fc5d47462cbb1b72ddf03df4e499b4d400251f64be64",
         "direct": "c96a441e18809f85f16834828a1317645784747df8d6eadff03a6a2e070bea4f",
@@ -96247,7 +96247,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8dbf7a25ee8da2f352c3657420eaf0e0f36cc4d07a1b196a23fa5e2d839a4583",
         "direct": "981578f9f8689d71ad9267cf4e66b4cf4db5aad2299a0066f2946cf58992bba2",
@@ -96280,7 +96280,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ba89fdf1b6b1077c96a4d608903e7e7ba8832e855ce8c2dda62bbdfcd9b30cf9",
         "direct": "08560754da6f5347351fde87337785926f919cf8a9f3324d9012092245ea4108",
@@ -96315,7 +96315,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "424da0e56e3fb659f55b3f76ae76a823fe2ade237defe10da482eda93914e155",
         "direct": "0edae8e13d32735e4150da66032c543a76e9cfdc4b012372a262b78d526a6ff7",
@@ -96350,7 +96350,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8154163b07eedf2fb091b9a69dc2574747e7b3058b5d38d05964e47542c4ad8e",
         "direct": "e79b8537ed30ac68bc96e3b4e9ff02d057053dc05afcb323d705ae032297504d",
@@ -96418,7 +96418,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5f984cb58f45784c39892c1a4d12109bf5abfe924d7a7f9b126aab6b6732ec50",
         "direct": "9763958dc830e5fadb27c67e6311559f81328e8c65afa3c41a19fdda97ce97c4",
@@ -96455,7 +96455,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ff6ce65d2c25989befd74ba2860332b7cedafdf6580ae40655b25f850382240b",
         "direct": "425e3755ca073088c0220b6f314d2a4a50b9ec60b3355fec2fc1e7f07d75f067",
@@ -96491,7 +96491,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d12d0ff89826436ebfa142f1f05ba1d144860e3ff091488e4c3bb85025dddcb1",
         "direct": "5bf2dcad311bfa0baaedc65b84759bd17588016281ef936eaddd25c7e1a6d6c8",
@@ -96528,7 +96528,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "51279b21d739448eeb38dbfc683c19960500fc7af5017609e48ba62fe3d2f0c2",
         "direct": "1056e4afd3dc297c4dbcf86bf84d56a434398a11973531a68f7ddef3d3223b11",
@@ -96598,7 +96598,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d3bc15a45b34c247a2e315749b6094c46666af2c9371756de10515544a441b36",
         "direct": "89a1d5bea530142916bb3fb26e444a370b57b9df640439a51d0fb5083f83ab29",
@@ -96633,7 +96633,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8f7e1fe2b4aa6e4e6f22d5b57a4d228c658f8a4b7e3abc03a42db61a518eaf90",
         "direct": "340afaa1e0f70a731a9a0ded48e78449ecdc22cdae1ad68973574099bf1cede5",
@@ -96668,7 +96668,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "dce2ba6f2b143b0604c996e270a7910f3eb76678917d0334ebac58d05f4eee22",
         "direct": "bdaa059906faa1dec9c0ba9210e980f768e0f33f941484751363d2da62bd1f08",
@@ -96742,7 +96742,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e1064239484ae20825d01509440750a36bc495ae3612b12d4190922398b2af6f",
         "direct": "5bc63a0cdc09985be466aab5b4a7a962aec1def283d62da9dade211694fc37fa",
@@ -96779,7 +96779,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "33a1117e39641a3072e24544e548ff8a1c3131e9facbc192686c9617be9e601c",
         "direct": "137739dfb5990c8331ebc848c02d3211138b4e144a8ba967cf41d963ad91a8d9",
@@ -96814,7 +96814,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "1cd234b216e4c9144514f87199868380112035817dea6942be424fd99c6a1b8d",
         "direct": "17c015ccd58dafc56e68b165883e320ad34e752733fa7ee2bd6a7650f472c87a",
@@ -96849,7 +96849,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0e5ea12b1a4a92f9291109c0238df0662c464bc7ddf087d4b9d0e32a549c1bd2",
         "direct": "605a5495735e45773f489737c179be69584d3acadd7853e49493811f893151a2",
@@ -96987,7 +96987,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6391df31bd3cb8a97bcb9ead4cf4d469b955f6c7d7c69b30f15031dc1ca728f3",
         "direct": "c089afce7dbd3e73a55fa5f6ec84c4d6617431f6cd473b37b9d131c511bb3542",
@@ -97022,7 +97022,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "53d6e84a76d2edab29d4f14106f2bcde08b2b9335b894b9e1848b31dfe4764ae",
         "direct": "27ff96fb5472e6b1345a5cfcde733d1146b15d02d3fc6b34daa11e69ab91df1a",
@@ -97092,7 +97092,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "653ef54d17cc862d535ccd3558f3f25c5182975631e2da0ccad66ff4a8bb3e7d",
         "direct": "a54620ba9088e770c9df11133bd7511781bfda6d5e443bef439ec9164014804d",
@@ -97130,7 +97130,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "11adea2c697b9d5cc81447a039e30a9ab146ffb5bfafc3c8c0ccfe264c2d6a80",
         "direct": "7837f6c6ac59521eef0fcec0fc0f0245b7f08a8d7ef74a71b27fbb23894cd149",
@@ -97167,7 +97167,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "3735e6f280769388b506b04682b4f52196463fed1bbb47d6a59a7865f115df16",
         "direct": "7abe3fffe8d121ccac344ff1e5c961082c319e694db130b5cbefb7207660f5c4",
@@ -97200,7 +97200,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "54c1d53f319e6d7d557c209547c1f02320cf558ca937911c67308ccc5c2529d0",
         "direct": "5338b69def05633e04e37963c12156f8fa5e4a45ef47ed69d112f3413c80671a",
@@ -97233,7 +97233,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4c45e9bb190ef5e4f2dc09f091208c0b4d0c3d2eb04827c27acbe5f264b8c596",
         "direct": "b23a2a471590b9f46ff1952d64c6b1853e0f890b2d8d0493bf4e0404eeafd498",
@@ -97270,8 +97270,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "e7190b04e7e8dc06f956a348a79213ebd344c184f1715583fc48df108ac9aeec",
+        "direct": "c2f8ab4207d61c74877618b79efe1e17eca41a77aed36ab398bd108bc3be3537",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:risky surgery",
@@ -97465,8 +97476,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "42a6cd715263806c8468c026f000f146a80650913544b8fb7698131059104223",
+        "direct": "57fe9dee826d14f77d3739805a2b96d0a951f44d9d20fcd2d1202cdfdcdbe647",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rivethun emissary dedication",
@@ -97487,8 +97509,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "edc53b9ac775c5e3ae420dc5772ea9346b75b64c795905cd95bf46dd2a36cb09",
+        "direct": "c8063cf47520b2d049b29474f5892c1904d54d0830eb38ce4fd2a47ae749f8f0",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rivethun invoker dedication",
@@ -97509,8 +97542,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "c461e94f85932a990786a9ca787a672550740284b9730b86a8ffe2b4b833b1a0",
+        "direct": "6bc21e29e980d573ed3f1df332b2bef98d95a0f8db6d36b12edc1268e0881bdb",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rivethun involutionist dedication",
@@ -97531,8 +97575,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "73c0f1e96e9114bf225dd30b000fbc7ead9649d0c587e6043a2387a0345361bb",
+        "direct": "f11cdc609b60ee20602eff16b70ac28bddefdf02dc7b32add81141346a51d8ce",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:robust health",
@@ -97776,8 +97831,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "9a8f222305a170d6745f381baaf3335f103e7ae3f2f505ca2e0b89098864866d",
+        "direct": "7b5b5e526e61654cf3e2105e212f722ff0e98dc91a58bd08f257fab9ff1ae67c",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rope runner",
@@ -97831,8 +97897,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "8eb4b2dc3042cdda91d88ba02b4ca7fdded7c5809438dc7dcc6d82e21b3d9182",
+        "direct": "f42c9f9a1b73a4e8e5e8fb2f2b6c7255eaa76096deb817c9e96ae350cf33d780",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rotten slurry",
@@ -97855,8 +97932,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "25fd29df03dce982347557d03c7907521b0b536cc526739da2426d53cffa358b",
+        "direct": "50d6ad30f9b4ecfd7fdd71ce26c616f7ba3131efdb03068389ca4ac0a2b70f33",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rough rider",
@@ -97925,8 +98013,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "e97ac1576813f381fc312166f08ec19f9b14cd81b17f76ad163fa8694014fa11",
+        "direct": "f864385f50cd8af33011bac2fe9c470a965960e2f9a6b3d13f60dbee48f74613",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:ru-shi",
@@ -97949,8 +98048,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "fd4e993a4f01c4e68d100e345fc7f1138995c0e440ce0ed17b42b0c80efb480c",
+        "direct": "67f9edb3e7c8758e6d22aa3e2379806979e83c67d5c88ac5114378947d42f0fe",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rune ward",
@@ -97975,8 +98085,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "fa22a03658c2cca099fac655be8b793999047beedbbc0f8bee09174b51256cbd",
+        "direct": "a43e14cf780f56cc2d4cf83806943915e88a1d3cf6d05f4d8f5827c6e0441f5f",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:rune-singer",
@@ -97999,8 +98120,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "5697628d69d8d1eb70c76e5a43f4f526e86f524954b2b3732fdecbb031a4c3ca",
+        "direct": "d24fae19d19dca0cc44c749b523f5426d6c6399ef813b85367b522da165e578b",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:runelord dedication",
@@ -98021,8 +98153,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "61587edeab735031de3fb85d640eee49078817ceec7028efeabb558b3d776379",
+        "direct": "f14131c680e9a089427c84752cdf816fc1a7f5b1813065057b442d9bee689374",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:runescarred dedication",
@@ -98043,8 +98186,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "a77e8734f5c95aa049513bf385107ab84aa6175fbb9ed6a5065954a9b3f793ea",
+        "direct": "7f05217088d2459076397a29696c16317b2c3dc1aa9a3a2d29ec514552feb8b5",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:runesmith dedication",
@@ -98066,8 +98220,19 @@
       ],
       "status": "partial",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "fd2a093c97fbe7ab54ab1483ff22cc9bd6fe20f8ab6f8e617c403892664d9792",
+        "direct": "d74ca0a68b5133319dcdf815971202d5d1ca7dfe4098d73e56deead87567b628",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:runic tattoo",
@@ -98090,8 +98255,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "6b17fd33d66655e09bf9f0888b0aa98d23aa10cd36dd4ce2cf2acada55ed7b80",
+        "direct": "84263e91a4cce8f8350b8cf3ec9be4641db915b11cdd259de4576447035a9345",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:running recharge",
@@ -98116,8 +98292,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "410bcb2151fcf7d25e7c84ba15dc3f536fd15c26275ef7015308c2ec5ea92b92",
+        "direct": "2c976ac5233d0c293cc21ebaa014e8c2ed57425a7bc8cfc57b886104877ad445",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:running reload",
@@ -98143,8 +98330,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "e71988bd48441fd09e8fc4f9ee3ba38fc84b8473ea71a7c78135aacf5495a1f0",
+        "direct": "28d966703b9faeb5bc8c0698e8c96cbc74d34dc49f07203715eb568ab5e03ad6",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:runtsage",
@@ -98204,8 +98402,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "27c8932b63c70c00996b8df00ca4cf9cce2a7524f39980e2e1133686fa803667",
+        "direct": "451c0a605da7178e0f3f20bf59c6ddf9e1219c2a71910338762aa8370a0c74f6",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:saber teeth",
@@ -98312,8 +98521,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "99aa083d0d7782ded49c705dd1ae3a9d2387fc66afa44455c61bfc473e3ddc27",
+        "direct": "0edb60a23573353929814952f02278b0368c3eb6a5e45930a1ef02f314966d41",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sacred ground",
@@ -98369,8 +98589,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "83545b9387e928419f2a6540d9c04803d6541f9b9f57bf14808dd8912a5764f2",
+        "direct": "e48604d89f047ecb758f8368af21f2739456e440412ccbb5ef0bafba26f3249b",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sacred wilds oath",
@@ -98391,8 +98622,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "8021e1ca18b15da402ae5dae9bef1bb6e40679b738263ee0db8135a55f478adf",
+        "direct": "cd926be0da9dd412494dcf3c328bdac6dc42bcd63091e48288b8da57c9afe37c",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:safe elements",
@@ -98415,8 +98657,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "5fcf12606f0e329006787f4edda2adceee18fbb6fe29e46a7b67aa5d75305181",
+        "direct": "817721fb960992ab1f49a01a258595fef2c4f238c972cc29f13a649e5a340ad8",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:safe house",
@@ -98470,8 +98723,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "737d95245b074bdac57c9185de0f427ed15638d35d60b64d12ee7ce2f5569187",
+        "direct": "79bcdc0b4660864e13baacdc6353727528eeccab842efdcedf8774b5edb89d9d",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sage of scattered leaves",
@@ -98494,8 +98758,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "df3d2313a3c22f389c7e10643470611ea98dd577f8ce8eb0d4dcfd9d2434ab02",
+        "direct": "2655d32c128224e73165c9b46086165097ac0f802151d3b3848e44daa046a43c",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:samsaran lore",
@@ -98518,8 +98793,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "cbd16a0d152985779e5864cab9e90192eb482fd8289b42d3bdd532f34a01431c",
+        "direct": "2884e8e915a9a19b3341fd72b141959b01785ab44ef25ce1a8ea32f63868c4b4",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:samsaran weapon memory",
@@ -98542,8 +98828,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "843c20b0de3e811c33105df52b2f138a4ef2c945b1a1f08e55a9b951b84e6004",
+        "direct": "4af71e585c0b6b267b64ee1fa3b9b2b6ec9c033908d137cece66a0e37a353186",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sanctified soul",
@@ -98566,8 +98863,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "266c36564bb85db7b16d8e284c5cfe38034b1353b1056623066a35be2af1caa5",
+        "direct": "4a9e4a594ee8bb6e05d7437d54d9b23f691caee1240e94d437b17111601d98b8",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sanctify water",
@@ -98623,8 +98931,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "027b098954ef68665f36b2ae8245da832cb5101cb4216907397bec0255b29f87",
+        "direct": "ba478f10054c1ebeece706fba06a855fca614d0f7f1ecee6dd398662c5f3f124",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:saoc astrology",
@@ -98649,8 +98968,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "30c96615c32e306fa36d20eb32d6b784a149de2f08ad11ee10c73eec87b74830",
+        "direct": "7bf1af859855694c6138df469049b258008da2c39d2c60f9105c689aa199c722",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sap life",
@@ -98708,8 +99038,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "5f12c4a29a855de9cedcfc7df71b3607b6b8150aa7120080d5e0dc09e1aae27b",
+        "direct": "e13ac2e0c059288234ef9cacf298e05749dcc7f9073f073b36144610e85656c2",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:savor the hunt",
@@ -98734,8 +99075,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "1587e9a027ca63843d26819c16553b4f3b0cc4e6f3dc74b697bcd9cd25b9bc15",
+        "direct": "108f4eb27bc81f9fbe99b9bc1de3ef5e7fcd330834779b139295810550887655",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scales of steel",
@@ -98758,8 +99110,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "e89a4f9fc4acfcb3d454624cd5361a916e1acf97a9d9a82a63420790be5878e0",
+        "direct": "abe27b79eb16c02ef50e478e445b6b6ebb03153c3901e2e0f5413dbbb8347b91",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scales of the dragon",
@@ -98780,8 +99143,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "b7fbe5f23ad0412a249be58ae20470f94552252c212e38c449fab29673040b9f",
+        "direct": "fce90a8843df6b369c916faa22673f01a20a8c6550e99b82c422ab2678cb9c47",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scalpel's point",
@@ -98930,8 +99304,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "d9219aaa84142cac5d476d177d1a5c123fc6a924f5ebee7d235073a12ab50900",
+        "direct": "2a60eed573c8fff4064a132c7f6a0efef81780809ddfe3c3a175769b63291db9",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scampering sabotage",
@@ -98956,8 +99341,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "ccd45038bc1129bc39d99a35374affd435bcae8083fdcb82e1c9e576db82faf9",
+        "direct": "f48b6a45803bf6fa62feafffc984a602cf060d1b582e7b53ba1c92eaa0bc8677",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scar-thick skin",
@@ -99054,8 +99450,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "062b23f60796dd589d74a5df7dcd0471a42b53952bc018627f28ef3436341fb9",
+        "direct": "95df3e86e4100b1939b8d68e5119ab2d98296e02f0c835209f643d2cd4d428fb",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scavenger's search",
@@ -99113,8 +99520,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "fbe8e755b25ce4e47905a525d5dde24be33ae94f88b4bfdb41d291d8bb396561",
+        "direct": "5ef30351f778c0f11edc9476ae8f17bb272b5e65f5f5f773d5c1965f8f608488",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:schooled in secrets",
@@ -99168,8 +99586,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "b9aed67f27161ac9128f308cd390f108827203e9cfd9ed41d0903b327265d590",
+        "direct": "9d4c4cb7e038139e52a72d6b7dd924d904f939b798270751fcff00c7890bcbf4",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scion of many planes",
@@ -99227,8 +99656,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "8d9a6628df3887b7e831522ae2d3a855d1419d5380e7a5589cb12d61fc98e3c5",
+        "direct": "fc61360b21d362e17ddfbaa330c4437890883b3db5e3f87c00bcd620a48a94f1",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scorching column",
@@ -99253,8 +99693,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "12c44427030d45a04dccd0cab2f72521bc5f12ba5fa7f2f9f7723cce07e9bf34",
+        "direct": "95193864bdbd334c505cdfff210fd602282205aebc97e1a0a2b338ddefe2fa9a",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scoundrel's surprise",
@@ -99422,8 +99873,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "14ea7301cd10a81fa1db1f9c6d74dbb91860e64ffa7f542ac0e391914fa4aca3",
+        "direct": "afad1dbd7eb786a71e45268b63b8d4446c1a237c99b3a1e7db0e36da5efe1d74",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scroll trickster dedication",
@@ -99515,8 +99977,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "10510ac405e3308ed322f6f77215170539d3479ef2f3ba9758f7e99be44e94f0",
+        "direct": "491255bb74b3d377c3219f0b0e43f89a895902159e22cd257e614803186e3309",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scurry! (gremlin)",
@@ -99541,8 +100014,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "43b4bf32a7a2149f247938c1699d311fcd95ab828d9980be7ec38aac413d04c6",
+        "direct": "928799163341c07c3acd324dcf845f5000f6a899cdf1416d1312a4d968602068",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:scuttle up",
@@ -99565,8 +100049,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "b402c03522c8a0b374199fa26bae1cc1fa0de611f22f11f40769f6dea9297f32",
+        "direct": "c30cecde47cf8ea8f5cc3b0e42a4e877102b6dda7a2f819fc8c6e89275e6c102",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sea gremlin",
@@ -99589,8 +100084,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "46705d03670d6905d0a20647a5ab1af220bd6d6bb1ec429e240953ede52addc2",
+        "direct": "2837bfa9734174718da56a4317b10ce6fb8079db94a2c9ff3d6d50439ba56937",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sea legs",
@@ -99613,8 +100119,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "ff1c00bc11d45278986b00d4cffedbc46de5cedd011c0d78ceb5993ca60f17c8",
+        "direct": "141c3ca6619ef1dab95d16709f731a0a6ef79e72dd84cd34e15f7afb18c4e3ee",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sealed poppet",
@@ -99637,8 +100154,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "1ce0badbfba82b112b3de69f0806675a1a63c0f8c8aff81ea67a565ec05fc492",
+        "direct": "66837d38a423ccf3f157902489f2c66e508b9eef3224b34cca3803b9053d3109",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:searing restoration",
@@ -99663,8 +100191,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "c3d1867c48594cbf57568648442f10ed7421bebf4a621f9e1efc337b0e72e068",
+        "direct": "0b6286b7f21fa15ac8da67dabbb97274493cb176254be1b0e9f3a18f71e8361f",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:seasoned",
@@ -99720,8 +100259,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "3760ca18c299254e6b1954856a0e9a04f5374bcd5b790e6f36dbf9b5d903198b",
+        "direct": "f9879df6934c58b1b593a13aabb92625c77dfaf4b4724e37f69c1c93c34031d0",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:second wind",
@@ -99779,8 +100329,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "8f2998f2b0e81d869571c9e30e22d4c484d5fd2cc4fb39bfee6a65091a6d7d90",
+        "direct": "4502dcfe67c5ededf6db9cf126e05ccf76bb8bfab2d95ca593e6ba05571edaa1",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:secret speech",
@@ -99801,8 +100362,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "e96cde92b1036af49797b6e2c0075ce3ebfef221b4b698dde7e0e2d47d84879d",
+        "direct": "79fbd200991bbbea18110951be17d48deeee67bec484ad9af8d15b1d5b7b4194",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:security",
@@ -99906,8 +100478,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "55f880362227df1c98f2cab537c5260a63b6ea23b46a2d21fea72f186cbac240",
+        "direct": "35367ed738480688275c18ffd3446d2ad2a22ac7d82a8f4f7a6d284ff23376b8",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:seeker of truths",
@@ -99928,8 +100511,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "31c4cabd298917063d2e79f4d1937bfffd448b0b0cfd2a5badcfe07523e43470",
+        "direct": "59064d4bb0ea5caa21c2713e6aa7d8879902c96c250e00b327c7c4fd06bc3a16",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:semblance of life",
@@ -99952,8 +100546,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "6850aadfc14244daf694ec0d1f02448b6940e7ae43413b750284f25e9489b572",
+        "direct": "c322430dfc64447b6e76256496019b97a44e0bbfc8c15c45aab32bcdbf9a48bf",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:seneschal spell",
@@ -99976,8 +100581,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "250d5f93266631042a2b5917f4a175c2ea3a70e7b7e25c0e93d3450a602a0f2e",
+        "direct": "225ca43566f9ea58005bd9b4a3f3965e9e923f5ff81ec399beaa8fcce586999c",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:seneschal witch dedication",
@@ -99998,8 +100614,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "8adcf44e84c31977e0a5b49430e3c6a7b90aa45a450f193d575ee0ef7e226a20",
+        "direct": "60aa9542e97f5a07757c2281ccc7c7f25f4004f781e360bf3279cfbc9d5c952d",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sense alignment",
@@ -100022,8 +100649,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "29efed8b472eee37c6af666931ad4727c8e969a3c87c4a065e973e4e118dae9a",
+        "direct": "03965cee845a8aeda0976278dd4ab09b3f4d7eeb2fe389146dc6cce2ece15f92",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sense allies",
@@ -100079,8 +100717,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "298b291bd7cede67962cd3c509b1da5bf8ccab99a89232663fe94986a91694e6",
+        "direct": "3880e378a3de59546c54af4a0738450eac1a43c84580de9b4f40649fdad932df",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:sensitive nose",
@@ -100172,8 +100821,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "3a9548ceb9a29e9cd51aa5cc1d0a6107db911aa1738fb1cb8d8dfa610af85609",
+        "direct": "0ec0421eb06f77a0b804c5bda2d0b5041708c883d72d000def5feb0ee78aa681",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:serpent's tongue",
@@ -100196,8 +100856,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "e4fc22672b526f3a3a80e726fee3eadbb9802daed53b809e415571673013a211",
+        "direct": "7181acccb0558c2d9c682c83870857148a5665013f031ac841e1d21ca103fef6",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:set-up strike",
@@ -100222,8 +100893,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "b41660704021a24d18082a2f0aba0ce569569e98bb224bf39aa1f2f7c7fd5e00",
+        "direct": "1c52a3b0c7964ba4c44f75c14ef867920b568fb4929dfed61fe4f61fe860cbec",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:settlement scholastics",
@@ -100279,8 +100961,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "42b601aa5d14304caf9353e7bf20b27227400c0cb31641050df3367a47555259",
+        "direct": "7c6dea5cd8248092030c71e3e8aa9ed2069fea6c74f12a62791a85c07ba22c85",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:shackleborn",
@@ -100303,8 +100996,19 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "changed",
-      "assessment": null
+      "verificationFreshness": "fresh",
+      "assessment": {
+        "source": "09c0d9140b8c70a3a83f33480ea4a69dfa4119185a59744ca13753cccf5ab15b",
+        "direct": "22e259cdc44a016be1930b0c1c0e0a1c01e7c15642697b8288f9b0f566da45fc",
+        "shared": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
+        "day": "2026-12-06",
+        "outcome": "baseline-pass-needs-case",
+        "checks": [
+          "catalog-exact-archive-identity",
+          "catalog-projection-fingerprint",
+          "feat-materialization"
+        ]
+      }
     },
     {
       "id": "feat:shadow blending",
@@ -150596,17 +151300,17 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "58fbe8ce4a5fe40e3eeedf57f96ec529edcd465c1143a68bba6646782b1f2588",
+    "sharedFingerprint": "6152ff41247b64e397d12cd75537abdb813ac97635abc5dee13b19513d059bc2",
     "counts": {
       "never": 1001,
-      "stale": 2061,
-      "changed": 1483,
+      "stale": 2125,
+      "changed": 1419,
       "fresh": 64
     },
     "outcomes": {
       "never": 1001,
-      "stale": 2061,
-      "changed": 1483,
+      "stale": 2125,
+      "changed": 1419,
       "baseline-pass-needs-case": 64
     },
     "byScope": {
@@ -150616,13 +151320,13 @@
       },
       "playable": {
         "never": 85,
-        "stale": 1979,
-        "changed": 1483,
+        "stale": 2043,
+        "changed": 1419,
         "baseline-pass-needs-case": 64
       }
     },
     "selected": 64,
     "suites": [],
-    "pendingDirect": 1483
+    "pendingDirect": 1419
   }
 }
