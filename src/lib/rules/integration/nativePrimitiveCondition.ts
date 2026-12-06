@@ -74,7 +74,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   }
  };
  return {contract:{
-  handler,
+  handler,fanout:'independent',
   bind(op,_review,authority){
    const d=op.data;
    if(!authority||!isNonemptyString(d.conditionId)||!isNonemptyString(d.name)||!Object.hasOwn(authority.identities,d.conditionId)||

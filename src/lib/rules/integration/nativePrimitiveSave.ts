@@ -50,7 +50,7 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
    throw Error('Missing native save authority or conflicting DC');
   return {data,origin,recipient,instance,authority};
  }
- return {handler:{
+ return {fanout:'independent',handler:{
   type,targetScoped:true,outcomes:degrees,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,rng){

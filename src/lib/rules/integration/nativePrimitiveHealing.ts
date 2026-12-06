@@ -57,7 +57,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   }
  };
  return {contract:{
-  handler,
+  handler,fanout:'independent',
   bind(op,_review,authority){
    const d=op.data;
    if(!authority||authority.ordinaryHealing!==true||authority.rollPolicy!=='individual'||typeof authority.magical!=='boolean'||

@@ -22,10 +22,16 @@ export interface PrimitiveActionReview {
  readonly action:Omit<ActionDefinition,'effects'|'automation'>;
  /** Exact reviewed native cost identity for a fixed activation declaration. */
  readonly activationCostId?:string;
+ /** Full source review explicitly confirms independent per-recipient effects.
+  * Shared damage rolls, linked pools, selection and geometry remain owned by
+  * the native action provider; this is not permission to invent recipients. */
+ readonly targetFanout?:'independent';
 }
 export type PrimitiveBindingResult={ok:true;definition:ActionDefinition}|{ok:false;issues:readonly RuleIssue[]};
 export interface PrimitiveNativeContract<S,A> {
  readonly handler:EffectHandler<S>;
+ /** Opt in only if the native handler settles independent target occurrences. */
+ readonly fanout?:'independent';
  /** Only the exact operation is supplied, never the source name or neighboring
   * tree. Return native effect data after binding each requested requirement. */
  bind(operation:PrimitiveOperation,review:PrimitiveActionReview,authority:A):{ok:true;data:Readonly<Record<string,Json>>}|{ok:false;reason:string};
@@ -70,11 +76,17 @@ export class PrimitiveNativeRegistry<S,A>{
 
   if(plan.schedules.length)fail(review.action.id,'unsupported-schedule','Native scheduled binding not connected');
   if(!plan.operations.length)fail(review.action.id,'empty-plan','No immediate operations');
+  const fanout=review.targetFanout==='independent';
+  const target=review.action.target;
+  const multi=target.min!==1||target.max!==1;
+  if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<1||target.max<target.min||target.max>128))
+   fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
   const effects:EffectDefinition[]=[];
   const domains=new Map<string,readonly string[]>();
   for(const raw of plan.operations as unknown[]){
    if(!validOperation(raw)){fail(review.action.id,'invalid-operation','Malformed normalized operation');continue;}
    const op=raw;
+   const explicitEach=op.data.recipient==='each-recipient'||op.data.actor==='each-recipient';
    if(Object.hasOwn(op.data,'producerId')){fail(op.id,'unsupported-value-edge','Native prior-value binding not connected');continue;}
    let when:EffectOutcomeGate|undefined;
    if(op.when!==undefined){
@@ -83,13 +95,22 @@ export class PrimitiveNativeRegistry<S,A>{
     const prior=effects.find(e=>e.id===when!.effectId),domain=domains.get(when.effectId);
     if(!prior||!domain||op.scope!=='target'&&prior.scope==='target'||!when.outcomes.every(v=>domain.includes(v))){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
    }
-   if(op.scope==='target'&&(review.action.target.min!==1||review.action.target.max!==1||op.data.recipient==='each-recipient'||op.data.actor==='each-recipient')){
-    fail(op.id,'unsupported-target-scope','Only independently authorized singleton targets are supported');continue;
+   if(op.scope==='target'&&(multi||explicitEach)&&!fanout){
+    fail(op.id,'unsupported-target-scope','Independent target fanout requires full source review');continue;
+   }
+   if(fanout&&multi&&op.scope!=='target'){
+    fail(op.id,'unsupported-mixed-fanout','Mixed action and target effects need a reviewed ordering policy');continue;
    }
    const contract=this.contracts.get(op.type);
    if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
    if(op.scope==='target'&&contract.handler.targetScoped!==true){fail(op.id,'unsupported-target-handler','Native target scope not declared');continue;}
-   const bound=contract.bind(op,review,authority);
+   if(op.scope==='target'&&(multi||explicitEach)&&contract.fanout!=='independent'){
+    fail(op.id,'unsupported-native-fanout','Native handler has no independent target fanout contract');continue;
+   }
+   // The existing EffectRegistry supplies exact occurrence IDs and target
+   // order. Bind the leaf to one occurrence, never run a second fanout loop.
+   const occurrence=explicitEach?{...op,data:{...op.data,...(op.data.recipient==='each-recipient'?{recipient:'recipient'}:{}),...(op.data.actor==='each-recipient'?{actor:'recipient'}:{})}}:op;
+   const bound=contract.bind(occurrence,review,authority);
    if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);continue;}
    if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');continue;}
    effects.push({id:op.id,type:contract.handler.type,scope:op.scope,data:bound.data,...(when?{when}:{})});

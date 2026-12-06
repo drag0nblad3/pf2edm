@@ -182,3 +182,36 @@ assert.ok(sick.ok,JSON.stringify(sick));conditionRules.registerAction(sick.defin
 const sickResult=conditionResolver.execute(initial,{...fearReq,id:'sickened-tx',actionId:'sickened-fixture'},0,noDie);
 assert.equal(sickResult.status,'completed');assert.equal(sickResult.snapshot.state[1].conditions[0].spellDC,19);
 console.log('Unique canonical condition names, intrinsic recovery and original Sickened DC bind without redundant review');
+
+// Independent fanout is a source-reviewed policy, not an inferred area or
+// a shared damage roll. The native registry must isolate producer outcomes.
+const multiRules=new RuleRegistry();
+const multiGrant=nativePrimitiveCondition(id=>multiRules.action(id),(_state,origin,recipient)=>origin==='caster'&&['target','other'].includes(recipient));
+const multiSave=nativePrimitiveSave(id=>multiRules.action(id),(_state,origin,recipient)=>origin.id==='caster'&&['target','other'].includes(recipient.id)?{ordinaryRollAuthorized:true,dc:18}:undefined);
+const multiRegistry=new PrimitiveNativeRegistry<Combatant[],NativeConditionReview&NativeSaveReview>();
+multiRegistry.register('check.save',multiSave);multiRegistry.register('condition.apply',multiGrant.contract);
+const multiReview:PrimitiveActionReview={...outcomeReview,targetFanout:'independent',action:{...outcomeReview.action,id:'multi-outcome-fear',target:{kind:'multi',min:1,max:2}}};
+assert.equal(multiRegistry.bind(outcomeCandidate,{...multiReview,targetFanout:undefined},outcomeAuthority).ok,false);
+const multiBound=multiRegistry.bind(outcomeCandidate,multiReview,outcomeAuthority);
+assert.ok(multiBound.ok,JSON.stringify(multiBound));multiRules.registerAction(multiBound.definition);
+const multiResolver=new ActionResolver(multiRules,{
+ ...multiRegistry.effects.ports(multiGrant.mutate),mutate:multiGrant.mutate,
+ context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),
+ validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native fanout');}
+});
+const multiReq={...fearReq,id:'multi-fear',actionId:multiReview.action.id,targetIds:['target','other']};
+let multiDraws=0;const multiDice=[0.075,0.975];
+const multiResult=multiResolver.execute(outcomeInitial,multiReq,0,{next:()=>{const next=multiDice[multiDraws++];if(next===undefined)throw Error('Unexpected fanout draw');return next;}});
+assert.equal(multiResult.status,'completed',JSON.stringify(multiResult));
+if(multiResult.status!=='completed')throw Error('Missing fanout receipt');
+assert.equal(multiDraws,2);assert.equal(multiResult.snapshot.state[1].conditions[0]?.value,2);assert.equal(multiResult.snapshot.state[2].conditions.length,0);
+assert.deepEqual(multiResult.receipt.events.filter(e=>e.type==='check.degree').map(e=>[e.targetIds[0],e.data.degree]),[['target','criticalFailure'],['other','criticalSuccess']]);
+assert.equal(multiResult.receipt.changes.length,1);
+assert.equal(multiResolver.execute(multiResult.snapshot,multiReq,0,noDie).status,'replayed');
+assert.equal(multiResolver.execute(outcomeInitial,{...multiReq,id:'multi-duplicate',targetIds:['target','target']},0,noDie).status,'rejected');
+assert.equal(multiResolver.execute(outcomeInitial,{...multiReq,id:'multi-invalid',targetIds:['target','caster']},0,noDie).status,'rejected');
+assert.equal(multiResolver.execute(outcomeInitial,{...multiReq,id:'multi-empty',targetIds:[]},0,noDie).status,'rejected');
+const noFanoutRegistry=new PrimitiveNativeRegistry<Combatant[],NativeConditionReview&NativeSaveReview>();
+noFanoutRegistry.register('check.save',{...multiSave,fanout:undefined});noFanoutRegistry.register('condition.apply',multiGrant.contract);
+assert.equal(noFanoutRegistry.bind(outcomeCandidate,multiReview,outcomeAuthority).ok,false);
+console.log('Reviewed independent fanout preserves native recipient outcome isolation and replay');
