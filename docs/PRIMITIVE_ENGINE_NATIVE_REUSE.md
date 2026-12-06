@@ -63,3 +63,31 @@ Translation interfaces still needed:
 - Explicit declaration-vs-instruction tagging: cost declarations, maximum duration, save headers and heightening patches are not autonomous runtime effects.
 
 Keep the new adapter outside the review-only translator. No changes to #324 or #323, no automatic activation or coverage promotion. Existing lifecycle test entry imports a separate fixture module to preserve the source-size budget.
+
+## Follow-up: event selection, check requests and numeric values
+
+`integration/reviewedEventBinding.ts` narrows reviewed turn declarations into
+an explicit actor-bound event filter. It selects exact application-owned
+occurrences from existing RuleEvent and EffectGroup evidence, uses the native
+predicate evaluator, and reuses bindPostResolutionEvent for save degrees.
+A next-boundary subscription needs an authoritative scheduled event identity;
+the helper does not schedule or persist the choice. The root transaction must
+consume the returned key once, and handle optional retry decisions, current
+boundary ordering and cleanup. Save degree events do not carry an original
+DC/statistic or application ID; those require independently bound authority.
+This is an adapter for the dispatcher in #323, not a new dispatcher.
+
+`integration/reviewedPrimitiveValues.ts` exposes literal, approved alias and
+existing contextual expression values. DC binding requires a matching native
+save roll scope for each recipient. Formula admission reuses the native
+additive parser but rejects silent dice clamping. Formula rolling uses the
+existing checked die kernel. Shared roll identity and replay remain owned by
+the native transaction. Do not feed raw review-only database rows directly to
+these helpers. No live content activation.
+
+Next: integrate one scheduled retry and one periodic effect through the
+existing lifecycle dispatch / resolver once #323 is available; preserve
+optional decision and RNG replay; then bind exact immunity/cleanup policies
+and record individual executable source proofs. Test fixtures cover selection,
+owner/recipient identity, missing facts, next-event authority, duplicate
+consumption, exact save occurrence, native formula and numeric value binding.
