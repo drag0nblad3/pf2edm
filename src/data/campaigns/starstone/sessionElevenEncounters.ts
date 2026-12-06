@@ -11,6 +11,7 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 const manaWastesCanyonMap = FUTURE_SESSION_BATTLEMAPS.manaWastesCanyonMap;
 const silentSunMesaMap = FUTURE_SESSION_BATTLEMAPS.silentSunMesaMap;
+const crystalBurrowMap = FUTURE_SESSION_BATTLEMAPS.crystalBurrowMap;
 
 function buildManaWastesCanyonFlipMatTiles(): GridTile[] {
   const tiles: GridTile[] = [];
@@ -152,7 +153,7 @@ const RAW_S11_SINKHOLE_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Sinkhole Girtablilu Sentry',
       spawnX: 7,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.magmaScorpion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSeer,
       falseRecallFact: 'Girtablilus are mindless desert beasts without venomous stingers or tactics.',
     }),
     instantiateCreature({
@@ -270,7 +271,7 @@ const RAW_S11_SHULN_TERRITORY_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'bright',
   lightSources: [],
-  backgroundMapUrl: manaWastesCanyonMap,
+  backgroundMapUrl: crystalBurrowMap,
   terrainTiles: buildManaWastesCanyonFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
@@ -287,7 +288,7 @@ const RAW_S11_SHULN_TERRITORY_ENCOUNTER: CombatEncounterData = {
       name: 'Canyon-Borer Shuln Apex',
       spawnX: 10,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.canyonShuln,
       falseRecallFact: 'Shulns are sluggish subterranean herbivores that flee bright sunlight.',
     }),
   ],
@@ -336,7 +337,7 @@ const RAW_S11_SILENT_SUN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Rift-Called Shining Child',
       spawnX: 11,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.harmonicArchitect,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
       falseRecallFact: 'Shining Children are delicate illusionists powerless in direct desert daylight.',
     }),
     instantiateCreature({
