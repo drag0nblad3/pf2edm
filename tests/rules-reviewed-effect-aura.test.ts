@@ -30,6 +30,9 @@ const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,ran
 const request=compiledEffectSpellRequest('cast:fixture',selection,ally.id);
 const initial=initialCombatantSnapshot([caster,ally]);
 const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{throw Error('Unexpected die');}});
+assert.equal(cast.status,'completed');
+if(cast.status!=='completed')throw Error('Missing compiled recipient cast');
+assert.deepEqual(cast.receipt.events.filter(e=>e.type==='effect.outcome').map(e=>[e.data.effectId,e.data.status,e.data.outcome]),[['recipient','completed','eligible'],['apply','completed',undefined]]);
 assert.equal(cast.status,'completed',JSON.stringify(cast));
 const proof:ReviewedEffectApplication={requestId:request.id,originId:caster.id,recipientId:ally.id,rank:1,optionKey:selection.optionKey,spellSource:{id:spell.id,kind:'spell',name:spell.name},actionCost:2,revision,fingerprint,definition};
 const snapshot=cast.snapshot;
