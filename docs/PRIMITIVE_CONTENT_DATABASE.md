@@ -87,3 +87,7 @@ A literal spellcasting locator with only a valid explicit heightenedLevel and ca
 ## Pinned source-name identity reuse
 
 Use the existing foundry-reference-review.mjs authority for observed inline UUID names and recognized raw rule/self-effect fields, based on the pinned upstream build/lib/compendium-pack.ts LINK_PATTERNS.uuid and convertUUIDs contracts. Only complete Item packs with one exact name, valid ID, full source fingerprints, matching revision and no collision qualify. Preserve the original name-review status plus an independent identity disposition and evidence. Do not infer from display text, source-origin aliases, unknown fields, ignored rules or incomplete packs. Closure can now use pinned identities while keeping unresolved name candidates separate; this is dependency review, not authority to execute a grant or effect. Separate exact-ID and pinned-name counts expose the distinction.
+
+## Shared structured rule review
+
+All archived declarative rule occurrences are now reviewed through the existing unified compiler's exported syntax/reference inspectors and lowerReviewOperation. The primitive database retains the typed operation, predicate AST, contextual-number evidence, references, capability needs and exact issues alongside the source family mapping. Disabled, unsupported and blocked occurrences are separate from lowered-review, and the archive census must match the manifest. No second predicate language, selector grammar or rule runtime has been introduced. These are offline handoffs, not execution claims.

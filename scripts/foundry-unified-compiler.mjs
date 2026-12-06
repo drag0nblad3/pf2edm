@@ -39,7 +39,7 @@ const compilerIdentity=()=>digest([
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
 
-function syntax(raw){
+export function syntax(raw){
  if(!object(raw)||!literal(raw.key))return {status:'blocked',code:'malformed-rule'};
  if(raw.ignored===true)return {status:'disabled'};
  if(raw.ignored!==undefined&&raw.ignored!==false)return {status:'blocked',code:'invalid-ignored-flag'};
@@ -76,7 +76,7 @@ function syntax(raw){
  return {...shape,issues:sorted(issues)};
 }
 
-function references(raw,archive,id){
+export function references(raw,archive,id){
  const refs=[];
  if(!object(raw))return refs;
  const add=(value,at,kind)=>{

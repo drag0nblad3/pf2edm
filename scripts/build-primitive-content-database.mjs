@@ -13,6 +13,7 @@ import {embeddedSpellLink,strikeSource,lowLevelRecord} from './primitive-source-
 import {rankSourceDeclarations,sourceReferences,makeDependencyIndex} from './primitive-source-declarations.mjs';
 import {dependencyClosure} from './primitive-dependency-closure.mjs';
 import {makePrimitiveReferenceBinding} from './primitive-reference-binding.mjs';
+import {makeStructuredReviewer} from './primitive-structured-review.mjs';
 import {translateProse,proseRequirements,fragmentRequirements,makeClauseInventory} from './primitive-prose-translation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -39,7 +40,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},embeddedFieldMatches={},embeddedFieldChanges={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
  const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
- const referenceBinding=makePrimitiveReferenceBinding(archive),directRequirements=new Map(),dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
+ const structuredReviewer=makeStructuredReviewer(archive),referenceBinding=makePrimitiveReferenceBinding(archive),directRequirements=new Map(),dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
  const localization=makeLocalizationIndex(options.localization?loadLocalization(options.localization,archive.manifest.revision):null,context);
  let rowsWithCandidates=0,rowsWithUnresolved=0,rowsWithAllProseMatched=0,variantTexts=0,variantModes=0,variantFailures=0;
  fs.mkdirSync(out,{recursive:false});
@@ -87,6 +88,8 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
        strikeCounts.unresolvedPackets+=strike.packets.filter(p=>p.status!=='literal-candidate').length;
        if(strike.effects.length)strikeCounts.withAttackEffects++;
       }
+      row.structuredRuleReview=structuredReviewer.review(r);
+      for(const rule of row.structuredRuleReview){if(rule.status==='blocked'||rule.status==='unsupported')row.blockers.push('structured-rule:'+rule.key+':'+rule.status);}
       const localized=localization.expand(translateProse(r.system.description?.value,context));
       row.prose=localized.base;row.localizationLinks=localized.links;
       if(localized.links.length)row.blockers.push('localized-source-binding-review');
@@ -162,6 +165,8 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  }finally{fs.closeSync(fd);}
  for(const id of spells.keys())if(!seen.has(id))throw Error('Missing spell '+id);
  referenceBinding.finish();
+ const structuredRules=structuredReviewer.finish();
+ if(structuredRules.occurrences!==archive.manifest.totals.ruleElements)throw Error('Structured rule census mismatch');
  const groupResult=groups.finish(),clauseResult=clauses.finish(),localizationResult=localization.finish(),dependencyResult=dependencyIndex.finish(seen),closure=dependencyClosure(dependencyResult.edges,directRequirements);
  const writeLines=(filename,rows)=>{const fd=fs.openSync(path.join(out,filename),'wx');try{for(let i=0;i<rows.length;i+=200)fs.writeFileSync(fd,rows.slice(i,i+200).map(r=>JSON.stringify(r)+'\n').join(''));}finally{fs.closeSync(fd);}};
  writeLines('review-groups.jsonl',groupResult.groups);
@@ -172,7 +177,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  writeLines('source-dependency-closure.jsonl',closure.rows);
  writeLines('source-dependency-cycles.jsonl',closure.cycles);
  const topUnresolved=clauseResult.rows.filter(r=>r.status==='unresolved').slice(0,30).map(({kind,raw,scope,groups,lowGroups,occurrences,examples})=>({kind,sample:raw.slice(0,350),scope,groups,lowGroups,occurrences,examples:examples.slice(0,1)}));
- const summary={schemaVersion:7,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,embeddedFieldMatches,embeddedFieldChanges,strikes:strikeCounts,rankDeclarations:rankCounts,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
+ const summary={schemaVersion:8,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,embeddedFieldMatches,embeddedFieldChanges,strikes:strikeCounts,rankDeclarations:rankCounts,structuredRules,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
   blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
  fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
  return summary;
@@ -184,5 +189,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  for(const d of ['src','data']){const forbidden=path.join(root,d);if(parent===forbidden||parent.startsWith(forbidden+path.sep)||out===forbidden)throw Error('Refusing runtime/source output');}
  const registry=JSON.parse(fs.readFileSync(path.join(root,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8'));
  const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry,{localization:args[3]});
- console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,embeddedFieldMatches:summary.embeddedFieldMatches,embeddedFieldChanges:summary.embeddedFieldChanges,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topRequirements:summary.primitives.slice(0,15)},null,2));
+ console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,embeddedFieldMatches:summary.embeddedFieldMatches,embeddedFieldChanges:summary.embeddedFieldChanges,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,structuredRules:{occurrences:summary.structuredRules.occurrences,lowered:summary.structuredRules.lowered,blocked:summary.structuredRules.blocked,unsupported:summary.structuredRules.unsupported,disabled:summary.structuredRules.disabled,topGaps:summary.structuredRules.families.slice(0,12)},dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topRequirements:summary.primitives.slice(0,15)},null,2));
 }
