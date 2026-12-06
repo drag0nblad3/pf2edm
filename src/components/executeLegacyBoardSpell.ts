@@ -1,161 +1,44 @@
-import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
-import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,planCompiledCackle,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
+import {resolveLegacySpellBuff} from './resolveLegacySpellBuff';
+import {resolveLegacySpellDamageAndHealing} from './resolveLegacySpellDamageAndHealing';
+import {resolveLegacySpellEnvironment} from './resolveLegacySpellEnvironment';
+import { openWitchPatronTrigger } from '../lib/rules/integration/witchPatronEffects';
+import { sustainedHexCondition, lifeBoostCondition, witchConditionValue } from '../lib/rules/integration/witchHexEffects';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
-import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement, forcedMovementPermission } from '../lib/rules/combat/legacyBoardMovement';
-import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
-import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
+import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan } from '../lib/rules/combat/sizeEffects';
+import { settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
+import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
+import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
-import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
-import {
-  CharacterSheet,
-  Combatant,
-  CombatEncounterData,
-  CombatLogEntry,
-  ConditionInstance,
-  SkillKey,
-  ConditionName,
-  DarknessZone,
-  DegreeOfSuccess,
-  FloatingText,
-  ImportedFeat,
-  MapLightSource,
-  PendingHeroReroll,
-  CombatObjective,
-  PendingReaction,
-  RecallQuestionKey,
-  SaveKey,
-  SpellEntry,
-  SpellcasterProfile,
-  DailyResources,
-  WeaponAttack,
-} from '../types/pf2e';
-import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
-  hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
-} from '../lib/combatEngine';
-import {
-  dcBoundToModBound,
-  deduceBaseTargetFromRoll,
-  deduceSaveModFromHiddenSave,
-  formatEnemyAcLabel,
-  formatEnemyHpStatus,
-  formatNumericBound,
-  getEnemyKnowledge,
-  getEnemyWoundStatus,
-  getRecallEscalationInfo,
-  mergeBound,
-  RecallSkillOption,
-  resolveOrganizedPlayRecallKnowledge,
-  updateCombatantsWithEnemyIntel,
-} from '../lib/enemyIntel';
-import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
-import {
-  computeMAP,
-  degreeColorClass,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  extractCritTraitDie,
-  formatMod,
-  getLevelDC,
-  rollD20,
-  rollDie,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
+import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
+import { Heart, Shield } from 'lucide-react';
+import { Combatant, ConditionInstance, SpellEntry } from '../types/pf2e';
+import { addOrUpdateCondition, getAreaCoverBonus, getBurstCells, getConeCells, getEffectiveAC, getEmanationCells, getLineCells, getTargetVisibilityState, hasCondition, removeCondition, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { deduceSaveModFromHiddenSave, mergeBound, updateCombatantsWithEnemyIntel } from '../lib/enemyIntel';
+
+import { degreeLabel, formatMod, rollD20, rollFormula } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import {canUnleashPsyche,unleashPsyche,recordPsychicCast,psycheDamageBonus} from '../lib/rules/integration/psychicPsyche';
-import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSpellStatusDamage,sorcerousPotency } from '../lib/spellEffects';
+import { recordPsychicCast, psycheDamageBonus } from '../lib/rules/integration/psychicPsyche';
+import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
-import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
+import { effectiveSpellRank, resolveSpellAttackRoll, resolveSpellSave, resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
 import { beginHymn } from '../lib/rules/integration/bardHymn';
-import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
+import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
-import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, grandeurReveal, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
+import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
+import { championDevotionStatistic } from '../lib/rules/progression/champion';
+import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
+import { buildCastOptions } from '../lib/spellcasting';
 import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
-import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
-import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
-import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
-  vfxColorForDamageType,
-} from './CombatVfxLayer';
+import { planCastResources, planCastExecution } from '../lib/rules/integration/spellCastResources';
+import { availableCastCosts } from '../lib/rules/integration/spellCastVariants';
+import { vfxColorForDamageType } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves">;
@@ -435,350 +318,11 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Sure Strike Immunity',durationRounds:100})}:c));
     const spellColors = vfxColorForDamageType(spell.damageType);
 
-    // Summon Spells
-    if (spell.summonSubtype && turnOwner) {
-      const anchor = chosenTile ?? (chosenTarget ? { x: chosenTarget.x, y: chosenTarget.y } : { x: activeCombatant.x, y: activeCombatant.y });
-      const openPos = nearestLegalAnchor({...anchor,size:'Medium'},encounter,tileMap,combatants,4);
-      if(!openPos){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No legal space for the summoned creature.'});return;}
-      const spawnZ = getTileElevationFt(openPos.x, openPos.y, tileMap);
-      const summoned = createSummonedMinionCombatant(
-        spell.summonSubtype,
-        Math.max(1, spell.rank),
-        turnOwner,
-        openPos.x,
-        openPos.y,
-        spawnZ
-      );
-      setCombatants((prev) => [...prev, summoned]);
-      setControlledUnitId(summoned.id);
-      spawnVfx(
-        {
-          kind: 'buff_aura',
-          fromX: openPos.x,
-          fromY: openPos.y,
-          toX: openPos.x,
-          toY: openPos.y,
-          color: '#A78BFA',
-          secondaryColor: '#EDE9FE',
-        },
-        860
-      );
-      focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, openPos], 950);
-      playSfx('heal');
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: `${spell.name} (${cost}◆)`,
-        headline: `Summoned ${summoned.name}!`,
-        highlightValue: `${summoned.maxHp} HP`,
-        detail: `Conjured with 2 immediate Minion actions! Sustain (1◆) on future turns.`,
-        tone: 'buff',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: `${spell.name} (${cost}◆)`,
-        detail: `Conjured ${summoned.name} (HP ${summoned.maxHp}, AC ${summoned.ac}) with 2 immediate Minion actions! Sustain (1◆) on future turns to keep it manifested.`,
-      });
-      return;
-    }
+    if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile))return;
 
-    // Dynamic Light / Darkness Spells
-    if (spell.lightEffect === 'darkness') {
-      const tx = chosenTile?.x ?? chosenTarget?.x ?? activeCombatant.x;
-      const ty = chosenTile?.y ?? chosenTarget?.y ?? activeCombatant.y;
-      setDarknessZones((prev) => [
-        ...prev,
-        { id: `dz-${Date.now()}`, x: tx, y: ty, radiusFt: spell.areaRadiusFt ?? 20, level: 'dark' },
-      ]);
-      spawnVfx(
-        {
-          kind: 'spell_burst',
-          fromX: activeCombatant.x,
-          fromY: activeCombatant.y,
-          toX: tx,
-          toY: ty,
-          color: '#6366F1',
-          secondaryColor: '#C4B5FD',
-          radiusFt: spell.areaRadiusFt ?? 20,
-        },
-        860
-      );
-      focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: tx, y: ty }], 950);
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: spell.name,
-        headline: 'Magical Darkness Conjured',
-        highlightValue: `${spell.areaRadiusFt ?? 20} ft`,
-        detail: `Centered at (${tx}, ${ty}).`,
-        tone: 'debuff',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: spell.name,
-        detail: `Conjured a ${spell.areaRadiusFt ?? 20}-ft sphere of magical Darkness centered at (${tx}, ${ty})!`,
-      });
-      return;
-    }
-    if (spell.lightEffect && typeof spell.lightEffect === 'object') {
-      setLightSources((prev) => [
-        ...prev.filter((l) => l.attachedToCombatantId !== activeCombatant.id),
-        {
-          id: `ls-spell-${Date.now()}`,
-          magical: true,
-          x: activeCombatant.x,
-          y: activeCombatant.y,
-          brightRadiusFt: spell.lightEffect && typeof spell.lightEffect === 'object' ? spell.lightEffect.brightRadiusFt : 20,
-          dimRadiusFt: spell.lightEffect && typeof spell.lightEffect === 'object' ? spell.lightEffect.dimRadiusFt : 40,
-          label: `${activeCombatant.name}’s Light`,
-          attachedToCombatantId: activeCombatant.id,
-        },
-      ]);
-      spawnVfx(
-        {
-          kind: 'buff_aura',
-          fromX: activeCombatant.x,
-          fromY: activeCombatant.y,
-          toX: activeCombatant.x,
-          toY: activeCombatant.y,
-          color: '#F5C563',
-          secondaryColor: '#FEF9C3',
-        },
-        820
-      );
-      playSfx('heal');
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: spell.name,
-        headline: 'Light Orb Illuminated',
-        highlightValue: '20/40 ft',
-        detail: 'Sheds 20 ft bright light and 40 ft dim light around the caster.',
-        tone: 'buff',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: spell.name,
-        detail: `Created a glowing Light orb (20 ft bright / 40 ft dim) illuminating nearby squares!`,
-      });
-      return;
-    }
+    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations}))return;
 
-    // Vitality and void spells target creature physiology, not team affiliation.
-    if(['heal','harm','lay on hands'].includes(lowerSpellName)){
-      const rank=Math.max(1,spell.rank),lay=lowerSpellName==='lay on hands',harm=lowerSpellName==='harm';
-      const area=!lay&&cost===3;
-      const base=rollFormula(vitalSpellDice(activeCombatant,lowerSpellName,rank)).total+potency;
-      const targets=area?combatants.filter(c=>!c.defeated&&creatureDistanceFt(activeCombatant,c)<=30&&!checkCreatureLine(activeCombatant,c,tileMap).blocked):chosenTarget?[chosenTarget]:[];
-      const notes:string[]=[];
-      const vitalDmgType = harm ? 'void' : 'vitality';
-      const vitalCols = vfxColorForDamageType(vitalDmgType);
-      let dealtVitalAreaDamage = false;
-      for(const target of targets){
-        if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
-        const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
-        if(mode==='heal'){
-          const amount=lay?rank*6:base+(cost===2?rank*8:0);
-          healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
-          if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
-        }else if(mode==='damage'){
-          const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,spellDC);
-          spawnSaveOverlay(target,deg,'fortitude');
-          const amount=basicDamage(base-potency+damagePotency,deg);
-          if(amount>0){
-            if(area) dealtVitalAreaDamage = true;
-            else spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalFailure',diceCount:effectiveVfxDiceCount(rank,deg==='criticalFailure')},deg==='criticalFailure'?860:760);
-            applyDamageToCombatant(target.id,amount,vitalDmgType,deg==='criticalFailure',spell.name,{spell:true,magical:true,attackerId:activeCombatant.id});
-          }
-          if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
-          const panic=panicTheDeadConditions(activeCombatant,target,lowerSpellName,deg);
-          const appliedPanic=panic.filter(c=>!explicitConditionImmunity(target,c));
-          if(appliedPanic.length){
-            setCombatants(prev=>settleSpellOutcomeConditions(prev,target.id,appliedPanic,castOrigin));
-            for(const condition of appliedPanic)spawnFloat(target.x,target.y,condition.name.toUpperCase()+(condition.value?' '+condition.value:''),'condition');
-            notes.push(target.name+': Panic the Dead — '+appliedPanic.map(c=>c.name+(c.value?' '+c.value:'')).join(', ')+(appliedPanic.some(c=>c.name==='Fleeing')?' (GM: adjudicate fleeing movement)':''));
-          }
-          notes.push(target.name+' '+degreeLabel(deg)+' ('+amount+' damage)');
-        }
-      }
-      if(area&&dealtVitalAreaDamage){
-        const emanCells = getEmanationCells(activeCombatant.x, activeCombatant.y, 30, encounter, tileMap, false, activeCombatant.size, activeCombatant.spaceSquares);
-        spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:activeCombatant.x,toY:activeCombatant.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:buildAreaWaveCells('emanation', emanCells, vfxFootprintCenter(activeCombatant)),diceCount:rank},780);
-      }
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:notes.join(' · ')||'No eligible creatures.'});
-      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:spell.name+' resolved',detail:notes.join(' · ')||'No eligible creatures.',tone:'heal'});
-      return;
-    }
-
-    // Each projectile is allocated before casting; damage combines per target.
-    if(projectileRule&&projectileAllocations?.ok){
-      const notes:string[]=[];
-      const allocations=rollAllocatedProjectiles(projectileRule,projectileAllocations.allocations,f=>rollFormula(f).total);
-      focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
-      for(const {target,count,packet:rawPacket} of allocations){
-        const packet=addSpellStatusDamage([rawPacket],damagePotency,activeCombatant,spell.rank)[0];
-        const immunity=spellEffectImmunity(target,spell);
-        if(immunity.length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
-        const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
-        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){notes.push(target.name+': missed (targeting flat check)');continue;}
-        const projCol=vfxColorForDamageType(packet.type);
-        spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:projCol.primary,secondaryColor:projCol.secondary,damageType:packet.type,affectedCells:cellsForCombatant(target),diceCount:countSpellDice(spell,count)},760);
-        applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{spell:true,packets:[packet],magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
-        notes.push(target.name+': '+count+' shards ('+packet.amount+' damage)');
-      }
-      playSfx('hit');
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:notes.join(' · ')});
-      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:projectileRule.count+' shards allocated',detail:notes.join(' · '),tone:'hit'});
-      return;
-    }
-    // Legacy single-projectile handlers (including Force Bolt).
-    if (lowerSpellName === 'force barrage' || lowerSpellName === 'magic missile'||lowerSpellName==='force bolt') {
-      const target =
-        chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
-          ? chosenTarget
-          : combatants.find((c) => c.side === 'enemy' && !c.defeated);
-      if (!target) return;
-      if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
-      let total = 0;
-      for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
-      total+=damagePotency;
-      focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      const forceCols = vfxColorForDamageType('force');
-      spawnVfx(
-        {
-          kind: 'damage_icons',
-          fromX: activeCombatant.x,
-          fromY: activeCombatant.y,
-          toX: target.x,
-          toY: target.y,
-          color: forceCols.primary,
-          secondaryColor: forceCols.secondary,
-          damageType: 'force',
-          affectedCells: cellsForCombatant(target),
-          diceCount: countSpellDice(spell, cost),
-        },
-        760
-      );
-      playSfx('hit');
-      applyDamageToCombatant(target.id, total, 'force', false, spell.name,{spell:true,magical:true});
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: `${spell.name} (${cost}◆)`,
-        headline: `Unerring Force Struck ${target.name}!`,
-        highlightValue: `-${total} FORCE`,
-        detail: `${cost} shard(s) automatically dealt ${total} force damage.`,
-        tone: 'hit',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: `${spell.name} (${cost}◆)`,
-        detail: `${cost} unerring force shard(s) struck ${target.name} for ${total} force damage!`,
-      });
-      return;
-    }
-
-    // Healing spells (Soothe, Lay on Hands)
-    if (spell.healFormula) {
-      const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
-      const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${effectiveSpellRank(spell,activeCombatant.level)}d8`:spell.healFormula).total+potency;
-      focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      healCombatant(target.id, amt);
-      if(lowerSpellName==='soothe')setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Soothe',value:2,durationRounds:10})}:c));
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: spell.name,
-        headline: `Restored ${target.name}`,
-        highlightValue: `+${amt} HP`,
-        detail: `${spell.name} restored ${amt} HP.`,
-        tone: 'heal',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: spell.name,
-        detail: `Restored ${amt} HP to ${target.name}.`,
-      });
-      return;
-    }
-
-    // Self / Ally / Friendly Emanation Buff Spells
-    if (
-      spell.targetType === 'self' ||
-      spell.targetType === 'singleAlly' ||
-      (spell.targetType === 'emanation' && !spell.saveType && !spell.damageFormula)
-    ) {
-      if (spell.conditionApplied) {
-        if(spell.conditionApplied.name==='Thermal Stasis'&&chosenTarget){
-          const visibility=getTargetVisibilityState(activeCombatant,chosenTarget,encounter,tileMap,lightSources,darknessZones);
-          if(chosenTarget.id!==activeCombatant.id&&visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Targeting flat check failed.'});return;}
-          const condition={...spell.conditionApplied,expiresOnId:activeCombatant.id,sourceId:activeCombatant.id};
-          setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>k.name!=='Thermal Stasis'||k.sourceId!==activeCombatant.id),condition]}:c));
-          pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains fire and cold resistance '+condition.value+'.'});return;
-        }
-        const isEidolonSpell = lowerSpellName.includes('eidolon');
-        const linkedEidolon = isEidolonSpell
-          ? combatants.find((c) => c.masterCombatantId === turnOwner?.id && c.companionKind === 'eidolon' && !c.defeated)
-          : undefined;
-        const emanationCells =
-          spell.targetType === 'emanation'
-            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
-            : null;
-        const candidateTargets = linkedEidolon
-          ? [linkedEidolon]
-          : emanationCells
-          ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
-          : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
-        const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(activeCombatant,c)<=effectiveRange&&!checkCreatureLine(activeCombatant,c,tileMap).blocked&&!spellEffectImmunity(c,spell).length):candidateTargets;
-        const targetIds = new Set(targets.map((t) => t.id));
-        let appliedCondition=spell.conditionApplied;
-        if(lingeringReady){
-          const natural=rollD20(),modifier=resolveCombatSkillCheck(activeCombatant,'performance').total;
-          const result=lingeringCompositionOutcome(natural,modifier,targets.map(t=>t.level),activeCombatant.level);
-          appliedCondition={...appliedCondition,durationRounds:result.rounds};
-          if(result.refund)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.min(c.focusPointsMax??1,(c.focusPointsCurrent??0)+1)}:c));
-          pushLog({actorName:activeCombatant.name,side:'pc',action:'Lingering Composition',detail:'Performance '+(natural+modifier)+' vs DC '+result.dc+' — '+degreeLabel(result.degree)+', '+result.rounds+' round(s)'+(result.refund?'; focus point refunded.':'; focus point spent.'),degree:result.degree});
-        }
-        setCombatants((prev) =>
-          prev.map((c) =>
-            targetIds.has(c.id)
-              ? { ...c, conditions: composition?applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition):addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,sourceId:activeCombatant.id,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
-              : c
-          )
-        );
-        targets.forEach((t) => {
-          spawnVfx(
-            {
-              kind: 'buff_aura',
-              fromX: t.x,
-              fromY: t.y,
-              toX: t.x,
-              toY: t.y,
-              color: '#60A5FA',
-              secondaryColor: '#DBEAFE',
-            },
-            800
-          );
-          spawnFloat(t.x, t.y, spell.conditionApplied!.name.toUpperCase(), 'condition');
-        });
-        playSfx('heal');
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: spell.name,
-          headline: `${spell.conditionApplied.name} Granted`,
-          highlightValue: `${targets.length} Ally`,
-          detail: `Affected: ${targets.map((t) => t.name).join(', ')}.`,
-          tone: 'buff',
-        });
-        pushLog({
-          actorName: activeCombatant.name,
-          side: 'pc',
-          action: spell.name,
-          detail: `Granted ${spell.conditionApplied.name} to ${targets.map((t) => t.name).join(', ')}.`,
-        });
-      }
-      return;
-    }
+    if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady}))return;
 
     // Offensive spells use the same validated area as preview.
     const primaryTarget = chosenTarget && chosenTarget.side==='enemy'&&!chosenTarget.defeated

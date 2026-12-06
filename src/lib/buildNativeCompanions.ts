@@ -1,0 +1,77 @@
+import { CompanionProfile, ImportedFeat } from '../types/pf2e';
+import { witchPatron } from './rules/integration/witchPatrons';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
+import { druidOrder, druidExploration } from './classFeatSlots';
+import { type DedicationResult } from './archetypeDedications';
+import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
+import type { CharacterBuilderDraft } from './characterBuilderDraft';
+import { rangerAnimalCompanionGranted } from './characterBuilderChoices';
+
+interface BuilderCompanionInput {
+ draft:CharacterBuilderDraft;cls:typeof BUILDER_CLASSES[number];lvl:number;feats:ImportedFeat[];order:ReturnType<typeof druidOrder>;
+ exploration:ReturnType<typeof druidExploration>;ac:number;patron:ReturnType<typeof witchPatron>;maxHp:number;dedications:DedicationResult;
+}
+export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,patron,maxHp,dedications}:BuilderCompanionInput){
+  // Companion / Eidolon / Familiar
+  const companions: CompanionProfile[] = [];
+  // Companions become mature only through a Mature ... Companion feat (druid 4, ranger 6,
+  // Mature Beastmaster Companion 4, ...), not automatically at a level.
+  const matureCompanion = hasMatureCompanionFeat(feats, lvl);
+  // The initial order grants a companion even when the generic optional toggle is off.
+  // Do not turn an order grant into a different creature via stale draft fields.
+  const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
+  const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
+  const rangerCompanion=rangerAnimalCompanionGranted(draft);
+  if(cls.name==='Witch'){
+    const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
+    companions.push({...familiar,specialAbilities:[...(familiar.specialAbilities??[]),...(patron?[patron.familiarAbility]:[])]});
+  }else if(rangerCompanion){
+    companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
+      name:draft.companionName,
+      isMature:matureCompanion
+    }));
+  }else if(cls.name==='Alchemist'&&feats.some(f=>f.name==='Alchemical Familiar'&&f.slot)){
+    // Alchemical Familiar (feats:loC0wIyIrsG43Zrd): a construct familiar that uses your Int.
+    const familiar=createFamiliar(lvl,ac,draft.companionName||'Flask');
+    companions.push({...familiar,subtype:'Alchemical',specialAbilities:[...(familiar.specialAbilities??[]),'Construct']});
+  }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
+    companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
+  }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
+    if (companionKind === 'eidolon') {
+      // The class choice is authoritative; the companion form cannot select a second eidolon type.
+      const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
+      if(eidolon) companions.push(eidolon);
+    } else if (companionKind === 'familiar') {
+      const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');
+      companions.push(order?.companion==='familiar'||exploration?.order.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
+    } else {
+      companions.push(
+        createAnimalCompanion(draft.companionSubtype, lvl, {
+          name: draft.companionName,
+          isMature: matureCompanion,
+          isMount: draft.companionMount,
+        })
+      );
+    }
+  }
+
+  if(order?.companion&&exploration?.order.companion&&order.companion!==exploration.order.companion){
+    const name=draft.druidSecondCompanionName?.trim();
+    if(exploration.order.companion==='familiar') companions.push({...createFamiliar(lvl,ac,name||'Leshy'),subtype:'Leshy'});
+    else companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{name:name||'Companion',isMature:false,isMount:draft.companionMount}));
+  }
+  for (const c of dedications.companions) {
+    if (c.kind === 'familiar') {
+      if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
+    } else if (!companions.some((x) => x.kind === 'animal_companion')) {
+      // Dedication companions start young; a Mature ... Companion archetype feat grows them.
+      companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
+        name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
+        isMature: matureCompanion,
+        isMount: c.kind === 'mount',
+      }));
+    }
+  }
+
+  return companions;
+}
