@@ -34,7 +34,7 @@ export function makeLocalizationIndex(source,context){
     if(!cache.has(key)){
      const html=source.entries[key];
      if(/@Localize\[/i.test(html))return row;
-     const clauses=translateProse(html,context);
+     const clauses=translateProse(html,{...context,directSourceScope:{sourceLayer:'localization',localizationKey:key}});
      if(!clauses.length)return row;
      cache.set(key,{key,revision:source.revision,blob:source.blob,sourcePath:source.path,
       fingerprint:createHash('sha256').update(html).digest('hex'),html,clauses,requirements:proseRequirements(clauses)});
