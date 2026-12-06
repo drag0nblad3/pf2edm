@@ -9,6 +9,7 @@ import {lifecycleProse} from './primitive-prose-lifecycle.mjs';
 import {saveEventProse} from './primitive-prose-save-events.mjs';
 import {compositionProse} from './primitive-prose-composition.mjs';
 import {fragmentEvidence,nestedPrimitiveIds} from './primitive-prose-fragments.mjs';
+import {semanticProse} from './primitive-prose-semantic.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -94,6 +95,8 @@ function matchBody(body,scope,context){
  // Split only a narrow sequence of complete independent sentences, all
  // with explicit subjects. Never split inside UUIDs/macros or accept a
  // subset as the complete paragraph. Raw parent paragraph remains intact.
+ const semantic=semanticProse(body,scope,context,lowerAtomic);
+ if(semantic)return semantic;
  const parts=body.split(/(?<=\.)\s+(?=The target |The creature |You )/);
  if(parts.length>1&&parts.length<=8){
   const parsed=parts.map(part=>lowerAtomic(part,scope,context));
