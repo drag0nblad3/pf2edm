@@ -1,24 +1,20 @@
 import {contactsGroundDuringMove} from '../combat/groundContact';
-import {ownsTumbleBehind,recordTumbleBehind} from './feintAttackEffects';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
-import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
-import { hasPanache, stylishCombatantBonus } from './dedicationCombatEffects';
-import { occupiedSquareKeys, resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
-import { ancestryFallingDamage, heritageAthleticsDegree } from '../../ancestryHeritageRules';
+import { occupiedSquareKeys, getEffectiveSave, getTileElevationFt, tileKey } from '../../combatEngine';
+import { ancestryFallingDamage } from '../../ancestryHeritageRules';
 import { rollD20, evaluateDegreeOfSuccess, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
-import { planGroundMovement, type GroundGeometry, type BoardMoveMode as ResolverMoveMode } from './groundMovement';
+import { allowsLegacyGroundMovement, planGroundMovement, type GroundGeometry, type BoardMoveMode as ResolverMoveMode } from './groundMovement';
 import { planSuddenCharge } from './suddenCharge';
 import { planRunningReload } from './runningReload';
 import { runningReloadRequest } from './basicCombatActions';
 import { movementSuppressesReactions, type LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
-import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
-import {coverStealthBonus,detectionFor,setDetectionFor,sheltered,sneakOutcome,type StealthShelter} from '../combat/stealthDetection';
-import {assuranceResult,resolveSkillAssurance} from '../exploration/medicineFeats';
+import {detectionFor,type StealthShelter} from '../combat/stealthDetection';
+import {assuranceResult} from '../exploration/medicineFeats';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -53,7 +49,7 @@ interface BoardMovementContext {
 }
 
 /** Execute a selected movement destination, preserving resolver-first routing and legacy fallback. */
-export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes , stealthShelterFrom }: BoardMovementContext, x: number, y: number): void {
+export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode))return;
     if (activeCombatant.mountedOnId) {
@@ -104,100 +100,23 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
         setMoveMode('none');return;
       }
     }
-    // Remaining unreviewed legacy movement must retain its original fallback.
-    const nextZ=getTileElevationFt(x,y,tileMap);
-    const groundContact=contactsGroundDuringMove(activeCombatant,moveMode);
-
-    // Tumble Through Acrobatics check
-    if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
-      const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
-      if (foe) {
-        const swash=activeCombatant.side==='pc'&&hasPanache(activeCombatant);
-        const refDC = 10 + getEffectiveSave(foe, 'reflex');
-        const fixed=assuranceChoice?resolveSkillAssurance(activeCombatant,'acrobatics',refDC):undefined;
-        if(assuranceChoice&&!fixed)return;
-        const acro = fixed?0:resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(activeCombatant,stylishBonus):0}],'tumble-through').total;
-        if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-        const nat = fixed?10:rollD20();
-        const total=fixed?.total??nat+acro;
-        const deg = fixed?.degree??evaluateDegreeOfSuccess(nat,total,refDC);
-        const rollDetail=fixed?'Assurance '+total:String(total);
-        spendActions(activeCombatant.id, 1);
-        if(swash)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:panacheAfterBravado(c.conditions,deg,c.id)}:c));
-        if (deg === 'failure' || deg === 'criticalFailure') {
-          playSfx('miss');
-          pushLog({
-            actorName: activeCombatant.name,
-            side: 'pc',
-            action: 'Tumble Through',
-            detail: `Acrobatics ${rollDetail} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
-            degree: deg,
-          });
-          setMoveMode('none');
-          return;
-        }
-
-        // Tumble Behind feat makes foe Off-Guard!
-        const hasTumbleBehind = ownsTumbleBehind(activeCombatant);
-        if (hasTumbleBehind) {
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === activeCombatant.id ? recordTumbleBehind(c,foe.id,deg) : c
-            )
-          );
-        }
-        pushLog({
-          actorName: activeCombatant.name,
-          side: 'pc',
-          action: 'Tumble Through',
-          detail: `Acrobatics ${rollDetail} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
-          degree: deg,
-        });
-      }
-    } else if (moveMode === 'climb') {
-      const fixed=assuranceChoice?resolveSkillAssurance(activeCombatant,'athletics',15):undefined;
-      if(assuranceChoice&&!fixed)return;
-      const ath = fixed?0:resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'climb').total;
-      if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const nat = fixed?10:rollD20();
-      const total=fixed?.total??nat+ath;
-      const deg = heritageAthleticsDegree(activeCombatant,'climb',fixed?.degree??evaluateDegreeOfSuccess(nat,total,15));
-      const rollDetail=fixed?'Assurance '+total:String(total);
-      spendActions(activeCombatant.id, 1);
-      if (deg === 'failure' || deg === 'criticalFailure') {
-        playSfx('miss');
-        pushLog({
-          actorName: activeCombatant.name,
-          side: 'pc',
-          action: 'Climb',
-          detail: `Athletics ${rollDetail} vs DC 15 failed to scale the ledge.`,
-          degree: deg,
-        });
-        setMoveMode('none');
-        return;
-      }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Climb',
-        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${rollDetail} vs DC 15).`,
-        degree: deg,
-      });
-    } else if(moveMode!=='quick_jump') {
-      const cost = 1;
-      spendActions(activeCombatant.id, cost,0,moveMode);
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action:
-          moveMode === 'leap'?'Leap':moveMode === 'step'
-            ? 'Step'
-            : moveMode === 'fly'
-            ? 'Fly'
-            : moveMode === 'crawl' ? 'Crawl' : moveMode === 'sneak' ? 'Sneak' : 'Stride',
-        detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
-      });
+    // Native-only movement must never be re-executed as an ordinary move.
+    if(!allowsLegacyGroundMovement(moveMode as ResolverMoveMode)){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Movement unavailable',detail:'This movement requires the native resolver.'});
+      setMoveMode('none');return;
     }
+    const legacyMode=moveMode as 'step'|'stride'|'crawl';
+    // Only unsupported ordinary ground movement retains the transitional fallback.
+    const nextZ=getTileElevationFt(x,y,tileMap);
+    const groundContact=contactsGroundDuringMove(activeCombatant,legacyMode);
+
+    spendActions(activeCombatant.id, 1,0,legacyMode);
+    pushLog({
+      actorName: activeCombatant.name,
+      side: 'pc',
+      action: legacyMode === 'step' ? 'Step' : legacyMode === 'crawl' ? 'Crawl' : 'Stride',
+      detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
+    });
 
     // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
     if (cellInfo.dropFt && cellInfo.dropFt >= 5 && groundContact) {
@@ -220,25 +139,9 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
     setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ,cellInfo.path));
 
-    // Stealth (Player Core): Sneak rolls Stealth against each creature you were
-    // hidden from or undetected by; any other move except Step makes you observed.
+    // Ordinary non-Step movement reveals the actor. Sneak is resolver-owned.
     const foes=combatants.filter(c=>c.side!==activeCombatant.side&&!c.defeated);
-    const unseenBy=foes.filter(f=>detectionFor(activeCombatant.conditions,f.id)!=='observed');
-    if(moveMode==='sneak'&&unseenBy.length){
-      const natural=rollD20(),stealth=activeCombatant.skills.stealth??0,rolls:string[]=[];
-      let conditions=activeCombatant.conditions;
-      for(const foe of unseenBy){
-        const shelter=stealthShelterFrom?.(movedActor,foe)??{cover:0,concealed:false};
-        const previous=detectionFor(conditions,foe.id);
-        if(!sheltered(shelter)){conditions=setDetectionFor(conditions,foe.id,'observed',foes.map(f=>f.id));rolls.push(foe.name+': no cover or concealment (observed)');continue;}
-        const modifier=stealth+coverStealthBonus(shelter),total=natural+modifier,dc=10+foe.perception;
-        const degree=evaluateDegreeOfSuccess(natural,total,dc),next=sneakOutcome(previous,degree,true);
-        conditions=setDetectionFor(conditions,foe.id,next,foes.map(f=>f.id));
-        rolls.push(`${foe.name}: ${total} vs DC ${dc} → ${degreeLabel(degree)} (${next})`);
-      }
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions}:c));
-      pushLog({actorName:activeCombatant.name,side:'pc',action:'Sneak (Secret)',detail:'You move carefully, hoping to stay out of sight.',isSecret:true,gmDetail:rolls.join(' · ')});
-    }else if(moveMode!=='step'&&moveMode!=='sneak'&&unseenBy.length){
+    if(legacyMode!=='step'&&foes.some(f=>detectionFor(activeCombatant.conditions,f.id)!=='observed')){
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Revealed',detail:'Moving openly gives away your position; you are observed.'});
     }
@@ -264,7 +167,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
-    if (!movementSuppressesReactions(activeCombatant,moveMode,cellInfo.cost)) {
+    if (!movementSuppressesReactions(activeCombatant,legacyMode,cellInfo.cost)) {
       // Resolved as the creature leaves its square, so the Strike uses its starting position.
       triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
     }
