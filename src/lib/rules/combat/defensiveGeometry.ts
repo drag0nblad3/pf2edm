@@ -1,0 +1,117 @@
+import type {Combatant} from '../../../types/pf2e';
+import {meleeReachFt} from './sizeEffects';
+import {footprintCenter,footprintWidth,creatureSizeRank,withinCreatureReach,oppositeSides} from './gridGeometry';
+import {hasCondition,cannotAct,unseenStateFor,conditionWithinSourceReach} from './conditionState';
+import {hasSurpriseAttack} from '../integration/dedicationCombatEffects';
+import {ownsAncestryFeat} from '../../ancestryFeatEffects';
+import {ownsSureFeet} from '../../ancestryHeritageRules';
+import {mastermindOffGuard,unbalancingBlowOffGuard,scoundrelFeintOffGuard,dreadStrikerOffGuard} from '../../playerRules';
+import {effectiveConditions} from '../effects/conditions';
+import {projectCombatConditions} from '../integration/combatConditionProjection';
+import {feintAttackOffGuard} from '../integration/feintAttackEffects';
+
+/**
+ * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
+ */
+function tinyHasReach(c: Combatant): boolean {
+  return c.weapons.some((w) => !w.isRanged && meleeReachFt(c,w)>0);
+}
+
+export function isFlankedBy(
+  target: Combatant,
+  attacker: Combatant,
+  allCombatants: Combatant[]
+): boolean {
+  // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
+  if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
+
+  const allies = allCombatants.filter(
+    (c) =>
+      c.side === attacker.side &&
+      c.id !== attacker.id &&
+      (c.size !== 'Tiny' || tinyHasReach(c) || c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')) &&
+      !cannotAct(c) &&
+      !hasCondition(c, 'Restrained') &&
+      (c.weapons.some((w) => !w.isRanged)||c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')&&!target.immunities?.some(i=>i.toLowerCase()==='visual'))
+  );
+
+  if(cannotAct(attacker)||hasCondition(attacker,'Restrained'))return false;
+  const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
+  if(!attackerMelee.length)return false;
+  const attackerReach = Math.max(...attackerMelee.map(w=>meleeReachFt(attacker,w)));
+  if (!withinCreatureReach(attacker,target,attackerReach)) {
+    return false;
+  }
+
+  // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
+  if (attacker.hasGangUp) {
+    return allies.some((ally) => {
+      const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
+      return withinCreatureReach(ally,target,allyReach);
+    });
+  }
+
+
+  return allies.some((ally) => {
+    const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
+    if (!withinCreatureReach(ally,target,allyReach)) {
+      return false;
+    }
+    return oppositeSides(attacker,ally,target);
+  });
+}
+
+/** Cover by intervening creatures uses the center-to-center line through
+ * their spaces. A creature two or more size categories larger than both
+ * participants grants standard cover instead of lesser cover. */
+export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[]):number {
+  const a=footprintCenter(attacker),b=footprintCenter(target);
+  let cover=0;
+  for(const c of all){
+    if(c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
+    if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
+    const n=footprintWidth(c);
+    let lo=0,hi=1;
+    for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
+      if(Math.abs(delta)<1e-9){if(start<=min||start>=max){lo=1;hi=0;}continue;}
+      const t1=(min-start)/delta,t2=(max-start)/delta;
+      lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+    }
+    if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
+    const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
+    cover=Math.max(cover,rank-largest>=2?2:1);
+  }
+  return cover;
+}
+
+/** Rogue edge qx6de, class-features:w6rMqmGzhUahdnA7. An actual
+ * Stealth/Deception initiative roll and first-round state are required.
+ * Old/unknown encounter snapshots do not infer eligibility from initiative totals. */
+export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boolean{
+ return attacker.id!==target.id&&attacker.side==='pc'&&hasSurpriseAttack(attacker)&&
+  attacker.level>=1&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&
+  target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
+}
+/** Callow May applies only against a foe that has not taken its first turn. */
+export function callowMayOffGuard(attacker:Combatant,target:Combatant):boolean{
+ return attacker.id!==target.id&&attacker.side!==target.side&&target.side==='enemy'&&attacker.initiativeStatistic==='deception'&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&target.firstTurnStarted===false&&ownsAncestryFeat(attacker,'changeling','Callow May');
+}
+/** Is the target off-guard against this attacker? */
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], meleeAttack=false): {
+  offGuard: boolean;
+  flanked: boolean;
+} {
+  // Rogue level 3, progression edge sjjee, class-features:PNpmVmD21zViDtGC.
+  // This protects against the individual attacker, not against the geometry
+  // they provide to a higher-level ally. Explicit Off-Guard remains separate.
+  const denies=!!attacker&&target.side==='pc'&&target.className?.trim().toLowerCase()==='rogue'&&
+    Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
+  // Player Core: a flanked creature is off-guard only to melee attacks from its flankers.
+  const flanked = attacker&&meleeAttack ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
+  const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
+  const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
+  const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
+  const offGuard=flanked||hidden||surprise||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&dreadStrikerOffGuard(attacker,names.has('frightened'))||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  return { offGuard, flanked };
+}
+
