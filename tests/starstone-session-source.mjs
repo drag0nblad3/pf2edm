@@ -10,6 +10,7 @@ const files = {
     "sessionOneNodes02.ts",
     "sessionOneNodes03.ts",
     "sessionOneNodes04.ts",
+    "sessionOneNodes04Continuation.ts",
     "sessionOneNodes05.ts",
     "sessionOneNodes06.ts",
     "sessionOneNodes07.ts",
@@ -23,6 +24,7 @@ const files = {
     "sessionTwoNodes02.ts",
     "sessionTwoNodes03.ts",
     "sessionTwoNodes04.ts",
+    "sessionTwoNodes04Continuation.ts",
     "sessionTwoNodes05.ts"
   ],
   "sessionThree": [
@@ -32,7 +34,9 @@ const files = {
     "sessionThree.ts",
     "sessionThreeNodes01.ts",
     "sessionThreeNodes02.ts",
-    "sessionThreeNodes03.ts"
+    "sessionThreeNodes02Continuation.ts",
+    "sessionThreeNodes03.ts",
+    "sessionThreeNodes03Continuation.ts"
   ],
   "sessionFour": [
     "sessionFourEncounterPart01.ts",
@@ -40,7 +44,9 @@ const files = {
     "sessionFourEncounterPart03.ts",
     "sessionFour.ts",
     "sessionFourNodes01.ts",
+    "sessionFourNodes01Continuation.ts",
     "sessionFourNodes02.ts",
+    "sessionFourNodes02Continuation.ts",
     "sessionFourNodes03.ts"
   ],
   "sessionFive": [
@@ -50,31 +56,41 @@ const files = {
     "sessionFiveNodes01.ts",
     "sessionFiveNodes02.ts",
     "sessionFiveNodes03.ts",
+    "sessionFiveNodes03Continuation.ts",
     "sessionFiveNodes04.ts"
   ],
   "sessionSix": [
     "sessionSixEncounters.ts",
     "sessionSix.ts",
     "sessionSixNodes01.ts",
+    "sessionSixNodes01Continuation.ts",
     "sessionSixNodes02.ts"
   ],
   "sessionSeven": [
+    "sessionSevenEncountersTerrain.ts",
     "sessionSevenEncounters.ts",
     "sessionSeven.ts",
     "sessionSevenNodes01.ts",
+    "sessionSevenNodes01Continuation.ts",
     "sessionSevenNodes02.ts"
   ],
   "sessionEight": [
+    "sessionEightEncountersTerrain.ts",
     "sessionEightEncounters.ts",
+    "sessionEightEncountersFinale.ts",
     "sessionEight.ts",
     "sessionEightNodes01.ts",
+    "sessionEightNodes01Continuation.ts",
     "sessionEightNodes02.ts"
   ],
   "sessionNine": [
+    "sessionNineEncountersTerrain.ts",
     "sessionNineEncounters.ts",
+    "sessionNineEncountersFinale.ts",
     "sessionNine.ts",
     "sessionNineNodes01.ts",
-    "sessionNineNodes02.ts"
+    "sessionNineNodes02.ts",
+    "sessionNineNodes02Continuation.ts"
   ],
   "sessionTen": [
     "sessionTenEncounters.ts",
@@ -124,4 +140,13 @@ export function readSessionSource(name) {
   const paths = files[key];
   if (!paths) throw new Error('Unknown Starstone session '+name);
   return paths.map(file => readFileSync(new URL('../src/data/campaigns/starstone/'+file,import.meta.url),'utf8')).join('\n');
+}
+
+/** Source checks for a logical module include its adjacent scene/terrain shards. */
+export function readSessionModuleSource(file) {
+  const paths = Object.values(files).find(group => group.includes(file));
+  if (!paths) throw new Error('Unknown Starstone source module '+file);
+  const stem = file.slice(0,-3);
+  return paths.filter(p => p === file || p.startsWith(stem+'Continuation.') || p.startsWith(stem+'Terrain.') || p.startsWith(stem+'Finale.'))
+    .map(p => readFileSync(new URL('../src/data/campaigns/starstone/'+p,import.meta.url),'utf8')).join('\n');
 }
