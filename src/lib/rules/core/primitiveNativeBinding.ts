@@ -64,7 +64,7 @@ export class PrimitiveNativeRegistry<S,A>{
    const costs=review.action.costs.filter(c=>c.resource==='actions');
    const declared=entry?.data;
    const fixed=ds.length===1&&entry.type==='activation-cost'&&declared.kind==='actions'&&declared.action===null&&
-    Array.isArray(declared.traits)&&declared.traits.every(t=>review.action.traits.action?.some(r=>r.id===t))&&
+    Array.isArray(declared.traits)&&declared.traits.every((t:unknown)=>review.action.traits.action?.some(r=>r.id===t))&&
     isNonemptyString(review.activationCostId)&&costs.length===1&&costs[0].id===review.activationCostId&&costs[0].amount===declared.actions;
    if(!fixed)fail(review.action.id,'unbound-declarations','Source/profile declarations require independent binding');
   }else if(review.activationCostId!==undefined)fail(review.action.id,'unexpected-cost-review','No activation declaration to bind');
