@@ -373,6 +373,15 @@
     ]
   },
   {
+    "id": "composition.target-fanout",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
     "id": "condition.apply",
     "stage": "integrated",
     "implementation": {

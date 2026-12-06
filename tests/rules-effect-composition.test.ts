@@ -124,8 +124,11 @@ assert.deepEqual(areaDone.receipt.changes.filter(c=>c.type==='hp').map(c=>c.enti
 const targetReceipts=areaDone.receipt.events.filter(e=>e.type==='effect.outcome');
 assert.deepEqual(targetReceipts.map(e=>[e.data.effectId,e.targetIds[0],e.data.status]),[
  ['target-check','a','completed'],['target-check','b','completed'],['target-check','c','completed'],
+ ['target-window','a','completed'],['target-window','b','completed'],['target-window','c','completed'],
  ['target-damage','a','completed'],['target-damage','b','skipped'],['target-damage','c','completed']]);
-assert.equal(new Set(targetReceipts.map(e=>e.id)).size,6);
+assert.equal(new Set(targetReceipts.map(e=>e.id)).size,9);
+const omitted={...areaSaved,pending:{...areaSaved.pending!,events:areaSaved.pending!.events.filter(e=>!(e.type==='effect.outcome'&&e.data.effectId==='target-window'))}};
+assert.equal(resolver.resume(omitted,areaDecision,1,noRoll).status,'rejected');
 const swapped={...areaSaved,pending:{...areaSaved.pending!,events:areaSaved.pending!.events.map(e=>e.type==='effect.outcome'&&e.targetIds[0]==='a'?{...e,targetIds:['b']}:e)}};
 assert.equal(resolver.resume(swapped,areaDecision,1,noRoll).status,'rejected');
 const rootProducer=register({...areaBase,id:'fixture:root-to-target',effects:[check,{...targetDamage,when:{effectId:'check',outcomes:['failure']}}]});
