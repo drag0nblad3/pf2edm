@@ -60,3 +60,5 @@ const empty=new RuleRegistry();empty.registerAction(bundle.actions[1]);
 assert.throws(()=>registerBoundSourceActions(bundle,empty),/Duplicate action/);
 assert.equal(empty.action(one.action.id),undefined);
 console.log('One reviewed source binds multiple native actions and separate acquired passive root; exact evidence partition and atomic registration');
+
+import './rules-primitive-source-acquisition.cases';
