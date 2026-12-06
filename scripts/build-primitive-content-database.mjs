@@ -105,6 +105,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
       }
       row.requirements=[...new Set([...row.requirements,...proseRequirements(row.prose),...proseRequirements(localized.expanded),...row.variantProseReview.flatMap(v=>proseRequirements(v.clauses))])].sort();
       const effectiveProse=[...row.prose,...localized.expanded];
+      if(effectiveProse.some(p=>p.kind==='list-boundary'||p.scope.list)||row.variantProseReview.some(v=>v.clauses.some(p=>p.kind==='list-boundary'||p.scope.list)))row.blockers.push('list-composition-review');
       const hasCandidates=effectiveProse.some(p=>p.status==='candidate'),hasUnresolved=effectiveProse.some(p=>p.status==='unresolved');
       if(hasCandidates)rowsWithCandidates++;
       if(hasUnresolved)rowsWithUnresolved++;
