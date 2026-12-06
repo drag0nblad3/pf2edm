@@ -1,3 +1,7 @@
+import type { CampaignState } from '../../types/pf2e';
+
+export interface CampaignSlotStore { activeCampaignId: string; campaigns: CampaignState[] }
+
 /** Stable browser storage namespace. Never change these values without a save migration. */
 export const SLOT_KEY = 'wayfinder_chronicle_slots_v1';
 export const LEGACY_KEY = 'wayfinder_chronicle_pf2e_v2';
@@ -38,4 +42,20 @@ export function matchingStorageKeys(storage: Pick<Storage, 'length' | 'key'>, ma
     if (key && matches(key)) keys.push(key);
   }
   return keys;
+}
+
+/** Persist the replacement before deleting the legacy save. */
+export function persistCampaignStore(store: CampaignSlotStore, storage: Storage = localStorage): void {
+  storage.setItem(SLOT_KEY, JSON.stringify(store));
+  storage.removeItem(LEGACY_KEY);
+}
+
+export function clearCampaignScopedSessionStorage(campaignId: string, storage?: Storage): void {
+  try {
+    const source = storage ?? localStorage;
+    const prefix = campaignProgressPrefix(campaignId);
+    for (const key of matchingStorageKeys(source, key => key.startsWith(prefix))) source.removeItem(key);
+  } catch {
+    // Preserve the existing best-effort cleanup behavior.
+  }
 }

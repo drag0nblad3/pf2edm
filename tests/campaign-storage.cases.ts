@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX, campaignProgressPrefix, sessionProgressKey, legacySessionProgressKey, readSessionProgressRaw, combatProgressKey, matchingStorageKeys } from '../src/lib/campaigns/storageKeys';
 import { PROGRESS_PREFIX, SLOT_KEY as backupSlotKey, LEGACY_KEY as backupLegacyKey } from '../src/lib/deviceBackup';
 import { sessionProgressKey as sessionFacade } from '../src/lib/campaigns/sessionProgress';
-import { clearCampaignScopedSessionStorage, persistCampaignStore } from '../src/lib/campaigns/campaignStore';
+import { clearCampaignScopedSessionStorage, persistCampaignStore } from '../src/lib/campaigns/storageKeys';
 
 export function checkCampaignStorageKeys(): void {
   assert.equal(SLOT_KEY, 'wayfinder_chronicle_slots_v1');
