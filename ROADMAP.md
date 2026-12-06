@@ -1,13 +1,14 @@
 # PF2EDM roadmap index
 
-Current delivery priority is campaign-first, level 1–5 RAW completion. This index points to existing authoritative plans; it does not create parallel priorities.
+Current delivery target is campaign-first, level 1–5 RAW completion. The primary engineering priority is now **composable native mechanical primitives and one execution/lifecycle pipeline**, rather than manually completing individual content combinations. [Composition milestones](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06) govern the following plans; content activation follows reusable capabilities.
 
 1. [Campaign-first RAW completion](docs/CAMPAIGN_FIRST_RAW_COMPLETION.md): playable first six sessions; enemy identity, abilities, hazards, class progression, spell behavior and persistence.
-2. [Automatic content engineering](docs/AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md): ownership/context, compiler coverage, reviewed native integration and acceptance gates.
-3. [Rules overhaul](docs/RULES_ENGINE_OVERHAUL.md): mechanical requirements and shared runtime contracts.
-4. [Campaign packs and modules](docs/campaign-packs-and-modules.md): maintainability, modular stories and independent saves.
-5. [Session enemy completion](docs/SESSION_ENEMY_COMPLETION.md) and [creature footprints](docs/CREATURE_FOOTPRINTS.md): encounter-specific work. Check current PRs before repeating.
-6. [Foundry compatibility execution](docs/FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md): current seven-worker integration plan, shared native contracts, compiler/handler dependency order and independent verification. The existing campaign-first target remains in force.
-7. [Verification](VERIFICATION.md): reproducible checks and independent evidence; [work in progress](WORK_IN_PROGRESS.md): live coordination.
+2. [Automatic action composition](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md): reusable typed primitives, outcome dependencies, shared event lifecycle, generic persistence, and cross-content acceptance. [Mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md) is the canonical capability ledger.
+3. [Automatic content engineering](docs/AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md): ownership/context, compiler coverage, reviewed native integration and acceptance gates.
+4. [Rules overhaul](docs/RULES_ENGINE_OVERHAUL.md): mechanical requirements and shared runtime contracts.
+5. [Campaign packs and modules](docs/campaign-packs-and-modules.md): maintainability, modular stories and independent saves.
+6. [Session enemy completion](docs/SESSION_ENEMY_COMPLETION.md) and [creature footprints](docs/CREATURE_FOOTPRINTS.md): encounter-specific work. Check current PRs before repeating.
+7. [Foundry compatibility execution](docs/FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md): current seven-worker integration plan, shared native contracts, compiler/handler dependency order and independent verification. The existing campaign-first target remains in force.
+8. [Verification](VERIFICATION.md): reproducible checks and independent evidence; [work in progress](WORK_IN_PROGRESS.md): live coordination.
 
 Keep existing priorities unless the user changes them. Favor complete, testable vertical slices over whole-catalog claims. Historical progress in linked documents is evidence at its recorded revision, not a live dashboard. New plans should extend the relevant authoritative document rather than create another competing roadmap.

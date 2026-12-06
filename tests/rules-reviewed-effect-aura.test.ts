@@ -241,3 +241,12 @@ assert.throws(()=>settleReviewedAuraChildren(actors,encounter,tileMap,groups,exe
 
 import {verifyAuraCheckpointBoundary} from './rules-aura-boundary-fixtures';
 verifyAuraCheckpointBoundary({checkpoint,applied,executableAura,bindings,encounter,tileMap,actors,hero,ally,foe,outside,groups,absoluteAura});
+
+import {verifyIntrinsicAuraAcquisition} from './rules-intrinsic-aura-acquisition.cases';
+verifyIntrinsicAuraAcquisition(actors,encounter,tileMap,executableAura,bindings,ally);
+
+import {verifyAuraImmunity} from './rules-aura-immunity.cases';
+verifyAuraImmunity(actors,encounter,tileMap,executableAura,bindings,groups,hero,ally);
+
+import {verifyPaidAuraCast} from './rules-paid-aura-cast.cases';
+verifyPaidAuraCast(actors,encounter,tileMap,executableAura,bindings,hero,ally,outside);

@@ -30,7 +30,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
       context.canDrawMovement&&actor&&occupiesSquare(actor,p.x,p.y)?'movement':null;
     if(!kind)return;
     gesture.current={pointerId:e.pointerId,kind,path:actor?[tileKey(actor.x,actor.y)]:[],moved:false};
-    e.currentTarget.setPointerCapture(e.pointerId);
+    viewportRef.current?.setPointerCapture(e.pointerId);
   };
   const stageDown=(e:PointerEvent<HTMLDivElement>)=>{
     const p=point(e),actor=context.activeCombatant;

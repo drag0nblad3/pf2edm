@@ -1,4 +1,31 @@
-# Automatic action composition — Agent C, batch 1
+# Automatic action composition — shared native execution contract
+
+## Current architecture priority — composable native mechanics (2026-12-06)
+
+User direction supersedes the prior content-by-content activation queue. Campaign-first low-level RAW remains the delivery target; **generalize once, declare many** is now the primary engineering strategy. Stop expanding the number of bespoke cast/action/lifecycle executors. Use published spells, feats, hazards and creature abilities as cross-content acceptance fixtures, not as new engine abstractions.
+
+### Required shape
+
+- The canonical mechanical inventory is `src/lib/rules/diagnostics/mechanicalConcepts.json`. Extend it rather than create a rival coverage list. Track mechanical contracts, actual production integration, exclusivity, and verified evidence separately; prioritize unique roots unlocked and combinations supported, not the number of handwritten spells.
+- Existing `ActionDefinition`, `RuleRegistry`, `EffectRegistry`, `ActionResolver`, ownership, predicates, check/damage/duration engines and transaction envelope are the foundation. Compile content into typed ordered effects, explicit dependencies/branches, target scopes, costs, schedules and grants. No separate generic-looking executor alongside the existing resolver.
+- Each primitive declares supported inputs, outcomes, relevant actor/target scope, event timing, resource ownership, change/receipt identities and persistence requirements. No spell/feat names, content IDs, or UI branch switches in generic handlers. Exact source IDs belong in reviewed declarations and provenance, not mechanics. Reuse native helpers; do not rewrite stacking, degree, immunity, damage, counteract, or action payment.
+- Preflight validates the complete composition (including unselected branches and dependencies); unsupported/missing mechanics are explicit blockers, never successful no-ops. Preview consumes no resources or randomness. The existing resolver owns payment, reaction continuation, replay, private working state and atomic publication.
+- Event-driven active effects react to movement, source changes, turn/round boundaries, elapsed time, vitality, checks and explicit effect actions through shared lifecycle dispatch. Do not implement aura-aware versions of every Strike, Step, save, movement or damage action. Reuse ownership/group APIs and replace transitional wrappers only after parity evidence.
+- Persist source/application IDs, typed state (including per-target eligibility/outcomes, counters, duration, grants and subscriptions) and exact receipts in the existing transaction/checkpoint authority. Do not create a save decoder for every spell family or reconstruct trusted facts from the saved effect alone.
+- Use structured source translators where possible and bounded reviewed declarations for prose. Compiler and runtime capability contracts must agree. Never execute Foundry expressions or prose, or assume translation means full RAW. Preserve independent source and dependency hashes, review IDs and fail-closed gates.
+- Demonstrate each new primitive across at least two distinct content shapes (spell/feat/creature/hazard where applicable); include multi-target, overlapping source, stale/forged state, replay, expiry, and interruption tests where relevant. Synthetic fixtures test mechanics, published fixtures test source parity. No stage promotion from a helper or green unrelated workflow.
+
+### Ordered implementation milestones
+
+1. **Shared composition vocabulary and registry:** audit existing master IDs and actual native ports; extend the existing effect registry with typed dependencies and outcomes, stable scopes, branch preflight and receipt-backed continuation. Keep one transaction executor. Start with sequential/conditional effects, then target-local fan-out and shared roll groups; use existing check, save outcome, healing and damage primitives.
+2. **Generic lifecycle and per-target state:** reusable source-owned target eligibility/outcome history, entry/exit and retry policies, explicit triggers, clocks, source removal and action benefits. Route ordinary actions through shared lifecycle settlement instead of per-combination wrappers. Verify pending and resumed state as well as completed state.
+3. **Shared persistence and authority:** generic instance and effect state binding; restore from trusted acquisition/cast/lifecycle facts and validate original saved state. Consolidate aura-specific and other repeated checkpoint logic into shared native ownership and validation without weakening tamper checks.
+4. **Native composition adoption:** use Bless/Bane as one contrasting acceptance pair, plus a nonspell/hazard or feat using the same primitives. Reuse direct-save, area and modifier pilots as regression cases. Attach reviewed counteract choices, outcome-gated membership and paid growth without source-name branches. Keep board #309 separate; do not enable both legacy and native effects.
+5. **Compiler and coverage:** map Foundry families and reviewed action/effect descriptions into supported primitive contracts; rank gaps by unique low-level roots unlocked. Expand to more varied content only as a means of proving reusable combinations. Promote complete roots only with source, runtime and independent behavior proof.
+
+Existing #320/#321/#322 are candidate reference slices; keep their bounded tests and reusable pieces but do not extend them into bespoke Bless/Bane execution pathways. Evaluate any merge against this architecture. Parallel workers must claim explicit files and common contracts; prioritize shared mechanics over content-count targets.
+
+## Historical implementation — Agent C, batch 1
 
 Base: main f2c81a340b45d0044c8c64d4e15a37a5786e8054; inspected experiment/foundry-rules-compatibility at 18094cbd5df87d934bf08483b07e73a5324d32b7.
 

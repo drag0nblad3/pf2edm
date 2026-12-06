@@ -1,3 +1,5 @@
+import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
+import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
 import { useSessionTrialClock } from './useSessionTrialClock';
 import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/campaigns/sessionPresentation';
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
@@ -252,6 +254,7 @@ function useSessionRunnerController({
   const [timeSegmentsUsed, setTimeSegmentsUsed] = useState<number>(
     () => savedProgress?.timeSegmentsUsed ?? 0
   );
+  const [activeLeadTime,setActiveLeadTime]=useState<LeadTimeWindow|null>(()=>savedProgress?.activeLeadTime??null);
   const [sessionFlags, setSessionFlags] = useState<string[]>(
     () => savedProgress?.sessionFlags ?? [...campaign.worldFlags]
   );
@@ -306,7 +309,7 @@ function useSessionRunnerController({
     return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
   });
   // In-game time since the session began (a session starts after daily preparations)
-  const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? newRestClock());
+  const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? initialSessionClock(session));
   const [shortRestsAtNode, setShortRestsAtNode] = useState<Record<string, number>>(
     () => savedProgress?.shortRestsAtNode ?? {}
   );
@@ -362,6 +365,7 @@ function useSessionRunnerController({
   const handleBuySupply = (offer: MerchantOffer, targetPcId: string) => {
     const item=merchantStock(campaign.id,session.sessionNumber,Math.max(1,...party.map(p=>p.level))).find(i=>i.id===offer.id);
     if (!item || goldPurseGp < item.priceGp || !party.some(p=>p.id===targetPcId)) return;
+    advanceExplorationTime(EXPLORATION_TIME.purchase,`Purchase ${item.kind==='equipment'?'equipment':'supplies'}`);
     setGoldPurseGp((g) => Math.round((g - item.priceGp)*100)/100);
     if(item.kind==='equipment'){
       const id='bought-gear-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
@@ -453,6 +457,7 @@ function useSessionRunnerController({
         visitedNodes,
         visitedLeadIds,
         timeSegmentsUsed,
+        activeLeadTime,
         sessionFlags,
         noticedSeeds,
         adjudicationNotes,
@@ -500,6 +505,7 @@ function useSessionRunnerController({
     visitedNodes,
     visitedLeadIds,
     timeSegmentsUsed,
+    activeLeadTime,
     sessionFlags,
     noticedSeeds,
     adjudicationNotes,
@@ -540,7 +546,7 @@ function useSessionRunnerController({
     setCurrentNodeId(session.startNodeId);
     setVisitedNodes([session.startNodeId]);
     setVisitedLeadIds([]);
-    setTimeSegmentsUsed(0);
+    setTimeSegmentsUsed(0);setActiveLeadTime(null);
     setSessionFlags([...campaign.worldFlags]);
     setNoticedSeeds([]);
     setAdjudicationNotes([]);
@@ -553,7 +559,7 @@ function useSessionRunnerController({
     setPartyConditions(Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []])));
     setBattleMedicineImmunity({});
     setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.maxHp])));
-    setRestClock(newRestClock());
+    setRestClock(initialSessionClock(session));
     setShortRestsAtNode({});
     setDailyPrep(null);
     setHotspotResults({});
@@ -647,384 +653,21 @@ function useSessionRunnerController({
       awardXp({ id: `xp-route-${alternate.requiresFlag}`, label: alternate.label, xp: 80, category: 'accomplishment' });
     }
     const target = session.nodes[targetId];
-    if (!target) return;
+    if (!target || targetId===currentNodeId) return;
     if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
       if (explorationLock(currentNode, hotspotResults, squeezeProgress)) return;
       const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);
       if (flags.length) addFlagsAndSeeds(flags, []);
     }
 
-    // Award PF2e Remastered Accomplishment XP when completing milestone exploration/conversation scenes
-    if (currentNodeId === 'node-valsin-oath' && targetId !== 'node-arrival-absalom') {
-      awardXp({
-        id: 'xp-milestone-valsin',
-        label: 'Confirmation Writ & Briefing (Minor)',
-        xp: 10,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-apothecary' && targetId === 'node-lodge-absalom-hub') {
-      awardXp({
-        id: 'xp-lead-apothecary',
-        label: 'Amber Mortar Investigation (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-teahouse-conv' && targetId === 'node-lodge-absalom-hub') {
-      awardXp({
-        id: 'xp-lead-teahouse',
-        label: 'Sunken Lantern Parley (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-cairnlands-approach' && targetId === 'node-tower-cellar-conv') {
-      awardXp({
-        id: 'xp-milestone-tower-recon',
-        label: 'Siege Tower Seven Perimeter Recon (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-inner-sanctum-explore' && targetId === 'node-sanctum-boss-combat') {
-      awardXp({
-        id: 'xp-milestone-calibration',
-        label: 'Azlanti Calibration Gallery (Minor)',
-        xp: 10,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-victory-parley' && targetId !== 'node-victory-parley') {
-      awardXp({
-        id: 'xp-milestone-core-secured',
-        label: 'Resonance Core Secured & Factor Captured (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s2-tessa-commission' && targetId === 'node-s2-prec-hub') {
-      awardXp({
-        id: 'xp-s2-tessa-commission',
-        label: 'Grand Archive Commission Accepted (Minor)',
-        xp: 10,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s2-sorrina-reading' && targetId === 'node-s2-prec-hub') {
-      awardXp({
-        id: 'xp-s2-sorrina-reading',
-        label: 'Astral Gallery Harmonic Consultation (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s2-lantern-resolution' && targetId !== 'node-s2-lantern-resolution') {
-      awardXp({
-        id: 'xp-s2-lantern-resolution',
-        label: 'Emerald Lantern & Puddles Debt-Bonds Resolved (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s2-downtime' && targetId === 'node-s2-debrief') {
-      awardXp({
-        id: 'xp-s2-commission-closed',
-        label: 'Vaelen’s Astrolabe Rubbings Delivered (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s3-evidence-room' && targetId === 'node-s3-briefing') {
-      awardXp({
-        id: 'xp-s3-evidence-room',
-        label: 'Skyreach Pyrite-Seal Evidence Audit (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s3-briefing' && targetId === 'node-s3-puddles-hub') {
-      awardXp({
-        id: 'xp-s3-briefing',
-        label: 'Valsin’s Puddles Raid Briefing (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s3-archive-cipher' && targetId === 'node-s3-puddles-hub') {
-      awardXp({
-        id: 'xp-s3-archive-cipher',
-        label: 'Alkenstar Pyrite Cipher Decoded (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s3-puddles-hub' && targetId === 'node-s3-pier-ambush') {
-      awardXp({
-        id: 'xp-s3-pier-approach',
-        label: 'Transfer House Four Pier Approach (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s3-transfer-approach' && targetId === 'node-s3-warehouse-breach') {
-      awardXp({
-        id: 'xp-s3-transfer-approach',
-        label: 'Transfer House Four Perimeter Recon (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s3-ledger-parley' && targetId !== 'node-s3-ledger-parley') {
-      awardXp({
-        id: 'xp-s3-ledger-parley',
-        label: 'Overseer Vexen & Alkenstar Ledger Secured (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s3-downtime' && targetId === 'node-s3-debrief') {
-      awardXp({
-        id: 'xp-s3-chronicle-closed',
-        label: 'Alkenstar Ledger Delivered to Grand Archive (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s4-horizon-prep' && targetId === 'node-s4-dalen-briefing') {
-      awardXp({
-        id: 'xp-s4-horizon-prep',
-        label: 'North Gate Wreckage & Track Inspection (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s4-dalen-briefing' && (targetId === 'node-s4-cairn-hub' || targetId === 'node-s4-overland-travel')) {
-      awardXp({
-        id: 'xp-s4-dalen-briefing',
-        label: 'Dalen Korr’s Cairnlands Commission (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s4-stake-study' && targetId === 'node-s4-cairn-hub') {
-      awardXp({
-        id: 'xp-s4-stake-study',
-        label: 'First Age Brass Survey Shard Decoded (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s4-cairn-hub' && (targetId === 'node-s4-caravan-ambush' || targetId === 'node-s4-caravan-rescue')) {
-      awardXp({
-        id: 'xp-s4-caravan-intercept',
-        label: 'Bonekeep Watch-Road Caravan Intercept (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s4-watchfort-approach' && targetId === 'node-s4-watchfort-breach') {
-      awardXp({
-        id: 'xp-s4-watchfort-approach',
-        label: 'Bonekeep Watch-Fort Ridge Recon (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s4-stake-resolution' && targetId !== 'node-s4-stake-resolution') {
-      awardXp({
-        id: 'xp-s4-stake-resolution',
-        label: 'First Age Brass Survey Stake Neutralized (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s4-downtime' && targetId === 'node-s4-debrief') {
-      awardXp({
-        id: 'xp-s4-act1-closed',
-        label: 'Act I Complete: Cairnlands Watch-Road Secured (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-sea-arrival' && targetId === 'node-s5-calisro-briefing') {
-      awardXp({
-        id: 'xp-s5-sea-arrival',
-        label: 'Diobel Harbor Undercover Landfall (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-calisro-briefing' && targetId === 'node-s5-wharf-hub') {
-      awardXp({
-        id: 'xp-s5-calisro-briefing',
-        label: 'Wave-Chaser Harbor Briefing (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-shanty-tavern' && targetId === 'node-s5-wharf-hub') {
-      awardXp({
-        id: 'xp-s5-shanty-tavern',
-        label: 'Barnacle & Bell Cantina Heist-Prep (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-wharf-hub' && targetId === 'node-s5-skiff-chase') {
-      awardXp({
-        id: 'xp-s5-wharf-launch',
-        label: 'Midnight Skiff Launch Across the Oyster Flats (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-cove-approach' && (targetId === 'node-s5-cove-picket' || targetId === 'node-s5-cove-slipped-past')) {
-      awardXp({
-        id: 'xp-s5-cove-approach',
-        label: 'Smuggler Cove Anchorage Infiltration (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-prism-stabilize' && targetId === 'node-s5-harbor-reckoning') {
-      awardXp({
-        id: 'xp-s5-prism-stabilize',
-        label: 'Quarterdeck Parley & Azlanti Prism Secured (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-harbor-reckoning' && targetId === 'node-s5-downtime') {
-      awardXp({
-        id: 'xp-s5-harbor-reckoning',
-        label: 'Gilded Barnacle Brought Safely to Port (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s5-downtime' && targetId === 'node-s5-debrief') {
-      awardXp({
-        id: 'xp-s5-chronicle-closed',
-        label: 'Shadows Over Diobel Chronicle Closed (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s6-distress-buoy' && targetId === 'node-s6-fogfen-crossing') {
-      awardXp({
-        id: 'xp-s6-distress-buoy',
-        label: 'Otari Distress Buoy Briefing (Minor)',
-        xp: 10,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s6-fogfen-crossing' && (targetId === 'node-s6-marsh-ambush' || targetId === 'node-s6-marsh-slipped-past')) {
-      awardXp({
-        id: 'xp-s6-fogfen-crossing',
-        label: 'Fogfen Salt-Marsh Boardwalk Crossing (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s6-reef-cave-entry' && targetId === 'node-s6-cartographer-parley') {
-      awardXp({
-        id: 'xp-s6-reef-cave-entry',
-        label: 'Tide-Locked Sea Cave & Wreck Rigging (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s6-chart-extraction' && targetId === 'node-s6-downtime') {
-      awardXp({
-        id: 'xp-s6-chart-extraction',
-        label: 'Corin Vance & Inner Sea Soundings Rescued (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s6-downtime' && targetId === 'node-s6-debrief') {
-      awardXp({
-        id: 'xp-s6-chronicle-closed',
-        label: 'The Cartographer’s Reef Side Story Closed (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s7-slack-tide-deck' && targetId === 'node-s7-outer-ring-approach') {
-      awardXp({
-        id: 'xp-s7-slack-tide-deck',
-        label: 'Slack-Tide Dive Briefing Above Aroden’s Arch (Minor)',
-        xp: 10,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s7-outer-ring-approach' && (targetId === 'node-s7-beacon-patrol' || targetId === 'node-s7-beacon-slipped-past')) {
-      awardXp({
-        id: 'xp-s7-outer-ring-approach',
-        label: 'Aroden’s Arch Outer Signal Ring Approach (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s7-clockwork-sluice-chamber' && targetId === 'node-s7-guardian-solo-boss') {
-      awardXp({
-        id: 'xp-s7-gearworks-airlock',
-        label: 'Pressurized Gearworks Airlock Breached (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s7-arch-resolution' && targetId === 'node-s7-downtime') {
-      awardXp({
-        id: 'xp-s7-arch-resolution',
-        label: 'Aroden’s Arch Stabilized & Escadar Trail Secured (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s7-downtime' && targetId === 'node-s7-debrief') {
-      awardXp({
-        id: 'xp-s7-chronicle-closed',
-        label: 'The Sunken Beacon of Aroden’s Arch Closed (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s8-accusation-council' && targetId === 'node-s8-sea-cistern-fight') {
-      awardXp({
-        id: 'xp-s8-fortress-deduction',
-        label: 'Escadar Citadel Signal Inquiry Concluded (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s8-corin-cliff-run' && targetId === 'node-s8-cliff-seacave-fight') {
-      awardXp({
-        id: 'xp-s8-corin-cliff-run',
-        label: 'Dark-Water Approach Beneath Erran Cliffs (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s8-act2-resolution' && targetId === 'node-s8-downtime') {
-      awardXp({
-        id: 'xp-s8-act2-resolution',
-        label: 'Act II Kortos Conspiracy Broken & Alkenstar Trail Locked (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s8-downtime' && targetId === 'node-s8-debrief') {
-      awardXp({
-        id: 'xp-s8-chronicle-closed',
-        label: 'Act II Finale · The Escadar Signal Closed (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s9-foundry-sabotage' && targetId === 'node-s9-foundry-climax') {
-      awardXp({
-        id: 'xp-s9-foundry-sabotage',
-        label: 'Furnace Hall Seven Battlefield Customized (Moderate)',
-        xp: 30,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s9-gunworks-resolution' && targetId === 'node-s9-downtime') {
-      awardXp({
-        id: 'xp-s9-gunworks-resolution',
-        label: 'Alkenstar Grand Gunworks Receiver Dismantled (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (currentNodeId === 'node-s9-downtime' && targetId === 'node-s9-debrief') {
-      awardXp({
-        id: 'xp-s9-chronicle-closed',
-        label: 'Act III Opener · Gears of the Gunworks Closed (Major)',
-        xp: 80,
-        category: 'accomplishment',
-      });
-    } else if (
-      currentNodeId === 'node-s5-customs-walkin' ||
-      currentNodeId === 'node-s5-cove-slipped-past' ||
-      currentNodeId === 'node-s6-marsh-slipped-past' ||
-      currentNodeId === 'node-s7-beacon-slipped-past'
-    ) {
-      // Bypass exploration rooms already awarded 80 XP on alternateRoutes entry
-    } else if (session.sessionNumber > 1 && currentNode) {
-      if (currentNode.type === 'exploration' && targetId === currentNode.nextNodeId) {
-        awardXp({
-          id: `xp-explore-${currentNode.id}`,
-          label: `${currentNode.title} (Moderate)`,
-          xp: 30,
-          category: 'accomplishment',
-        });
-      } else if (target.type === 'debrief' && currentNode.type !== 'combat' && currentNode.type !== 'downtime') {
-        awardXp({
-          id: `xp-climax-resolve-${currentNode.id}`,
-          label: `${currentNode.title} (Moderate)`,
-          xp: 30,
-          category: 'accomplishment',
-        });
-      }
-    }
+    awardSessionMilestoneXp(session,currentNodeId,currentNode,targetId,target,awardXp);
 
-    if (target.type === 'exploration' && target.travelMinutes && !visitedNodes.includes(targetId)) {
-      advanceClockWithFatigue(target.travelMinutes, `Travel to ${target.title} (${formatDuration(target.travelMinutes)}).`);
+    const travel=sceneTravel(currentNode,target,visitedNodes.includes(targetId));
+    if(travel.minutes>0)advanceClockWithFatigue(travel.minutes,`Travel to ${target.title} (${formatDuration(travel.minutes)}; ${travel.basis==='authored'?'authored':'estimated'}).`);
+    if(activeLeadTime&&(target.id===activeLeadTime.hubId||target.type==='hub'||target.type==='debrief')){
+      const remaining=remainingLeadMinutes(activeLeadTime,clockNow());
+      if(remaining>0)advanceExplorationTime(remaining,'Complete reserved lead time');
+      setActiveLeadTime(null);
     }
     setCurrentNodeId(targetId);
     setVisitedNodes((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
@@ -1091,7 +734,20 @@ function useSessionRunnerController({
     }
   };
 
-  const { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution } = createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
+  const { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution } = createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
+
+  const advanceExplorationTime=(minutes:number,label:string)=>{
+    if(minutes>0)advanceClockWithFatigue(minutes,`${label} (+${formatDuration(minutes)}).`);
+  };
+  const previewTravel=(targetId:string)=>{
+    const target=session.nodes[routeFor(targetId)?.targetNodeId??targetId];
+    return target?sceneTravel(currentNode,target,visitedNodes.includes(target.id)):undefined;
+  };
+  const waitInScene=(minutes:number)=>{
+    if(!currentNode||['combat','chase','influence','infiltration','debrief'].includes(currentNode.type)||currentRestRules.availability==='none')return;
+    if(![1,10,30,60].includes(minutes))return;
+    advanceExplorationTime(minutes,'Wait');
+  };
 
   // ---------- Exploration Node Handlers ----------
   const handleInspectHotspot = (scene: ExplorationScene, hsId: string, useAssurance=false) => {
@@ -1132,7 +788,7 @@ function useSessionRunnerController({
       if(!hs.isSecret)playSfx('miss');
     }
 
-    if(hs.animalEmpathy)advanceClockWithFatigue(hs.animalEmpathy.minutes,`Animal Empathy: ${hs.label} (${formatDuration(hs.animalEmpathy.minutes)}).`);
+    advanceExplorationTime(hotspotMinutes(hs),`Investigate: ${hs.label}`);
     setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
   };
 
@@ -1148,7 +804,7 @@ function useSessionRunnerController({
     const roll=outcome.degree?` · Acrobatics${useAssurance?' Assurance':''} ${outcome.total} (${degreeLabel(outcome.degree)})`:'';
     const message=outcome.crossed?`${pc.name} crosses${roll}${outcome.rounds!==undefined?' in '+outcome.rounds+' round(s) (Quick Squeeze)':''}. ${hs.outcomes.success}`:outcome.stuck?`${pc.name} is stuck${roll}. Spend 1 minute to attempt to get free.`:previous?.stuck?`${pc.name} is free${roll}; the passage remains untraversed.`:`${pc.name} makes no progress${roll}.`;
     setSqueezeProgress(old=>({...old,[hsId]:{actorId:pc.id,stuck:outcome.stuck,message}}));
-    if(outcome.minutes)advanceClockWithFatigue(outcome.minutes,`Squeeze: ${hs.label} (${formatDuration(outcome.minutes)}).`);
+    advanceExplorationTime(outcome.rounds!==undefined?outcome.rounds/10:outcome.minutes??0,`Squeeze: ${hs.label}`);
     if(!outcome.crossed){playSfx('miss');return;}
     playSfx('hit');
     addFlagsAndSeeds(hs.setFlagOnSuccess?[hs.setFlagOnSuccess]:[],hs.noticesSeedId?[hs.noticesSeedId]:[]);
@@ -1182,7 +838,7 @@ function useSessionRunnerController({
     if (plan.resources.spellcasters) setPartyCasters(prev => ({ ...prev, [pcId]: plan.resources.spellcasters! }));
     if (plan.resources.focusPointsCurrent !== undefined) setPartyFocus(prev => ({ ...prev, [pcId]: plan.resources.focusPointsCurrent! }));
     if (plan.resources.daily) setPartyDaily(prev => ({ ...prev, [pcId]: plan.resources.daily! }));
-    if (hs.utilitySpell.minutes) setRestClock(clock => advanceMinutes(clock, hs.utilitySpell!.minutes!));
+    advanceExplorationTime(utilityCastMinutes(plan.spell,hs.utilitySpell.minutes),`Cast ${plan.spell.name}`);
     addFlagsAndSeeds(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [], hs.noticesSeedId ? [hs.noticesSeedId] : []);
     setHotspotResults(prev => commitHotspotResult(scene, prev, hs, `${choice.pc.name} casts ${plan.spell.name}: ${hs.outcomes.success}`));
   };
@@ -1196,7 +852,7 @@ function useSessionRunnerController({
       setTimeSegmentsUsed((t) => t + lead.timeCostSegments);
       const elapsed = lead.timeCostSegments * (hub.segmentMinutes ?? 60);
       if (elapsed > 0) {
-        advanceClockWithFatigue(elapsed, `Lead: ${lead.title} (${formatDuration(elapsed)}).`);
+        setActiveLeadTime({hubId:hub.id,leadId:lead.id,startedAtMinutes:restClock.totalMinutes,minimumMinutes:elapsed});
       }
     }
     navigateToNode(lead.targetNodeId);
@@ -1261,6 +917,7 @@ function useSessionRunnerController({
       playSfx('miss');
     }
 
+    advanceExplorationTime(dialogueMinutes(opt),`Conversation: ${turn.speakerName}`);
     setAskedOptionIds((prev) => (prev.includes(opt.id) ? prev : [...prev, opt.id]));
 
     const nextEntries: ConvLogEntry[] = [
@@ -1318,11 +975,12 @@ function useSessionRunnerController({
   const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
   const canAccessOutfitter = canAccessSessionOutfitter(campaign, session.sessionNumber, currentNode);
 
-  return {ok:true as const,context:{ campaign, session, party, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, showSceneProse, setShowSceneProse, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, currentRestRules, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
+  return {ok:true as const,context:{ campaign, session, party, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, showSceneProse, setShowSceneProse, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, currentRestRules, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, advanceExplorationTime, previewTravel, waitInScene, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
 }
 
 export type SessionRunnerViewContext = Extract<ReturnType<typeof useSessionRunnerController>,{ok:true}>['context'];
 import { SessionContextBar } from './SessionContextBar';
+import { SessionTimePanel } from './SessionTimePanel';
 import { SessionXpLedger } from './SessionXpLedger';
 import { SessionOutfitterView } from './SessionOutfitterView';
 import { SessionRecoveryView } from './SessionRecoveryView';
@@ -1348,6 +1006,7 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
       }
     >
       <SessionContextBar context={context}/>
+      <SessionTimePanel context={context}/>
 
       <SessionXpLedger context={context}/>
 

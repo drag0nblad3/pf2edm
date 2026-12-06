@@ -1,5 +1,9 @@
 # Development recovery index
 
+## Active priority — composable native rules (2026-12-06)
+
+User-directed pivot: stop prioritizing individually wired spells. [Canonical composition milestones](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06) now govern all workers. Preserve campaign-first delivery and pinned RAW evidence. First implement shared registry composition/outcome contracts, then source-owned target eligibility and event settlement, then generic checkpoint authority and adoption. Existing #320–#322 remain review candidates and acceptance/reference fixtures, not instructions to create separate Bless/Bane engines. Do not expand their bespoke execution paths; inspect exact heads and tests before merge. Track capabilities in the existing mechanical concept inventory and prove unrelated content combinations. #309 and #319 are separate UI/refactor workstreams.
+
 ## Director integration checkpoint — 2026-12-05
 
 All seven initial workers merged at `bfe2aee4834b0d4f2646f2fca2dece474b64a9c7`: A #287; B #288 and G #282 through #291; C #284 through #293; D #280 through #294; E #281; F #285 including #295. Preserve the launch baseline below for historical comparison.
@@ -31,12 +35,38 @@ All seven initial workers merged at `bfe2aee4834b0d4f2646f2fca2dece474b64a9c7`: 
 - [#303](https://github.com/drag0nblad3/pf2edm/pull/303) merged at `a664ba5652e79f08fe0f677b9f7d43db7f5e508c` (44 successful runs): trusted encounter-start clock, time-scoped checkpoint identity, native round elapsed events and geometry clock; no guessed standalone time.
 - [#304](https://github.com/drag0nblad3/pf2edm/pull/304) merged at `0ce950e294a9f01cfe315d5d85cea0f27b2dbc0b` (36 successful draft/review runs): combined snapshot and authorized aura inventory, native Step debit/membership, stable trusted boundary receipts, exact roster guard and replay. This is an adapter, not live board activation or a claim of published aura support.
 
-### Next work
+### Current follow-through
 
-1. [#305](https://github.com/drag0nblad3/pf2edm/pull/305) draft at `326347fd63fd6f6f207036a04a1507b67af82960`: exact Caustic Blast burst cantrip effective ranks 1–3, native wizard/wolf fixture, geometry, shared dice, persistent acid, no slot cost and invalid aim rejection. Initial test TypeScript inference fixed; exact-head verification pending.
-2. [#306](https://github.com/drag0nblad3/pf2edm/pull/306) draft at `b4d09064f14fea07c857f787c989d0c7056c7f73`: persistent save damage application identity through native damage settlement, weak/strong same-type replacement, immunity and JSON restoration. Exact-head verification pending.
-3. Wire actual reviewed aura acquisition and parent inventory into live board checkpoint ownership, then reaction-aware movement and modifier consumers. Low-level published Bless, Benediction and Protective Wards have dynamic radius/Sustain requirements, not the existing literal-radius subset; do not treat fixture aura evidence as full root certification. Widen reviewed area ranks and shapes with independent source tests.
-4. Bind highest-value complete reviewed roots through shared contracts and native consumers: C legal acquisition/resources, D item/stat preparation, E check/damage scope, F aura/recurring event transactions. Require G's independent source tests; merged helpers are not production activation. Use the unique-root census above for ordering; preserve separate complete-root/prose review.
+- [#305](https://github.com/drag0nblad3/pf2edm/pull/305) merged at `8e484c8010971e8c63e93cdc08d103836e76e46b` (36 successful exact-head runs): Caustic Blast burst ranks 1–3, shared damage, persistent acid and geometry.
+- [#306](https://github.com/drag0nblad3/pf2edm/pull/306) merged at `3bd97f8581a0f6a832f6e9f221d803967674bd30` (38 successful runs): source/application ownership for persistent save damage, strongest same-type replacement.
+- [#307](https://github.com/drag0nblad3/pf2edm/pull/307) merged at `9b7b24f4d23179a4278272d5428b162f8df2080a` (38 successful exact-head runs): reviewed aura expansion, maximum radius, later-round growth frequency, native paid Sustain/Dismiss and independent duration cap. No published aura activation.
+
+### Acquisition, checkpoint and directional follow-through
+
+- [#308](https://github.com/drag0nblad3/pf2edm/pull/308) merged at `59f78f807675cfc8b536ea4258c589448abd8422` (38 successful exact-head runs): fixed intrinsic aura activation from complete independently stamped acquisition census, stable source parent, exact child removal and idempotence.
+- [#310](https://github.com/drag0nblad3/pf2edm/pull/310) merged at `8ba82b96ccf71ce856e521c2e9af75572e4b5d16` (45 successful runs): independent acquisition census reconstructs checkpoint parent authority on private stripped projection, original saved graph validated against it, save/load and tamper rejection. No published aura or pending working graph admitted.
+- [#311](https://github.com/drag0nblad3/pf2edm/pull/311) merged at `0d04acbb2498f7cbc426e92f086f2e4f59e5b265` (36 successful runs): Timber line cantrip ranks 1–3, Breathe Fire prepared rank 2–3; corrected wall test by coordinates instead of initiative order, native legal cast, shared dice, Dazzled expiry, exact target inventory and replay.
+- [#312](https://github.com/drag0nblad3/pf2edm/pull/312) merged at `543bd69e94e8f6912f58dd5a274fadae39970cf4` (40 successful exact-head workflows): validated aura attack and AC candidates in actual native ordinary Strike, exact receipt and post-defeat graph settlement. Uninterrupted only; no reaction/subordinate activation.
+
+### Native aura consumer and lifecycle follow-through
+
+- [#313](https://github.com/drag0nblad3/pf2edm/pull/313) merged at `d9de57fec392646d7ee1e8766d2909de61c77020` (42 successful exact-head workflows): native direct-save pre-effect aura clock, shared pre-effect graph, post-batch reconciliation and actual Wizard Daze/Wolf fixture. Nested retaliation/Blood Magic remain gated.
+- [#315](https://github.com/drag0nblad3/pf2edm/pull/315) merged at `98f3823cbfccb6e16f855d9a417fbea3b9554a62` (38 successful workflows): reviewed explicit whole-effect immunity, dynamic recipient membership and exact removal.
+- [#316](https://github.com/drag0nblad3/pf2edm/pull/316) merged at `a0132b81cba04d440bba1b8842c145e66f096354` (36 successful workflows): anchor-only parent must have live origin/source and duration, malformed elapsed clocks rejected.
+
+### Paid aura and exploration verification follow-through
+
+- [#318](https://github.com/drag0nblad3/pf2edm/pull/318) merged at `f88491b53178152a47085576ac29267319856c59` (12 successful workflows): exploration presentation extracted without changing size limits.
+- [#317](https://github.com/drag0nblad3/pf2edm/pull/317) merged at `54079d97ed08e12c9b59aea226b97b1620e1c53a` (24 successful workflows on final head `c025ea9e23e4b30beac4033924548238b7768f25`): fixed-duration no-counteract paid aura cast, action/slot debit, absolute clock, native growth, independent cast/growth checkpoint authority. Prior combined candidate passed 45 workflows but dedicated aura suite was not explicitly exercised by the merged-foundations gate. Added the existing suite to that gate; [final actual test run](https://github.com/drag0nblad3/pf2edm/actions/runs/47622826991) confirms paid-cast and intrinsic/immunity regression outputs. No published aura activation or complete-root promotion.
+
+### Previous activation queue — reference slices under new composition priority
+
+1. [#320](https://github.com/drag0nblad3/pf2edm/pull/320) draft at `9ce6648b90a81aa9b20d89c64eaaba6ff74a9018`: exact pinned Bless spell (`spells:XSujb7EsSwKl19Uu`), granted effect (`spell-effects:Gqy7K6FnbLtwGpud`) and opposing Bane (`spells:7ZinJNzxq0XF0oMx`) source hashes, Aura and FlatModifier occurrence hashes. Bless spell has no rule elements; actual granted effect owns self-signature-guarded Aura and +1 attack status modifier. Native reviewed composite membership covers caster and allies once, mental immunity, 15-ft base, 10-ft growth once per subsequent round, 105-ft cap, fixed minute. 17/18 workflows passed; actual aura suite succeeded, independent archive evidence pending. No published cast yet.
+2. [#321](https://github.com/drag0nblad3/pf2edm/pull/321) draft at `1d2f523bb9f4c8d36a433aa6f191369e0e673714`: generic reviewed opposing spell counteract settlement uses native degree/rank, checks exact active cast-owned parent before dice, removes selected parent and exact children, preserves overlapping groups. 11/18 workflows passed, 2 running, 5 queued; [actual aura fixture](https://github.com/drag0nblad3/pf2edm/actions/runs/47623080552) passed. Caller still owes legal target, trusted source statistic and target DC/rank, paid cast and committed receipt.
+3. [#322](https://github.com/drag0nblad3/pf2edm/pull/322) draft at `83a3cacf82ca569bcdb5b7ccd2a7744441bf14ce`: paid cast can bind separate granted-effect identity (exact ID/name-reviewed relationship and both fingerprints in request/activation receipt). Added grant tamper and Stupefied disruption regressions. 3/18 workflows passed, 3 running, 12 queued. No published activation.
+4. After these gates, bind actual canonical rank-one Bless cast and native spellcasting statistic/target cast DC/rank to counteract choice and receipt, including checkpoint evidence. Bane is not a simple unconditional aura: pinned spell requires Will save, applies -1 attack status on failure while inside, allows later once-per-round expansion/retry of unaffected enemies; child effect `spell-effects:UTLp7omqsiC36bso` is a modifier-only unlimited child, not an Aura root. Implement reviewed save-gated membership and retry semantics through native checks; do not assume automatic counteraction or infer an Aura rule from the child. Board owner integration and reaction-aware movement remain separate.
+5. #309 separate UI workstream owns overlapping board, movement and resolver paths; do not overwrite its work. Further reviewed area ranks/shapes need independent source tests.
+6. Bind highest-value complete reviewed roots through shared contracts and native consumers: C legal acquisition/resources, D item/stat preparation, E check/damage scope, F aura/recurring event transactions. Require G's independent source tests; use unique-root census ordering, preserve separate complete-root/prose review.
 
 ## Foundry compatibility — director launch checkpoint (2026-12-05)
 

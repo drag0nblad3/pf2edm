@@ -1,6 +1,7 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {activateCompiledAuraChild,emptyCompiledEffects,removeCompiledEffect,type CompiledEffectDefinition} from '../effects/compiledEffects';
 import {appendEffectMembers,detachEffectMember,removeEffectGroup,validateEffectGroups,type EffectGroup} from '../effects/effectGroups';
+import {durationActivity,isValidDurationEvent} from '../effects/durations';
 import {liveCompiledEffectIssue} from './liveCompiledEffects';
 import {planReviewedAuraMembership,type AuraMembershipIntent,type ReviewedAuraApplication} from './reviewedAuraMembership';
 
@@ -118,14 +119,20 @@ export interface ReviewedAuraAuthority {
  applications:readonly {application:ReviewedAuraApplication;bindings:readonly ReviewedAuraChildBinding[]}[];
  nowSeconds?:number;
 }
+/** Membership is an identity set; movement can append links in a different
+ * order than deterministic reconstruction from current geometry. */
+function canonicalAuraGroups(groups:readonly EffectGroup[]):string{
+ return canonical([...groups].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(g=>({...g,members:[...g.members].sort((a,b)=>canonical(a)<canonical(b)?-1:canonical(a)>canonical(b)?1:0)})));
+}
 /** Closed roster validation for restore and pre-check authority. Require
  * settled geometry, the complete exact child inventory and authoritative
  * parent clocks. Do not repair or create effects while validating a save. */
 export function validateReviewedAuraRoster(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,
  savedGroups:readonly EffectGroup[],authority:ReviewedAuraAuthority):string|undefined{
  try{
+  if(authority.nowSeconds!==undefined&&!isValidDurationEvent({kind:'time',nowSeconds:authority.nowSeconds}))return 'Invalid aura elapsed clock';
   if(!Array.isArray(savedGroups)||validateEffectGroups(savedGroups)||validateEffectGroups(authority.groups)||
-   canonical(savedGroups)!==canonical(authority.groups))return 'Aura parent groups differ from authoritative lifecycle';
+   canonicalAuraGroups(savedGroups)!==canonicalAuraGroups(authority.groups))return 'Aura parent groups differ from authoritative lifecycle';
   const apps=authority.applications;
   if(new Set(apps.map(a=>a.application.groupId)).size!==apps.length||
    apps.length!==savedGroups.length||savedGroups.some(g=>!apps.some(a=>a.application.groupId===g.id)))
@@ -142,6 +149,14 @@ export function validateReviewedAuraRoster(actors:readonly Combatant[],encounter
     return 'Orphan aura recipient modifier';
   }
   for(const {application,bindings} of apps){
+   // An anchor-only parent has no child delta to expose a stale lifecycle.
+   // Require a live origin/source and active clock independently of membership.
+   const group=savedGroups.find(g=>g.id===application.groupId)!;
+   const origin=actors.find(a=>a.id===application.originId);
+   if(!origin||origin.defeated||application.source.acquisition.activation!=='active')return 'Unsettled aura parent lifecycle';
+   const active=durationActivity(group.duration,{encounterId:encounter.id,nowSeconds:authority.nowSeconds});
+   if(active===undefined)return 'unknown-aura-clock';
+   if(!active)return 'Unsettled aura parent lifecycle';
    const result=settleReviewedAuraChildren(actors,encounter,tileMap,savedGroups,application,bindings,authority.nowSeconds);
    if(result.plan.enter.length||result.plan.exit.length)return 'Aura geometry or source membership is not settled';
   }

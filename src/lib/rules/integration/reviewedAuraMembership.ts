@@ -1,3 +1,4 @@
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {RuleIssue} from '../core/contracts';
 import type {SourceOccurrence} from '../core/runtimeOwnership';
@@ -16,6 +17,12 @@ export interface ReviewedAuraDefinition{
  readonly rawFingerprint:string;
  readonly reviewId:string;
  readonly radiusFt:number;
+ /** Reviewed incoming effect traits with native whole-effect immunity semantics.
+  * Action traits and sensory/complex immunity policies are not inferred. */
+ readonly immunityTraits?:readonly ('mental'|'poison'|'disease'|'death'|'sleep'|'fear')[];
+ /** Independently reviewed special Sustain; fixed source radius is immutable. */
+ readonly growth?:{readonly expandFt:number;readonly maximumRadiusFt:number;readonly frequency:'once-per-round'|'each-action'};
+ readonly ownerMayDismiss?:boolean;
  /** Explicit reviewed native policy for this narrow geometry/lifecycle slice. */
  readonly policy:'native-creature-sides-active-combatants';
  readonly effects:readonly {
@@ -31,6 +38,8 @@ export interface ReviewedAuraApplication{
  readonly originId:string;
  readonly source:StampedRuntimeSource;
  readonly definition:ReviewedAuraDefinition;
+ /** Trusted application lifecycle state, never inferred from saved children. */
+ readonly expansion?:{readonly count:number;readonly castRound:number;readonly lastRound?:number};
 }
 export interface AuraMembershipIntent{
  readonly groupId:string;
@@ -54,6 +63,12 @@ export function auraAnchor(application:ReviewedAuraApplication):EffectMember{
  const {groupId,originId,definition}=application;
  return {kind:'aura',entityId:originId,occurrenceId:JSON.stringify([groupId,originId,definition.occurrence.path])};
 }
+export function reviewedAuraRadius(app:ReviewedAuraApplication):number|undefined{
+ const {definition:d,expansion:e}=app,g=d.growth;
+ if(!g)return e===undefined?d.radiusFt:undefined;
+ if(!Number.isSafeInteger(g.expandFt)||g.expandFt<=0||g.expandFt%5!==0||!Number.isSafeInteger(g.maximumRadiusFt)||g.maximumRadiusFt<=d.radiusFt||g.maximumRadiusFt>500||g.maximumRadiusFt%5!==0||!['once-per-round','each-action'].includes(g.frequency)||!e||!Number.isSafeInteger(e.count)||e.count<0||e.count>Math.ceil((g.maximumRadiusFt-d.radiusFt)/g.expandFt)||!Number.isSafeInteger(e.castRound)||e.castRound<1|| (e.count===0?e.lastRound!==undefined:!Number.isSafeInteger(e.lastRound)||e.lastRound!<=e.castRound)||g.frequency==='once-per-round'&&e.count>0&&e.count>e.lastRound!-e.castRound)return;
+ return Math.min(g.maximumRadiusFt,d.radiusFt+e.count*g.expandFt);
+}
 function memberFor(app:ReviewedAuraApplication,e:ReviewedAuraDefinition['effects'][number],recipientId:string):AuraMembershipIntent{
  return {groupId:app.groupId,originId:app.originId,recipientId,target:e.target,
   member:{kind:'other',entityId:recipientId,occurrenceId:JSON.stringify([app.groupId,recipientId,e.target.referenceId])}};
@@ -67,11 +82,11 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  groups:readonly EffectGroup[],application:ReviewedAuraApplication,nowSeconds?:number):AuraMembershipPlan{
  const issues:RuleIssue[]=[];
  const reject=(code:string,message:string):AuraMembershipPlan=>({enter:[],exit:[],retained:[],issues:[{code,ruleId:application.groupId,message}]});
- const {source,definition:d}=application;
+ const {source,definition:d}=application,radius=reviewedAuraRadius(application);
  const a=source.acquisition,o=d.occurrence;
  const index=/^system\.rules\.(0|[1-9][0-9]*)$/.exec(o.path)?.[1];
  if(!text(application.groupId)||!text(application.originId)||!text(d.reviewId)||!text(o.source.origin)||
-  !index||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
+  !index||(d.immunityTraits!==undefined&&(!Array.isArray(d.immunityTraits)||new Set(d.immunityTraits).size!==d.immunityTraits.length||d.immunityTraits.some(t=>!['mental','poison','disease','death','sleep','fear'].includes(t))))||radius===undefined||(d.ownerMayDismiss!==undefined&&typeof d.ownerMayDismiss!=='boolean')||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
   source.revision!==o.revision||a.documentId!==o.source.id||a.ownerId!==application.originId||
   !['active','inactive'].includes(a.activation)||!text(a.instanceId)||!Number.isSafeInteger(d.radiusFt)||d.radiusFt<=0||d.radiusFt%5!==0||d.radiusFt>500||
   !d.effects.length||d.effects.length>64||new Set(d.effects.map(e=>e.target.referenceId)).size!==d.effects.length||
@@ -109,9 +124,10 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  for(const e of d.effects)for(const recipient of actors){
   const intent=memberFor(application,e,recipient.id);all.set(intent.member.occurrenceId,intent);
   if(a.activation!=='active'||durationActive!==true||!origin||origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
+  if(explicitEffectTraitImmunities(recipient,d.immunityTraits).length)continue;
   const allied=(origin.side==='enemy')===(recipient.side==='enemy');
   if(e.affects==='allies'&&!allied||e.affects==='enemies'&&allied)continue;
-  const point=validateSpellPoint(origin,recipient,d.radiusFt,encounter,tileMap);
+  const point=validateSpellPoint(origin,recipient,radius!,encounter,tileMap);
   if(!point.ok&&point.reason==='invalid-point')return reject('invalid-aura-geometry','Native distance/point unavailable');
   if(point.ok)desired.set(intent.member.occurrenceId,intent);
  }

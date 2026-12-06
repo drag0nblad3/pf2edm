@@ -308,7 +308,7 @@ const ports: ResolverPorts<Combatant[]> = {
       if(geometry&&typeof x==='number'&&typeof y==='number'){
         const route=r.choices?.path;
         const path=Array.isArray(route)&&route.every(k=>typeof k==='string')?route as string[]:undefined;
-        const plan=route!==undefined&&!path?{route:'rejected' as const}:planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry,path);
+        const plan=route!==undefined&&!path?{route:'rejected' as const,reason:'Invalid selected route'}:planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry,path);
         facts['movement.route']=plan.route;
         if(plan.route==='resolver')Object.assign(facts,{'movement.x':plan.x,'movement.y':plan.y,'movement.z':plan.zFt,
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});

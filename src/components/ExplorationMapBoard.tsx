@@ -1,3 +1,7 @@
+import {useExplorationMapZoom} from './useExplorationMapZoom';
+import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
+import { dialogueMinutes,mapTravelMinutes,hotspotMinutes } from '../lib/campaigns/explorationTime';
+import {formatDuration} from '../lib/restTracking';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -41,7 +45,7 @@ import {
 } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { playSfx } from '../lib/sfx';
-import { buildCharacterInspect, InspectDetail, useInspect } from './InspectOverlay';
+import { buildCharacterInspect, useInspect } from './InspectOverlay';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 
 interface ExplorationMapBoardProps {
@@ -53,6 +57,8 @@ interface ExplorationMapBoardProps {
   activePc: CharacterSheet;
   selectedPcId: string;
   onSelectPc: (pcId: string) => void;
+  onAdvanceTime?: (minutes:number,label:string)=>void;
+  hubTravel?:boolean;
   // Exploration hotspots (optional)
   hotspots?: ExplorationHotspot[];
   hotspotResults?: Record<string, string>;
@@ -87,8 +93,6 @@ interface ExplorationMapBoardProps {
   onRecordChoice?: (spec: StoryChoiceSpec, actor: CharacterSheet, sourceName: string) => void;
 }
 
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 2.6;
 
 export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   sceneId,
@@ -99,6 +103,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   activePc,
   selectedPcId,
   onSelectPc,
+  onAdvanceTime,
+  hubTravel=false,
   hotspots = [],
   hotspotResults = {},
   hotspotGmDetails = {},
@@ -141,18 +147,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const { dmMode } = useDmMode();
   const prevVisibleIdsRef = useRef<Set<string> | null>(null);
 
-  // Pinch-zoom & wheel-zoom state
-  const [zoomScale, setZoomScale] = useState<number>(1);
-  const scrollWrapRef = useRef<HTMLDivElement | null>(null);
-  const mapStageRef = useRef<HTMLDivElement | null>(null);
-  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const pinchStateRef = useRef<{
-    startDist: number;
-    startScale: number;
-    anchorXRatio: number;
-    anchorYRatio: number;
-  } | null>(null);
-
+  const {zoomScale,setZoomScale,scrollWrapRef,mapStageRef,pinchStateRef,applyZoomAnchored,handlePointerDown,handlePointerMove,handlePointerUpOrCancel,MIN_ZOOM,MAX_ZOOM}=useExplorationMapZoom();
   const isMarkerSecret = (m: ExplorationMapMarker): boolean =>
     Boolean(m.hiddenByDefault || (m.hiddenUntilAnyFlag && m.hiddenUntilAnyFlag.length > 0));
 
@@ -214,56 +209,12 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     prevVisibleIdsRef.current = currentSet;
   }, [visibleMarkers]);
 
-  const clampZoom = (val: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(val.toFixed(2))));
-
-  const applyZoomAnchored = (nextScale: number, clientX?: number, clientY?: number) => {
-    const clamped = clampZoom(nextScale);
-    const wrap = scrollWrapRef.current;
-    if (!wrap || clamped === zoomScale) {
-      setZoomScale(clamped);
-      return;
-    }
-    const rect = wrap.getBoundingClientRect();
-    const focalX = clientX !== undefined ? clientX - rect.left : rect.width / 2;
-    const focalY = clientY !== undefined ? clientY - rect.top : rect.height / 2;
-    const ratioX = (wrap.scrollLeft + focalX) / Math.max(1, wrap.scrollWidth);
-    const ratioY = (wrap.scrollTop + focalY) / Math.max(1, wrap.scrollHeight);
-
-    setZoomScale(clamped);
-    requestAnimationFrame(() => {
-      if (!scrollWrapRef.current) return;
-      scrollWrapRef.current.scrollLeft = Math.max(
-        0,
-        ratioX * scrollWrapRef.current.scrollWidth - focalX
-      );
-      scrollWrapRef.current.scrollTop = Math.max(
-        0,
-        ratioY * scrollWrapRef.current.scrollHeight - focalY
-      );
-    });
-  };
-
-  // Non-passive mouse-wheel / trackpad zoom
-  useEffect(() => {
-    const el = scrollWrapRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
-        if (!e.ctrlKey && !e.metaKey && zoomScale <= 1 && e.deltaY > 0) return;
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          const delta = e.deltaY > 0 ? -0.15 : 0.15;
-          applyZoomAnchored(zoomScale + delta, e.clientX, e.clientY);
-        }
-      }
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [zoomScale]);
-
   const movePartyTo = (nextX: number, nextY: number, explicitMarkerId?: string) => {
     const cx = Math.max(4, Math.min(96, nextX));
     const cy = Math.max(6, Math.min(94, nextY));
+    const pace=Math.min(...party.map(p=>p.speedFt).filter(speed=>Number.isFinite(speed)&&speed>0));
+    const minutes=mapTravelMinutes(partyPos,{x:cx,y:cy},mapConfig,pace,hubTravel);
+    if(minutes>0)onAdvanceTime?.(minutes,`Walk through ${sceneTitle}`);
     setPrevPos(partyPos);
     setPartyPos({ x: cx, y: cy });
     playSfx('move');
@@ -347,59 +298,6 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     movePartyTo(xPct, yPct);
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activePointersRef.current.size === 2 && scrollWrapRef.current) {
-      const pts = Array.from(activePointersRef.current.values());
-      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      const wrap = scrollWrapRef.current;
-      const rect = wrap.getBoundingClientRect();
-      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
-      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
-      pinchStateRef.current = {
-        startDist: Math.max(10, dist),
-        startScale: zoomScale,
-        anchorXRatio: (wrap.scrollLeft + midX) / Math.max(1, wrap.scrollWidth),
-        anchorYRatio: (wrap.scrollTop + midY) / Math.max(1, wrap.scrollHeight),
-      };
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!activePointersRef.current.has(e.pointerId)) return;
-    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activePointersRef.current.size === 2 && pinchStateRef.current && scrollWrapRef.current) {
-      const pts = Array.from(activePointersRef.current.values());
-      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      const nextScale = clampZoom(
-        pinchStateRef.current.startScale * (dist / pinchStateRef.current.startDist)
-      );
-      const wrap = scrollWrapRef.current;
-      const rect = wrap.getBoundingClientRect();
-      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
-      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
-      setZoomScale(nextScale);
-      requestAnimationFrame(() => {
-        if (!scrollWrapRef.current || !pinchStateRef.current) return;
-        scrollWrapRef.current.scrollLeft = Math.max(
-          0,
-          pinchStateRef.current.anchorXRatio * scrollWrapRef.current.scrollWidth - midX
-        );
-        scrollWrapRef.current.scrollTop = Math.max(
-          0,
-          pinchStateRef.current.anchorYRatio * scrollWrapRef.current.scrollHeight - midY
-        );
-      });
-    }
-  };
-
-  const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLDivElement>) => {
-    activePointersRef.current.delete(e.pointerId);
-    if (activePointersRef.current.size < 2) {
-      pinchStateRef.current = null;
-    }
-  };
-
   const renderAvatar = (
     src: string | null | undefined,
     name: string,
@@ -461,6 +359,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     const actor = resolveSkillActor(opt.skill);
     const resultKey = inlineResultKey(opt, actor);
     if (inlineOptionResults[resultKey]) return;
+    onAdvanceTime?.(dialogueMinutes(opt),`Conversation: ${marker.npcName||marker.label}`);
     let text = opt.outcomes.success;
     let succeeded = true;
     let gmDetail: string | undefined;
@@ -543,87 +442,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
   const discoveredCount = visibleMarkers.filter((m) => isMarkerResolved(m)).length;
 
-  const renderMarkerIcon = (m: ExplorationMapMarker, resolved: boolean) => {
-    const iconCls = 'w-3 h-3 md:w-3.5 md:h-3.5 text-[#11141B]';
-    if (resolved) return <Check className={iconCls} />;
-    if (isMarkerSecret(m) && m.kind !== 'exit' && m.kind !== 'climax') {
-      return <Eye className={iconCls} />;
-    }
-    switch (m.kind) {
-      case 'conversation':
-        return <MessageSquare className={iconCls} />;
-      case 'skill_check':
-        return <Search className={iconCls} />;
-      case 'exit':
-        return <DoorOpen className={iconCls} />;
-      case 'climax':
-        return <Swords className={iconCls} />;
-      case 'hub_lead': {
-        const lead = m.hubLeadId ? hubLeads.find((l) => l.id === m.hubLeadId) : undefined;
-        if (lead?.category === 'Optional Combat') return <Swords className={iconCls} />;
-        if (lead?.category === 'Conversation' || lead?.category === 'Influence')
-          return <MessageSquare className={iconCls} />;
-        if (lead?.category === 'Investigation') return <Search className={iconCls} />;
-        return <Compass className={iconCls} />;
-      }
-      default:
-        return <Sparkles className={iconCls} />;
-    }
-  };
-
-  const markerToneClass = (m: ExplorationMapMarker, resolved: boolean, isActive: boolean) => {
-    const ring = isActive ? 'ring-2 ring-white/90 scale-110' : 'ring-1 ring-[#11141B]';
-    if (resolved) return `bg-[#62C38E] ${ring}`;
-    if (isMarkerSecret(m)) return `bg-[#67D5E8] ${ring}`;
-    if (m.kind === 'exit' || m.kind === 'climax') return `bg-[#E5B85C] ${ring}`;
-    if (m.kind === 'conversation') return `bg-[#E5B85C] ${ring}`;
-    if (m.kind === 'hub_lead') return `bg-[#D4A24C] ${ring}`;
-    return `bg-[#F3D18A] ${ring}`;
-  };
-
-  const buildMarkerInspect = (m: ExplorationMapMarker): InspectDetail => {
-    const resolved = isMarkerResolved(m);
-    const isSecret = isMarkerSecret(m);
-    const linkedHotspot = m.hotspotId ? hotspots.find((h) => h.id === m.hotspotId) : undefined;
-    const linkedLead = m.hubLeadId ? hubLeads.find((l) => l.id === m.hubLeadId) : undefined;
-    const stats: Array<{ label: string; value: string }> = [
-      { label: 'Type', value: m.kind.replace('_', ' ') },
-      { label: 'Status', value: resolved ? 'Explored' : isSecret ? 'Discovered Secret' : 'Unexplored' },
-    ];
-    if (linkedHotspot?.skill) {
-      stats.push({
-        label: 'Check',
-        value: linkedHotspot.isSecret
-          ? `${linkedHotspot.skill} (Secret)`
-          : `${linkedHotspot.skill} DC ${linkedHotspot.dc ?? '—'}`,
-      });
-    }
-    if (linkedLead) {
-      stats.push({ label: 'Category', value: linkedLead.category });
-      stats.push({ label: 'Time Cost', value: `${linkedLead.timeCostSegments} Segment` });
-    }
-    const sections: Array<{ heading?: string; body: string }> = [];
-    if (m.eventText) sections.push({ heading: 'Overview', body: m.eventText });
-    if (linkedHotspot) sections.push({ heading: 'Investigation', body: linkedHotspot.description });
-    if (linkedLead) sections.push({ heading: 'Lead Brief', body: linkedLead.description });
-    if (m.discoveryNote) sections.push({ heading: 'Discovery Note', body: m.discoveryNote });
-    if (sections.length === 0) {
-      sections.push({
-        heading: 'Waypoint',
-        body: m.subtitle || 'Tap to move your party medallion here and interact.',
-      });
-    }
-    return {
-      title: m.label,
-      subtitle: m.npcName
-        ? `${m.npcName}${m.npcRole ? ` · ${m.npcRole}` : ''}`
-        : m.subtitle || location,
-      badge: resolved ? 'Done' : isSecret ? 'Secret' : undefined,
-      accent: resolved ? 'green' : isSecret ? 'blue' : 'gold',
-      stats,
-      sections,
-    };
-  };
+  const renderMarkerIcon = (m:ExplorationMapMarker,resolved:boolean)=>markerIcon(m,resolved,isMarkerSecret,hubLeads);
+  const markerToneClass = (m:ExplorationMapMarker,resolved:boolean,isActive:boolean)=>markerTone(m,resolved,isActive,isMarkerSecret);
+  const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location);
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-white/10 overflow-hidden">
@@ -1057,7 +878,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                           ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
                               hsCheck?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`
-                          : `Inspect with ${hsActor.name}`}
+                          : `Inspect with ${hsActor.name}`} · {formatDuration(hotspotMinutes(activeHotspot))}
                         {dmMode && activeHotspot.isSecret && (
                           <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
@@ -1155,7 +976,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span>
+                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
