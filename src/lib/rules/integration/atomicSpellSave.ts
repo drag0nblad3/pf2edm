@@ -53,7 +53,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  const caster=actorFor(state,selection.actorId),target=actorFor(state,targetId);
  if(!caster||!target||caster.side!=='pc'||target.side!=='enemy'||target.defeated||caster.id===target.id||state.filter(c=>c.id===targetId).length!==1)return 'Invalid hostile target';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
- if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell))||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
+ if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell,caster.level))||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
  // Retain all name-owned special handlers until explicitly migrated.
  const name=spell.name.toLowerCase();
  if(['heal','harm','lay on hands','heal animal','shield','guidance','bless','bane','sure strike','true strike','runic weapon','magic weapon','force barrage','magic missile','force bolt','soothe','hydraulic push'].includes(name)||name.includes('eidolon'))return 'Special spell handler not migrated';
@@ -87,7 +87,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const selection=selectionFor(request);
  const plan=selection?planSpellCastDebit(snapshot.state,selection):undefined;
  const spell=plan?.ok?plan.spell:undefined;
- const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
+ const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell,actorFor(snapshot.state,request.actorId)?.level)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
  const bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const validate=(state:readonly Combatant[])=>{
