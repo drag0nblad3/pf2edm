@@ -1,3 +1,5 @@
+import {advanceCombatOwnedEffects} from './liveCompiledEffects';
+import {encounterRoundSeconds} from './encounterTime';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {recoverLiveActorTurn,recoverLiveReaction,reduceLiveCondition} from '../combat/conditionState';
 import {heldImplementBonus} from './thaumaturge';
@@ -37,6 +39,7 @@ interface BoardTurnContext {
   combatants: Combatant[];
   sizeGeometry?:SizeGeometry;
   auraGeometry?:{encounter:CombatEncounterData;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
+  encounterStartSeconds?:number;
   turnIndex: number;
   /** Current round (Quick Alchemy potency windows). */
   round?: number;
@@ -51,7 +54,7 @@ interface BoardTurnContext {
 }
 
 /** End-of-turn processing and start-of-turn state reset. The board owns prompt and transaction guards. */
-export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, auraGeometry, turnIndex, round = 1, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
+export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, auraGeometry, encounterStartSeconds, turnIndex, round = 1, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
@@ -236,7 +239,9 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const crossedState=skippedPrimaryIds.reduce((state,id)=>advanceInactiveTurnDurations(state,id,sizeGeometry),endTick.combatants);
-      const startTick = tickConditionDurations(crossedState, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
+      const now=wrapped?encounterRoundSeconds(encounterStartSeconds,round+1):undefined;
+      const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
+      const startTick = tickConditionDurations(timedState, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const healedState=startHymnTurn(startState,[nextActor.id,...nextLinkedIds]);
       const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
