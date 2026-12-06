@@ -287,3 +287,16 @@ assert.equal(settlePendingStrikeRoll({...pendingRoll,ac:30}).degree,'criticalFai
 assert.equal(settlePendingStrikeRoll({...pendingRoll,natural:20}).degree,'criticalSuccess');
 assert.equal(settlePendingStrikeRoll({...pendingRoll,degreeAdjustments:undefined}).degree,'failure');
 assert.equal(settlePendingStrikeRoll(JSON.parse(JSON.stringify(pendingRoll))).degree,'success');
+
+import {snapshotStrikeDamageContributions} from '../src/lib/rules/integration/atomicStrike';
+const damageInput={diceOverrides:[{id:'fixture:deferred-faces',priority:0,mode:'faces' as const,value:12}],riderAlterations:[{id:'fixture:deferred-type',targetId:actualPackRider.id,priority:0,property:'damage-type' as const,mode:'override' as const,value:'fire'}]};
+const capturedDamage=snapshotStrikeDamageContributions(damageInput)!;
+damageInput.diceOverrides[0].value=4;
+damageInput.riderAlterations[0].value='cold';
+const restoredDamage=JSON.parse(JSON.stringify(capturedDamage));
+const deferredDamage=planStrikeDamage(pack,target,weapon,packState,1,false,false,false,{tileMap:tiles,...restoredDamage},maxRoll);
+assert.equal(deferredDamage.baseDmg,15);
+assert.deepEqual(deferredDamage.extraPackets,[{type:'fire',amount:4,precision:4}]);
+assert.deepEqual(deferredDamage.weaponDiceOverrideIds,['fixture:deferred-faces']);
+assert.equal(plan(pack,weapon,false,false,packState).baseDmg,11);
+assert.equal(snapshotStrikeDamageContributions(),undefined);
