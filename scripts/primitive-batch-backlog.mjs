@@ -11,6 +11,7 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 const nativeLeaves=new Set(['vitality.healing','condition.apply','check.save','damage.apply']);
 const reusableOperations=new Map([
  ['damage.persistent','saveOutcomeSettlement / persistentDamage'],
+ ['damage.scale-owning','bindReviewedPrimitiveSaveProfile / composeSaveBatch'],
  ['effect.immunity-window','grantTemporaryImmunityFromTemplate'],
  ['effect.remove-owning','settleReviewedCompiledExpiry'],
  ['restriction.apply','native action eligibility / condition recovery'],
@@ -63,7 +64,7 @@ export function makeContentBacklog(){
     const next=l.segments[index+1];
     const producer=s.clauses?.length===1?s.clauses[0].steps:undefined;
     const link=l.sourceLayer==='base'&&s.kind==='ordinary'&&s.section===null&&s.heightened===null&&s.list===null&&!s.unresolved?.length&&
-      next?.kind==='outcomes'&&next.section===null&&next.heightened===null&&next.list===null&&!next.unresolved?.length&&
+      next?.kind==='outcomes'&&next.separatorBefore!==true&&next.section===null&&next.heightened===null&&next.list===null&&!next.unresolved?.length&&
       producer?.length===1&&producer[0].primitive==='check.roll'&&producer[0].input?.kind==='save'&&producer[0].input?.basic!==true&&
       degrees.every(d=>next.branches?.[d]?.length);
     if(link){

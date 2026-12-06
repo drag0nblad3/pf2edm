@@ -29,5 +29,14 @@ test('partial explicit degrees remain unfilled; wrong source, conflicts, boundar
  assert.equal(compileOutcomeCandidates(row(check+branches,[{...save,input:{...save.input,statistic:'fortitude'}}]))[0].reason,'structured-prose-save-conflict');
  assert.equal(compileOutcomeCandidates(row(partial))[0].status,'unlinked');
  assert.equal(compileOutcomeCandidates(row('<p><strong>Failure</strong> Uninterpreted rule here.</p>',[save]))[0].reason,'unresolved-outcome-span');
- const embedded=row(partial,[save]);embedded.parentId='actor';assert.equal(compileOutcomeCandidates(embedded)[0].status,'unlinked');
+ const embedded=row(partial,[save]);embedded.parentId='actor';const [embeddedCandidate]=compileOutcomeCandidates(embedded);assert.equal(embeddedCandidate.status,'compiled-unbound');assert.equal(embeddedCandidate.owner.sourceScope,'embedded');
+});
+
+test('structured save can own a separated block, but never a competing prose check; unresolved degrees are not empty',()=>{
+ const separated=row('<hr/>'+branches,[save]);
+ const [a]=compileOutcomeCandidates(separated);assert.equal(a.status,'compiled-unbound');assert.equal(a.separatorBefore,true);assert.equal(a.owner.kind,'structured-source-save');
+ assert.equal(compileOutcomeCandidates(row(check+'<hr/>'+branches,[save]))[0].status,'unlinked');
+ const partial=row('<p><strong>Failure</strong> The target is @UUID[fixture]{Frightened 1}.</p><p><strong>Critical Failure</strong> Unknown rule here.</p>',[save]);
+ const [b]=compileOutcomeCandidates(partial);assert.equal(b.status,'compiled-unbound');assert.equal(b.full,false);assert.deepEqual(b.unresolvedDegrees,['criticalFailure']);assert.deepEqual(b.missingDegrees,['success','criticalSuccess']);assert.equal(b.clauseCount,1);
+ assert.equal(b.plan.outcomeMarkers.length,0);
 });
