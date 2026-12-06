@@ -6,6 +6,7 @@ import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
 import type {ReviewedAuraApplication} from '../src/lib/rules/integration/reviewedAuraMembership';
 import type {ReviewedAuraAuthority,ReviewedAuraChildBinding} from '../src/lib/rules/integration/reviewedAuraEffects';
 import {reconcileReviewedIntrinsicAuras} from '../src/lib/rules/integration/reviewedIntrinsicAuras';
+import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from '../src/lib/rules/integration/reviewedAuraBoundary';
 import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
 export function verifyIntrinsicAuraAcquisition(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,executableAura:ReviewedAuraApplication,bindings:ReviewedAuraChildBinding[],ally:Combatant){
 
@@ -29,6 +30,26 @@ export function verifyIntrinsicAuraAcquisition(actors:readonly Combatant[],encou
  assert.deepEqual(inactive,removed);
  assert.equal(activate(removed.actors,removed.authority,[stamped]).authority.groups[0].id,first.authority.groups[0].id);
 
+ // A valid aura may have an anchor but no recipients. Such an empty
+ // membership must not hide an expired clock, lost source or defeated origin.
+ const entry=first.authority.applications[0];
+ const anchorOnly={...entry,application:{...entry.application,definition:{...entry.application.definition,effects:entry.application.definition.effects.map(e=>({...e,includesSelf:false}))}}};
+ const origin=actors.find(a=>a.id===entry.application.originId)!;
+ const anchorGroup={...first.authority.groups[0],members:first.authority.groups[0].members.filter(m=>m.kind==='aura')};
+ const solo=[origin];
+ const emptyMembership=settleReviewedAuraBoundary(solo,encounter,tileMap,{groups:[anchorGroup],applications:[anchorOnly],nowSeconds:5});
+ assert.equal(emptyMembership.authority.groups[0].members.length,1);
+ assert.doesNotThrow(()=>reviewedAuraCheckClock(solo,encounter,tileMap,emptyMembership.authority));
+ const expiredAuthority={...emptyMembership.authority,groups:[{...anchorGroup,duration:{kind:'elapsed' as const,expiresAtSeconds:6}}],nowSeconds:6};
+ assert.throws(()=>reviewedAuraCheckClock(solo,encounter,tileMap,expiredAuthority),/Unsettled aura parent lifecycle/);
+ assert.equal(settleReviewedAuraBoundary(solo,encounter,tileMap,expiredAuthority).authority.groups.length,0);
+ assert.throws(()=>reviewedAuraCheckClock(solo,encounter,tileMap,{...emptyMembership.authority,applications:[{...anchorOnly,application:{...anchorOnly.application,source:{...anchorOnly.application.source,acquisition:{...anchorOnly.application.source.acquisition,activation:'inactive'}}}}]}),/Unsettled aura parent lifecycle/);
+ assert.throws(()=>reviewedAuraCheckClock([{...origin,defeated:true}],encounter,tileMap,emptyMembership.authority),/Unsettled aura parent lifecycle/);
+ assert.throws(()=>reviewedAuraCheckClock([],encounter,tileMap,emptyMembership.authority),/Unsettled aura parent lifecycle/);
+ for(const nowSeconds of [NaN,Infinity,-1]){
+  assert.throws(()=>reviewedAuraCheckClock(solo,encounter,tileMap,{...emptyMembership.authority,nowSeconds}),/Invalid aura elapsed clock/);
+  assert.throws(()=>settleReviewedAuraBoundary(solo,encounter,tileMap,{...empty,nowSeconds}),/Invalid aura elapsed clock/);
+ }
  // Real checkpoint decoder must reconstruct authority from the independent
  // acquisition census and geometry, then validate saved data without repairs.
  const input:IntrinsicAuraCheckpointAuthority={kind:'intrinsic-aura-census',census:[stamped],reviewed:[review]};
