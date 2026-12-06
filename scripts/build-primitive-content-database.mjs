@@ -40,7 +40,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},embeddedFieldMatches={},embeddedFieldChanges={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
- const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
+ const context={sourceRevision:archive.manifest.revision,resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
  const compositionCensus=makeCompositionCensus(),registeredPrimitives=new Set(registry.map(x=>x.id));
  const structuredReviewer=makeStructuredReviewer(archive),referenceBinding=makePrimitiveReferenceBinding(archive),directRequirements=new Map(),dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
  const localization=makeLocalizationIndex(options.localization?loadLocalization(options.localization,archive.manifest.revision):null,context);
@@ -106,7 +106,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
         const {system}=materializeSourceRank(r,p.rank,p.overlayId);
         const html=system.description?.value??'';
         if(html===(r.system.description?.value??''))continue;
-        if(!variantProse.has(html))variantProse.set(html,{rankModes:[],clauses:translateProse(html,context)});
+        if(!variantProse.has(html))variantProse.set(html,{rankModes:[],clauses:translateProse(html,{...context,directSourceScope:{sourceLayer:'rank-mode'}})});
         variantProse.get(html).rankModes.push({rank:p.rank,overlayId:p.overlayId});variantModes++;
        }catch(e){const reason=String(e.message);variantErrors.push({rank:p.rank,overlayId:p.overlayId,reason});variantFailures++;variantFailureReasons[reason]=(variantFailureReasons[reason]??0)+1;}
       }
@@ -128,7 +128,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
         rankCounts.byKind[layer.kind]=(rankCounts.byKind[layer.kind]??0)+1;
         if(layer.html!==null){
          rankCounts.describedLayers++;
-         layer.clauses=translateProse(layer.html,context).map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}));
+         layer.clauses=translateProse(layer.html,{...context,directSourceScope:{sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}).map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}));
          clauses.add(row,layer.clauses,low);
         }
        }
@@ -187,7 +187,9 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  writeLines('source-dependency-closure.jsonl',closure.rows);
  writeLines('source-dependency-cycles.jsonl',closure.cycles);
  const unresolved=clauseResult.rows.filter(r=>r.status==='unresolved');
- const sample=({kind,raw,scope,groups,lowGroups,occurrences,examples,triage})=>({kind,sample:raw.slice(0,350),scope,groups,lowGroups,occurrences,triage,examples:examples.slice(0,1)});
+ // Direct semantic authoring requires the complete original clause, not
+ // a truncated example. Keep the high-priority work queue inspectable.
+ const sample=({kind,raw,scope,groups,lowGroups,occurrences,examples,triage})=>({kind,sample:raw,scope,groups,lowGroups,occurrences,triage,examples:examples.slice(0,1)});
  const topDescriptive=clauseResult.rows.filter(r=>r.status==='descriptive').slice(0,30).map(sample);
  const topUnresolved=unresolved.slice(0,30).map(sample);
  const topMechanicalUnresolved=unresolved.filter(r=>['partially-translated-rule','explicit-rule-context','mechanical-signal-review'].includes(r.triage)).slice(0,30).map(sample);

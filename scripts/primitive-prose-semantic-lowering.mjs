@@ -1,3 +1,4 @@
+// Lower semantic nodes into the review-only primitive IR.
 const op=(primitive,input)=>({primitive,input});
 const unique=xs=>[...new Set(xs)].sort();
 export function lowerNode(n){
