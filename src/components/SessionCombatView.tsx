@@ -1,4 +1,5 @@
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
+import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 import {
   CampaignState,
@@ -131,6 +132,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             key={currentNode.id + ':' + JSON.stringify(Object.entries(creatureTemplatesByNode[currentNode.id] ?? {}).sort())}
             checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
             encounter={applyEncounterTerrainModifications({ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id], enemyDifficulty: enemyDifficulty ?? currentNode.encounter.enemyDifficulty }, sessionFlags)}
+            encounterStartSeconds={campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {
