@@ -1,7 +1,8 @@
+import {buildBoardEffectAreas} from '../lib/rules/integration/boardEffectPreview';
 import {readMapPreference,writeMapPreference,isBooleanPreference} from '../lib/battleMapPreferences';
 import {CombatBoardEffectLayer} from './CombatBoardEffectLayer';
 import {CombatBoardPlanningLayer} from './CombatBoardPlanningLayer';
-import {useEffect,useRef,useState, type PointerEvent} from 'react';
+import {useEffect,useMemo,useRef,useState, type PointerEvent} from 'react';
 import {occupiesSquare,tileKey} from '../lib/combatEngine';
 
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -13,6 +14,7 @@ import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
 
 export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}) {
   const { encounter, viewportRef, tilePx, pan, onPointerDown, onPointerMove, onPointerUp, mapLayerMode } = context;
+  const areas=useMemo(()=>buildBoardEffectAreas(context.storedCombatants,encounter,context.tileMap,context.darknessZones,context.dmMode),[context.storedCombatants,encounter,context.tileMap,context.darknessZones,context.dmMode]);
   const [showEffectAreas,setShowEffectAreas]=useState(()=>readMapPreference('effects',true,isBooleanPreference));
   const [showSight,setShowSight]=useState(()=>readMapPreference('sight',false,isBooleanPreference));
   useEffect(()=>writeMapPreference('effects',showEffectAreas),[showEffectAreas]);
@@ -86,13 +88,13 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             onPointerUp={up}
             onPointerCancel={cancel}
             onPointerLeave={cancel}
-            className="relative flex-1 min-h-0 rounded-xl overflow-hidden border border-white/15 bg-[#0D1017] select-none touch-none overscroll-contain cursor-grab active:cursor-grabbing"
+            className="relative flex-1 min-h-0 rounded-xl overflow-hidden border border-white/15 bg-[#0D1017] select-none touch-auto overscroll-contain cursor-grab active:cursor-grabbing"
           >
               {context.mapPresentation.showTarget&&<CombatBoardTargetHud context={context}/>}
 
               <CombatBoardMapTools context={context} showEffects={showEffectAreas} toggleEffects={()=>setShowEffectAreas(v=>!v)} showSight={showSight} toggleSight={()=>setShowSight(v=>!v)}/>
 
-              <CombatBoardMapOverlays context={context}/>
+              <CombatBoardMapOverlays context={context} effectAreas={areas}/>
 
             {/* Map Stage */}
             <div
@@ -103,7 +105,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
                 height: encounter.gridHeight * tilePx,
                 transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`,
               }}
-              className="relative will-change-transform"
+              className="relative will-change-transform touch-none"
             >
               {encounter.backgroundMapUrl && (
                 <img
@@ -123,7 +125,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
 
               <CombatBoardGridTiles context={context}/>
 
-              {showEffectAreas&&<CombatBoardEffectLayer context={context}/>}
+              {showEffectAreas&&<CombatBoardEffectLayer context={context} areas={areas}/>}
               <CombatBoardPlanningLayer context={context} showSight={showSight}/>
               <CombatBoardTokensLayer context={context}/>
             </div>

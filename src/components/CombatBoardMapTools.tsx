@@ -8,7 +8,7 @@ export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight
  const {tilePx,centerCameraOn,applyZoomAtPoint,handleFitFullMat,mapLayerMode,activeCombatant,cycleMapLayerMode}=context;
  const keyClass='h-9 min-w-9 flex items-center justify-center rounded-md text-[#D1D5DB] hover:bg-white/10';
  const layerLabel=mapLayerMode==='art_rules'?'Art + rules':mapLayerMode==='rules_high'?'High rules':'Clean art';
- return <div onPointerDown={e=>e.stopPropagation()} className="absolute top-1 right-1 z-40 flex items-start rounded-lg bg-[#11141B]/92 border border-white/15 shadow-lg">
+ return <div data-map-control onPointerDown={e=>e.stopPropagation()} className="absolute top-1 right-1 z-40 flex items-start rounded-lg bg-[#11141B]/92 border border-white/15 shadow-lg">
    <button type="button" className={keyClass} title="Fit full map" aria-label="Fit full map" onClick={handleFitFullMat}><Maximize className="w-3.5 h-3.5"/></button>
    <button type="button" className={keyClass} title="Center on active creature" aria-label="Center on active creature" onClick={()=>{if(activeCombatant)centerCameraOn(activeCombatant.x,activeCombatant.y);}}><LocateFixed className="w-3.5 h-3.5 text-[#E5B85C]"/></button>
    <details className="relative">
