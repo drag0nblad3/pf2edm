@@ -104,4 +104,70 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
 
 }
 
+
+ // Published burst cantrip, including heightening and critical-failure
+ // persistent damage. The origin corner touches four squares; both target
+ // wolves are in the declared burst, the third is outside.
+ {
+ const id='spells:thAHF1zxNplLCJPO',name='Caustic Blast';
+ const raw=source.find(r=>r.id===id);assert.ok(raw);
+ assert.equal(raw.publication.title,'Pathfinder Player Core');
+ assert.equal(raw.system.level.value,1);
+ assert.ok(raw.system.traits.value.includes('cantrip'));
+ assert.deepEqual(raw.system.defense.save,{basic:true,statistic:'reflex'});
+ assert.equal(raw.system.time.value,'2');assert.equal(raw.system.range.value,'30 feet');
+ assert.equal(raw.system.area.type,'burst');assert.equal(raw.system.area.value,5);
+ const key=Object.keys(raw.system.damage)[0];
+ assert.equal(raw.system.damage[key].formula,'1d8');assert.equal(raw.system.damage[key].type,'acid');
+ assert.equal(raw.system.heightening.interval,2);assert.equal(raw.system.heightening.damage[key],'1d8');
+ assert.ok(raw.system.description.value.includes('persistent acid damage'));
+ assert.deepEqual(raw.system.rules,[]);
+ for(const level of [1,3,5]){
+  const draft=createRecommendedDraft('Wizard',level);
+  const sheet=buildCharacterSheetFromDraft({...draft,attachCompanion:false,selectedCantrips:[name,...draft.selectedCantrips.filter(n=>n!==name)]});
+  const encounter:CombatEncounterData={id:'g-burst-'+level,title:'Burst verification',subtitle:'Independent area geometry',description:'Pinned source and native wizard',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
+   instantiateCreature({compendiumId:wolf.id,id:'burst-wolf-a',spawnX:3,spawnY:2}),
+   instantiateCreature({compendiumId:wolf.id,id:'burst-wolf-b',spawnX:4,spawnY:3}),
+   instantiateCreature({compendiumId:wolf.id,id:'burst-outside',spawnX:6,spawnY:6})
+  ]};
+  const actors=initializeCombatants([sheet],encounter,[]),caster=actors.find(a=>a.side==='pc')!;
+  const victims=actors.filter(a=>a.side==='enemy'&&a.x<5),outside=actors.find(a=>a.side==='enemy'&&a.x===6)!;
+  assert.equal(victims.length,2);
+  const option=buildCastOptions(caster).find(o=>o.kind==='cantrip'&&o.spell.name===name);assert.ok(option?.usable);
+  const rank=Math.ceil(level/2),dice=rank===3?2:1;
+  assert.equal(reviewedAtomicDirectSaveSource(option.spell,level),id);
+  assert.equal(reviewedAtomicDirectSaveSource({...option.spell,areaRadiusFt:10},level),undefined);
+  assert.equal(reviewedAtomicDirectSaveSource(option.spell),undefined);
+  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
+  const snapshot=initialCombatantSnapshot(actors);
+  const request=areaSaveSpellRequest('g-burst-cast-'+level,selection,{x:4,y:3},actors,option.spell,g);
+  assert.ok(request);assert.deepEqual(request.targetIds,victims.map(v=>v.id));
+  assert.ok(previewDirectSaveSpell(snapshot,request,g).allowed,JSON.stringify(previewDirectSaveSpell(snapshot,request,g)));
+  const noRoll={next:()=>{throw Error('Invalid/replayed burst must not roll');}};
+  assert.equal(executeDirectSaveSpell(snapshot,{...request,targetIds:[victims[0].id]},0,g,noRoll).status,'rejected');
+  assert.equal(executeDirectSaveSpell(snapshot,{...request,choices:{...request.choices,aimX:11,aimY:11}},0,g,noRoll).status,'rejected');
+  const dc=caster.spellcasters![option.casterIndex].spellDC;
+  for(const [first,second] of [[1,20],[20,1],[10,10]]){
+   const tape:number[]=[(first-.5)/20,...Array.from({length:dice},()=>1.5/8),(second-.5)/20];
+   const result=executeDirectSaveSpell(snapshot,request,0,g,{next:()=>{const v=tape.shift();assert.ok(v!==undefined,'No additional damage rolls');return v;}});
+   assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(tape.length,0);
+   const after=result.snapshot.state.find(a=>a.id===caster.id)!;
+   assert.equal(after.actionsRemaining,1);assert.deepEqual(after.spellcasters,caster.spellcasters);
+   for(const [index,v] of victims.entries()){
+    const degree=expectedDegree(index===0?first:second,v.saves.reflex,dc),amount=dice*2;
+    const damage=degree==='criticalFailure'?amount*2:degree==='failure'?amount:degree==='success'?Math.floor(amount/2):0;
+    const target=result.snapshot.state.find(a=>a.id===v.id)!;
+    assert.equal(target.currentHp,v.currentHp-damage);
+    const condition=target.conditions.find(k=>k.name==='Persistent Damage'&&k.damageType==='acid');
+    if(degree==='criticalFailure')assert.equal(condition?.damageFormula,String(dice));
+    else assert.equal(condition,undefined);
+   }
+   assert.equal(result.snapshot.state.find(a=>a.id===outside.id)?.currentHp,outside.currentHp);
+   assert.equal(result.snapshot.receipts[0].changes.filter(c=>c.type==='spell.debit').length,1);
+   assert.equal(executeDirectSaveSpell(result.snapshot,request,0,g,noRoll).status,'replayed');
+  }
+ }
+ console.log('Independent Caustic Blast effective ranks 1–3: exact burst geometry, shared damage, persistent acid on critical failure, no slot cost, forged aim rejection and replay.');
+ }
 }
