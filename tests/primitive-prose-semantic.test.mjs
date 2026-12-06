@@ -66,7 +66,101 @@ test('parallel parser comparison evaluates operations rather than family names',
  const rows=translateProse('<p>The target takes 2 fire damage. You regain 2 Hit Points.</p><p>The target must attempt a Will save.</p><p>The target may roll a Will saving throw.</p>',ctx);
  assert.equal(rows[0].parserComparison.status,'equivalent-operations');
  assert.equal(rows[0].semantic.evidence.length,2);
- assert.equal(rows[1].parserComparison.status,'different-operations-review');
- assert.equal(rows[1].parserComparison.alternativeSteps[0].input.optional,false);
+ assert.equal(rows[1].parserComparison.status,'semantic-refinement');
+ assert.equal(rows[1].steps[0].input.optional,false);
+ assert.equal(rows[1].steps[0].input.dcBinding,'requires-review');
  assert.equal(rows[2].parserComparison.status,'semantic-only');
+});
+
+test('condition, modifier and damage grammar share composition without special cases',()=>{
+ const docs={sickened:{id:'sickened',name:'Sickened',type:'condition'},slowed:{id:'slowed',name:'Slowed',type:'condition'}};
+ const context={resolveRef:ref=>({status:'exact-source',targetId:ref}),getDocument:id=>docs[id]};
+ const p=semanticProse('The target takes 2 fire damage and becomes @UUID[sickened]{Sickened 2} and gains a +1 status bonus to AC.',scope,context,()=>null);
+ assert.deepEqual(p.steps.map(s=>s.primitive),['damage.combat-application','condition.apply','effect.check-modifier']);
+ assert.equal(p.steps[1].input.value,2);
+ assert.equal(p.steps[2].input.value,1);
+ assert.equal(semanticProse('The target becomes @UUID[sickened]{Sickened}.',scope,context,()=>null),null);
+});
+test('trait predicates bind independently of consequences and preserve negation',()=>{
+ const p=parse('If the target is undead, the target takes 2d6 vitality damage.');
+ assert.equal(p.steps[0].primitive,'composition.branch');
+ assert.equal(p.steps[0].input.when.recipient.trait,'undead');
+ assert.equal(p.steps[0].input.then[0].input.formula,'2d6');
+ const q=parse('The target recovers 2d8 Hit Points unless the target is undead.');
+ assert.equal(q.steps[0].input.when.not.recipient.trait,'undead');
+ assert.equal(parse('The target takes 2 fire damage if the moon is full.'),null);
+ assert.equal(parse('The target takes 2 fire damage if the target is not a willing living creature.'),null);
+});
+test('duration qualifiers preserve source and recipient turn ownership',()=>{
+ const p=parse('The target receives a +2 status bonus to AC until the beginning of your next turn.');
+ assert.deepEqual(p.steps[0].input.duration,{boundary:'start',owner:'origin',turn:'next'});
+ const q=parse("The target can't use reactions until the end of its next turn.");
+ assert.deepEqual(q.steps[0].input.duration,{boundary:'end',owner:'recipient',turn:'next'});
+ const e=parse('The spell ends after 1 round.');
+ assert.deepEqual(e.steps[0].input.after,{value:1,unit:'round'});
+ assert.equal(parse('The target receives a +2 status bonus to AC until the end of their next turn.'),null);
+});
+test('modifier predicate is not widened to a general saving throw bonus',()=>{
+ const p=parse('The target receives a +2 status bonus to saving throws against mental effects for the duration.');
+ assert.equal(p.steps[0].input.predicate.incomingEffectTrait,'mental');
+ assert.equal(p.steps[0].input.durationBinding,'owning-effect');
+ assert.equal(parse('The target receives a +2 status bonus to saving throws against unusual effects.'),null);
+});
+
+test('form lifecycle preserves source choice and acquisition limits',()=>{
+ const p=parse("The monster changes its form indefinitely. It can use this action again to return to its natural form or adopt a new form. It does not gain any special abilities of the new form, only its physical form.");
+ assert.deepEqual(p.steps.map(s=>s.primitive),['composition.transform','composition.choice','composition.transform','composition.transform']);
+ assert.equal(p.steps[0].input.recipient,'origin');
+ assert.equal(p.steps[3].input.grantNewFormAbilities,false);
+ assert.equal(parse('It can use this action again to return to its natural form or adopt a new form.'),null);
+});
+test('hostile action event attaches consequences to the correct actor',()=>{
+ const p=parse('When you take a hostile action against the target, the effect ends.');
+ assert.equal(p.steps[0].input.actor,'origin');
+ assert.equal(p.steps[0].input.against,'recipient');
+ assert.equal(p.steps[0].input.then[0].input.policy,'end-owning-effect');
+ const q=parse("If the target uses a hostile action, the target can't use reactions until the end of its next turn.");
+ assert.equal(q.steps[0].input.then[0].input.duration.owner,'recipient');
+ assert.equal(parse('If the target uses a hostile action, the effect ends unless it is immune.'),null);
+});
+test('observer-relative conditions stay scoped to observers',()=>{
+ const context={resolveRef:ref=>({status:'exact-source',targetId:ref}),getDocument:id=>({id,type:'condition',name:'Hidden'})};
+ const p=semanticProse('The target becomes @UUID[hidden]{Hidden} to you.',scope,context,()=>null);
+ assert.equal(p.steps[0].primitive,'detection.observer-state');
+ assert.equal(p.steps[0].input.observers,'origin');
+ assert.equal(p.steps[0].input.subject,'recipient');
+ assert.equal(semanticProse('The target becomes @UUID[hidden]{Invisible} to you.',scope,context,()=>null),null);
+});
+test('recovery events terminate only associated packets and effects',()=>{
+ const p=parse('If the target recovers from being Sickened, the persistent damage ends and the spell ends.');
+ assert.equal(p.steps[0].input.event,'condition-recovery');
+ assert.equal(p.steps[0].input.then[0].input.packetBinding,'owning-persistent-packet-review');
+ assert.equal(p.steps[0].input.then[1].input.policy,'end-owning-effect');
+ assert.equal(parse('If the target recovers from being Sickened, the spell ends unless it is heightened.'),null);
+});
+
+test('conditional consequences reuse action policies, saves and termination',()=>{
+ const p=parse('If the target is undead, it cannot use reactions.');
+ assert.equal(p.steps[0].input.when.recipient.trait,'undead');
+ assert.equal(p.steps[0].input.then[0].primitive,'composition.action-restriction');
+ const q=parse('If the target is undead, the spell ends.');
+ assert.equal(q.steps[0].input.then[0].input.policy,'end-owning-effect');
+ const v=parse('If the target is undead, it must attempt a Will save.');
+ assert.equal(v.steps[0].input.then[0].primitive,'check.roll');
+});
+test('action policy preserves permission scope and action costs',()=>{
+ const p=parse('The target can use reactions.');
+ assert.equal(p.steps[0].input.policy,'permit');
+ assert.equal(p.steps[0].input.permissionBinding,'source-scope-and-action-cost-review');
+ const q=parse('The target cannot use actions with the manipulate trait until the end of its next turn.');
+ assert.equal(q.steps[0].input.predicate.actionTrait,'manipulate');
+ assert.equal(q.steps[0].input.duration.owner,'recipient');
+ assert.equal(parse('The target can use reactions against you.'),null);
+});
+test('hostile action triggers compose numeric consequences with correct ownership',()=>{
+ const p=parse('When the target uses a hostile action, it takes 2d6 fire damage.');
+ assert.equal(p.steps[0].input.actor,'recipient');
+ assert.equal(p.steps[0].input.then[0].input.formula,'2d6');
+ assert.equal(p.steps[0].input.then[0].input.recipient,'recipient');
+ assert.equal(parse('When the target uses a hostile action, it takes 2 fire damage unless immune.'),null);
 });
