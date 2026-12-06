@@ -1,3 +1,4 @@
+import {sourceContracts} from './primitiveSourceContracts.mjs';
 // Shared offline/runtime compilation contract. This module lowers candidate
 // syntax, NOT source authority, targeting, resource payment or executable
 // handler registration. No dependency on DOM, Node, or gameplay state.
@@ -16,6 +17,7 @@ const problem=(code,message)=>({code,message});
  * syntax. A later runtime capability binder must admit the actual native
  * handler and evidence. Inputs use normalized typed symbolic bindings. */
 const leafContracts={
+ ...sourceContracts,
  'check.roll':(i)=>{
   if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean')return problem('unsupported-input','Expected recipient save');
   const retry=i.checkBinding==='owning-effect-original-save-review';
@@ -64,7 +66,7 @@ function degreeSet(when){
  * Current backend supports one outcome gate per leaf; nested gates are
  * intentionally reported, not silently flattened or discarded. */
 export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegistry(),namespace='clause'}={}){
- const issues=[],schedules=[],requirements=new Set(),operations=[];
+ const issues=[],schedules=[],declarations=[],requirements=new Set(),operations=[],outcomeMarkers=[];
  const fail=(path,primitive,code,message)=>issues.push({path,primitive,code,message});
  const need=xs=>xs.forEach(x=>requirements.add(x));
  let count=0;
@@ -88,6 +90,22 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
     compile(i.then,p+'.then',new Map(),schedule.operations,undefined,depth+1,true);continue;
    }
    if(id==='composition.branch'){
+    if(exact(i,['recipient','outcome'])&&i.recipient==='recipient'&&['unaffected','no-damage'].includes(i.outcome)){
+     if(!gate){fail(p,id,'outcome-scope-required','Explicit no-effect marker requires a reviewed outcome branch');continue;}
+     outcomeMarkers.push({id:namespace+':'+p,scope:'target',outcome:i.outcome,when:gate});continue;
+    }
+    if(exact(i,['on','branches'])&&record(i.branches)){
+     const producer=env.get(i.on);
+     if(gate||!producer||producer.kind!=='degree'||!exact(i.branches,degrees)||!Object.values(i.branches).every(Array.isArray)){
+      fail(p,id,'invalid-outcome-table','Expected all four explicit outcomes and one preceding degree producer');continue;
+     }
+     for(const degree of degrees){
+      const body=i.branches[degree],edge={effectId:producer.id,outcomes:[degree]};
+      if(body.length)compile(body,p+'.branches.'+degree,new Map(env),out,edge,depth+1,inEvent);
+      else outcomeMarkers.push({id:namespace+':'+p+'.branches.'+degree,scope:'target',outcome:'explicit-empty',when:edge});
+     }
+     continue;
+    }
     const values=degreeSet(i.when),producer=env.get(i.on);
     if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'||gate){
      fail(p,id,gate?'nested-gate':'unbound-outcome','Branch requires a preceding compatible degree producer and a single gate');continue;
@@ -104,6 +122,10 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(!lower){fail(p,id,'missing-contract','No primitive compilation contract');continue;}
    const leaf=lower(i);
    if(leaf.code){fail(p,id,leaf.code,leaf.message);continue;}
+   if(leaf.declaration){
+    if(gate||inEvent){fail(p,id,'declaration-scope','Declarations must be bound outside executable effect bodies');continue;}
+    declarations.push({id:namespace+':'+p,type:leaf.declaration,data:leaf.data,requirements:[...leaf.requires]});need(leaf.requires);continue;
+   }
    const reference=leaf.input?env.get(leaf.input.alias):undefined;
    if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||reference.scope!==leaf.scope||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
    if(gate&&leaf.scope!=='target'){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
@@ -121,5 +143,5 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
   }
  }
  compile(steps,'steps',new Map(),operations,undefined,0,false);
- return {schemaVersion:1,status:issues.length?'blocked':'compiled-unbound',executable:false,operations,schedules,requirements:[...requirements].sort(),issues};
+ return {schemaVersion:1,status:issues.length?'blocked':'compiled-unbound',executable:false,operations,schedules,declarations,outcomeMarkers,requirements:[...requirements].sort(),issues};
 }
