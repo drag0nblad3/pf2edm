@@ -7,6 +7,7 @@ import {planReviewedSpellRetry,settleReviewedSpellRetry,replayReviewedSpellRetry
 
 type Ports=Pick<ResolverPorts<Combatant[]>,'resolvePhased'|'resumeResolution'|'mutate'>;
 const type='reviewed.spell-retry';
+export const reviewedSpellRetryChangeId=(request:ActionRequest,boundary:RuleEvent,review:ReviewedSpellRetry)=>JSON.stringify([request.id,boundary.id,review.decision.binding.groupId,review.decision.binding.subscriptionId,type]);
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Nonserializable retry evidence');return v;};
 
 /** One bounded root boundary adapter for the native ActionResolver. This
@@ -16,7 +17,7 @@ const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Nonserializable retry e
  * Multiple subscriptions require the shared dispatcher to order them. */
 export function reviewedSpellRetryPorts(request:ActionRequest,boundary:RuleEvent,review:ReviewedSpellRetry,source:RuleSource,authority:(state:readonly Combatant[])=>RetryAuthority):Required<Ports>{
  const b=review.decision.binding;
- const changeId=JSON.stringify([request.id,boundary.id,b.groupId,b.subscriptionId,type]);
+ const changeId=reviewedSpellRetryChangeId(request,boundary,review);
  const getAuthority=(state:readonly Combatant[])=>{
   const a=authority(state);
   const original=a.originalReceipt.changes.filter(c=>c.id===review.original.changeId);

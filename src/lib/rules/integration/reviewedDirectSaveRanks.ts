@@ -1,24 +1,35 @@
-/** Source and effective-rank admission inventory for the native direct-save gateway. Canonical profile, live eligibility and transaction checks remain with their existing owners. */
-export const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
- // S2: exact source-reviewed ordinary basic area saves; base-rank journey gate.
- 'spells:sxQZ6yqTn0czJxVd':[3], // Fireball
- 'spells:9AAkVUCwF6WVNNY2':[3], // Lightning Bolt
- 'spells:nplNt08TvokZUxtR':[3,4,5,6,7,8,9,10], // Agonizing Despair
- 'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble
- 'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy
- 'spells:4gBIw4IDrSfFHik4':[1,2], // Daze
- 'spells:kBhaPuzLUSwS6vVf':[1,2], // Electric Arc
- 'spells:9I8mp7RkjeXbkYfx':[1,2,3], // Timber
- 'spells:thAHF1zxNplLCJPO':[1,2,3], // Caustic Blast
- 'spells:y6rAdMK6EFlV6U0t':[1,2,3], // Breathe Fire
- // S1 batch: independently inspected source prose and existing reviewed
- // outcome tables. Base effective rank only until higher-rank journeys pass.
- 'spells:IxhGEKl63R4QBvkj':[1], // Frostbite
- 'spells:3GXU3ugrwLv0P7AH':[2], // Ignite Fireworks
- 'spells:8TQiFzGf4feoHeH0':[1], // Chilling Spray
- 'spells:wzLkNU3AAqOSKFPR':[2], // Noise Blast
- 'spells:S708JF3E0kuhuRzG':[2], // Bone Spray
- 'spells:alG1y2mnNZGRywad':[3], // Gravity Wave
- 'spells:cB17yFc9456Pyfec':[2], // Vomit Swarm
- 'spells:dgMauNKWeRIu8pMN':[3], // Glass Sand
-};
+import data from '../../../data/compendium/reviewed-direct-save-admission.json';
+
+/** Independent source/rank admission is data, not a runtime routing switch.
+ * Canonical full profile comparison, acquisition and actual target/payment
+ * authorization remain with the existing native gateway. A generated
+ * primitive profile must match the fingerprint in its approved record. */
+type Admission={readonly id:string;readonly ranks:readonly number[];readonly kind:'legacy-reviewed-profile'}|
+ {readonly id:string;readonly ranks:readonly number[];readonly kind:'primitive-reviewed-profile';readonly profileFingerprint:string};
+const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+export function parseReviewedDirectSaveAdmissions(value:unknown):ReadonlyMap<string,Admission>{
+ if(!record(value)||Object.keys(value).length!==2||value.schemaVersion!==1||!Array.isArray(value.records))throw Error('Invalid direct-save admission inventory');
+ const byId=new Map<string,Admission>();
+ for(const row of value.records){
+  if(!record(row)||typeof row.id!=='string'||!/^spells:[A-Za-z0-9]+$/.test(row.id)||byId.has(row.id)||
+   !Array.isArray(row.ranks)||!row.ranks.length||row.ranks.some(n=>!Number.isSafeInteger(n)||n<1||n>10)||new Set(row.ranks).size!==row.ranks.length)
+   throw Error('Invalid or duplicate direct-save source/rank admission');
+  if(row.kind==='legacy-reviewed-profile'&&Object.keys(row).length===3){
+   byId.set(row.id,{id:row.id,ranks:[...row.ranks],kind:row.kind});continue;
+  }
+  if(row.kind==='primitive-reviewed-profile'&&Object.keys(row).length===4&&typeof row.profileFingerprint==='string'&&/^[a-f0-9]{64}$/.test(row.profileFingerprint)){
+   byId.set(row.id,{id:row.id,ranks:[...row.ranks],kind:row.kind,profileFingerprint:row.profileFingerprint});continue;
+  }
+  throw Error('Invalid direct-save profile provenance');
+ }
+ return byId;
+}
+export function directSaveAdmissionMatches(admissions:ReadonlyMap<string,Admission>,id:string,rank:number,profileFingerprint?:string):boolean{
+ const row=admissions.get(id);
+ return !!row&&row.ranks.includes(rank)&&(row.kind==='primitive-reviewed-profile'?row.profileFingerprint===profileFingerprint:profileFingerprint===undefined);
+}
+const admissions=parseReviewedDirectSaveAdmissions(data);
+export const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>=Object.fromEntries([...admissions].map(([id,row])=>[id,row.ranks]));
+export function reviewedDirectSaveProfileAdmitted(id:string,rank:number,fingerprint?:string):boolean{
+ return directSaveAdmissionMatches(admissions,id,rank,fingerprint);
+}
