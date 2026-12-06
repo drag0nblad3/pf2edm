@@ -1,3 +1,4 @@
+import {verifyAuraCounteract} from './rules-aura-counteract.cases';
 import {decodeEncounterCheckpoint,loadEncounterCheckpoint,saveEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import type {IntrinsicAuraCheckpointAuthority} from '../src/lib/rules/integration/reviewedIntrinsicAuras';
@@ -11,6 +12,7 @@ import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEf
 export function verifyIntrinsicAuraAcquisition(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,executableAura:ReviewedAuraApplication,bindings:ReviewedAuraChildBinding[],ally:Combatant){
 
 {
+ verifyAuraCounteract(actors,encounter,tileMap,executableAura,bindings,ally);
  const review={definition:executableAura.definition,bindings};
  const stamped=executableAura.source;
  const empty:ReviewedAuraAuthority={groups:[],applications:[]};
