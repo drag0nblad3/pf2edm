@@ -28,3 +28,5 @@ validation. Avoid separate interpreter, scheduler and rule implementation.
 
 The recurring-save grammar now accepts grammatical "a new" and "another" instead
 of demanding "a another". This fixes the observed failing translation test.
+
+Second batch normalizes the translator's periodic-healing event/body into a nested schedule, adds a single-operation healing value contract (literal formula or reviewed instance value), adds finite source-bound immunity, and preserves explicit each-recipient fanout requirements. These are component-level syntax contracts only; family arbitration, suppression, immunity scope and live dispatch remain native binding responsibilities. Existing flat event declarations are deliberately not guessed into schedules.
