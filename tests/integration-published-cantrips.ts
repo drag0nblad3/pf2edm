@@ -169,16 +169,18 @@ for(const spec of specs){
    }
    const findDie=(i:number,degree:DegreeOfSuccess)=>Array.from({length:20},(_,n)=>n+1).find(n=>expectedDegree(n,targets[i].saves[spec.save],dc)===degree)!;
    for(const [first,second] of cases){
-    const tape=[(findDie(0,first)-.5)/20,...damageDice.map(n=>(n-.5)/spec.sides),(findDie(1,second)-.5)/20];
+    const tape:number[]=[(findDie(0,first)-.5)/20,...damageDice.map((n:number):number=>(n-.5)/spec.sides),(findDie(1,second)-.5)/20];
     const result=executeDirectSaveSpell(snapshot,both,0,geometry,{next:()=>{const v=tape.shift();assert.ok(v!==undefined,'Unexpected extra roll');return v;}});
     assert.equal(result.status,'completed',JSON.stringify(result));
     assert.equal(tape.length,0,'Shared damage dice rolled once');
     assert.equal(result.snapshot.state.find(a=>a.id===caster.id)!.actionsRemaining,1);
     assert.deepEqual(result.snapshot.state.find(a=>a.id===caster.id)!.spellcasters,caster.spellcasters);
     for(const [i,degree] of [first,second].entries()){
-     const target=result.snapshot.state.find(a=>a.id===targets[i].id)!;
+     const target:Combatant=result.snapshot.state.find(a=>a.id===targets[i].id)!;
      assert.equal(target.currentHp,targets[i].currentHp-expectedDamage(amount,degree));
     }
+    const replay=executeDirectSaveSpell(result.snapshot,both,0,geometry,{next:()=>{throw Error('Replay must not roll');}});
+    assert.equal(replay.status,'replayed');assert.deepEqual(replay.snapshot,result.snapshot);
     const receipt=result.snapshot.receipts.at(-1)!;
     assert.equal(receipt.changes.filter(c=>c.type==='spell.debit').length,1);
     assert.deepEqual(receipt.events.filter(e=>e.actionId===both.actionId&&e.type==='check.degree').map(e=>e.targetIds),targets.map(t=>[t.id]));

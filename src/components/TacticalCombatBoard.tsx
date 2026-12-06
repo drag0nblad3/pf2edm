@@ -1,3 +1,4 @@
+import {presentSpellReceipt} from './presentSpellReceipt';
 import { executeLegacyBoardStrike } from './executeLegacyBoardStrike';
 import { executeLegacyBoardSpell } from './executeLegacyBoardSpell';
 import { executeLegacyBoardSkill } from './executeLegacyBoardSkill';
@@ -673,66 +674,7 @@ function useTacticalBoardController({
         const degree=result?.data.degree as DegreeOfSuccess|undefined;
         pushLog({actorName:actor.name,side:actor.side,action:'Exploit Vulnerability',detail:degree?degreeLabel(degree)+' '+String(result?.data.discovery??'')+(actor.exploitPending?' — choose vulnerability.':actor.exploitedVulnerability?' — '+actor.exploitedVulnerability.type+'.':' — Off-Guard until next turn.'): 'Action disrupted.',degree});
       }
-      if(receipt.request.actionId.startsWith('spell:compiled-effect:')){
-        const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
-        const applied=receipt.changes.find(c=>c.type==='spell.compiled-effect');
-        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
-        const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':immune?'Target immune.':'Targeting flat check failed.';
-        if(applied&&target){
-          spawnFloat(target.x,target.y,String(applied.data.effectName),'condition');
-          spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
-          focusActionAndReturn([actor,target],900);
-        }else if(immune&&target){
-          spawnImmunityOverlay(target);
-          spawnFloat(target.x,target.y,'IMMUNE','miss');
-          focusActionAndReturn([actor,target],900);
-        }
-        playSfx(applied?'hit':'miss');
-        pushLog({actorName:actor.name,side:actor.side,action:name,detail});
-        showResultBanner({actorName:actor.name,actionName:name,headline:applied?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:applied?'hit':'info'});
-        continue;
-      }
-      if(receipt.request.actionId.startsWith('spell:direct-save:')){
-        const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
-        const recipientIds=receipt.status==='disrupted'?receipt.request.targetIds.slice(0,1):receipt.request.targetIds;
-        for(const recipientId of recipientIds){
-        const target=combatantSnapshot.state.find(c=>c.id===recipientId);
-        const events=receipt.events.filter(e=>e.actionId===receipt.request.actionId&&e.targetIds.includes(recipientId));
-        const save=events.find(e=>e.type==='check.degree');
-        const damage=events.find(e=>e.type==='damage.after');
-        const degree=save?.data.degree as DegreeOfSuccess|undefined;
-        const amount=Number(damage?.data.amount??0);
-        const conditions=events.filter(e=>e.type==='condition.apply').map(e=>String(e.data.condition)+(e.data.value===undefined?'':' '+e.data.value));
-        const immune=events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':immune?(target?.name??'Target')+' immune.':degree
-          ?(target?.name??'Target')+': '+degreeLabel(degree)+(damage?' · '+amount+' damage':'')+(conditions.length?' · '+conditions.join(', '):'')
-          :'Targeting flat check failed.';
-        if(target&&receipt.status==='completed'){
-          if(damage){
-            const saveDmgType=typeof damage.data.damageType==='string'?damage.data.damageType:'force';
-            const saveCol=vfxColorForDamageType(saveDmgType);
-            const saveDefenses=defenseOverlayItemsFromEventData(damage.data);
-            const damageImmune=saveDefenses.some(d=>d.kind==='immunity')&&amount===0;
-            spawnFloat(target.x,target.y,damageImmune?'IMMUNE!':'-'+amount,damageImmune?'miss':degree==='criticalFailure'?'crit':'hit');
-            const saveDice=typeof damage.data.diceCount==='number'?damage.data.diceCount:effectiveVfxDiceCount(2,degree==='criticalFailure');
-            spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:saveCol.primary,secondaryColor:saveCol.secondary,damageType:saveDmgType,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalFailure',diceCount:saveDice},degree==='criticalFailure'?860:760);
-            if(saveDefenses.length>0)spawnDefenseOverlay(target,saveDefenses);
-          }else if(!immune){
-            spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
-          }
-          if(degree&&!immune)spawnSaveOverlay(target,degree);
-          if(immune)spawnImmunityOverlay(target);
-          for(const condition of conditions)spawnFloat(target.x,target.y,condition,'condition');
-          if(immune||!degree)spawnFloat(target.x,target.y,immune?'IMMUNE':'MISS','miss');
-          focusActionAndReturn([actor,target],900);
-        }
-        playSfx(receipt.status==='disrupted'||immune||!degree?'miss':degree==='criticalFailure'?'crit':'hit');
-        pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
-        showResultBanner({actorName:actor.name,actionName:name,headline:receipt.status==='disrupted'?'Spell disrupted':degree?degreeLabel(degree):immune?'Immune':'Missed',detail,tone:receipt.status==='disrupted'||immune||!degree?'info':'hit'});
-        }
-        continue;
-      }
+      if(presentSpellReceipt(receipt,actor,combatantSnapshot.state,{pushLog,spawnFloat,spawnVfx,spawnSaveOverlay,spawnDefenseOverlay,spawnImmunityOverlay,focusActionAndReturn,showResultBanner}))continue;
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
       else if(receipt.request.actionId===SUDDEN_CHARGE){
