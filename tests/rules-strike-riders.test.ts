@@ -263,3 +263,7 @@ for(const spelling of ['Volley 30 ft','volley-30','Volley 30']){
 assert.equal(normalizeTraits(['Volley 30 ft','Volley 20 ft'],'weapon').conflicts.includes('volley'),true);
 assert.equal(normalizeTraits(['Volley 30 ft garbage'],'weapon').inputs[0].status,'invalid-parameter');
 assert.equal(normalizeTraits(['Volley 0 ft'],'weapon').inputs[0].status,'invalid-parameter');
+
+import {supportedStrikeTraits} from '../src/lib/rules/integration/atomicStrike';
+for(const traits of [['Deadly d10','Volley 30 ft'],['deadly-d10','fatal-d12'],['Two-Hand d10'],['Fatal Aim d12'],['versatile piercing'],['Versatile P']])assert.equal(supportedStrikeTraits(traits),true,traits.join(','));
+for(const traits of [['Deadly d7'],['Fatal d12','Fatal d10'],['Two-Hand 2d10'],['Volley 0 ft'],['Scatter 10 ft'],['unknown-trait']])assert.equal(supportedStrikeTraits(traits),false,traits.join(','));
