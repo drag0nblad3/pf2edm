@@ -1,3 +1,4 @@
+import {recordDowntimeGameTime} from './campaigns/campaignElapsedTime';
 import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 
 export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a Spell', 'Faction service', 'Personal goal', 'Recovery'] as const;
@@ -24,6 +25,7 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
  if(!budget.sessionNumber||record.afterSessionNumber!==budget.sessionNumber||budget.used!==expectedUsed||days>budget.remaining)return campaign;
  const used=budget.used+days;
  return {...campaign,treasuryGp:Math.round(((campaign.treasuryGp??24)+gold)*100)/100,
+   completedSessions:recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),
    roster:campaign.roster.map(c=>c.id===actor.id?{...c,downtimeUsage:{sessionNumber:budget.sessionNumber,days:used},downtimeCompletedSession:used===budget.total?budget.sessionNumber:undefined}:c),
    downtimeLog:[record,...(campaign.downtimeLog??[])].slice(0,40)};
 }

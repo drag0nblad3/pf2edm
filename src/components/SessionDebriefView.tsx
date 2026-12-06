@@ -25,6 +25,7 @@ import {
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
+import {completeSessionGameTime} from '../lib/campaigns/campaignElapsedTime';
 import { ChoiceChronicle } from './ChoiceChronicle';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
@@ -33,7 +34,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
   return (<>
       {/* ==================== NODE TYPE: DEBRIEF & PER-CHARACTER CHANGES ==================== */}
       {currentNode.type === 'debrief' && (() => {
-        const record = buildCompletedRecord(currentNode);
+        const record = {...buildCompletedRecord(currentNode),gameTime:completeSessionGameTime(context.restClock)};
         const handoffText = buildChatHandoffPacket(
           {
             ...campaign,

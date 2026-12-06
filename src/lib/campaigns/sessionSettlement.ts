@@ -37,6 +37,8 @@ export function settleCompletedSession(
   survivingHp: Record<string, number>,
   extras?: SessionCompletionExtras
 ): CampaignState {
+  // A repeated completion cannot award time, XP, treasure or reputation twice.
+  if(prev.completedSessions.some(c=>c.sessionId===record.sessionId))return prev;
   const mergedFlags = Array.from(new Set([...prev.worldFlags, ...newFlags]));
 
   // 1. Update NPCs based on earned world flags

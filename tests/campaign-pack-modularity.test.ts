@@ -1,3 +1,4 @@
+import {checkCampaignElapsedTime} from './campaign-elapsed-time.cases';
 import { INITIAL_SESSION_ONE as pack1 } from '../src/data/campaigns/starstone/sessionOne';
 import { INITIAL_SESSION_ONE as legacy1 } from '../src/data/initialCampaign';
 import { INITIAL_SESSION_TWO as pack2 } from '../src/data/campaigns/starstone/sessionTwo';
@@ -326,3 +327,6 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
  assert.equal(atCap[0].conditions[0].durationRounds,2);
  assert.equal(atCap[0].conditions[0].sustainClock?.maximumStartsRemaining,4);
 }
+
+
+checkCampaignElapsedTime(original,custom);
