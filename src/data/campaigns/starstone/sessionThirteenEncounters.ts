@@ -151,7 +151,7 @@ const RAW_S13_RIVER_EMBANKMENT_ENCOUNTER: CombatEncounterData = {
       name: 'Frenzied Behemoth Hippopotamus (West)',
       spawnX: 6,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.behemothHippo,
       falseRecallFact: 'Behemoth Hippopotamuses are slow grazers that cannot charge or trample across stone quays.',
     }),
     instantiateCreature({
@@ -160,7 +160,7 @@ const RAW_S13_RIVER_EMBANKMENT_ENCOUNTER: CombatEncounterData = {
       name: 'Frenzied Behemoth Hippopotamus (East)',
       spawnX: 15,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.behemothHippo,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:xC6v5Ef8mDt05QFK',
@@ -168,7 +168,7 @@ const RAW_S13_RIVER_EMBANKMENT_ENCOUNTER: CombatEncounterData = {
       name: 'Sphinx-River Deinosuchus',
       spawnX: 10,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brineShark,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.riverDeinosuchus,
       falseRecallFact: 'Deinosuchuses lack bite reach and must submerge to swallow prey.',
     }),
   ],
@@ -397,7 +397,7 @@ const RAW_S13_SPIRE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Sandstone Obelisk Bulwark',
       spawnX: 7,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkGolem,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianGuardian,
       falseRecallFact: 'Sandstone Stone Bulwarks crumble immediately to mundane slashing weapons.',
     }),
     instantiateCreature({

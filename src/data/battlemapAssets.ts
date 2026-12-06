@@ -60,6 +60,10 @@ import sphinxRiverDocksMap from '../assets/images/sphinx_river_docks_battlemap_1
 import watiCryptSanctumMap from '../assets/images/wati_crypt_sanctum_battlemap_1796591507627.jpg';
 import parchedDunesRidgeMap from '../assets/images/parched_dunes_ridge_battlemap_1796591509270.jpg';
 import pillarsSunBridgeMap from '../assets/images/pillars_sun_bridge_battlemap_1796591510494.jpg';
+import oasisTerracesMap from '../assets/images/oasis_terraces_battlemap_1796593428352.jpg';
+import skyPavilionMap from '../assets/images/sky_pavilion_battlemap_1796593429426.jpg';
+import boilerCarMap from '../assets/images/boiler_car_battlemap_1796594495031.jpg';
+import crystalBurrowMap from '../assets/images/crystal_burrow_battlemap_1796594495454.jpg';
 
 export const FUTURE_SESSION_BATTLEMAPS = {
   precipiceTownhouseMap,
@@ -124,6 +128,10 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   watiCryptSanctumMap,
   parchedDunesRidgeMap,
   pillarsSunBridgeMap,
+  oasisTerracesMap,
+  skyPavilionMap,
+  boilerCarMap,
+  crystalBurrowMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -224,7 +232,10 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('crucible_overlook') || h.includes('crucible')) return alkenstarCrucibleOverlookMap;
   if (h.includes('aroden_vault') || h.includes('relay_vault') || h.includes('submerged_vault')) return arodenVaultMap;
   if (h.includes('aroden') || h.includes('beacon') || h.includes('arch') || h.includes('sunken_tower')) return arodenBeaconMap;
-  if (h.includes('embassy_vault') || h.includes('embassy vault') || h.includes('clockwork_vault') || h.includes('rooftop_terrace')) {
+  if (h.includes('sky_pavilion') || h.includes('envoy_pavilion') || h.includes('rooftop_terrace')) {
+    return skyPavilionMap;
+  }
+  if (h.includes('embassy_vault') || h.includes('embassy vault') || h.includes('clockwork_vault')) {
     return embassyVaultMap;
   }
   if (h.includes('alkenstar_gala') || h.includes('gala') || h.includes('auction') || h.includes('bazaar') || h.includes('embassy') || h.includes('quantium')) {
@@ -242,14 +253,23 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('silent_sun_mesa') || h.includes('resonator_mesa') || h.includes('rift_mesa') || h.includes('primal_mesa')) {
     return silentSunMesaMap;
   }
+  if (h.includes('crystal_burrow') || h.includes('shuln_burrow') || h.includes('shuln_territory') || h.includes('crystal_ridge')) {
+    return crystalBurrowMap;
+  }
   if (h.includes('mana_wastes') || h.includes('canyon') || h.includes('silent_sun') || h.includes('badlands') || h.includes('rift')) {
     return manaWastesCanyonMap;
+  }
+  if (h.includes('boiler_car') || h.includes('runaway_firebox') || h.includes('firebox')) {
+    return boilerCarMap;
   }
   if (h.includes('smogstack_depot') || h.includes('rail_depot') || h.includes('foundry_depot') || h.includes('freight_yard')) {
     return smogstackDepotMap;
   }
   if (h.includes('alkenstar') || h.includes('rail') || h.includes('smogstack') || h.includes('train')) return alkenstarRailMap;
-  if (h.includes('parched_dunes_ridge') || h.includes('sun_lens_terraces') || h.includes('oasis_ridge')) {
+  if (h.includes('oasis_terraces') || h.includes('sun_lens_terraces') || h.includes('palm_oasis')) {
+    return oasisTerracesMap;
+  }
+  if (h.includes('parched_dunes_ridge') || h.includes('oasis_ridge')) {
     return parchedDunesRidgeMap;
   }
   if (h.includes('pharaoh_observatory') || h.includes('observatory') || h.includes('parched_dunes') || h.includes('mirror')) {

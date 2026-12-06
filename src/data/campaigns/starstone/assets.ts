@@ -124,7 +124,7 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'river-captain khafra': NPC_GENERATED_PORTRAITS.calisroBenarry,
   'inf-s13-captain-khafra': NPC_GENERATED_PORTRAITS.calisroBenarry,
   'inf-s13-norden-balentiir': NPC_GENERATED_PORTRAITS.nordenBalentiir,
-  'sage-pharaoh akhet-ra': FULLBODY_TOKEN_ASSETS.undeadSpecter,
+  'sage-pharaoh akhet-ra': FULLBODY_TOKEN_ASSETS.lichPharaoh,
   'chief harmonic architect setep-khar': FULLBODY_TOKEN_ASSETS.harmonicArchitect,
 };
 
