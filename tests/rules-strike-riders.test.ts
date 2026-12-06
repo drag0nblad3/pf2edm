@@ -279,3 +279,11 @@ assert.equal(getEffectiveAttackBonus(alternateActor,weapon,target,0).bonus,10);
 assert.equal(weapon.attackBonus,10);
 assert.throws(()=>getEffectiveAttackBonus(alternateActor,weapon,target,0,{...alternateOptions,attackAttributeOverride:'str'}));
 assert.throws(()=>getEffectiveAttackBonus(alternateActor,weapon,target,0,{baseStatistic:{sourceId:'',total:14,attribute:'int'}}));
+
+import {settlePendingStrikeRoll} from '../src/lib/rules/integration/atomicStrike';
+const pendingRoll={natural:9,bonus:10,ac:20,degreeAdjustments:[{source:'fixture:degree',from:'failure' as const,shift:1 as const}]};
+assert.equal(settlePendingStrikeRoll(pendingRoll).degree,'success');
+assert.equal(settlePendingStrikeRoll({...pendingRoll,ac:30}).degree,'criticalFailure');
+assert.equal(settlePendingStrikeRoll({...pendingRoll,natural:20}).degree,'criticalSuccess');
+assert.equal(settlePendingStrikeRoll({...pendingRoll,degreeAdjustments:undefined}).degree,'failure');
+assert.equal(settlePendingStrikeRoll(JSON.parse(JSON.stringify(pendingRoll))).degree,'success');
