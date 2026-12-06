@@ -1,0 +1,79 @@
+// Offline materialization of the pinned spell/ability archive into review IR.
+// No runtime activation; outputs go to a new, explicitly supplied directory.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {loadArchive,resolveReference} from './foundry-content-automation.mjs';
+import {buildSpellReport} from './foundry-spell-compiler.mjs';
+import {lowerContent,selectContent} from './primitive-content-lowering.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+export function makeInventory(registry){
+ const concepts=new Map(registry.map(r=>[r.id,r.stage])),rows=new Map(),rootIds=new Set(),lowIds=new Set();
+ let records=0,spellRecords=0;
+ return {
+  record(entry,rootId,low){
+   records++;if(entry.type==='spell')spellRecords++;rootIds.add(rootId);if(low)lowIds.add(rootId);
+   for(const id of new Set(entry.requirements)){
+    if(!concepts.has(id))throw Error('Unregistered primitive '+id);
+    if(!rows.has(id))rows.set(id,{id,stage:concepts.get(id),records:0,roots:new Set(),lowRoots:new Set(),examples:[]});
+    const r=rows.get(id);r.records++;r.roots.add(rootId);if(low)r.lowRoots.add(rootId);
+    if(r.examples.length<5)r.examples.push(entry.id);
+   }
+  },
+  finish(){return {records,spellRecords,roots:rootIds.size,lowRoots:lowIds.size,primitives:[...rows.values()].map(r=>({...r,roots:r.roots.size,lowRoots:r.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.id,b.id))};}
+ };
+}
+export function buildDatabase(archiveRoot,out,registry){
+ const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
+ const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set();
+ fs.mkdirSync(out,{recursive:false});
+ const fd=fs.openSync(path.join(out,'content.jsonl'),'wx');
+ let batch=[];
+ const flush=()=>{if(batch.length){fs.writeFileSync(fd,batch.join(''));batch=[];}};
+ try{
+  for(const p of archive.manifest.packs)for(const f of p.source.files){
+   const bytes=fs.readFileSync(path.join(archiveRoot,f.file));
+   if(bytes.length!==f.bytes||hash(bytes)!==f.sha256)throw Error('Archive changed '+f.file);
+   for(const line of bytes.toString('utf8').trim().split('\n')){
+    const visit=(r,rootId)=>{
+     if(selectContent(r)){
+      if(seen.has(r.id))throw Error('Duplicate content '+r.id);seen.add(r.id);
+      const fingerprint=archive.documentFingerprints.get(r.id);
+      if(fingerprint!==hash(JSON.stringify(r)))throw Error('Source fingerprint mismatch '+r.id);
+      const row=lowerContent(r,spells.get(r.id),ref=>resolveReference(ref,archive));
+      const meta=archive.docs.get(r.id);
+      row.sourceFingerprint=fingerprint;row.sourceFile=f.file;row.rootId=rootId;
+      row.priorityLevel=meta.priorityLevel;
+      const low=Number.isInteger(meta.priorityLevel)&&meta.priorityLevel<=(r.type==='spell'?3:6);
+      inventory.record(row,rootId,low);
+      counts[r.type]=(counts[r.type]??0)+1;
+      for(const b of row.blockers){
+       if(!blockers.has(b))blockers.set(b,new Set());blockers.get(b).add(rootId);
+      }
+      batch.push(JSON.stringify(row)+'\n');if(batch.length>=200)flush();
+     }
+     for(const child of r.items??[])visit(child,rootId);
+    };
+    const r=JSON.parse(line);visit(r,r.id);
+   }
+  }
+  flush();
+ }finally{fs.closeSync(fd);}
+ for(const id of spells.keys())if(!seen.has(id))throw Error('Missing spell '+id);
+ const summary={schemaVersion:1,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,
+  blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
+ fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
+ return summary;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const args=process.argv.slice(2);
+ if(args.length!==2||args[0]!=='--out')throw Error('Usage: node scripts/build-primitive-content-database.mjs --out <new-directory>');
+ const out=path.resolve(args[1]),parent=fs.realpathSync(path.dirname(out));
+ for(const d of ['src','data']){const forbidden=path.join(root,d);if(parent===forbidden||parent.startsWith(forbidden+path.sep)||out===forbidden)throw Error('Refusing runtime/source output');}
+ const registry=JSON.parse(fs.readFileSync(path.join(root,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8'));
+ const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry);
+ console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,topRequirements:summary.primitives.slice(0,15)},null,2));
+}
