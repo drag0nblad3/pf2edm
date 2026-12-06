@@ -39,3 +39,19 @@ test('census separates compiled clauses from entire executable records',()=>{
  c.add({id:'fixture',compositionReview:{layers:[{segments:[{clauses:[clause,{clauseKey:'missing',steps:[op('unknown',{})]}],unresolved:[{}]}]}]}});
  const r=c.finish();assert.equal(r.records,1);assert.equal(r.compiledUnbound,1);assert.equal(r.blocked,1);assert.equal(r.unresolvedSpans,1);assert.equal(r.executableRecords,0);
 });
+
+test('actual periodic healing keeps effect body inside schedule and binds listed values',()=>{
+ const plan=compile('A monster with this ability regains the given number of Hit Points each round at the beginning of its turn.');
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations.length,0);
+ assert.equal(plan.schedules[0].actor,'origin');
+ assert.deepEqual(plan.schedules[0].operations[0].data.value,{kind:'source-instance-listed-value'});
+ assert.ok(plan.requirements.includes('source-instance-listed-value'));
+ const fixed=compile('The creature regains 5 Hit Points each round at the beginning of its turn.');
+ assert.deepEqual(fixed.schedules[0].operations[0].data.value,{kind:'formula',formula:'5'});
+});
+test('immunity window independently compiles and retains duration/source policy',()=>{
+ const p=compilePrimitiveSteps([op('composition.immunity-window',{recipient:'recipient',sourceBinding:'owning-spell',duration:{value:1,unit:'minute'},outcomePolicy:'all-degrees'})]);
+ assert.equal(p.status,'compiled-unbound');assert.equal(p.operations[0].type,'effect.immunity-window');
+ assert.ok(p.requirements.includes('immunity-source-scope'));
+});

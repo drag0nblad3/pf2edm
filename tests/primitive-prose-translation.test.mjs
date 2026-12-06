@@ -195,3 +195,9 @@ test('retry grammar accepts a new save and another save without inventing an art
  }
  assert.notEqual(translateProse('The target can attempt a another Will save at the end of its next turn.',ctx)[0].family,'save-retry-event');
 });
+
+test('periodic healing is nested under the turn event, not an immediate heal',()=>{
+ const [row]=translateProse('A monster with this ability regains the given number of Hit Points each round at the beginning of its turn.',ctx);
+ assert.equal(row.family,'periodic-healing');assert.equal(row.steps.length,1);
+ assert.deepEqual(row.steps[0].input.then,[{primitive:'vitality.healing',input:{recipient:'origin',valueBinding:'source-instance-listed-value'}}]);
+});

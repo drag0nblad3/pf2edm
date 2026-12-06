@@ -21,10 +21,23 @@ const leafContracts={
   const retry=i.checkBinding==='owning-effect-original-save-review';
   if(retry&&(Object.hasOwn(i,'dc')||Object.hasOwn(i,'dcBinding')||i.basic===true)||!retry&&Object.hasOwn(i,'checkBinding')||!retry&&i.statistic===null||Object.hasOwn(i,'dc')&&Object.hasOwn(i,'dcBinding'))return problem('unsupported-input','Conflicting save bindings');
   if(!retry&&i.dc!==undefined&&i.dc!==null&&!integer(i.dc)||!retry&&i.dcBinding!==undefined&&i.dcBinding!=='requires-review')return problem('unsupported-input','Unsupported DC binding');
-  return {scope:'target',operation:'check.save',data:{statistic:i.statistic,basic:i.basic??false,dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
+  return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
  },
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
- 'vitality.healing':i=>exact(i,['recipient','formula'])&&actor(i.recipient)&&formula(i.formula)?{scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,formula:i.formula},requires:['healing-policy','roll-identity']}:problem('unsupported-input','Expected literal healing packet'),
+ 'vitality.healing':i=>{
+  if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||
+   (Object.hasOwn(i,'formula')?!formula(i.formula):i.valueBinding!=='source-instance-listed-value'))return problem('unsupported-input','Expected one reviewed healing amount');
+  const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:'source-instance-listed-value'};
+  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:['source-instance-listed-value'])]};
+ },
+ 'composition.immunity-window':i=>{
+  if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
+   !['owning-spell','owning-ability','owning-effect','owning-source-review'].includes(i.sourceBinding)||
+   !exact(i.duration,['value','unit'])||!integer(i.duration.value)||i.duration.value<=0||
+   !/^(round|minute|hour|day)s?$/.test(i.duration.unit)||
+   i.outcomePolicy!==undefined&&!['all-degrees','current-scope-review'].includes(i.outcomePolicy))return problem('unsupported-input','Expected source-bound finite immunity window');
+  return {scope:'target',operation:'effect.immunity-window',data:{recipient:i.recipient,sourceBinding:i.sourceBinding,duration:i.duration,outcomePolicy:i.outcomePolicy??'current-scope-review'},requires:['immunity-source-scope','duration-policy','owning-application','outcome-policy']};
+ },
  'damage.combat-application':i=>exact(i,['recipient','formula','type'],['multiplierBinding'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{})}:problem('unsupported-input','Expected literal damage packet'),
 };
 /** Registry admits only independently declared single-operation contracts.
@@ -97,6 +110,8 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    const effectId=namespace+':'+p;
    const op={id:effectId,type:leaf.operation,scope:leaf.scope,data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
    out.push(op);need(leaf.requires);
+   if(leaf.scope==='target')need(['recipient-identity','target-eligibility']);
+   if(leaf.data.actor==='each-recipient'||leaf.data.recipient==='each-recipient')need(['target-fanout']);
    if(leaf.output){
     for(const alias of leaf.output.aliases){
      if(env.has(alias)){fail(p,id,'ambiguous-output','Multiple preceding producers for '+alias);continue;}
