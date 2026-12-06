@@ -882,6 +882,15 @@
     "testCandidate": "tests/rules-lifecycle-dispatch.test.ts"
   },
   {
+    "id": "effect.recipient-eligibility-gate",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/compiledRecipientEffect.ts",
+      "symbol": "registerCompiledRecipientPrimitives"
+    },
+    "testCandidate": "tests/rules-reviewed-effect-aura.test.ts"
+  },
+  {
     "id": "effect.summon-sustain",
     "stage": "integrated",
     "implementation": {

@@ -4,6 +4,8 @@ import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,RuleSource,RuleEvent} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
+import {EffectRegistry,type EffectInvocation} from '../core/effectRegistry';
+import {registerCompiledRecipientPrimitives,applyCompiledRecipientChange,type CompiledRecipientBinding} from './compiledRecipientEffect';
 import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {planSpellCastDebit} from './spellCastDebit';
@@ -19,9 +21,11 @@ const costs=[1,2,3] as const;
 const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
 const registry=new RuleRegistry();
+const applyEffectId='apply';
 for(const cost of costs)registry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
- effects:[{id:actionId(cost)+':apply',type:'spell.compiled-effect',data:{}}]});
+ effects:[{id:'recipient',type:'recipient.eligibility',data:{}},
+  {id:applyEffectId,type:'recipient.compiled-effect',data:{applicationSuffix:'effect',changeType:'spell.compiled-effect'},when:{effectId:'recipient',outcomes:['eligible']}}]});
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string):ActionRequest{
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:[targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
 }
@@ -59,9 +63,35 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  };
  const validate=(state:readonly Combatant[])=>{const issue=issueFor(state);return issue?[{code:'compiled-effect-cast',ruleId:request.actionId,message:issue,source:actualSource}]:[];};
  const event=(suffix:string,data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
+ const bind=():CompiledRecipientBinding=>{
+  if(!definition)throw Error('Effect definition unavailable');
+  return {definition,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
+ };
+ // The shared primitive owns the change payload. Retain the exact legacy
+ // application and receipt identity; mutation revalidates the same invocation.
+ const effectInvocation=():EffectInvocation=>{
+  const d=registry.action(request.actionId);if(!d)throw Error('Unknown effect action');
+  return {action:{definition:d,context:{source:d.source,actionId:d.id,actorId:request.actorId,targetIds:request.targetIds,traits:{},options:[],facts:{},instance:{id:request.id,rootId:request.id,actionId:d.id,actorId:request.actorId,mode:'ordinary'}},costs:d.costs,modifiers:[],exceptions:[]},effect:d.effects[1],index:1,occurrenceId:JSON.stringify([request.id,applyEffectId])};
+ };
+ const effects=new EffectRegistry<Combatant[]>();
+ registerCompiledRecipientPrimitives(effects,{bind,eligibility:(state,_v,random)=>{
+   if(!spell)throw Error('Effect spell unavailable');
+   const {caster,target}=getActors(state),events:RuleEvent[]=[];
+   if(!caster||!target||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
+   if(spellEffectImmunity(target,spell).length)return {outcome:'immune',events:[event('immune',{immune:true})]};
+   if(caster.id!==target.id){
+    const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
+    if(visibility.flatCheckDC){
+     const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
+     events.push(event('target-flat',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
+     if(!flat.success)return {outcome:'missed',events};
+    }
+   }
+   return {outcome:'eligible',events};
+ }});
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:spell?{action:spellActionTraits(spell).map(id=>({id}))}:{},options:[],facts:{}}),
-  validate,effectSupport:validate,
+  validate,
   pay:(_state,action)=>{
    if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid effect cast payment');
    return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
@@ -75,7 +105,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(!result.ok)throw Error(result.reason);
     return result.state;
    }
-   if(change.type==='spell.compiled-effect'&&change.entityId===application.recipientId)return applyLiveCompiledEffect(state,definition,application);
+   if(change.type==='spell.compiled-effect')return applyCompiledRecipientChange(state,change,effectInvocation(),bind());
    throw Error('Unknown effect state change');
   },
   onStart:(state,_action,_event,random)=>{
@@ -83,22 +113,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    const interruption=rollSpellDisruption(getActors(state).caster!,spell,dieRollerFromRandom(random));
    return {status:interruption.success?'continue':'disrupted',changes:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
   },
-  resolve:(state,_action,random)=>{
-   if(!spell||!definition)throw Error('Effect spell unavailable');
-   const {caster,target}=getActors(state),events:RuleEvent[]=[];
-   if(spellEffectImmunity(target!,spell).length)return {changes:[],events:[event('immune',{immune:true})],trace:[]};
-   if(caster!.id!==target!.id){
-    const visibility=getTargetVisibilityState(caster!,target!,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
-    if(visibility.flatCheckDC){
-     const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
-     events.push(event('target-flat',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
-     if(!flat.success)return {changes:[],events,trace:[]};
-    }
-   }
-   return {changes:[{id:request.id+':apply',entityId:target!.id,type:'spell.compiled-effect',source:definition.source,data:{groupId:application.id,originId:caster!.id,effectName:definition.source.name,rounds:definition.duration.kind==='origin-start-or-elapsed'?definition.duration.rounds:0}}],events,trace:[]};
-  }
+  resolve:()=>{throw Error('Registered recipient effect runner required');}
  };
- return new ActionResolver(registry,ports);
+ return new ActionResolver(registry,{...ports,...effects.ports(ports.mutate)});
 }
 export function previewCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
  return makeResolver(snapshot,request,g,expectedSpell).availability(snapshot,request);
