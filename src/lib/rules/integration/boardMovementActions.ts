@@ -1,3 +1,4 @@
+import { basicDamage } from '../../spellEffects';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
@@ -155,7 +156,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
       const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);
       const dmg = rollFormula(destTile.hazardDamage ?? '1d8').total;
-      const final = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(dmg / 2) : deg === 'criticalFailure' ? dmg * 2 : dmg;
+      const final = basicDamage(dmg,deg);
       if (final > 0) applyDamageToCombatant(movedActor.id, final, 'force', deg === 'criticalFailure', destTile.label ?? 'Hazard');
       pushLog({
         actorName: movedActor.name,
