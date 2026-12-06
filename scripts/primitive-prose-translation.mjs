@@ -113,7 +113,7 @@ function matchBody(body,scope,context){
  const equivalent=sameSteps(legacy,semantic);
  const comparison={status:equivalent?'equivalent-operations':'different-operations-review',legacyFamily:legacy.family,semanticFamily:semantic.family,legacyRequires:legacy.requires,semanticRequires:semantic.requires};
  if(equivalent)return {...semantic,family:legacy.family,requires:unique([...legacy.requires,...semantic.requires]),parserComparison:{...comparison,selected:'semantic'}};
- return {...legacy,parserComparison:{...comparison,alternativeSteps:semantic.steps,alternativeEvidence:semantic.semantic}};
+ return {...legacy,parserComparison:{...comparison,legacySteps:legacy.steps,alternativeSteps:semantic.steps,alternativeEvidence:semantic.semantic}};
 }
 export function translateProse(html,context){
  if(typeof html!=='string'||!html.trim())return [];
