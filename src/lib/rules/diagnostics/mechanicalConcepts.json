@@ -707,7 +707,7 @@
     "id": "damage.weapon",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/resolution/damage.ts",
+      "path": "src/lib/rules/resolution/weaponDamage.ts",
       "symbol": "rollWeaponDamage"
     },
     "testCandidate": "tests/rules-numerics.test.ts"
