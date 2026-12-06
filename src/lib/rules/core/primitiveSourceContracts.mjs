@@ -1,0 +1,39 @@
+// Leaf schema checks, not mechanical implementation. Declarations are
+// never effects: a later reviewed source/profile binder owns them.
+const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const exact=(v,required,optional=[])=>record(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
+const text=v=>typeof v==='string'&&v.trim().length>0;
+const pos=v=>Number.isSafeInteger(v)&&v>0;
+const actor=v=>['origin','recipient','each-recipient'].includes(v);
+const issue=message=>({code:'unsupported-input',message});
+const units=['round','turn','minute','hour','day','week','month'];
+const unit=v=>typeof v==='string'&&units.includes(v.replace(/s$/,''));
+const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit)||exact(v,['boundary','owner','turn'])&&['start','end'].includes(v.boundary)&&['origin','recipient','subject'].includes(v.owner)&&v.turn==='next';
+const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
+export const sourceContracts={
+ 'composition.source-reference':i=>{
+  if(!exact(i,['reference','targetId','name','type','referenceStatus','label','relationship'])||![i.reference,i.targetId,i.name].every(text)||
+   !['effect','condition','action','feat','spell','equipment','consumable'].includes(i.type)||!['exact-source','name-review'].includes(i.referenceStatus)||
+   !(i.label===null||text(i.label))||i.relationship!=='requires-review')return issue('Expected source-link declaration');
+  return declaration('source-reference',i,['source-relationship-review',...(i.referenceStatus==='name-review'?['exact-source-identity']:[])]);
+ },
+ 'resource.frequency':i=>{
+  if(!exact(i,['count','period','owner'])||!pos(i.count)||i.owner!=='origin'||
+   !(units.includes(i.period)||exact(i.period,['value','unit'])&&pos(i.period.value)&&unit(i.period.unit)))return issue('Expected simple frequency declaration');
+  return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
+ },
+ 'condition.apply':i=>{
+  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration'])||!actor(i.recipient)||
+   ![i.conditionId,i.name].every(text)||!(i.value===null||pos(i.value))||
+   (i.reference!==undefined&&!text(i.reference))||(i.referenceStatus!==undefined&&!['exact-source','name-review'].includes(i.referenceStatus))||
+   Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration))
+   return issue('Expected source-linked condition and reviewed duration');
+  return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[])]};
+ },
+ 'composition.rank-mode':i=>{
+  if(!exact(i,['kind','heading','statistic','formula','packetBinding'])||i.kind!=='increment'||!text(i.heading)||!['healing','damage'].includes(i.statistic)||
+   typeof i.formula!=='string'||! /^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(i.formula)||i.packetBinding!=='requires-review')
+   return issue('Expected explicit rank packet increment');
+  return declaration('rank-increment',i,['rank-profile-review','rank-packet-binding']);
+ },
+};

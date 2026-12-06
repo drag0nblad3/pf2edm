@@ -54,6 +54,8 @@ export class PrimitiveNativeRegistry<S,A>{
     return {ok:false,issues:[{ruleId:review?.sourceId??'unknown',code:'source-review-mismatch',message:'Independent complete action review required'}]};
   const plan=compilePrimitiveSteps(review.steps,{namespace:review.action.id});
   for(const i of plan.issues)fail(i.path,i.code,i.message);
+  if(plan.declarations.length)fail(review.action.id,'unbound-declarations','Source/profile declarations require independent binding');
+  if(plan.outcomeMarkers.length)fail(review.action.id,'unsupported-outcome-markers','Native outcome binding not connected');
   if(plan.schedules.length)fail(review.action.id,'unsupported-schedule','Native scheduled binding not connected');
   if(!plan.operations.length)fail(review.action.id,'empty-plan','No immediate operations');
   const effects:EffectDefinition[]=[];

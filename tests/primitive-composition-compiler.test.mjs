@@ -55,3 +55,35 @@ test('immunity window independently compiles and retains duration/source policy'
  assert.equal(p.status,'compiled-unbound');assert.equal(p.operations[0].type,'effect.immunity-window');
  assert.ok(p.requirements.includes('immunity-source-scope'));
 });
+
+test('source links and frequencies compile as declarations, never immediate effects',()=>{
+ const sourceCtx={resolveRef:()=>({status:'exact-source',targetId:'effect:1'}),getDocument:()=>({id:'effect:1',type:'effect',name:'Fixture'})};
+ const [link]=translateProse('@UUID[fixture]{Fixture}',sourceCtx);
+ const plan=compilePrimitiveSteps(link.steps);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));assert.equal(plan.operations.length,0);
+ assert.equal(plan.declarations[0].type,'source-reference');
+ const [freq]=translateProse('<p><strong>Frequency</strong> once per day</p>',ctx);
+ const frequency=compilePrimitiveSteps(freq.steps);
+ assert.equal(frequency.status,'compiled-unbound');assert.equal(frequency.declarations[0].type,'frequency');
+ assert.equal(frequency.operations.length,0);
+ const census=makePrimitiveCompilationCensus();
+ census.add({id:'fixture',compositionReview:{layers:[{segments:[{clauses:[link,freq]}]}]}});
+ assert.equal(census.finish().declarationOnly,2);assert.equal(census.finish().compiledUnbound,0);
+});
+test('explicit four degree table compiles conditions with exact gates and empty branches',()=>{
+ const sourceCtx={resolveRef:()=>({status:'exact-source',targetId:'conditions:1'}),getDocument:()=>({id:'conditions:1',type:'condition',name:'Frightened'})};
+ const [clause]=translateProse('The target must attempt a Will save or become @UUID[fixture]{Frightened 1}.',sourceCtx);
+ assert.equal(clause.family,'save-or-condition');
+ const plan=compilePrimitiveSteps(clause.steps);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.deepEqual(plan.operations.slice(1).map(o=>o.when.outcomes),[['criticalFailure'],['failure']]);
+ assert.equal(plan.outcomeMarkers.length,2);
+ assert.equal(plan.operations[1].data.conditionId,'conditions:1');
+ assert.equal(plan.operations[1].data.value,1);
+ assert.equal(compilePrimitiveSteps([op('composition.branch',{recipient:'recipient',outcome:'unaffected'})]).status,'blocked');
+});
+test('declarations under events are not executed and incomplete outcome tables reject',()=>{
+ const check=op('check.roll',{kind:'save',statistic:'will',actor:'recipient',dc:20});
+ assert.equal(compilePrimitiveSteps([check,op('composition.branch',{on:'defender-degree',branches:{success:[]}})]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([op('composition.event-trigger',{event:'turn-start',actor:'origin',occurrence:'each-matching',then:[op('resource.frequency',{count:1,period:'day',owner:'origin'})]})]).status,'blocked');
+});
