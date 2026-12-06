@@ -61,3 +61,12 @@ test('numeric operations compose independent timing and quantity slots',()=>{
  assert.equal(parse('The target suffers 2 fire damage and recovers 3 Hit Points unless immune.'),null);
  assert.equal(parse('The target may suffer 2 fire damage.'),null);
 });
+
+test('parallel parser comparison evaluates operations rather than family names',()=>{
+ const rows=translateProse('<p>The target takes 2 fire damage. You regain 2 Hit Points.</p><p>The target must attempt a Will save.</p><p>The target may roll a Will saving throw.</p>',ctx);
+ assert.equal(rows[0].parserComparison.status,'equivalent-operations');
+ assert.equal(rows[0].semantic.evidence.length,2);
+ assert.equal(rows[1].parserComparison.status,'different-operations-review');
+ assert.equal(rows[1].parserComparison.alternativeSteps[0].input.optional,false);
+ assert.equal(rows[2].parserComparison.status,'semantic-only');
+});
