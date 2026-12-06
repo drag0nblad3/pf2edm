@@ -6,7 +6,7 @@ import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMoveme
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
-import {canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
@@ -298,48 +298,34 @@ export function executeLegacyBoardSpell(ports:Ports,
       sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap});
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
-    const clearAtomicCast=()=>{castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);};
-    // A reviewed effect binding is exclusive. Unsupported circumstances
-    // must never execute its legacy spell branch or spend a second time.
+    const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
+      if(result.status!=='completed'&&result.status!=='disrupted'){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
+      }
+      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
+      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
+      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+    };
+    const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
+    // Exclusive reviewed effect route; never fall through after dispatch.
     if(!spell.manualOnly&&spell.compiledEffect!==undefined){
-      const geometry=boardStrikeGeometry().strike;
-      const recipient=spell.targetType==='self'?activeCombatant:chosenTarget;
+      const geometry=boardStrikeGeometry().strike,recipient=spell.targetType==='self'?activeCombatant:chosenTarget;
       if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive||selection?.weaponId||selection?.targetIds){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;
       }
       const request=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
       const expected=combatantSnapshot.revision;
-      const result=executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)),spell);
-      if(result.status!=='completed'&&result.status!=='disrupted'){
-        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Effect cast not committed.'});
-        return;
-      }
-      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
-      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-      clearAtomicCast();
-      return;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
-    // Classify ownership before any costs, rolls or UI effects. Unsupported
-    // spells retain the existing legacy route; a dispatched transaction
-    // that rejects never falls back to a second execution.
-    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){
-      const geometry=boardStrikeGeometry().strike;
+    // Preflight before costs; unsupported circumstances keep the existing route.
+    if(castChoice&&castPlan?.ok&&!spellshapeActive&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){
+      const geometry=boardStrikeGeometry().strike,id='board:spell:'+(pilotSequence.current+1),cast={...castChoice,actionCost:cost};
       const bloodChoice=bloodMagicSelection&&bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).some(c=>c.id===bloodMagicSelection)?bloodMagicSelection:undefined;
-      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selectedTargets?selectedTargets.map(t=>t.id):chosenTarget.id,bloodChoice);
-      if(geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
+      const request=preparedArea&&geometry&&!bloodChoice?areaSaveSpellRequest(id,cast,preparedArea.aim,combatantSnapshot.state,spell,geometry):chosenTarget?directSaveSpellRequest(id,cast,selectedTargets?selectedTargets.map(t=>t.id):chosenTarget.id,bloodChoice):undefined;
+      if(request&&geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
-        const result=executeDirectSaveSpell(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)));
-        if(result.status!=='completed'&&result.status!=='disrupted'){
-          pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});
-          return;
-        }
-        pilotBusyRef.current=true;
-        pilotOwnerRef.current=turnOwner?.id;
-        setPilotError('');
-        setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-        clearAtomicCast();
-        return;
+        publishAtomic(executeDirectSaveSpell(combatantSnapshot,request,expected,geometry,atomicRandom()),expected);return;
       }
     }
     if(castPlan?.ok&&bloodMagicSelection&&bloodMagicEligible(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex})){
