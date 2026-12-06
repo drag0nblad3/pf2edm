@@ -1,6 +1,6 @@
 import {DailyPreparationResources} from './DailyPreparationResources';
 import { selectArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
-import {witchPatron} from '../lib/rules/integration/witchPatrons';
+
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
 import type { CharacterSheet, CompanionProfile, DailyResources, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
@@ -18,21 +18,10 @@ import {clericDeitySpells,approvedClericPreparation} from '../lib/rules/integrat
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
-import { listFamiliarAbilities, listStaves, lookupStaff, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import {
-  ALL_TACTICS,
-  applyFamiliarAbilities,
-  ensureDailyResources,
-  setPreparedInWilderness,
-  folioSize,
-  isCommander,
-  ownedStaves,
-  preparedTacticLimit,
-  prepareStaff,
-  staffChargesFor,
-} from '../lib/dailyResources';
+import { listFamiliarAbilities, listStaves, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
-import { advancedAlchemyLimit, advancedAlchemyOptions, advancedAlchemyPicks, bestItemForFormula } from '../lib/alchemistClass';
+import { advancedAlchemyLimit, advancedAlchemyPicks } from '../lib/alchemistClass';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 export interface DailyPrepPatch {
