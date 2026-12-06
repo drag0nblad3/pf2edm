@@ -27,6 +27,7 @@ interface OptionalPuzzlePanelProps {
   solved: boolean;
   onSolve: (payload: OptionalPuzzleSolvePayload) => void;
   onBypassAttempt: (revealedHint: boolean) => void;
+  onAttempt?:()=>void;
 }
 
 export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
@@ -36,6 +37,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
   solved,
   onSolve,
   onBypassAttempt,
+  onAttempt,
 }) => {
   const [open, setOpen] = useState(false);
   const [selections, setSelections] = useState<Record<string, string>>(() =>
@@ -63,6 +65,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
 
   const submitVaried = (correct: boolean) => {
     if (solved || attemptsLeft <= 0) return;
+    onAttempt?.();
     if (correct) {
       playSfx('victory'); setFeedback(puzzle.solveNarration);
       onSolve({flag:puzzle.setsFlagOnSolve, noticesSeedId:puzzle.noticesSeedId, lootReward:puzzle.lootReward, detail:puzzle.solveNarration});
@@ -74,6 +77,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
 
   const handleTestMechanism = () => {
     if (solved || attemptsLeft <= 0 || puzzle.mechanic || !puzzle.dials.length) return;
+    onAttempt?.();
     let correctCount = 0;
     for (const d of puzzle.dials) {
       if (selections[d.id] === d.correctOption) correctCount += 1;

@@ -109,6 +109,8 @@ export interface DowntimeVignette extends FlagGate {
 }
 
 export interface DowntimeScene {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'downtime';
   title: string;
@@ -155,6 +157,7 @@ export type ExplorationMarkerKind =
   | 'climax';
 
 export interface ExplorationInlineDialogueOption extends FlagGate {
+  timeMinutes?:number;
   id: string;
   choice?: StoryChoiceSpec;
   label: string;
@@ -204,6 +207,9 @@ export interface ExplorationMapMarker {
 }
 
 export interface ExplorationMapConfig {
+  /** Physical map extents; absent values use the exploration travel estimate. */
+  widthFt?:number;
+  heightFt?:number;
   mapImageUrl: string;
   aspectRatio?: string;
   startXPct: number;
@@ -226,6 +232,8 @@ export interface NodeRestRules {
 }
 
 export interface HubScene extends NodeRestRules {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'hub';
   title: string;
@@ -243,6 +251,7 @@ export interface HubScene extends NodeRestRules {
 }
 
 export interface DialogueOption extends FlagGate {
+  timeMinutes?:number;
   id: string;
   /** Records a role-play decision; options sharing a choice id are mutually exclusive. */
   choice?: StoryChoiceSpec;
@@ -277,6 +286,8 @@ export interface DialogueTurn {
 }
 
 export interface ConversationScene extends NodeRestRules {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'conversation';
   title: string;
@@ -299,6 +310,7 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  timeMinutes?:number;
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};
@@ -363,6 +375,8 @@ export interface OptionalPuzzle {
 }
 
 export interface ExplorationScene extends NodeRestRules {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   /** Elapsed travel time on entry, without automatic recovery. */
   travelMinutes?: number;
   requiredAttemptGroups?: string[];
@@ -408,6 +422,8 @@ export interface InfluenceNpc {
 }
 
 export interface InfluenceScene extends NodeRestRules {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'influence';
   title: string;
@@ -437,6 +453,8 @@ export interface ChaseObstacle {
 }
 
 export interface ChaseScene extends NodeRestRules {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'chase';
   title: string;
@@ -457,6 +475,8 @@ export interface ChaseScene extends NodeRestRules {
 }
 
 export interface CombatScene extends NodeRestRules {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'combat';
   title: string;
@@ -470,6 +490,8 @@ export interface CombatScene extends NodeRestRules {
 }
 
 export interface DebriefScene {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'debrief';
   title: string;
@@ -502,6 +524,8 @@ export interface InfiltrationObstacle {
 }
 
 export interface InfiltrationScene extends NodeRestRules {
+  /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
+  travelFromMinutes?:Record<string,number>;
   id: string;
   type: 'infiltration';
   title: string;

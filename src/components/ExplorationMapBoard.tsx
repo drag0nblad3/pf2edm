@@ -1,3 +1,5 @@
+import { dialogueMinutes,mapTravelMinutes,hotspotMinutes } from '../lib/campaigns/explorationTime';
+import {formatDuration} from '../lib/restTracking';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -53,6 +55,8 @@ interface ExplorationMapBoardProps {
   activePc: CharacterSheet;
   selectedPcId: string;
   onSelectPc: (pcId: string) => void;
+  onAdvanceTime?: (minutes:number,label:string)=>void;
+  hubTravel?:boolean;
   // Exploration hotspots (optional)
   hotspots?: ExplorationHotspot[];
   hotspotResults?: Record<string, string>;
@@ -99,6 +103,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   activePc,
   selectedPcId,
   onSelectPc,
+  onAdvanceTime,
+  hubTravel=false,
   hotspots = [],
   hotspotResults = {},
   hotspotGmDetails = {},
@@ -264,6 +270,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const movePartyTo = (nextX: number, nextY: number, explicitMarkerId?: string) => {
     const cx = Math.max(4, Math.min(96, nextX));
     const cy = Math.max(6, Math.min(94, nextY));
+    const pace=Math.min(...party.map(p=>p.speedFt).filter(speed=>Number.isFinite(speed)&&speed>0));
+    const minutes=mapTravelMinutes(partyPos,{x:cx,y:cy},mapConfig,pace,hubTravel);
+    if(minutes>0)onAdvanceTime?.(minutes,`Walk through ${sceneTitle}`);
     setPrevPos(partyPos);
     setPartyPos({ x: cx, y: cy });
     playSfx('move');
@@ -461,6 +470,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     const actor = resolveSkillActor(opt.skill);
     const resultKey = inlineResultKey(opt, actor);
     if (inlineOptionResults[resultKey]) return;
+    onAdvanceTime?.(dialogueMinutes(opt),`Conversation: ${marker.npcName||marker.label}`);
     let text = opt.outcomes.success;
     let succeeded = true;
     let gmDetail: string | undefined;
@@ -1057,7 +1067,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                           ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
                               hsCheck?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`
-                          : `Inspect with ${hsActor.name}`}
+                          : `Inspect with ${hsActor.name}`} · {formatDuration(hotspotMinutes(activeHotspot))}
                         {dmMode && activeHotspot.isSecret && (
                           <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
@@ -1155,7 +1165,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span>
+                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"

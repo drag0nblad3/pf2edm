@@ -328,3 +328,37 @@ test('six-second encounter clock composes with exploration, rest and medicine ex
  const restored=JSON.parse(JSON.stringify(advanceMinutes(newRestClock(),encounterMinutes(13))));
  assert.equal(gameTimeTicks(restored.totalMinutes),13);
 });
+
+
+import {sceneTravel,mapTravelMinutes,hotspotMinutes,dialogueMinutes,initialSessionClock,utilityCastMinutes,remainingLeadMinutes} from '../src/lib/campaigns/explorationTime';
+import {withStarstoneTiming} from '../src/data/campaigns/starstone/timing';
+test('scene travel respects edge overrides, same-room transitions and repeat visits',()=>{
+ const from={id:'node-cairnlands-approach',type:'exploration',location:'Siege Tower Seven, The Cairnlands'} as SessionNode;
+ const to={id:'node-tower-cellar-conv',type:'conversation',location:'Upper Antechamber Stair, Siege Tower Seven'} as SessionNode;
+ const timed=withStarstoneTiming({[from.id]:{...from,hotspots:[]} as SessionNode,[to.id]:{...to,turns:{}} as SessionNode});
+ assert.equal(sceneTravel(timed[from.id],timed[to.id],false).minutes,2);
+ assert.equal(sceneTravel(timed[from.id],timed[to.id],true).minutes,2);
+ assert.equal(sceneTravel(from,{...to,travelFromMinutes:{[from.id]:0}},true).minutes,0);
+ assert.equal(sceneTravel(from,{...to,location:from.location},true).minutes,0.1);
+ assert.equal(sceneTravel(from,from,true).minutes,0);
+ const arrival={id:'arrival',type:'exploration',location:'Coast',travelMinutes:240} as SessionNode;
+ assert.equal(initialSessionClock({nodes:{arrival},startNodeId:'arrival'}).totalMinutes,240);
+});
+test('exploration activity and map walking time use six-second increments',()=>{
+ const cfg={widthFt:250,heightFt:100};
+ assert.equal(mapTravelMinutes({x:0,y:0},{x:100,y:0},cfg,25),2);
+ assert.equal(mapTravelMinutes({x:0,y:0},{x:100,y:0},cfg,20),2.5);
+ assert.equal(mapTravelMinutes({x:0,y:0},{x:0,y:0},cfg,20),0);
+ assert.equal(hotspotMinutes({label:'Search the chamber'} as any),10);
+ assert.equal(hotspotMinutes({skill:'arcana'} as any),.1);
+ assert.equal(hotspotMinutes({timeMinutes:3} as any),3);
+ assert.equal(dialogueMinutes({skill:'diplomacy'}),1);
+ assert.equal(utilityCastMinutes({actions:2}),.1);
+ assert.equal(utilityCastMinutes({actions:2},10),10);
+});
+test('lead reservation is a minimum total, not duplicate time',()=>{
+ const window={hubId:'hub',leadId:'lead',startedAtMinutes:10,minimumMinutes:60};
+ assert.equal(remainingLeadMinutes(window,35),35);
+ assert.equal(remainingLeadMinutes(window,70),0);
+ assert.equal(remainingLeadMinutes(window,95),0);
+});
