@@ -1,74 +1,15 @@
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
-import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
+import { sessionProgressKey } from '../lib/campaigns/sessionProgress';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
-import {
-  CampaignState,
-  CharacterSheet,
-  CompletedSessionRecord,
-  ConsumableItem,
-  CharacterNote,
-  ConversationScene,
-  DebriefScene,
-  DialogueOption,
-  DowntimeScene,
-  ExplorationActivity,
-  ExplorationScene,
-  HubLead,
-  HubScene,
-  PerCharacterSessionDelta,
-  SessionCompletionExtras,
-  SessionModule,
-  SkillKey,
-  StoryChoiceRecord,
-  StoryChoiceSpec,
-  SpellcasterProfile,
-  DailyResources,
-  ConditionInstance,
-} from '../types/pf2e';
-import {
-  FATIGUE_WARNING_MINUTES,
-  RestClock,
-  advanceMinutes,
-  battleMedicineActive,
-  recordForensicMedicine,
-  canTakeDailyRestNow,
-  canTakeShortRestNow,
-  formatClock,
-  formatDuration,
-  isFatiguedFromAwakeTime,
-  logTreatWounds,
-  newRestClock,
-  nightlyRestHp,
-  hillockHealingBonus,
-  resolveNodeRestRules,
-  takeDailyRest,
-  takeShortRest,
-  treatWoundsCooldown,
-  wardMedicCapacity,
-  treatWoundsImmunityMinutes,
-} from '../lib/restTracking';
+import { ConsumableItem } from '../types/pf2e';
+import { battleMedicineActive, recordForensicMedicine, resolveNodeRestRules } from '../lib/restTracking';
 import { battleMedicineEncounterRounds, settleBattleMedicineClock, encounterMinutes } from '../lib/restTracking';
 import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
-import {
-  applySubtierTemplate,
-  templateForCreature,
-  chooseMedicineTier,
-  creatureXp,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  formatMod,
-  formatSessionLevelLabel,
-  getBestPcForSkill,
-  getLevelDC,
-  rollD20,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
+import { applySubtierTemplate, templateForCreature, creatureXp } from '../lib/pf2eRules';
 import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
-import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
+import { DmOnly } from '../lib/dmMode';
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 import type { SessionRunnerViewContext } from './SessionRunner';
