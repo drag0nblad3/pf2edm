@@ -1,5 +1,20 @@
 # Development recovery index
 
+## Director integration checkpoint — 2026-12-05
+
+All seven initial workers merged at `bfe2aee4834b0d4f2646f2fca2dece474b64a9c7`: A #287; B #288 and G #282 through #291; C #284 through #293; D #280 through #294; E #281; F #285 including #295. Preserve the launch baseline below for historical comparison.
+
+- Final combined PR candidate `d0776bb2ed81ae53916d7c99ce7323df966bce1e`: 25 successful workflows, no failures or pending reported, including [build](https://github.com/drag0nblad3/pf2edm/actions/runs/47598597420), [compiler/runtime](https://github.com/drag0nblad3/pf2edm/actions/runs/47598597523), [independent evidence](https://github.com/drag0nblad3/pf2edm/actions/runs/47598597649), [merged foundations](https://github.com/drag0nblad3/pf2edm/actions/runs/47598597381), encounter ownership, size and session audit. Post-merge push snapshot: 18 successful, 6 running, no failures. Query push and PR events separately.
+- Earlier E stale damage.weapon implementation path and F enemy checkpoint diagnostic regression repaired without weakening authority; #295 merged by ancestry.
+- Last inspected playable report (input `84b87fa1`): 3,611 entries, 3 engine, 169 partial, 3 manual, 3 explicitly unimplemented, 3,433 unverified. Not a post-F census. No inferred stage changes.
+
+### Next wave — actual activation and independent evidence
+
+1. [#290](https://github.com/drag0nblad3/pf2edm/issues/290): ordinary worn skill ownership. Static gap persists in checkpoint decoder. Derive authority from real campaign sheet inventory/investment and unbaked bases, pass through production load/save and committed/pending validation; verify revision, IDs and exact subtotal/projection. Preserve eidolon/save authority. Convert G's foreign-projection probe into required rejection.
+2. Recompute pinned archive census and compare unique low-level blockers. Separate imported/compiled/runtime-bound/executable/verified and complete-root/prose review; publish exact SHA and artifact.
+3. Bind highest-value complete reviewed roots through shared contracts and native consumers: C legal acquisition/resources, D item/stat preparation, E check/damage scope, F aura/recurring event transactions. Require G's independent source tests; merged helpers are not production activation.
+4. Resolve remaining event/persistence authority, including campaign elapsed time and aura movement/turn triggers. Recheck combined build and CI on resulting main.
+
 ## Foundry compatibility — director launch checkpoint (2026-12-05)
 
 Common worker base: `06d928b38b54eacebeaa1df24b8ad230a5db4688` (main inspected twice; no previously outstanding open PRs). The execution plan, #272 core consolidation and #276 content fidelity are incorporated. Pinned Foundry archive: `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. [Execution plan](docs/FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md) governs this fleet; earlier role letters do not supersede it.
