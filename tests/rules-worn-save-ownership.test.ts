@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {CharacterSheet,Combatant,CombatEncounterData,SaveKey} from '../src/types/pf2e';
 import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {setWornItemRule,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
@@ -15,7 +15,7 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
  return {version:1,identity,snapshot:initialCombatantSnapshot([actor]),ownerId:actor.id,round:1,sequence:0,presentedReceipts:0,
  lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
 }
-const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet])).snapshot.state[0];
+const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
 const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
@@ -62,8 +62,8 @@ for(const item of catalog.records){
   foreign++;
   const valid=checkpoint(actor),trusted=expectedWornSaveAcquisitions([equipped]);
   const withWorking=(working:Combatant)=>({...valid,snapshot:{...valid.snapshot,pending:{workingState:[working]}}});
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking({...actor,wornSaveAcquisition:undefined})),identity,new Map(),trusted),/changed during pending transaction/);
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking({...actor,wornSaveState:{...state,sourceIds:[]}})),identity,new Map(),trusted),/Invalid or stale/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking({...actor,wornSaveAcquisition:undefined})),identity,new Map(),trusted,expectedEncounterWornSkills([equipped])),/changed during pending transaction/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking({...actor,wornSaveState:{...state,sourceIds:[]}})),identity,new Map(),trusted,expectedEncounterWornSkills([equipped])),/Invalid or stale/);
  }
 }
 assert.equal(foreign,catalog.records.length*4);
