@@ -394,9 +394,24 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
  * resolved flag, and compare against an independent canonical materialization
  * rather than trusting a saved status or explicit table alone. */
 const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
- 'spells:nplNt08TvokZUxtR':[3,4,5,6,7,8,9,10],
- 'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble, exact remaster source
- 'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy, exact remaster source
+ 'spells:nplNt08TvokZUxtR':[3,4,5,6,7,8,9,10], // Agonizing Despair
+ 'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble
+ 'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy
+ 'spells:4gBIw4IDrSfFHik4':[1,2], // Daze
+ 'spells:kBhaPuzLUSwS6vVf':[1,2], // Electric Arc
+ 'spells:9I8mp7RkjeXbkYfx':[1,2,3], // Timber
+ 'spells:thAHF1zxNplLCJPO':[1,2,3], // Caustic Blast
+ 'spells:y6rAdMK6EFlV6U0t':[1,2,3], // Breathe Fire
+ // S1 batch: independently inspected source prose and existing reviewed
+ // outcome tables. Base effective rank only until higher-rank journeys pass.
+ 'spells:IxhGEKl63R4QBvkj':[1], // Frostbite
+ 'spells:3GXU3ugrwLv0P7AH':[2], // Ignite Fireworks
+ 'spells:8TQiFzGf4feoHeH0':[1], // Chilling Spray
+ 'spells:wzLkNU3AAqOSKFPR':[2], // Noise Blast
+ 'spells:S708JF3E0kuhuRzG':[2], // Bone Spray
+ 'spells:alG1y2mnNZGRywad':[3], // Gravity Wave
+ 'spells:cB17yFc9456Pyfec':[2], // Vomit Swarm
+ 'spells:dgMauNKWeRIu8pMN':[3], // Glass Sand
 };
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
   if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine'].includes(spell.targetType)||spell.actions!==2||
@@ -406,11 +421,17 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   if(cantrip?spell.rank!==0||!Number.isSafeInteger(casterLevel)||casterLevel!<1||casterLevel!>20:spell.rank===0)return;
   const rank=cantrip?Math.ceil(casterLevel!/2):spell.rank;
   const hit=lookupCompendiumSpell(spell.name);
-  if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
-  const matches=reviewedSpellSaveRecords.filter(r=>(cantrip
-    ? (spell.targetType==='aoeBurst'?r.id==='spells:thAHF1zxNplLCJPO'&&[1,2,3].includes(rank)&&r.area?.t==='burst'&&r.area.v===5:spell.targetType==='aoeLine'?r.id==='spells:9I8mp7RkjeXbkYfx'&&[1,2,3].includes(rank)&&r.area?.t==='line'&&r.area.v===15:['spells:4gBIw4IDrSfFHik4','spells:kBhaPuzLUSwS6vVf'].includes(r.id)&&[1,2].includes(rank))&&hit.sourceId===r.id&&r.baseRank===0
-    : spell.targetType==='aoeCone'?r.id==='spells:y6rAdMK6EFlV6U0t'&&hit.sourceId===r.id&&[1,2,3].includes(rank)&&r.area?.t==='cone'&&r.area.v===15:spell.targetType==='singleEnemy'&&reviewedAtomicDirectSaveRanks[r.id]?.includes(rank))&&r.name===hit.n&&r.publication.title===hit.src&&
-    Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&(['aoeCone','aoeBurst','aoeLine'].includes(spell.targetType)?r.area?.t===hit.ar?.t&&r.area?.v===hit.ar?.v:r.area===null)&&!r.focus&&
+  if(!hit||!hit.sourceId||hit.n!==spell.name||hit.src!==spell.sourceBook||
+     !reviewedAtomicDirectSaveRanks[hit.sourceId]?.includes(rank))return;
+  // Shared geometry and source gate for every reviewed record, rather
+  // than a spell-name conditional per area. Canonical full comparison below
+  // still rejects altered geometry, damage, conditions, traits and costs.
+  const shape=spell.targetType==='aoeCone'?'cone':spell.targetType==='aoeBurst'?'burst':spell.targetType==='aoeLine'?'line':undefined;
+  const matches=reviewedSpellSaveRecords.filter(r=>r.id===hit.sourceId&&
+    r.name===hit.n&&r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&
+    r.baseRank===hit.r&&cantrip===(r.baseRank===0)&&r.saveType===hit.sv&&!r.focus&&
+    Boolean(r.basic)===Boolean(hit.b)&&hit.a==='2'&&!hit.atk&&!hit.su&&
+    (shape?r.area?.t===shape&&r.area.t===hit.ar?.t&&r.area.v===hit.ar?.v&&r.area.v===spell.areaRadiusFt:r.area===null&&!hit.ar)&&
     rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank)));
   if(matches.length!==1)return;
   const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:cantrip,isInnate:false},rank);
