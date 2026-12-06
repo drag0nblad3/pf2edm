@@ -14,6 +14,17 @@ const knownNarrative=new Set([
  'To the target, your words are honey and your visage seems bathed in a dreamy haze.',
  "You grace the target's mind, boosting its mental defenses and healing its wounds."
 ]);
+// Narrative framing is not a required mechanical primitive. Only promote
+// a fully parsed mechanical remainder; preserve every skipped source span.
+// A lexical veto protects timing, eligibility, costs, modalities and effects.
+function descriptivePrefix(text){
+ const m=/^([^,]{3,180}),\s+((?:the target|the creature|each creature|each target|the monster|you|it|they)\s+.+)$/i.exec(text);
+ if(!m)return null;
+ const lead=m[1];
+ if(!/^(?:cloaked|shrouded|wreathed|surrounded|enveloped|bathed|engulfed|filled|overcome|overtaken|imbued|gripped|wrapped|covered|suffused|inspired|haunted|dazzled|terrified)\s+(?:in|by|with)\s+[\p{L}\s'’-]+$/iu.test(lead))return null;
+ if(/\b(?:if|unless|until|when|while|after|before|during|only|except|without|within|per|each|must|may|can|cannot|not|immune|resistant|weakness|damage|healing|save|check|turn|round|minute|hour|action|reaction|condition|bonus|penalty|spell rank|level|range|area|concealed|hidden|undetected|invisible|frightened|sickened|stunned|slowed|grabbed|restrained|off-guard|dazzled|blinded|deafened|prone|fleeing|confused|controlled|paralyzed|unconscious|dying|wounded|doomed|drained|clumsy|enfeebled|stupefied|fatigued|persistent)\b/i.test(lead))return null;
+ return {prefix:lead,remainder:m[2][0].toUpperCase()+m[2].slice(1),offset:text.indexOf(m[2],lead.length)};
+}
 function subject(text,prior){
  const m=/^(the target|the creature|each creature|each target|the monster|you|it|they)\s+/i.exec(text);
  if(!m)return {actor:null,rest:text};
@@ -259,9 +270,18 @@ export function semanticProse(body,scope,context,lower){
    prior=s.actor==='recipient'||/\bthe target\b/.test(span.raw)?'recipient':null;
    evidence.push({...span,kind:'reviewed-narrative'});continue;
   }
-  const n=parseAtom(span.raw,prior,scope,context,lower);
+  let n=parseAtom(span.raw,prior,scope,context,lower);
+  let framing=null;
+  if(!n){
+   framing=descriptivePrefix(span.raw);
+   if(framing)n=parseAtom(framing.remainder,prior,scope,context,lower);
+  }
   if(!n)return null;
-  nodes.push(n);evidence.push({...span,kind:n.kind,actor:n.actor??null});
+  nodes.push(n);
+  if(framing){
+   evidence.push({start:span.start,end:span.start+framing.offset,raw:span.raw.slice(0,framing.offset),kind:'descriptive-prefix-review'});
+   evidence.push({start:span.start+framing.offset,end:span.end,raw:span.raw.slice(framing.offset),kind:n.kind,actor:n.actor??null});
+  }else evidence.push({...span,kind:n.kind,actor:n.actor??null});
   prior=n.actor??null;
  }
  if(!nodes.length)return null;
