@@ -1,4 +1,4 @@
-import type {Combatant, ConditionInstance, WeaponAttack, DegreeOfSuccess} from '../types/pf2e';
+import type { Combatant, WeaponAttack } from '../types/pf2e';
 import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
 import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
