@@ -695,14 +695,17 @@ function useTacticalBoardController({
       }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){
         const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
-        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
-        const save=receipt.events.find(e=>e.type==='check.degree');
-        const damage=receipt.events.find(e=>e.type==='damage.after');
+        const recipientIds=receipt.status==='disrupted'?receipt.request.targetIds.slice(0,1):receipt.request.targetIds;
+        for(const recipientId of recipientIds){
+        const target=combatantSnapshot.state.find(c=>c.id===recipientId);
+        const events=receipt.events.filter(e=>e.actionId===receipt.request.actionId&&e.targetIds.includes(recipientId));
+        const save=events.find(e=>e.type==='check.degree');
+        const damage=events.find(e=>e.type==='damage.after');
         const degree=save?.data.degree as DegreeOfSuccess|undefined;
         const amount=Number(damage?.data.amount??0);
-        const conditions=receipt.events.filter(e=>e.type==='condition.apply').map(e=>String(e.data.condition)+(e.data.value===undefined?'':' '+e.data.value));
-        const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':immune?'Target immune.':degree
+        const conditions=events.filter(e=>e.type==='condition.apply').map(e=>String(e.data.condition)+(e.data.value===undefined?'':' '+e.data.value));
+        const immune=events.some(e=>e.data.immune===true);
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':immune?(target?.name??'Target')+' immune.':degree
           ?(target?.name??'Target')+': '+degreeLabel(degree)+(damage?' · '+amount+' damage':'')+(conditions.length?' · '+conditions.join(', '):'')
           :'Targeting flat check failed.';
         if(target&&receipt.status==='completed'){
@@ -727,6 +730,7 @@ function useTacticalBoardController({
         playSfx(receipt.status==='disrupted'||immune||!degree?'miss':degree==='criticalFailure'?'crit':'hit');
         pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
         showResultBanner({actorName:actor.name,actionName:name,headline:receipt.status==='disrupted'?'Spell disrupted':degree?degreeLabel(degree):immune?'Immune':'Missed',detail,tone:receipt.status==='disrupted'||immune||!degree?'info':'hit'});
+        }
         continue;
       }
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
