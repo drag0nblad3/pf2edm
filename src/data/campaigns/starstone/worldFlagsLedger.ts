@@ -1,5 +1,5 @@
 import type { WorldFlagMetadata } from '../../../types/pf2e';
-import { FULLBODY_TOKEN_ASSETS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
+import { NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
 
 export const LEDGER_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
 
