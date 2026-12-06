@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {translateProse,proseRequirements,makeClauseInventory} from '../scripts/primitive-prose-translation.mjs';
+import {translateProse,proseRequirements,fragmentRequirements,makeClauseInventory} from '../scripts/primitive-prose-translation.mjs';
 import {reviewKey,createReviewGroups} from '../scripts/primitive-content-dedup.mjs';
 const ctx={resolveRef:ref=>ref==='exact'?{status:'exact-source',targetId:'condition:a'}:ref==='name'?{status:'name-review',targetId:'condition:a'}:{status:'blocked'},getDocument:id=>id==='condition:a'?{type:'condition',id,name:'Frightened'}:null};
 test('source identity and actor location are kept separate from exact review grouping',()=>{
@@ -111,4 +111,29 @@ test('social attitude and awareness are distinct source-scoped effects',()=>{
  assert.equal(rows[3].steps[0].input.actor,'origin');
  assert.ok(proseRequirements(rows).includes('composition.knowledge-state'));
  assert.equal(translateProse('<p>If you use hostile actions against the target, the spell ends unless it consents.</p>',ctx)[0].status,'unresolved');
+});
+
+test('save events and damage settlement preserve recipient and outcome ownership',()=>{
+ const rows=translateProse('<p>Each creature must attempt a basic Reflex save.</p><p>The target can attempt a new Fortitude save at the end of its turn.</p><p>On a success, the effect ends.</p><p>A creature that succeeds at the save is temporarily immune for 24 hours.</p><p>Each creature takes 2d6 fire damage (basic Reflex save).</p>',ctx);
+ assert.deepEqual(rows.map(r=>r.family),['recipient-save-request','save-retry-event','successful-save-expiry','success-immunity-window','basic-save-damage']);
+ assert.equal(rows[0].steps[0].input.actor,'each-recipient');
+ assert.equal(rows[1].steps[0].input.then[0].input.statistic,'fortitude');
+ assert.equal(rows[3].steps[0].input.then[0].input.duration.value,24);
+ assert.ok(proseRequirements(rows).includes('composition.immunity-window'));
+ assert.ok(proseRequirements(rows).includes('damage.basic-save'));
+});
+test('partial sentence translation preserves the unresolved parent and original offsets',()=>{
+ const html='<p>A creature must choose an unusual option. The target takes 2 fire damage. The damage changes if it has a shield.</p>';
+ const rows=translateProse(html,ctx);
+ assert.equal(rows.length,1);assert.equal(rows[0].status,'unresolved');
+ assert.equal(rows[0].partial.status,'context-review-required');
+ const fragment=rows[0].partial.segments[1];
+ assert.equal(fragment.status,'candidate-fragment');assert.equal(fragment.family,'literal-damage');
+ assert.equal(html.slice(rows[0].start+rows[0].bodyOffset+fragment.start,rows[0].start+rows[0].bodyOffset+fragment.end),fragment.raw);
+ assert.ok(fragmentRequirements(rows).includes('damage.combat-application'));
+ assert.deepEqual(proseRequirements(rows),[]);
+ const inv=makeClauseInventory();inv.add({id:'a',reviewKey:'g'},rows,true);
+ const report=inv.finish();assert.equal(report.summary.candidateOccurrences,0);assert.equal(report.summary.partialCandidateFragments,1);assert.equal(report.summary.unresolvedOccurrences,1);
+ const ambiguous=translateProse('<p>The target takes 2 fire damage unless the target is immune. No further effect.</p>',ctx);
+ assert.equal(ambiguous[0].partial,undefined);
 });
