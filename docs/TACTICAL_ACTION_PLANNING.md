@@ -21,3 +21,6 @@ No general turn/action queue, GM editor, or exploration/combat continuity expans
 - Existing token/knowledge rendering is not redesigned. Area outlines show known geometrical recipients, not guaranteed effects.
 - Reviewed aura authority, generic ongoing areas, forced movement, template handles, contextual actions, replay and action-economy presentation.
 - Touch-device checks for capture, pinch, cancellation, overlapping tokens, repeated allocations and overlays.
+
+## Battle-map information hierarchy
+One task at a time: resolver decisions, legacy reactions, fortune choices, then the active aiming task. Idle shows the selected target, terrain, compact conditions and a collapsed objective list. Movement reveals reachable space and the chosen route, with cost/budget prominent and details expandable; spell/ability aiming shows the relevant recipients/area only. Reposition shows its map choices, with a collapsed keyboard-accessible list. While aiming, omit objective buttons, unrelated tile inspection and result toasts; keep actual reaction decisions accessible. Effects remain outlined but do not compete with targeting; detailed labels and full token roles can be restored with High Rules. Full conditions remain available on inspection. No new game-state authority or numerical airborne altitude.
