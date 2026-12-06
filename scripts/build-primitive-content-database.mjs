@@ -11,6 +11,7 @@ import {createReviewGroups} from './primitive-content-dedup.mjs';
 import {loadLocalization,makeLocalizationIndex} from './primitive-localization-source.mjs';
 import {embeddedSpellLink,strikeSource,lowLevelRecord} from './primitive-source-links.mjs';
 import {rankSourceDeclarations,sourceReferences,makeDependencyIndex} from './primitive-source-declarations.mjs';
+import {dependencyClosure} from './primitive-dependency-closure.mjs';
 import {translateProse,proseRequirements,fragmentRequirements,makeClauseInventory} from './primitive-prose-translation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -37,7 +38,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
  const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
- const dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
+ const directRequirements=new Map(),dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
  const localization=makeLocalizationIndex(options.localization?loadLocalization(options.localization,archive.manifest.revision):null,context);
  let rowsWithCandidates=0,rowsWithUnresolved=0,rowsWithAllProseMatched=0,variantTexts=0,variantModes=0,variantFailures=0;
  fs.mkdirSync(out,{recursive:false});
@@ -140,6 +141,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
       if(hasCandidates&&!hasUnresolved)rowsWithAllProseMatched++;
       row.proseCoverage={candidateClauses:effectiveProse.filter(p=>p.status==='candidate').length,unresolvedClauses:effectiveProse.filter(p=>p.status==='unresolved').length,status:hasUnresolved?'partial-or-unresolved':hasCandidates?'all-base-spans-matched-unreviewed':'no-mechanical-clauses-found'};
       clauses.add(row,effectiveProse,low);
+      directRequirements.set(row.id,row.requirements);
       inventory.record(row,rootId,low);
       counts[r.type]=(counts[r.type]??0)+1;
       for(const b of row.blockers){
@@ -155,15 +157,17 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
   flush();
  }finally{fs.closeSync(fd);}
  for(const id of spells.keys())if(!seen.has(id))throw Error('Missing spell '+id);
- const groupResult=groups.finish(),clauseResult=clauses.finish(),localizationResult=localization.finish(),dependencyResult=dependencyIndex.finish(seen);
+ const groupResult=groups.finish(),clauseResult=clauses.finish(),localizationResult=localization.finish(),dependencyResult=dependencyIndex.finish(seen),closure=dependencyClosure(dependencyResult.edges,directRequirements);
  const writeLines=(filename,rows)=>{const fd=fs.openSync(path.join(out,filename),'wx');try{for(let i=0;i<rows.length;i+=200)fs.writeFileSync(fd,rows.slice(i,i+200).map(r=>JSON.stringify(r)+'\n').join(''));}finally{fs.closeSync(fd);}};
  writeLines('review-groups.jsonl',groupResult.groups);
  writeLines('prose-clause-backlog.jsonl',clauseResult.rows);
  writeLines('localized-sources.jsonl',localizationResult.rows);
  writeLines('source-dependency-edges.jsonl',dependencyResult.edges);
  writeLines('source-dependency-targets.jsonl',dependencyResult.targets);
+ writeLines('source-dependency-closure.jsonl',closure.rows);
+ writeLines('source-dependency-cycles.jsonl',closure.cycles);
  const topUnresolved=clauseResult.rows.filter(r=>r.status==='unresolved').slice(0,30).map(({kind,raw,scope,groups,lowGroups,occurrences,examples})=>({kind,sample:raw.slice(0,350),scope,groups,lowGroups,occurrences,examples:examples.slice(0,1)}));
- const summary={schemaVersion:5,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,strikes:strikeCounts,rankDeclarations:rankCounts,dependencies:dependencyResult.summary,topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
+ const summary={schemaVersion:6,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,strikes:strikeCounts,rankDeclarations:rankCounts,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
   blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
  fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
  return summary;
