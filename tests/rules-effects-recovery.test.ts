@@ -291,3 +291,5 @@ import './rules-owned-resource-lifecycle.test';
 import './rules-direct-hp-loss.test';
 
 import './rules-regeneration.test';
+
+import './rules-token-mark.test';
