@@ -54,7 +54,7 @@ function matchAtomicBody(body,scope,context){
  if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
 }
 const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx)??lifecycleProse(text,sc,ctx)??saveEventProse(text,sc)??compositionProse(text,sc,ctx);
-function matchBody(body,scope,context){
+function legacyBody(body,scope,context){
  const atomic=metadataProse(body,scope)??lowerAtomic(body,scope,context)??commonCompound(body,scope,context,lowerAtomic);
  if(atomic)return atomic;
  // High-demand source clauses from census run 47667027520.
@@ -100,8 +100,20 @@ function matchBody(body,scope,context){
   const parsed=parts.map(part=>lowerAtomic(part,scope,context));
   if(parsed.every(Boolean))return {family:'explicit-sequence',steps:parsed.flatMap(x=>x.steps),requires:unique(['composition.sequence',...parsed.flatMap(x=>x.requires)]),clauseFamilies:parsed.map(x=>x.family)};
  }
+}
+// Compare semantic operations rather than family labels. Preserve both
+// candidate plans when they disagree; do not silently pick a winner.
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const sameSteps=(a,b)=>JSON.stringify(canonical(a.steps))===JSON.stringify(canonical(b.steps));
+function matchBody(body,scope,context){
+ const legacy=legacyBody(body,scope,context);
  const semantic=semanticProse(body,scope,context,lowerAtomic);
- if(semantic)return semantic;
+ if(!semantic)return legacy;
+ if(!legacy)return {...semantic,parserComparison:{status:'semantic-only'}};
+ const equivalent=sameSteps(legacy,semantic);
+ const comparison={status:equivalent?'equivalent-operations':'different-operations-review',legacyFamily:legacy.family,semanticFamily:semantic.family,legacyRequires:legacy.requires,semanticRequires:semantic.requires};
+ if(equivalent)return {...legacy,semantic:semantic.semantic,parserComparison:comparison};
+ return {...legacy,parserComparison:{...comparison,alternativeSteps:semantic.steps,alternativeEvidence:semantic.semantic}};
 }
 export function translateProse(html,context){
  if(typeof html!=='string'||!html.trim())return [];
@@ -173,17 +185,18 @@ export function classifyUnresolvedClause(r){
 export function makeClauseInventory(){
  const map=new Map();
  let candidates=0,unresolved=0,partialParagraphs=0,partialCandidateFragments=0;
- const partialFamilies={};
+ const partialFamilies={},parserComparisonCounts={};
  return {
   add(entry,rows,low){
    for(const r of rows){
     if(r.status==='structural')continue;
+    if(r.parserComparison){const k=r.parserComparison.status;parserComparisonCounts[k]=(parserComparisonCounts[k]??0)+1;}
     if(r.status==='candidate')candidates++;else unresolved++;
     if(r.partial){partialParagraphs++;for(const s of r.partial.segments)if(s.status==='candidate-fragment'){partialCandidateFragments++;partialFamilies[s.family]=(partialFamilies[s.family]??0)+1;}}
     // Identical unresolved wording shares review work, not contextual meaning.
     // Include candidate semantics in key to separate context-dependent UUIDs.
     const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.scope.layerKind??null,r.scope.layerKey??null,r.scope.list??null,r.status,r.steps??null,r.requires??null]));
-    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,triage:classifyUnresolvedClause(r),occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
+    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,triage:classifyUnresolvedClause(r),parserComparison:r.parserComparison??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
     const row=map.get(key);row.occurrences++;row.groups.add(entry.reviewKey);if(low)row.lowGroups.add(entry.reviewKey);
     if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end,sourceLayer:r.scope.sourceLayer??'base',localizationKey:r.scope.localizationKey??null,rankModes:r.scope.rankModes??null,layerKind:r.scope.layerKind??null,layerKey:r.scope.layerKey??null});
    }
@@ -191,7 +204,7 @@ export function makeClauseInventory(){
   finish(){
    const rows=[...map.values()].map(r=>({...r,groups:r.groups.size,lowGroups:r.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||(a.key<b.key?-1:1));
    const families={},unresolvedTriage={};for(const r of rows){if(r.family)families[r.family]=(families[r.family]??0)+r.occurrences;if(r.triage){const t=unresolvedTriage[r.triage]??={uniqueClauses:0,occurrences:0};t.uniqueClauses++;t.occurrences+=r.occurrences;}}
-   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage}};
+   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage,parserComparisonCounts}};
   }
  };
 }
