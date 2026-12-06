@@ -19,7 +19,7 @@ export function dialogueMinutes(option:{skill?:SkillKey;timeMinutes?:number}):nu
  return actionMinutes(option.timeMinutes,option.skill==='diplomacy'?EXPLORATION_TIME.negotiate:EXPLORATION_TIME.dialogue);
 }
 export function hotspotMinutes(h:ExplorationHotspot):number{
- const fallback=h.skill==='perception'?EXPLORATION_TIME.search:
+ const fallback=/search|rummage|survey|inspect thoroughly/i.test(h.label??'')?EXPLORATION_TIME.search:
  h.skill==='thievery'?EXPLORATION_TIME.disable:
  h.skill==='arcana'||h.skill==='religion'||h.skill==='occultism'||h.skill==='society'||h.skill==='nature'?EXPLORATION_TIME.recall:
  EXPLORATION_TIME.inspect;
