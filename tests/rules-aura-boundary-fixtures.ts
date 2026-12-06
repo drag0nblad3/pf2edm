@@ -156,7 +156,7 @@ assert.equal(boundary(actors,{groups,applications:auraAuthority.applications}).a
  // Real published cantrip and legal Wizard acquisition, not isolated save math.
  const draft=createRecommendedDraft('Wizard',1);
  const sheet=buildCharacterSheetFromDraft({...draft,attachCompanion:false,selectedCantrips:['Daze',...draft.selectedCantrips.filter(n=>n!=='Daze')]});
- const wolf=searchCreatures('Wolf').find(c=>c.name==='Wolf');assert.ok(wolf);
+ const wolf=searchCreatures({query:'Wolf',limit:40}).find(c=>c.name==='Wolf');assert.ok(wolf);
  const saveEncounter:CombatEncounterData={...encounter,id:'reviewed-aura-save',pcSpawns:[{x:1,y:1}],enemies:[instantiateCreature({compendiumId:wolf.id,id:'aura-save-wolf',spawnX:2,spawnY:1})]};
  const saveActors=initializeCombatants([sheet],saveEncounter,[]),saveCaster=saveActors.find(a=>a.side==='pc')!,victim=saveActors.find(a=>a.side==='enemy')!;
  const option=buildCastOptions(saveCaster).find(o=>o.kind==='cantrip'&&o.spell.name==='Daze');assert.ok(option?.usable);
