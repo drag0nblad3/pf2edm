@@ -15,6 +15,35 @@ const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const unique=xs=>[...new Set(xs)].sort(cmp);
 import {additionalReferencePaths,ruleReferencePaths} from './integration-compiler-reference-census.mjs';
 export {additionalReferencePaths} from './integration-compiler-reference-census.mjs';
+// Independent review boundary for the typed item-property contract. This
+// validates archived shape only; no physical inventory, fresh base, ownership
+// or actual native consumption is certified here.
+const numericModes=['add','subtract','remove','upgrade','downgrade','override'];
+const itemReviewContract=new Map([
+ ['check-penalty',[['armor'],numericModes]],['speed-penalty',[['armor','shield'],numericModes]],
+ ['dex-cap',[['armor'],numericModes]],['runes-potency',[['weapon'],['upgrade']]],
+ ['damage-dice',[['weapon'],numericModes]],['range-increment',[['weapon'],['add','multiply','override','remove','subtract']]],
+ ['strength',[['armor'],numericModes]],['damage-dice-faces',[['weapon'],['upgrade','downgrade','override']]],
+]);
+function validItemReviewShape(c,raw,meta){
+ const allowed=itemReviewContract.get(c.nativeProperty);
+ if(!allowed||!allowed[0].includes(c.itemType)||!allowed[1].includes(c.mode)||meta.parentId||
+    !['feat','equipment','weapon','armor','shield','consumable','effect'].includes(meta.type)||
+    meta.type==='effect'&&meta.pack!=='spell-effects'||!object(raw)||
+    Object.keys(raw).some(k=>!['key','itemType','property','mode','value','predicate','priority','ignored','label'].includes(k))||
+    raw.ignored!==undefined&&raw.ignored!==false||
+    raw.priority!==undefined&&!Number.isSafeInteger(raw.priority))return false;
+ const value=raw.value;
+ if(c.nativeProperty==='damage-dice-faces')
+  return c.mode==='override'?[4,6,8,10,12].includes(value):value===null;
+ // Nonliteral operands remain review-only contextual expressions; a literal
+ // must meet the exact typed operand bounds without treating a step as a die.
+ if(typeof value==='string')return value.trim().length>0;
+ if(!Number.isSafeInteger(value))return false;
+ if(c.nativeProperty==='runes-potency')return value>=0&&value<=3;
+ if(c.nativeProperty==='damage-dice')return value>=1&&value<=64;
+ return c.nativeProperty!=='strength'||value>0;
+}
 export function crosscheckUnifiedReport(archive,report){
  if(report.schemaVersion!==1||report.revision!==archive.manifest.revision||!hex(report.compiler))throw Error('Compiler report schema, revision or identity mismatch');
  const issues=[];
@@ -227,8 +256,7 @@ export function crosscheckUnifiedReport(archive,report){
    for(const [key,c] of candidates){
     const row=expectedRows.get(key),raw=row?.raw;
     if(row?.sourceId!==id||row.key!=='ItemAlteration'||raw?.ignored===true||c.rawFingerprint!==digest(raw??null)||c.sourceProperty!==raw?.property||c.nativeProperty!==raw?.property||c.itemType!==raw?.itemType||c.mode!==raw?.mode||!eq(c.value,raw?.value)||c.sourcePriority!==(raw?.priority??null)||c.selection!=='reviewed-physical-instance-required')issue('item-candidate-fidelity',key,'Candidate changes archived property, selector, operand or order');
-    const allowed={ 'check-penalty':[['armor'],['add','subtract','upgrade','downgrade','override']], 'speed-penalty':[['armor','shield'],['add','subtract','upgrade','downgrade','override']], 'dex-cap':[['armor'],['add','subtract','upgrade','downgrade','override']], 'runes-potency':[['weapon'],['upgrade']], 'damage-dice':[['weapon'],['upgrade']] }[c.nativeProperty];
-    if(!allowed||!allowed[0].includes(c.itemType)||!allowed[1].includes(c.mode)||meta.parentId||!['feat','equipment','weapon','armor','shield','consumable','effect'].includes(meta.type)||meta.type==='effect'&&meta.pack!=='spell-effects'||!object(raw)||Object.keys(raw).some(k=>!['key','itemType','property','mode','value','predicate','priority','ignored','label'].includes(k)))issue('item-candidate-outside-contract',key,'Unsupported source/property/target shape');
+    if(!validItemReviewShape(c,raw,meta))issue('item-candidate-outside-contract',key,'Unsupported source/property/target shape');
     represented.add(key);handoffCoverage.itemCandidates++;properties[c.nativeProperty]=(properties[c.nativeProperty]??0)+1;
    }
    if(e.runic){
