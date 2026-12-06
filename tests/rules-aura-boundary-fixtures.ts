@@ -1,10 +1,10 @@
-import {executeReviewedAuraStep,commitReviewedAuraBoundary,executeReviewedAuraLifecycle} from '../src/lib/rules/integration/reviewedAuraTransactions';
+import {executeReviewedAuraStep,commitReviewedAuraBoundary,executeReviewedAuraLifecycle,executeReviewedAuraStrike} from '../src/lib/rules/integration/reviewedAuraTransactions';
 
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
 import type {EffectGroup} from '../src/lib/rules/effects/effectGroups';
 import type {ReviewedAuraApplication} from '../src/lib/rules/integration/reviewedAuraMembership';
-import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from '../src/lib/rules/integration/reviewedAuraBoundary';
 import type {ReviewedAuraChildBinding} from '../src/lib/rules/integration/reviewedAuraEffects';
@@ -116,4 +116,34 @@ assert.equal(boundary(actors,{groups,applications:auraAuthority.applications}).a
  assert.equal(dismissed.status,'completed',JSON.stringify(dismissed));
  assert.equal(dismissed.value.authority.groups.length,0);
  assert.ok(dismissed.value.snapshot.state.every(a=>!a.compiledEffects));
+
+ // An independently authorized aura affects the actual native attack roll
+ // and defending AC, not merely a display or isolated modifier projection.
+ const strikeApp={...executableAura,definition:{...executableAura.definition,effects:executableAura.definition.effects.map(e=>({...e,affects:'all' as const}))}};
+ const strikeBindings=bindings.map(b=>({...b,definition:{...b.definition,members:[{...b.definition.members[0],selectors:['attack','ac']}]}}));
+ const sword={id:'aura-test-sword',name:'Sword',attackBonus:7,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['Agile'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const strikeActors=[{...hero,x:0,y:0,weapons:[sword]},{...foe,x:1,y:0,ac:15,currentHp:20,maxHp:20}];
+ const strikeAura=boundary(strikeActors,{groups,applications:[{application:strikeApp,bindings:strikeBindings}]});
+ const strikeValue={snapshot:initialCombatantSnapshot(strikeAura.actors),authority:strikeAura.authority};
+ const strikeGeometry={...stepGeometry,strike:{...stepGeometry.strike,turnOwnerId:hero.id}};
+ const noRoll={next:()=>{throw Error('Unavailable/replayed Strike must not roll');}};
+ const ordinaryRequest=strikeRequest('missing-aura-authority',hero.id,foe.id,sword.id);
+ assert.equal(dispatchCombatAction(strikeValue.snapshot,ordinaryRequest,0,strikeGeometry,noRoll).snapshot.revision,0);
+ const struck=executeReviewedAuraStrike(strikeValue,0,'aura-strike',hero.id,foe.id,sword.id,strikeGeometry,{next:()=>.525});
+ assert.equal(struck.status,'completed',JSON.stringify(struck));
+ const checkEvent=struck.value.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack')!;
+ assert.equal(checkEvent.data.bonus,9);assert.equal(checkEvent.data.ac,17);
+ assert.equal(struck.value.snapshot.state.find(a=>a.id===hero.id)?.actionsRemaining,hero.actionsRemaining-1);
+ assert.equal(executeReviewedAuraStrike(struck.value,0,'aura-strike',hero.id,foe.id,sword.id,strikeGeometry,noRoll).status,'replayed');
+ const forged={...strikeValue,authority:{...strikeValue.authority,applications:[]}};
+ assert.equal(executeReviewedAuraStrike(forged,0,'forged-aura-strike',hero.id,foe.id,sword.id,strikeGeometry,noRoll).status,'rejected');
+ // Enemy kills an aura origin; the committed result also removes children.
+ const doomedActors=[{...hero,x:0,y:0,currentHp:1,maxHp:1,side:'enemy' as const},{...ally,x:1,y:0,weapons:[{...sword,attackBonus:30}]}];
+ const doomed=boundary(doomedActors,{groups,applications:[{application:strikeApp,bindings:strikeBindings}]});
+ const doomedValue={snapshot:initialCombatantSnapshot(doomed.actors),authority:doomed.authority};
+ const killed=executeReviewedAuraStrike(doomedValue,0,'aura-origin-killed',ally.id,hero.id,sword.id,{...stepGeometry,strike:{...stepGeometry.strike,turnOwnerId:ally.id}},{next:()=>.975});
+ assert.equal(killed.status,'completed',JSON.stringify(killed));
+ assert.equal(killed.value.snapshot.state.find(a=>a.id===hero.id)?.defeated,true);
+ assert.equal(killed.value.authority.groups.length,0);
+ assert.ok(killed.value.snapshot.state.every(a=>!a.compiledEffects));
 }
