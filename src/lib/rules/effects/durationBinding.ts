@@ -10,7 +10,8 @@ export type DurationTemplate=
  | {kind:'sustained';maximumSeconds:number}
  | {kind:'elapsed';seconds:number}
  | {kind:'actor-boundary';subject:DurationSubject;boundary:Boundary;occurrences:number}
- | {kind:'daily-preparations';subject:DurationSubject};
+ | {kind:'daily-preparations';subject:DurationSubject}
+ | {kind:'next-turn-boundary';subject:DurationSubject;boundary:Boundary};
 export type DurationBindingContext={originId:string;recipientId:string;clock:
  | {kind:'combat';encounterId:string;turnOwnerId:string;phase:'during-turn';nowSeconds?:number;turnCapOnly?:true}
  | {kind:'elapsed';nowSeconds:number}};
@@ -37,6 +38,8 @@ export function durationTemplateIssue(value:unknown):string|undefined{
   case 'actor-boundary':
    if(fields(t,['kind','subject','boundary','occurrences'])&&subject(t.subject)&&
       (t.boundary==='start'||t.boundary==='end')&&positive(t.occurrences))return;break;
+  case 'next-turn-boundary':
+   if(fields(t,['kind','subject','boundary'])&&subject(t.subject)&&(t.boundary==='start'||t.boundary==='end'))return;break;
   case 'daily-preparations':
    if(fields(t,['kind','subject'])&&subject(t.subject))return;break;
  }
@@ -75,6 +78,11 @@ export function bindDurationTemplate(template:DurationTemplate,context:DurationB
   case 'actor-boundary':
    if(clock.kind!=='combat')throw Error('Turn clock required');
    duration={kind:'turns',actorId:actor(template.subject),boundary:template.boundary,remaining:template.occurrences};break;
+  case 'next-turn-boundary': {
+   if(clock.kind!=='combat')throw Error('Turn clock required');
+   const actorId=actor(template.subject);
+   duration={kind:'turns',actorId,boundary:template.boundary,remaining:template.boundary==='end'&&clock.turnOwnerId===actorId?2:1};break;
+  }
   case 'elapsed':duration=elapsed(template.seconds);break;
   case 'origin-start-or-elapsed':
    duration=clock.kind==='combat'?{kind:'turns',actorId:originId,boundary:'start',remaining:template.rounds}:elapsed(template.seconds);break;
