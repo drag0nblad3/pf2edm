@@ -164,3 +164,42 @@ test('hostile action triggers compose numeric consequences with correct ownershi
  assert.equal(p.steps[0].input.then[0].input.recipient,'recipient');
  assert.equal(parse('When the target uses a hostile action, it takes 2 fire damage unless immune.'),null);
 });
+
+test('source-bound quantities, action scaling and independent choices are distinct',()=>{
+ const p=parse('The target takes the listed amount of fire damage.');
+ assert.equal(p.steps[0].input.damageBinding,'source-instance-listed-value');
+ assert.equal(p.steps[0].input.type,'fire');
+ const q=parse('For each additional action you use when Casting the Spell, increase the number of missiles you shoot by one, to a maximum of three missiles for 3 actions.');
+ assert.equal(q.steps[0].input.increment,1);
+ assert.equal(q.steps[0].input.maximum,3);
+ const v=parse('You choose the target for each missile individually.');
+ assert.equal(v.steps[0].input.kind,'target-per-output');
+});
+test('compound sensory requirements preserve both range and movement',()=>{
+ const p=parse('Tremorsense allows a monster to feel the vibrations through a solid surface caused by movement. It is an imprecise sense with a limited range (listed in the ability). Tremorsense functions only if the monster is on the same surface as the subject, and only if the subject is moving along (or burrowing through) the surface.');
+ assert.equal(p.steps.length,3);
+ assert.equal(p.steps[1].input.precision,'imprecise');
+ assert.equal(p.steps[2].input.all[0].spatialRelation,'same-surface');
+ const q=parse("A monster with telepathy can communicate mentally with any creatures within the listed radius, as long as they share a language. This doesn't give any special access to their thoughts, and communicates no more information than normal speech would.");
+ assert.equal(q.steps[0].input.all[1].sharedLanguage,true);
+ assert.equal(q.steps[1].input.prohibitMindReading,true);
+});
+test('source inheritance and historical predicates keep separate bindings',()=>{
+ const p=parse('You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice.');
+ assert.equal(p.steps.length,2);
+ assert.equal(p.steps[0].input.history.event,'seen');
+ assert.equal(p.steps[1].input.history.event,'heard');
+ const q=parse('The target treats no one as an ally.');
+ assert.equal(q.steps[0].input.policy,'not-allies');
+ const v=parse('The GM determines the maximum number of creatures the monster can swallow.');
+ assert.equal(v.steps[0].input.maximumBinding,'GM-adjudication');
+});
+test('coordinated effects consume commas and preserve nested packet conjunctions',()=>{
+ const context={resolveRef:x=>({status:'exact-source',targetId:x}),getDocument:id=>({id,type:'condition',name:'Sickened'})};
+ const p=semanticProse('The target takes full initial and persistent damage, and the target is @UUID[sickened]{Sickened 1}. If the target recovers from being Sickened, the persistent damage ends and the spell ends.',{...scope,degree:'failure'},context,()=>null);
+ assert.equal(p.steps.length,4);
+ assert.equal(p.steps[1].primitive,'damage.persistent-apply');
+ assert.equal(p.steps[2].primitive,'condition.apply');
+ assert.equal(p.steps[3].input.event,'condition-recovery');
+ assert.equal(parse('The target takes 2 fire damage, but cannot move unless immune.'),null);
+});
