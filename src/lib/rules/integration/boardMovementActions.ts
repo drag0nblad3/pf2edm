@@ -99,34 +99,14 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       if(dispatchBoardTransaction(runningReloadRequest('board:running-reload:'+(++pilotSequence.current),activeCombatant.id,reloadMoveChoice.weaponId,mode,x,y),geometry))setMoveMode('none');
       return;
     }
-    if(moveMode==='leap'||moveMode==='quick_jump'){
-      // Revalidate geometry against live actors, not the highlighted preview.
-      const cells=jumpCells(activeCombatant,moveMode,boardStrikeGeometry().encounter,tileMap,combatants,!!assuranceChoice);
-      const requested=cells.get(tileKey(x,y));
-      if(!requested){setMoveMode('none');return;}
-      if(moveMode==='quick_jump'){
-        const fixed=assuranceChoice?quickJumpAssurance(activeCombatant):undefined;
-        if(assuranceChoice&&!fixed){setMoveMode('none');return;}
-        const mod=fixed?0:resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'rolled-skill').total;
-        const nat=fixed?undefined:rollD20();
-        const total=fixed?fixed.total:(nat??0)+mod;
-        const degree=fixed?fixed.degree:evaluateDegreeOfSuccess(nat!,total,15);
-        if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-        spendActions(activeCombatant.id,1);
-        const landing=chooseJumpLanding(cells,requested,longJumpDistance(activeCombatant,total,degree));
-        if(degree==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
-        pushLog({actorName:activeCombatant.name,side:'pc',action:'Quick Jump · Long Jump',detail:`Athletics ${fixed?'Assurance ':''}${total} vs DC 15 → ${degreeLabel(degree)}; ${landing?landing.cell.cost:0} ft.`,degree});
-        if(!landing){triggerReactiveStrikes(activeCombatant,activeCombatant,'jump','departure');setMoveMode('none');return;}
-        [x,y]=landing.key.split(',').map(Number);cellInfo=landing.cell;
-      }else cellInfo=requested;
+    if(moveMode==='step'||moveMode==='stride'||moveMode==='crawl'||moveMode==='tumble'||moveMode==='climb'||moveMode==='sneak'||moveMode==='leap'||moveMode==='quick_jump'){
+      if(dispatchGroundMove(activeCombatant,moveMode,x,y,cellInfo.path,!!assuranceChoice)){
+        setMoveMode('none');return;
+      }
     }
-    const nextZ = getTileElevationFt(x,y,tileMap);
+    // Remaining unreviewed legacy movement must retain its original fallback.
+    const nextZ=getTileElevationFt(x,y,tileMap);
     const groundContact=contactsGroundDuringMove(activeCombatant,moveMode);
-
-    if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl'||moveMode==='tumble'||moveMode==='climb'||moveMode==='sneak')&&dispatchGroundMove(activeCombatant,moveMode,x,y,cellInfo.path,!!assuranceChoice)){
-      setMoveMode('none');
-      return;
-    }
 
     // Tumble Through Acrobatics check
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {

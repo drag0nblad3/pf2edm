@@ -6,7 +6,7 @@ import { applyChanges } from '../core/transactions';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 
 export interface MovementPoint { x:number; y:number; zFt:number }
-export interface MovementPath { points:readonly MovementPoint[]; cost:number; suppressReactions:boolean }
+export interface MovementPath { points:readonly MovementPoint[]; cost:number; suppressReactions:boolean; kind?:'jump' }
 export interface MovementProgress {spentFt:number;ruggedUsed:boolean}
 type ReactionResult={status:'finished';disruptsTrigger?:boolean;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]}
  |{status:'window';event:RuleEvent;moveInstanceId?:string;continuation:Json;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]};
@@ -19,7 +19,7 @@ export interface MovementWindowPorts<S>{
   step?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,progress:MovementProgress):MovementProgress|null;
   /** Start and pre-entry checks are transaction-owned; resume never repeats them. */
   start?(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
-  beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
+  beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>&{destination?:MovementPoint;afterPlacement?:readonly StateChange[]};
   finish?(state:Readonly<S>,invocation:EffectInvocation,path:MovementPath,status:'continue'|'disrupted',random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   candidates(state:Readonly<S>,action:PreparedAction,event:RuleEvent):readonly ReactionChoice[];
@@ -30,7 +30,7 @@ export interface MovementWindowPorts<S>{
 const same=(a:MovementPoint|undefined,b:MovementPoint)=>!!a&&a.x===b.x&&a.y===b.y&&a.zFt===b.zFt;
 const validPoint=(p:MovementPoint)=>Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Number.isFinite(p.zFt);
 function validPath(path:MovementPath|null):path is MovementPath{
- return !!path&&Array.isArray(path.points)&&path.points.length>=2&&path.points.length<=1024&&Number.isFinite(path.cost)&&path.cost>0&&typeof path.suppressReactions==='boolean'&&path.points.every(validPoint)&&path.points.slice(1).every((p,i)=>Math.max(Math.abs(p.x-path.points[i].x),Math.abs(p.y-path.points[i].y))===1);
+ return !!path&&Array.isArray(path.points)&&path.points.length>=2&&path.points.length<=1024&&Number.isFinite(path.cost)&&path.cost>0&&typeof path.suppressReactions==='boolean'&&path.points.every(validPoint)&&(path.kind==='jump'?path.points.length===2&&Math.max(Math.abs(path.points[1].x-path.points[0].x),Math.abs(path.points[1].y-path.points[0].y))>0:path.kind===undefined&&path.points.slice(1).every((p,i)=>Math.max(Math.abs(p.x-path.points[i].x),Math.abs(p.y-path.points[i].y))===1));
 }
 type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json;progress?:MovementProgress};
 function readSaved(value:Json,invocation:EffectInvocation):Saved{
@@ -69,7 +69,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      targetIds:[],instance,data:{square:point.x+','+point.y,x:point.x,y:point.y,zFt:point.zFt},
    });
    for(let index=start;index<path.points.length;index++){
-     const from=path.points[index-1],to=path.points[index];
+     const from=path.points[index-1];let to=path.points[index];
      if(!(index===start&&response)&&(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to)))return finish('disrupted');
      if(!(index===start&&response)&&progress&&ports.step&&!ports.step(working,invocation,from,to,progress))return finish('disrupted');
      let result:ReturnType<typeof driver.open>|undefined;
@@ -90,13 +90,14 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      // teleport to the destination or debit the action again on resume.
      if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
      const before=ports.beforeStep?.(working,invocation,from,to,index,path,random);
-     if(before){append(before);if(before.status==='disrupted')return finish('disrupted');}
+     if(before){append(before);if(before.status==='disrupted')return finish('disrupted');if(before.destination){if(path.kind!=='jump'||!validPoint(before.destination))throw Error('Invalid redirected landing');to=before.destination;}}
      if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
      if(progress&&ports.step){const next=ports.step(working,invocation,from,to,progress);if(!next)return finish('disrupted');progress=next;}
      append({changes:ports.move(working,invocation,from,to,index,path)});
      if(!same(ports.position(working,instance.actorId),to))throw Error('Movement port did not reach requested square');
      const entered=event(index,'movement.enter',to);
      events.push(progress?{...entered,data:{...entered.data,spentFt:progress.spentFt}}:entered);
+     if(before?.afterPlacement)append({changes:before.afterPlacement});
      const entry=ports.enter?.(working,invocation,from,to,index,path,random);
      if(entry){append(entry);if(entry.status==='disrupted')return finish('disrupted');}
      if(!same(ports.position(working,instance.actorId),to))return finish('disrupted');

@@ -1,3 +1,4 @@
+import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice} from '../core/contracts';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
@@ -13,7 +14,7 @@ import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
 import {resolveMovementEntry} from './movementEntryConsequences';
-import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement} from './specialMovementChecks';
+import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement,resolveJumpStep} from './specialMovementChecks';
 
 export function createBoardMovementHandler(geometry?:GroundGeometry){
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
@@ -37,7 +38,8 @@ return createMovementWindowHandler<Combatant[]>({
       const [x,y]=key.split(',').map(Number);
       points.push({x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)});
     }
-    return {points,cost,suppressReactions:f['movement.suppressReactions']===true};
+    const mode=movementMode(invocation.action.definition.id),jumping=mode==='leap'||mode==='quick_jump';
+    return {points:jumping?[points[0],points[points.length-1]]:points,cost,suppressReactions:f['movement.suppressReactions']===true,...(jumping?{kind:'jump' as const}:{})};
   },
   position:(state,id)=>actorFor(state,id),
   canContinue:(state,invocation,next)=>{
@@ -46,6 +48,8 @@ return createMovementWindowHandler<Combatant[]>({
     if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
       actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
+    const mode=movementMode(invocation.action.definition.id);
+    if(mode==='leap'||mode==='quick_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
     const projected={...actor,...next};
     if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
     const raw=invocation.action.context.facts['movement.path'];
@@ -54,14 +58,19 @@ return createMovementWindowHandler<Combatant[]>({
     const blockers=blockingMovementEnemies(actor,next,state);
     return (!final||canShareFootprint(projected,state))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
   },
-  move:(_state,invocation,from,to,index,path)=>[{
+  move:(state,invocation,from,to,index,path)=>[{
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
-    data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost,mode:movementMode(invocation.action.definition.id)},
+    data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost,mode:movementMode(invocation.action.definition.id),...(path.kind==='jump'?{diagonalTranslations:from.x!==to.x&&from.y!==to.y?Math.abs(to.x-from.x):0}:{})},
   }],
   step:(state,invocation,from,to,progress)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry)return null;
-    const mode=movementMode(invocation.action.definition.id),profile=movementTraversalProfile(actor,mode);
+    const mode=movementMode(invocation.action.definition.id);
+    if(mode==='leap'||mode==='quick_jump'){
+      const cell=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).get(tileKey(to.x,to.y));
+      return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
+    }
+    const profile=movementTraversalProfile(actor,mode);
     const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,blockingMovementEnemies(actor,to,state).length>0);
     if(!step)return null;
     const spentFt=progress.spentFt+step.cost;
@@ -69,7 +78,7 @@ return createMovementWindowHandler<Combatant[]>({
     return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
-  beforeStep:(state,invocation,from,to,index,_path,random)=>beforeSpecialMovementStep(state,invocation,from,to,index,random),
+  beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random),
   finish:(state,invocation,path,_status,random)=>finishSpecialMovement(state,invocation,path,geometry,random),
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random):{status:'continue',changes:[],events:[],trace:[]},
   candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):

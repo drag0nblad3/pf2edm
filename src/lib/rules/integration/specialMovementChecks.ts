@@ -1,3 +1,6 @@
+import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
+import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
+import {addOrUpdateCondition} from '../combat/conditionState';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {RuleEvent,StateChange,RandomSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -55,6 +58,28 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  return result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
 }
+/** Airborne transit is one departure and one landing. The chosen landing can
+ * shorten after the Long Jump check; no intermediate ground entries occur. */
+export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to:MovementPoint,geometry:GroundGeometry,random:RandomSource){
+ const actor=state.find(c=>c.id===i.action.context.actorId);
+ if(!actor)return result([],[],true);
+ const mode=movementMode(i.action.definition.id);
+ if(mode!=='quick_jump')return result();
+ const assured=i.action.context.facts['movement.assured']===true;
+ const fixed=assured?quickJumpAssurance(actor):undefined;
+ if(assured&&!fixed)return result([],[],true);
+ const natural=fixed?10:dieRollerFromRandom(random)(20);
+ const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'rolled-skill').total;
+ const degree=fixed?.degree??evaluateCheckDegree(natural,total,15);
+ const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
+ const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;
+ const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
+ const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:'Quick Jump · Long Jump',degree,total,dc:15,natural,assured,landingFt:landing?.cell.cost??0})];
+ const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
+ if(!landing)return result([...changes,...prone],events,true);
+ const [x,y]=landing.key.split(',').map(Number);
+ return {...result(changes,events),destination:{x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)},afterPlacement:prone};
+}
 /** Sneak has one secret roll, compared with each relevant observer at the
  * actual endpoint, including a route truncated by damage or a reaction. */
 export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocation,path:MovementPath,geometry:GroundGeometry|undefined,random:RandomSource){
@@ -77,6 +102,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
  const d=change.data;
  return state.map(c=>{
    if(c.id!==change.entityId)return c;
+   if(change.type==='movement.landing-prone')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})};
    if(change.type==='movement.reveal')return {...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')};
    if(change.type==='movement.skill-result'){
      if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');

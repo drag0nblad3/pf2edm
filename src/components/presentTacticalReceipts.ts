@@ -144,7 +144,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         }
         pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?(receipt.request.actionId==='basic:release-grip'?'Release disrupted.':'Manipulate action disrupted; action spent.'):String(change?.data.name??'Equipment updated')});
       }
-      else if(['basic:step','basic:stride','basic:fly','basic:crawl','basic:tumble','basic:climb','basic:sneak'].includes(receipt.request.actionId)){
+      else if(['basic:step','basic:stride','basic:fly','basic:crawl','basic:tumble','basic:climb','basic:sneak','basic:leap','activity:quick-jump'].includes(receipt.request.actionId)){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         if(!move||typeof move.fromX!=='number'||typeof move.fromY!=='number'){
           if(receipt.status==='disrupted')pushLog({actorName:actor.name,side:actor.side,action:'Movement interrupted',detail:'Could not leave the starting square.'});
@@ -153,7 +153,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const ms=triggerUnitSlide([actor.id,...(actor.mountedRiderId?[actor.mountedRiderId]:[])],move.fromX,move.fromY,actor.x,actor.y,actor.side);
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
-        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':receipt.request.actionId==='basic:tumble'?'Tumble Through':receipt.request.actionId==='basic:climb'?'Climb':receipt.request.actionId==='basic:sneak'?'Sneak':'Stride',
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':receipt.request.actionId==='basic:tumble'?'Tumble Through':receipt.request.actionId==='basic:climb'?'Climb':receipt.request.actionId==='basic:sneak'?'Sneak':receipt.request.actionId==='basic:leap'?'Leap':receipt.request.actionId==='activity:quick-jump'?'Quick Jump':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
       }
       else if(receipt.request.actionId===PACK_SEEK){

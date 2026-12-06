@@ -62,3 +62,17 @@ assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
  const open=dispatchCombatAction(initialCombatantSnapshot([hidden]),moveRequest('reveal',actor.id,'stride',1,0),0,g,{next:()=>0.5}).snapshot;
  assert.equal(open.state[0].conditions.some(c=>c.name==='Hidden'),false);
 }
+
+// Jump crosses a ground hazard without entering it and resolves the landing once.
+{
+ const jumper={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:2},feats:[{name:'Quick Jump',level:1}],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'hazard',hazardDamage:'3',hazardDC:15},{x:2,y:0,terrain:'hazard',hazardDamage:'3',hazardDC:15}]);
+ const g={...geometry,tileMap:tiles,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:jumper.id}};
+ const start=initialCombatantSnapshot([jumper]);
+ const leap=dispatchCombatAction(start,moveRequest('leap',jumper.id,'leap',2,0),0,g,{next:()=>0.5}).snapshot;
+ assert.equal(leap.state[0].x,2);assert.equal(leap.state[0].currentHp,17);
+ assert.equal(leap.receipts[0].events.filter(e=>e.type==='movement.leave').length,1);
+ assert.deepEqual(leap.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.square),['2,0']);
+ const long=dispatchCombatAction(start,moveRequest('quick-jump',jumper.id,'quick_jump',4,0),0,{...g,tileMap:buildTileMap([])},{next:()=>0}).snapshot;
+ assert.equal(long.state[0].x,2);assert.ok(long.state[0].conditions.some(c=>c.name==='Prone'));assert.equal(long.state[0].actionsRemaining,2);
+}

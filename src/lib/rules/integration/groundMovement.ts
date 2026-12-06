@@ -1,3 +1,4 @@
+import {jumpCells} from '../combat/jumping';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {assuranceResult} from '../exploration/medicineFeats';
 import {movementConsequenceIssue,type MovementConsequenceAuthority} from './movementEntryConsequences';
@@ -12,7 +13,7 @@ import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, 
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
-export type BoardMoveMode=GroundMoveMode|'fly'|'tumble'|'climb'|'sneak';
+export type BoardMoveMode=GroundMoveMode|'fly'|'tumble'|'climb'|'sneak'|'leap'|'quick_jump';
 export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;passedEnemyId?:string;assured?:boolean;
@@ -25,14 +26,15 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
-  const special=mode==='tumble'||mode==='climb'||mode==='sneak';
+  const jumping=mode==='leap'||mode==='quick_jump';
+  const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
   if(special&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
-  if(assured){const skill=mode==='tumble'?'acrobatics':'athletics';if((mode!=='climb'&&mode!=='tumble')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
+  if(assured){const skill=mode==='tumble'?'acrobatics':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
   const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
   if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='fly'&&geometry.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
-  const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
+  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
   // Step preserves observer state and provokes no movement reactions; other
@@ -49,7 +51,7 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   }
   const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost);
   if(!suppressReactions){
-    for(const key of cell.path.slice(0,-1)){
+    for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked);
