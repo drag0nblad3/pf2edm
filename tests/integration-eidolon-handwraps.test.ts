@@ -7,7 +7,7 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {EIDOLON_PRESETS} from '../src/lib/pf2eCompanions';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {handwrapsFundamentalRunes,ownedEidolonHandwraps,expectedEidolonWeaponLinks,refreshEidolonWeaponLinks,eidolonWeaponLinkIssue} from '../src/lib/rules/imports/eidolonWeaponLink';
-import {expectedSharedEidolonSkills,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import {expectedEncounterWornSkills,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -43,13 +43,13 @@ for(const preset of EIDOLON_PRESETS)for(const level of [2,5,10,13,20]){
   const actor=unheld.find(c=>c.id===id)!;
   assert.equal(eidolonWeaponLinkIssue(unheld,actor,expected),undefined);
   for(const w of actor.weapons){assert.equal(w.attackBonus,preset.strMod+rank+p);assert.equal(w.damageDice,1+s);assert.deepEqual(w.propertyRunes,[]);}
-  decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld)),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedSharedEidolonSkills([sheet]),expected);
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld.map(c=>c.id===id?{...c,eidolonWeaponLink:undefined}:c))),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedSharedEidolonSkills([sheet]),expected),/Missing expected linked weapon acquisition/);
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld.filter(c=>c.id!==id))),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedSharedEidolonSkills([sheet]),expected),/Missing expected linked weapon acquisition/);
+  decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld)),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expected);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld.map(c=>c.id===id?{...c,eidolonWeaponLink:undefined}:c))),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expected),/Missing expected linked weapon acquisition/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld.filter(c=>c.id!==id))),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expected),/Missing expected linked weapon acquisition/);
   for(const invalid of [{...sheet,equipment:[]},{...sheet,equipment:[label,label]},{...sheet,eidolonInvestedHandwraps:undefined},{...sheet,eidolonInvestedWeaponId:'another'}]){
    assert.equal(expectedEidolonWeaponLinks([invalid]).has(id),false);
   }
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld)),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedSharedEidolonSkills([sheet]),expectedEidolonWeaponLinks([{...sheet,equipment:[]}])),/differs from character sheet/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld)),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expectedEidolonWeaponLinks([{...sheet,equipment:[]}])),/differs from character sheet/);
  }
 }
 console.log('300 exact confirmed handwraps profiles, empty hand state, no property copying and invalid inventory rejection passed.');
