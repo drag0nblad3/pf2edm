@@ -50,3 +50,16 @@ assert.equal(result.state[1].currentHp,44);assert.equal(result.state[2].currentH
 assert.ok(result.state[1].conditions.some(c=>c.name==='Persistent Damage'));assert.ok(result.state[2].conditions.some(c=>c.name==='Off-Guard'&&c.durationRounds===1));
 assert.equal(state[1].currentHp,50);
 console.log('Translated multipacket shared-roll profile uses native outcome and persistent settlement with exact review');
+
+// Explicit non-basic damage multiplier clauses share the owning packet
+// list, rather than rolling one damage formula per outcome.
+const parsedScale=(degree:string,body:string)=>translateProse('<p><strong>'+degree+'</strong> '+body+'</p>',ctx)[0].steps;
+const nonbasic=[{primitive:'check.roll',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:false,dcBinding:'requires-review'}},{primitive:'composition.branch',input:{on:'recipient-save-degree',branches:{criticalFailure:parsedScale('Critical Failure','The target takes double damage.'),failure:parsedScale('Failure','The target takes full damage.'),success:parsedScale('Success','The target takes half damage.'),criticalSuccess:parsedScale('Critical Success','The target is unaffected.')}}}] as Json;
+assert.equal(compilePrimitiveSteps(nonbasic).status,'compiled-unbound');
+const nc={...candidate,steps:nonbasic},nr={...review,steps:nonbasic};
+const na:PrimitiveSaveProfileAuthority={...authority,owningDamage:[{formula:'2d6',type:'fire'}],expected:{saveType:'reflex',damageComponents:[{formula:'2d6',type:'fire'}],saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}}};
+const np=bindReviewedPrimitiveSaveProfile(nc,nr,na);assert.ok(np.ok,JSON.stringify(np));
+assert.equal(bindReviewedPrimitiveSaveProfile(nc,nr,{...na,owningDamage:undefined}).ok,false);
+assert.equal(bindReviewedPrimitiveSaveProfile(nc,nr,{...na,owningDamage:[{formula:'3d6',type:'fire'}]}).ok,false);
+assert.deepEqual(resolveSpellSaveOutcome({...spell,...np.profile},'success',[{amount:9,type:'fire'}],{casterId:'caster',casterLevel:1,targetId:'a',spellDC:18}).packets,[{amount:4,type:'fire'}]);
+console.log('Reviewed non-basic owning damage references use the same shared native packet profile');
