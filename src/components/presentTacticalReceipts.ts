@@ -55,6 +55,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
+        if(event.actionId==='basic:aid'&&event.data.kind==='aid'&&a){pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess});}
         if(event.data.kind==='movement-skill'&&a){const degree=event.data.degree as DegreeOfSuccess;pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.total)+' vs DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});}
         if(event.data.kind==='movement-secret'&&a){pushLog({actorName:a.name,side:a.side,action:'Sneak (Secret)',detail:'Moves carefully, hoping to stay unseen.',isSecret:true,gmDetail:JSON.stringify(event.data.rows)});}
         if(event.actionId==='movement:entry-consequence'&&a){
