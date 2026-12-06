@@ -53,13 +53,16 @@ export function bindReviewedSourceBundle<S,A>(candidate:SourceBundleCandidate,re
   !/^[a-f0-9]{64}$/.test(review.fingerprint)||candidate.revision!==review.revision||
   candidate.fingerprint!==review.fingerprint||!same(candidate.source,review.source)||
   !equalIds(candidate.evidenceIds,review.evidenceIds)||!review.evidenceIds.length||
-  !Array.isArray(review.entries)||!review.entries.length||!Array.isArray(candidate.actions)){
+  !Array.isArray(review.entries)||!review.entries.length||!Array.isArray(candidate.actions)||
+  candidate.acquisitions!==undefined&&!Array.isArray(candidate.acquisitions)||candidate.recurring!==undefined&&!Array.isArray(candidate.recurring)){
    fail(review?.source?.id??'source','source-bundle-mismatch','Independent complete source evidence inventory required');return rejected();
  }
  const entries:readonly ReviewedBundleEntry[]=review.entries;
  const assigned=new Set<string>(),ids=new Set<string>();
  const candidateIds=candidate.actions.map(a=>a.entryId);
- const acquisitionIds=(candidate.acquisitions??[]).map(a=>a.entryId),recurringIds=(candidate.recurring??[]).map(a=>a.entryId);
+ const acquisitionRows:NonNullable<SourceBundleCandidate['acquisitions']>=candidate.acquisitions??[];
+ const recurringRows:NonNullable<SourceBundleCandidate['recurring']>=candidate.recurring??[];
+ const acquisitionIds=acquisitionRows.map(a=>a.entryId),recurringIds=recurringRows.map(a=>a.entryId);
  if(!unique([...candidateIds,...acquisitionIds,...recurringIds])){fail(review.source.id,'duplicate-action-candidate','Unique action evidence required');return rejected();}
  for(const entry of entries){
   if(!entry||!isNonemptyString(entry.id)||ids.has(entry.id)||!isNonemptyString(entry.evidence)||!unique(entry.evidenceIds)||!entry.evidenceIds.length){
@@ -85,7 +88,7 @@ export function bindReviewedSourceBundle<S,A>(candidate:SourceBundleCandidate,re
    }
    passiveRoots.push(r);
   }else if(entry.role==='acquisition'){
-   const raw=candidate.acquisitions?.find(c=>c.entryId===entry.id);
+   const raw=acquisitionRows.find(c=>c.entryId===entry.id);
    if(!raw){fail(entry.id,'missing-acquisition-candidate','Exact closed acquisition handoff required');continue;}
    const bound=assembleReviewedAcquisitionManifest(raw.handoffs,entry.approvals);
    if(bound.issues.length){issues.push(...bound.issues);continue;}
@@ -96,7 +99,7 @@ export function bindReviewedSourceBundle<S,A>(candidate:SourceBundleCandidate,re
    }
    grantCatalog.push(...bound.catalog);
   }else if(entry.role==='recurring-healing'){
-   const raw=candidate.recurring?.find(c=>c.entryId===entry.id),t=entry.template;
+   const raw=recurringRows.find(c=>c.entryId===entry.id),t=entry.template;
    if(!raw||!t||t.sourceId!==review.source.id||t.sourceFingerprint!==review.fingerprint||
      t.approval!=='reviewed-periodic-healing'||!isNonemptyString(t.familyId)||!same(t.steps,raw.steps)){
     fail(entry.id,'recurring-source-mismatch','Exact reviewed periodic source required');continue;
