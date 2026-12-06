@@ -222,7 +222,7 @@ export const nodes: Record<string, SessionNode> = {
           setFlagOnSuccess: 's6_gozren_blessing',
           outcomes: {
             success:
-              'Fresh salt-reed poultices soothe brine-stings—and leaving a clean shell at the shrine earns Gozreh’s sea-wind, dispersing one lurking mist stalker if trouble strikes!',
+              'Fresh salt-reed poultices soothe brine-stings—and leaving a clean shell at the shrine earns Gozreh’s sea-wind, lulling one lurking mandragora back into the reeds if trouble strikes!',
             failure:
               'Brackish rot has ruined this patch of reeds.',
           },
@@ -253,12 +253,12 @@ export const nodes: Record<string, SessionNode> = {
     'node-s6-marsh-ambush': {
       id: 'node-s6-marsh-ambush',
       type: 'combat',
-      title: 'Fogfen Drift-Lights & Mist-Stalker Pack',
+      title: 'Fogfen Drift-Lights & Salt-Marsh Mandragoras',
       location: 'Otari Coast · Fogfen Salt-Marsh Boardwalk',
       encounter: S6_FOGFEN_AMBUSH_ENCOUNTER,
       victoryFlag: 's6_marsh_crossed',
       victoryNarration:
-        'The will-o’-wisp gutters out like a pinched candle and the twin mist stalkers unravel into harmless sea-fog. Ahead, the booming echo of waves crashing into Otari Reef’s sea-cave arches shakes the damp limestone under your boots.',
+        'The will-o’-wisp gutters out like a pinched candle and the twin salt-marsh mandragoras collapse limp into the sedge. Ahead, the booming echo of waves crashing into Otari Reef’s sea-cave arches shakes the damp limestone under your boots.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s6-reef-cave-entry',
     },

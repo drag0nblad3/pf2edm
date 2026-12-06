@@ -133,7 +133,7 @@ export const nodes: Record<string, SessionNode> = {
     encounter: S9_CRUCIBLE_OVERLOOK_ENCOUNTER,
     victoryFlag: 's9_crucible_overlook_won',
     victoryNarration:
-      'With a thunderous metallic roar, the Young Adamantine Dragon banks upward through the vented foundry skylight—its greed sated or pride bruised—as the last Striding Fire collapses into harmless sparks! Beyond the iron catwalk gantry lies the elevated control gallery overlooking Furnace Hall Seven: the Grand Gunworks Main Receiver Floor. Below, a colossal Magma Scorpion, sulfur-packed Undead, and four cackling Brimorak fire-demons guard the humming Azlanti receiver—and Master Bruga’s three foundry control manifolds sit right at your fingertips!',
+      'With a thunderous metallic roar, the Young Adamantine Dragon banks upward through the vented foundry skylight—its greed sated or pride bruised—as the last Striding Fire collapses into harmless sparks! Beyond the iron catwalk gantry lies the elevated control gallery overlooking Furnace Hall Seven: the Grand Gunworks Main Receiver Floor. Below, a profane Greater Herexen, sulfur-packed Undead, and four cackling Brimorak fire-demons guard the humming Azlanti receiver—and Master Bruga’s three foundry control manifolds sit right at your fingertips!',
     allowPostCombatRecovery: true,
     restAvailability: 'short_only',
     maxShortRests: 2,
@@ -149,7 +149,7 @@ export const nodes: Record<string, SessionNode> = {
     location: 'Alkenstar · Furnace Hall Seven Control Gallery',
     backdropUrl: alkenstarGunworksMap,
     narration:
-      'Looking down through the iron observation grates, you see the entire Severe 7-enemy garrison below: a Furnace-Bound Magma Scorpion, two Black-Powder Sulfur Zombies, and four Brimorak saboteurs surrounding the glowing Receiver Array! Rather than rushing in blind, you can physically re-engineer the Grand Gunworks floor to play to YOUR squad’s exact strengths! Trigger the foundry modifications that best fit your party’s tactics (and watch the crawlspace for a hidden dwarven secret!):',
+      'Looking down through the iron observation grates, you see the entire Severe 7-enemy garrison below: a Furnace-Cursed Greater Herexen, two Black-Powder Sulfur Zombies, and four Brimorak saboteurs surrounding the glowing Receiver Array! Rather than rushing in blind, you can physically re-engineer the Grand Gunworks floor to play to YOUR squad’s exact strengths! Trigger the foundry modifications that best fit your party’s tactics (and watch the crawlspace for a hidden dwarven secret!):',
     restAvailability: 'short_only',
     maxShortRests: 1,
     restReason: 'The Brimoraks are finishing their receiver calibration—one quick 10-minute prep window before you breach!',
@@ -288,7 +288,7 @@ export const nodes: Record<string, SessionNode> = {
     encounter: S9_FOUNDRY_CLIMAX_ENCOUNTER,
     victoryFlag: 's9_foundry_climax_won',
     victoryNarration:
-      'The colossal Magma Scorpion cracks open into cooling obsidian shards as the last cackling Brimorak vanishes in a puff of black-powder smoke! Amid the quieted hiss of your rigged forge floor, the shattered Mana Wastes Receiver Array spills its final secret onto the flagstones: a scorched copper map tube marked with coordinates deep inside the Canyon of the Silent Sun—and an invitation wax-sealed with the emerald emblem of Quantium’s Nexian Envoy!',
+      'The profane Greater Herexen unravels into drifting ash as the last cackling Brimorak vanishes in a puff of black-powder smoke! Amid the quieted hiss of your rigged forge floor, the shattered Mana Wastes Receiver Array spills its final secret onto the flagstones: a scorched copper map tube marked with coordinates deep inside the Canyon of the Silent Sun—and an invitation wax-sealed with the emerald emblem of Quantium’s Nexian Envoy!',
     noticesSeedOnVictoryId: 'seed-s9-canyon-resonator',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s9-gunworks-resolution',

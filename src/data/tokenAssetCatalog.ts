@@ -108,6 +108,9 @@ import tokenDweomercatFullbody from '../assets/images/token_dweomercat_179648384
 import tokenSootGargoyleFullbody from '../assets/images/token_soot_gargoyle_1796483845479.jpg';
 import tokenCitadelNightgauntFullbody from '../assets/images/token_citadel_nightgaunt_1796483847232.jpg';
 import tokenEarthScampFullbody from '../assets/images/token_earth_scamp_1796484546448.jpg';
+import tokenRatSwarmFullbody from '../assets/images/token_rat_swarm_1796587000849.jpg';
+import tokenBastionPhalanxFullbody from '../assets/images/token_bastion_phalanx_1796587002718.jpg';
+import tokenClockworkMageFullbody from '../assets/images/token_clockwork_mage_1796587008123.jpg';
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
 import tokenBrambleFullbody from '../assets/images/token_bramble_fullbody.jpg';
@@ -255,6 +258,9 @@ export const FULLBODY_TOKEN_ASSETS = {
   sootGargoyle: tokenSootGargoyleFullbody,
   citadelNightgaunt: tokenCitadelNightgauntFullbody,
   earthScamp: tokenEarthScampFullbody,
+  ratSwarm: tokenRatSwarmFullbody,
+  bastionPhalanx: tokenBastionPhalanxFullbody,
+  clockworkMage: tokenClockworkMageFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,

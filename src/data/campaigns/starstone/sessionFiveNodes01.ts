@@ -316,7 +316,7 @@ export const nodes: Record<string, SessionNode> = {
           location: 'Diobel · Western Tidal Pens',
           category: 'Optional Combat',
           description:
-            'Wharf pirates, a bound oyster-pen kelpie, and a baited brine shark are cornering local divers who saw the prism crate loaded onto a lighter barge (Moderate · 80 XP).',
+            'Wharf pirates, a bound oyster-pen kelpie, and a trickster draxie are cornering local divers who saw the prism crate loaded onto a lighter barge (Moderate · 80 XP).',
           targetNodeId: 'node-s5-wharf-shakedown',
           timeCostSegments: 1,
           optional: true,

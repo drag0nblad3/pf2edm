@@ -53,6 +53,9 @@ import escadarCliffSeacaveMap from '../assets/images/escadar_cliff_seacave_17964
 import alkenstarSlagFlumeMap from '../assets/images/alkenstar_slag_flume_1796479963152.jpg';
 import alkenstarSlagBridgeMap from '../assets/images/alkenstar_slag_bridge_1796479965432.jpg';
 import alkenstarCrucibleOverlookMap from '../assets/images/alkenstar_crucible_overlook_1796479964344.jpg';
+import smogstackDepotMap from '../assets/images/smogstack_depot_battlemap_1796587002514.jpg';
+import silentSunMesaMap from '../assets/images/silent_sun_mesa_battlemap_1796587004484.jpg';
+import embassyVaultMap from '../assets/images/embassy_vault_battlemap_1796587005089.jpg';
 
 export const FUTURE_SESSION_BATTLEMAPS = {
   precipiceTownhouseMap,
@@ -110,6 +113,9 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   alkenstarSlagFlumeMap,
   alkenstarSlagBridgeMap,
   alkenstarCrucibleOverlookMap,
+  smogstackDepotMap,
+  silentSunMesaMap,
+  embassyVaultMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -210,6 +216,9 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('crucible_overlook') || h.includes('crucible')) return alkenstarCrucibleOverlookMap;
   if (h.includes('aroden_vault') || h.includes('relay_vault') || h.includes('submerged_vault')) return arodenVaultMap;
   if (h.includes('aroden') || h.includes('beacon') || h.includes('arch') || h.includes('sunken_tower')) return arodenBeaconMap;
+  if (h.includes('embassy_vault') || h.includes('embassy vault') || h.includes('clockwork_vault') || h.includes('rooftop_terrace')) {
+    return embassyVaultMap;
+  }
   if (h.includes('alkenstar_gala') || h.includes('gala') || h.includes('auction') || h.includes('bazaar') || h.includes('embassy') || h.includes('quantium')) {
     return alkenstarGalaMap;
   }
@@ -219,8 +228,14 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('pillars_sun') || h.includes('pillars') || h.includes('signal_peak') || h.includes('sun_summit')) {
     return pillarsSunMap;
   }
+  if (h.includes('silent_sun_mesa') || h.includes('resonator_mesa') || h.includes('rift_mesa') || h.includes('primal_mesa')) {
+    return silentSunMesaMap;
+  }
   if (h.includes('mana_wastes') || h.includes('canyon') || h.includes('silent_sun') || h.includes('badlands') || h.includes('rift')) {
     return manaWastesCanyonMap;
+  }
+  if (h.includes('smogstack_depot') || h.includes('rail_depot') || h.includes('foundry_depot') || h.includes('freight_yard')) {
+    return smogstackDepotMap;
   }
   if (h.includes('alkenstar') || h.includes('rail') || h.includes('smogstack') || h.includes('train')) return alkenstarRailMap;
   if (h.includes('pharaoh_observatory') || h.includes('observatory') || h.includes('parched_dunes') || h.includes('mirror')) {
