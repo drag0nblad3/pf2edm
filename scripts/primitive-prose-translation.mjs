@@ -4,6 +4,7 @@
 // prose at periods: conditional sentences can change the meaning of a clause.
 import {createHash} from 'node:crypto';
 import {commonProse} from './primitive-prose-common.mjs';
+import {metadataProse,commonCompound} from './primitive-prose-metadata.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -48,7 +49,8 @@ function matchAtomicBody(body,scope,context){
  if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
 }
 function matchBody(body,scope,context){
- const atomic=matchAtomicBody(body,scope,context)??commonProse(body,scope,context);
+ const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx);
+ const atomic=metadataProse(body,scope)??lowerAtomic(body,scope,context)??commonCompound(body,scope,context,lowerAtomic);
  if(atomic)return atomic;
  // Only a fully matched conjunction of explicit damage multiplier and a
  // condition qualifies. An extra qualifier anywhere rejects the whole clause.
@@ -71,24 +73,36 @@ function matchBody(body,scope,context){
 export function translateProse(html,context){
  if(typeof html!=='string'||!html.trim())return [];
  let offset=0,degree=null,heightened=null,section=null;
+ const listStack=[];let listId=0;
+ // Validate bare list boundaries before treating them as presentation.
+ const tags=[...html.matchAll(/<\/?(?:ul|ol)>/gi)];const check=[];let balanced=true;
+ for(const tag of tags){const name=tag[0].replace(/[<>/]/g,'').toLowerCase();if(tag[0][1]==='/'){if(check.pop()!==name){balanced=false;break;}}else check.push(name);}
+ balanced=balanced&&check.length===0;
  const rows=[];
  const push=(start,end,raw,kind,body)=>{
-  const scope={degree,heightened,section};
-  const result=kind==='paragraph'?matchBody(body,scope,context):null;
-  const status=result?'candidate':kind==='separator'?'structural':'unresolved';
+  const scope={degree,heightened,section,...(listStack.length?{list:listStack.map(x=>({kind:x.kind,id:x.id,item:x.item}))}:{})};
+  const result=kind==='paragraph'||kind==='nested-markup'?matchBody(body,scope,context):null;
+  const status=result?'candidate':['separator','list-boundary'].includes(kind)?'structural':'unresolved';
   rows.push({start,end,raw,scope,status,kind,...(result??{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
  };
  if(!/[<>]/.test(html)&&!html.includes('@Localize[')){push(0,html.length,html,'paragraph',html.trim());return rows;}
+ const gap=(start,end)=>{const raw=html.slice(start,end);if(!raw.trim())return;
+  const match=balanced&&/^\s*<(\/?)(ul|ol)>\s*$/i.exec(raw);
+  if(!match){push(start,end,raw,'unparsed-markup');return;}
+  if(match[1]){if(listStack.at(-1)?.kind!==match[2].toLowerCase()){push(start,end,raw,'unparsed-markup');return;}push(start,end,raw,'list-boundary');listStack.pop();}
+  else{listStack.push({kind:match[2].toLowerCase(),id:++listId,item:0});push(start,end,raw,'list-boundary');}
+ };
  // Match full flat paragraphs/list items only. Nested markup/other tags are
  // captured as unresolved source spans; they are not silently discarded.
  const token=/<(p|li)>([\s\S]*?)<\/\1>|<hr\s*\/?>/gi;
  for(const m of html.matchAll(token)){
-  if(m.index>offset){const raw=html.slice(offset,m.index);if(raw.trim())push(offset,m.index,raw,'unparsed-markup');}
+  if(m.index>offset)gap(offset,m.index);
   const end=m.index+m[0].length;
   if(m[1]===undefined){degree=null;heightened=null;section=null;push(m.index,end,m[0],'separator');}
   else{
+   if(m[1].toLowerCase()==='li'&&listStack.length)listStack.at(-1).item++;
    let body=m[2].trim();
-   const heading=/^<strong>\s*(Critical Success|Success|Failure|Critical Failure|Heightened \([^<]+\)|Trigger|Requirements|Effect|Frequency|Special)\s*<\/strong>\s*/.exec(body);
+   const heading=/^<strong>\s*(Critical Success|Success|Failure|Critical Failure|Heightened \([^<]+\)|Trigger|Requirements|Effect|Frequency|Special|Activate|Maximum Duration|Saving Throw)\s*<\/strong>\s*/.exec(body);
    if(heading){const h=heading[1];if(degreeNames[h]){degree=degreeNames[h];section=null;}
     else if(h.startsWith('Heightened')){heightened=h;degree=null;section=null;}else{section=h;degree=null;}
     body=body.slice(heading[0].length).trim();}
@@ -98,7 +112,7 @@ export function translateProse(html,context){
   }
   offset=end;
  }
- if(offset<html.length&&html.slice(offset).trim())push(offset,html.length,html.slice(offset),'unparsed-markup');
+ if(offset<html.length)gap(offset,html.length);
  return rows;
 }
 export function proseRequirements(rows){
@@ -114,7 +128,7 @@ export function makeClauseInventory(){
     if(r.status==='candidate')candidates++;else unresolved++;
     // Identical unresolved wording shares review work, not contextual meaning.
     // Include candidate semantics in key to separate context-dependent UUIDs.
-    const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.status,r.steps??null,r.requires??null]));
+    const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.scope.list??null,r.status,r.steps??null,r.requires??null]));
     if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
     const row=map.get(key);row.occurrences++;row.groups.add(entry.reviewKey);if(low)row.lowGroups.add(entry.reviewKey);
     if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end,sourceLayer:r.scope.sourceLayer??'base',localizationKey:r.scope.localizationKey??null,rankModes:r.scope.rankModes??null});

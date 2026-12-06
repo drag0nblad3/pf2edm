@@ -21,7 +21,8 @@ test('whole paragraph lowering preserves degrees, heightening, unknown spans and
  assert.equal(r.find(x=>x.family==='condition').steps[0].input.value,2);
  assert.equal(r.find(x=>x.family==='movement-outcome').steps[0].input.distanceFt,30);
  assert.equal(r.find(x=>x.family==='temporary-hp').scope.heightened,'Heightened (+1)');
- assert.ok(r.some(x=>x.kind==='unparsed-markup'&&x.status==='unresolved'));
+ assert.ok(r.some(x=>x.kind==='list-boundary'&&x.status==='structural'));
+ assert.ok(r.some(x=>x.scope.list&&x.status==='unresolved'));
  assert.ok(proseRequirements(r).includes('condition.apply'));
  assert.ok(proseRequirements(r).includes('composition.rank-mode'));
 });
@@ -63,4 +64,31 @@ test('bounded common clauses retain distinct outcome, owner and conditional sema
  assert.equal(rows[5].steps[1].input.branches.success.length,0);
  assert.ok(proseRequirements(rows).includes('damage.persistent-recovery'));
  assert.equal(translateProse('<p>The target takes 2d6 persistent fire damage if it moves.</p>',ctx)[0].status,'unresolved');
+});
+
+test('source metadata recognizes explicit glyph costs, saving throws, intervals and heightening',()=>{
+ const html='<p><strong>Activate</strong> <span class="action-glyph">1</span> (manipulate)</p><p><strong>Activate</strong> <span class="action-glyph">A</span> Interact</p><p><strong>Activate</strong> Cast a Spell</p><p><strong>Maximum Duration</strong> 6 rounds</p><p><strong>Saving Throw</strong> @Check[fortitude|dc:18]</p><p><strong>Frequency</strong> once per 10 minutes</p><hr /><p><strong>Heightened (+1)</strong> The damage increases by 2d6.</p><p><strong>Heightened (3rd)</strong> You can target up to five creatures.</p>';
+ const rows=translateProse(html,ctx).filter(r=>r.status!=='structural');
+ assert.deepEqual(rows.map(x=>x.family),['activation-glyph','activation-glyph','activation-spell-cost','maximum-duration','save-declaration','interval-frequency','heightening-increment','heightened-target-count']);
+ assert.equal(rows[0].steps[0].input.actions,1);
+ assert.equal(rows[1].steps[0].input.kind,'unresolved-glyph');
+ assert.equal(rows[4].steps[0].input.role,'declaration-not-trigger');
+ assert.equal(rows[5].steps[0].input.period.value,10);
+ assert.equal(rows[7].steps[0].input.max,5);
+});
+test('list wrapper syntax is not counted as unresolved prose; items keep ordinal context',()=>{
+ const rows=translateProse('<ul><li>The creature takes 2 fire damage.</li><li>Choose one other effect.</li></ul>',ctx);
+ assert.equal(rows[0].status,'structural');assert.equal(rows[3].status,'structural');
+ assert.equal(rows[1].scope.list[0].item,1);
+ assert.equal(rows[2].scope.list[0].item,2);
+ assert.equal(rows[2].status,'unresolved');
+ assert.equal(translateProse('<ul><li>Text.</li>',ctx)[0].status,'unresolved');
+});
+test('condition conjunction and reaction trigger retain conditional context',()=>{
+ const rows=translateProse('<p><strong>Failure</strong> The target is @UUID[exact]{Frightened 2} and @UUID[name]{Frightened 1} for 1 round.</p><hr /><p><strong>Trigger</strong> A creature within the monster\'s reach uses a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action it\'s using.</p><hr /><p><strong>Effect</strong> The monster attempts a melee Strike against the triggering creature. If the attack is a critical hit and the trigger was a manipulate action, the monster disrupts that action. This Strike doesn\'t count toward the monster\'s multiple attack penalty, and its multiple attack penalty doesn\'t apply to this Strike.</p>',ctx);
+ assert.equal(rows[0].family,'condition-conjunction');
+ assert.equal(rows[0].steps[0].input.durationAttachment.scopeBinding,'requires-review');
+ assert.equal(rows[2].steps[0].input.any.length,4);
+ assert.equal(rows[4].steps[0].input.map.increment,false);
+ assert.ok(proseRequirements(rows).includes('action.disrupt'));
 });
