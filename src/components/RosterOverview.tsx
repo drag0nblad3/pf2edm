@@ -1,0 +1,149 @@
+import React from 'react';
+import {ChevronDown,ChevronRight,Eye,Shield,Swords} from 'lucide-react';
+import type {CharacterSheet} from '../types/pf2e';
+import {ALL_SKILLS,formatMod,profRankLabel} from '../lib/pf2eRules';
+import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
+import {ownedWornItemSources,setWornItemRule,resolveWornItemModifier,reviewedInvestmentUsage,setEidolonInvestment} from '../lib/rules/imports/wornItemModifiers';
+import {buildWeaponInspect,useInspect} from './InspectOverlay';
+interface OverviewProps { selected:CharacterSheet;onUpdateCharacter:(char:CharacterSheet)=>void;showStrikesSection:boolean;setShowStrikesSection:React.Dispatch<React.SetStateAction<boolean>>;showSkillsSection:boolean;setShowSkillsSection:React.Dispatch<React.SetStateAction<boolean>>;longPressProps:ReturnType<typeof useInspect>['longPressProps']; }
+export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,setShowStrikesSection,showSkillsSection,setShowSkillsSection,longPressProps}:OverviewProps){
+ return (
+              <div className="space-y-4">
+                {/* Weapons & Shield */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowStrikesSection((v) => !v)}
+                    className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] hover:text-[#F3F4F6] mb-2"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {showStrikesSection ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C]" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />}
+                      <Swords className="w-3.5 h-3.5 text-[#D4A24C]" />
+                      <span>Strikes, Vision &amp; Defenses</span>
+                    </span>
+                    <span className="text-[11px] font-normal">{showStrikesSection ? 'Hide' : `${selected.weapons.length} weapons`}</span>
+                  </button>
+                  {showStrikesSection && (
+                    <div className="space-y-2">
+                      {selected.className.trim().toLowerCase()==='summoner'&&<label className="block text-xs text-[#B4BAC6]">
+                        Invested weapon for eidolon (fundamental runes while held)
+                        <span className="block text-[#9CA3AF]">Reviewed investments: {reviewedInvestmentUsage(selected).count}/10. A full budget or occupied glove slot blocks a conflicting selection.</span>
+                        {reviewedInvestmentUsage(selected).issues.map(issue=><span key={issue} className="block text-amber-300">{issue}</span>)}
+                        <select value={selected.eidolonInvestedWeaponId??''} onChange={e=>onUpdateCharacter(setEidolonInvestment(selected,'weapon',e.target.value||undefined))} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                          <option value="">No confirmed weapon (legacy stats)</option>
+                          {selected.weapons.filter(eligibleEidolonWeapon).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+                        </select>
+                        <span className="block mt-2">Or confirm worn and invested handwraps (always active in encounter)</span>
+                        <select value={selected.eidolonInvestedHandwraps??''} onChange={e=>onUpdateCharacter(setEidolonInvestment(selected,'handwraps',e.target.value||undefined))} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                          <option value="">No confirmed handwraps</option>
+                          {ownedEidolonHandwraps(selected).map(n=><option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>}
+                      {selected.weapons.map((w) => (
+                        <div
+                          key={w.id}
+                          {...longPressProps(() =>
+                            buildWeaponInspect(w, w.attackBonus, [`Base ${formatMod(w.attackBonus)}`])
+                          )}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2.5 text-xs"
+                        >
+                          <div>
+                            <span className="font-semibold text-[#F3F4F6]">{w.name}</span>
+                            <span className="text-[#9CA3AF] ml-2">
+                              {w.group} · {w.isRanged ? `Range ${w.rangeIncrementFt ?? 60} ft` : `Reach ${w.reachFt} ft`}
+                              {w.reload > 0 ? ` · Reload ${w.reload}` : ''}
+                            </span>
+                            {w.traits.length > 0 && (
+                              <div className="text-[11px] text-[#9CA3AF] mt-0.5">{w.traits.join(' · ')}</div>
+                            )}
+                          </div>
+                          <div className="font-mono text-[#E5B85C] tabular-nums">
+                            {formatMod(w.attackBonus)} · {w.damageDice}d{w.damageDie}
+                            {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-[#B4BAC6] pt-1">
+                        <span className="inline-flex items-center gap-1">
+                          <Eye className="w-3.5 h-3.5 text-[#D4A24C]" /> Vision: <strong className="text-[#F3F4F6] capitalize">{selected.vision}</strong>
+                        </span>
+                        <span>Speed: <strong className="text-[#F3F4F6] tabular-nums">{selected.speedFt} ft</strong></span>
+                        {selected.shield && (
+                          <span className="inline-flex items-center gap-1">
+                            <Shield className="w-3.5 h-3.5 text-[#D4A24C]" /> {selected.shield.name} (+{selected.shield.acBonus} AC, H{selected.shield.hardness}, {selected.shield.currentHp}/{selected.shield.maxHp} HP)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Passive worn equipment is explicitly confirmed; inventory alone is not activation. */}
+                <details className="rounded border border-white/10 p-2 text-xs">
+                  <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0}) · {reviewedInvestmentUsage(selected).count}/10 reviewed investments</summary>
+                  {selected.passiveItemBase!=='pathbuilder-skill-perception-v1'?<p className="mt-2 text-[#9CA3AF]">Existing statistic provenance is unknown. Reimport a verified Pathbuilder build before enabling item bonuses.</p>:<>
+                    <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Reviewed bonuses apply to skills, Perception, and verified saving throws in encounters. Conditional save rules require the actual effect's traits. Other item effects remain manual. Reconfirm investment each day.</p>
+                    {ownedWornItemSources(selected).map(item=><label key={item.id} className="flex items-start gap-2 mt-2 p-1 rounded border border-white/5">
+                      <input type="checkbox" checked={selected.wornItemRules?.some(x=>x.sourceId===item.id)??false} onChange={event=>onUpdateCharacter(setWornItemRule(selected,item.id,event.target.checked))}/>
+                      <span>{item.name} · {item.publication}{item.invested?' · Invested':''}<span className="block text-[#9CA3AF]">{[...item.modifiers.map(m=>formatMod(m.value)+' '+m.selector),...(item.saveModifiers??[]).map(m=>formatMod(m.value)+' '+m.type+' '+m.selectors.join('/')+(m.predicate.length?' (conditional)':''))].join(', ')}{item.unhandled?' · Other rules manual':''}</span></span>
+                    </label>)}
+                    {!ownedWornItemSources(selected).length&&<p className="mt-2 text-[#9CA3AF]">No supported owned worn items found.</p>}
+                    <p className="mt-2">Encounter Perception: {formatMod(resolveWornItemModifier(selected,'perception',selected.perception).total)}</p>
+                    {selected.passiveSaveBase!=='pathbuilder-resilient-v1'&&<p className="mt-2 text-[#9CA3AF]">Save bonus provenance unknown; reimport a verified build with explicit armor rune data to enable worn save bonuses.</p>}
+                  </>}
+                </details>
+
+                {/* Skills Grid */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSkillsSection((v) => !v)}
+                    className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] hover:text-[#F3F4F6] mb-2"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {showSkillsSection ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C]" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />}
+                      <span>Skills &amp; Lores</span>
+                    </span>
+                    <span className="text-[11px] font-normal">{showSkillsSection ? 'Hide' : `${ALL_SKILLS.length} skills`}</span>
+                  </button>
+                  {showSkillsSection && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+                      {ALL_SKILLS.map((sk) => {
+                        const entry = selected.skills[sk.key];
+                        return (
+                          <div
+                            key={sk.key}
+                            {...longPressProps(() => ({
+                              title: `${sk.label} (${selected.name})`,
+                              subtitle: `PF2e Skill · ${profRankLabel(entry.profRank)}`,
+                              badge: formatMod(entry.modifier),
+                              accent: 'gold',
+                              stats: [
+                                { label: 'Modifier', value: formatMod(entry.modifier) },
+                                { label: 'Proficiency', value: profRankLabel(entry.profRank) },
+                              ],
+                              sections: [
+                                {
+                                  heading: 'Skill Usage',
+                                  body: `Used for ${sk.label} checks during Exploration, Influence, Chases, and Tactical Combat actions.`,
+                                },
+                              ],
+                            }))}
+                            className="flex items-center justify-between px-2.5 py-1.5 rounded bg-[#11141B] border border-white/5"
+                          >
+                            <span className={entry.profRank > 0 ? 'text-[#F3F4F6]' : 'text-[#6B7280]'}>
+                              {sk.label}
+                            </span>
+                            <span className="font-mono tabular-nums text-[#E5B85C]">
+                              {formatMod(resolveWornItemModifier(selected,sk.key,entry.modifier).total)}{' '}
+                              <span className="text-[10px] text-[#9CA3AF]">{profRankLabel(entry.profRank)}</span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+ );
+}
