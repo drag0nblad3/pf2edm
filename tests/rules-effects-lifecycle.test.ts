@@ -479,8 +479,7 @@ for(let remaining=3;remaining>=1;remaining--){
 assert.equal(advanceTurnSustainClock(bounded,clockStart('caster')),null,'expire at start following final usable round');
 assert.throws(()=>startTurnSustainClock('caster',0));
 
-// Turn-capped native effects share the compiled lifecycle settlement; elapsed
-// effects still refuse requests without an authoritative time.
+// Turn-capped and elapsed lifecycle settlement.
 const boundedGroup={id:'native-cast',ownerId:'caster',sourceId:'spell-source',members:[member],duration:{kind:'sustained-turn' as const,ownerId:'caster',remainingEnds:1 as const,maximumStartsRemaining:3}};
 const boundedRequest:EffectActionRequest={effectId:boundedGroup.id,actorId:'caster',action:'sustain',outcome:'completed',duringOwnerTurn:true};
 const boundedBinding={effectId:boundedGroup.id,ownerId:'caster',dismissActors:['caster']};
