@@ -46,6 +46,15 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       // Presentation is derived from newly committed events, including nested
       // reactions. Enemy AC is deliberately not printed in player-facing logs.
       for(const change of receipt.changes){
+        if(change.type==='strike.magic-shield'||change.type==='strike.phase-familiar'){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(reactor){
+            if(change.type==='strike.magic-shield'){
+              playSfx('shieldBlock');pushLog({actorName:reactor.name,side:reactor.side,action:'Shield spell — Block',detail:'Hardness '+change.data.hardness+'; Shield cannot be recast for 10 minutes.'});
+            }else pushLog({actorName:reactor.name,side:reactor.side,action:'Phase Familiar',detail:Number(change.data.resistance)>0?'Resistance '+change.data.resistance+' to triggering damage; precision immunity.':'Hex disrupted; Focus Point and reaction spent.'});
+          }
+          continue;
+        }
         if(change.type!=='strike.shield')continue;
         const defender=combatantSnapshot.state.find(c=>c.id===change.entityId);
         if(defender){
