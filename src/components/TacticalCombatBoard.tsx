@@ -30,7 +30,7 @@ import { encounterRoundSeconds } from '../lib/rules/integration/encounterTime';
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
-import { horizontalLeapDistance } from '../lib/rules/combat/jumping';
+
 import { executeBoardMovement } from '../lib/rules/integration/boardMovementActions';
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
 import { createBoardCheckActions, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
@@ -64,11 +64,10 @@ import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
 import { Shield } from 'lucide-react';
-import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, CombatObjective, PendingReaction, SpellEntry, WeaponAttack } from '../types/pf2e';
-import { addOrUpdateCondition, resolveRolledEffectSave, cannotAct, getEffectiveSkill, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
+import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, PendingReaction, SpellEntry, WeaponAttack } from '../types/pf2e';
+import { resolveRolledEffectSave, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
 
-import { degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../lib/pf2eRules';
-import { playSfx } from '../lib/sfx';
+import { degreeLabel, getLevelDC, rollD20, rollFormula } from '../lib/pf2eRules';
 
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { planPsiBurst, type PsiBurstMode } from '../lib/rules/integration/psychicFeats';
