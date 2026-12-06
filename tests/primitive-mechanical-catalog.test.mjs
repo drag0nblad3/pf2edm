@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {makeMechanicalCatalog} from '../scripts/primitive-mechanical-catalog.mjs';
 const fp='a'.repeat(64);
 const row=(id,key,extra={})=>({id,name:id,type:'spell',parentId:null,reviewKey:key,level:1,sourceFingerprint:fp,requirements:['damage.combat-application'],operations:[{evidence:'system.damage.a',primitive:'damage.combat-application',status:'review-required'}],compositionReview:{layers:[],gaps:[],entryEvidence:{evidence:[]}},...extra});
-const linked=(id,key,target,rank=3)=>row(id,key,{parentId:'npc',profileSource:{status:'rank-profile-review-link',targetId:target,sourceFingerprint:fp,fieldEvidence:{sourceFingerprint:fp},differingFields:[],requestedRank:rank,instanceFields:{location:{value:'entry',heightenedLevel:rank}}}});
+const linked=(id,key,target,rank=3)=>row(id,key,{parentId:'npc',profileSource:{status:'rank-profile-review-link',targetId:target,sourceFingerprint:'c'.repeat(64),documentFingerprint:fp,fieldEvidence:{sourceFingerprint:'c'.repeat(64)},differingFields:[],requestedRank:rank,instanceFields:{location:{value:'entry',heightenedLevel:rank}}}});
 test('reuse exact group and independently verified canonical rank links without merging changed sources',()=>{
  const c=makeMechanicalCatalog();
  c.add(linked('embedded','emb','canonical'));c.add(row('canonical','canon'));c.add(row('copy','canon',{parentId:'npc2'}));
  c.add({...linked('modified','modified','canonical'),profileSource:{...linked('modified','modified','canonical').profileSource,differingFields:['damage']}});
- c.add({...linked('stale','stale','canonical'),profileSource:{...linked('stale','stale','canonical').profileSource,sourceFingerprint:'b'.repeat(64),fieldEvidence:{sourceFingerprint:'b'.repeat(64)}}});
+ c.add({...linked('stale','stale','canonical'),profileSource:{...linked('stale','stale','canonical').profileSource,documentFingerprint:'b'.repeat(64)}});
  const {summary,definitions}=c.finish();
  assert.equal(summary.records,5);assert.equal(summary.uniqueDefinitions,3);assert.equal(summary.canonicalSpellAliases,1);assert.equal(summary.exactAliasRecords,1);
  const d=definitions.find(d=>d.key==='canon');assert.equal(d.representative.id,'canonical');
@@ -45,4 +45,12 @@ test('one basic save packet is consolidated from structured data and exact mater
  assert.equal(result(changed).candidateClauses,1);
  const extra=structuredClone(base);extra.profiles[0].steps[2].input.branches.failure.push({primitive:'condition.apply',input:{name:'Prone'}});
  assert.equal(result(extra).basicPacket,undefined);assert.equal(result(extra).fields.length,2);
+});
+
+test('canonical links compare raw document fingerprint rather than composite effect/profile fingerprint',()=>{
+ const c=makeMechanicalCatalog();const a=linked('alias','alias','root');
+ c.add(a);c.add(row('root','root'));const {summary,definitions}=c.finish();
+ assert.equal(summary.canonicalSpellAliases,1);
+ assert.equal(definitions[0].aliases.find(x=>x.id==='alias').canonical.documentFingerprint,fp);
+ assert.equal(definitions[0].aliases.find(x=>x.id==='alias').canonical.profileFingerprint,'c'.repeat(64));
 });

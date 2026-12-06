@@ -9,7 +9,7 @@ const isLow=row=>Number.isSafeInteger(row.priorityLevel)?row.priorityLevel<=(row
 const canonicalLink=row=>{
  const l=row.profileSource;
  return row.parentId&&row.type==='spell'&&l&&['profile-review-link','rank-profile-review-link'].includes(l.status)&&
-  l.fieldEvidence?.sourceFingerprint===l.sourceFingerprint&&Array.isArray(l.differingFields)&&!l.differingFields.length&&l.targetId&&l.sourceFingerprint?l:null;
+  l.fieldEvidence?.sourceFingerprint===l.sourceFingerprint&&Array.isArray(l.differingFields)&&!l.differingFields.length&&l.targetId&&l.sourceFingerprint&&/^[a-f0-9]{64}$/.test(l.documentFingerprint??'')?l:null;
 };
 const presentation=r=>r.supplement?.coverage==='presentation-source-declaration';
 const member=row=>({id:row.id,parentId:row.parentId??null,rootId:row.rootId??row.id,sourceFingerprint:row.sourceFingerprint,reviewKey:row.reviewKey??row.id,priorityLevel:row.priorityLevel??row.level??null,low:isLow(row)});
@@ -84,7 +84,14 @@ export function makeMechanicalCatalog(){
   // attack-effect links differ. Keep those instance-specific edges in alias.
   if(row.strikeSource?.effects?.length){a.strikeEffects=row.strikeSource.effects;stats.contextualStrikeRecords++;}
   const link=canonicalLink(row);
-  if(link){a.canonical={id:link.targetId,fingerprint:link.sourceFingerprint,rank:link.requestedRank??null,instanceFields:link.instanceFields??{}};links.push(a);}
+  // Differing instances remain their own definitions but expose exact
+  // field-sharing evidence and delta boundaries for focused review.
+  if(!link&&row.profileSource?.targetId&&row.profileSource.documentFingerprint){
+   const l=row.profileSource;
+   a.sourceComparison={id:l.targetId,documentFingerprint:l.documentFingerprint,profileFingerprint:l.sourceFingerprint,status:l.status,
+    matchedFields:l.fieldEvidence?.matched??[],changedFields:l.differingFields??[],requestedRank:l.requestedRank??null,instanceFields:l.instanceFields??{}};
+  }
+  if(link){a.canonical={id:link.targetId,documentFingerprint:link.documentFingerprint,profileFingerprint:link.sourceFingerprint,rank:link.requestedRank??null,instanceFields:link.instanceFields??{}};links.push(a);}
   const key=row.reviewKey??row.id;
   records.set(row.id,{key,alias:a});
   let g=groups.get(key);
@@ -100,7 +107,7 @@ export function makeMechanicalCatalog(){
   const originalGroups=groups.size;
   for(const a of links){
    const own=records.get(a.id),target=records.get(a.canonical.id);
-   if(!target||target.alias.parentId||target.alias.sourceFingerprint!==a.canonical.fingerprint||target.key===own.key)continue;
+   if(!target||target.alias.parentId||target.alias.sourceFingerprint!==a.canonical.documentFingerprint||target.key===own.key)continue;
    const from=groups.get(own.key),to=groups.get(target.key);
    // Only move this independently checked alias, not its entire review group.
    from.aliases=from.aliases.filter(x=>x.id!==a.id);to.aliases.push(a);stats.canonicalSpellAliases++;
