@@ -17,7 +17,8 @@ export type FeatOwner={id:string;level?:number;side?:string;feats?:readonly Pick
 export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;level?:number;legacyNameFallback?:boolean;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
 const canonical=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
-const exactIdentity=(f:Pick<ImportedFeat,'name'|'sourceBook'>,r:SourceRecord)=>canonical(f.name)===canonical(r.name)&&(!f.sourceBook||f.sourceBook===r.publication.title);
+const canonicalBook=(s:string)=>canonical(s).replace(/^pathfinder /,'');
+const exactIdentity=(f:Pick<ImportedFeat,'name'|'sourceBook'>,r:SourceRecord)=>canonical(f.name)===canonical(r.name)&&(!f.sourceBook||canonicalBook(f.sourceBook)===canonicalBook(r.publication.title));
 const selectors=new Map([['initiative','initiative'],['land-speed','land-speed']]);
 /** A selector must declare that its base does NOT already include acquired
  * feat modifiers. Do not apply modifiers to final imported sheet statistics. */
@@ -50,13 +51,13 @@ function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourceCatalo
 }
 
 const attackTargetSelectors=['strike-attack-roll','spell-attack-roll'] as const;
-function ephemeralElement(r:SourceRecord,raw:Record<string,unknown>,id:string,source:RuleElement['source'],binding:SelectorBinding):RuleElement|undefined{
+function ephemeralElement(raw:Record<string,unknown>,id:string,source:RuleElement['source'],binding:SelectorBinding):RuleElement|undefined{
  if(raw.key!=='EphemeralEffect'||raw.uuid!=='Compendium.pf2e.conditionitems.Item.Off-Guard'||
     Object.keys(raw).some(k=>!['key','uuid','predicate','selectors'].includes(k))||
     !Array.isArray(raw.selectors)||!raw.selectors.length||
     !raw.selectors.every(s=>typeof s==='string'&&['strike-attack-roll','spell-attack-roll','strike-damage','attack-spell-damage'].includes(s)))return;
  const translated=translatePredicate(raw.predicate??[],binding.options);
- if(translated.status!=='candidate'||!isPredicate(translated.predicate))return;
+ if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))return;
  return {id,source,type:'EphemeralEffect',predicate:translated.predicate,data:{selector:'ac',condition:'off-guard'}};
 }
 
@@ -101,7 +102,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
      if(raw.ignored===true)continue;
      if(binding.baseIncludesFeatModifiers){issue('base-already-modified',occurrence,'Imported statistic may already contain this feat modifier');continue;}
      if(binding.ephemeralTargetId){
-       const element=ephemeralElement(r,raw,id,source,binding);
+       const element=ephemeralElement(raw,id,source,binding);
        if(element)elements.push(element);
        else issue('unsupported-ephemeral',occurrence,'Unsupported target-local ephemeral rule');
        continue;
@@ -140,7 +141,7 @@ export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.fla
  * sheet base can already contain unconditional bonuses, so this bounded
  * source catalog contains contextual clauses only. */
 export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',trap?:boolean){
- const scope=effectTraitScope(trap===true?['trap']:undefined,['trap']);
+ const scope=effectTraitScope(trap===true?['trap']:trap===false?[]:undefined,['trap']);
  const result=resolveInheritedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
    options:scope.options,activeOptions:scope.activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
@@ -151,11 +152,11 @@ export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',
 
 /** Off-guard is resolved from the attacker's owned effects against exactly
  * this target. Geometry supplies effective (including source-scoped) conditions. */
-export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,conditions:{has(name:string):boolean}):boolean{
+export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,conditions:{has(name:string):boolean},ruleIds?:ReadonlySet<string>):boolean{
  const option='target:condition:frightened';
  const result=collectFeatModifiers(owner,{selector:'ac',baseIncludesFeatModifiers:false,
    options:new Map([[option,option]]),activeOptions:conditions.has('frightened')?[option]:[],
-   requireCompendiumId:true,ephemeralTargetId:targetId},statisticCatalog);
+   requireCompendiumId:true,ephemeralTargetId:targetId,ruleIds},statisticCatalog);
  return result.modifiers.some(m=>m.selector==='ac'&&m.type==='circumstance'&&m.value===-2);
 }
 /** Initiative is rolled afresh from Perception or another skill, so its own
