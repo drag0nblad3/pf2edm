@@ -108,3 +108,28 @@ for(const [rolls,hp] of [[[20],30],[[10,20],30],[[10,10,11],28]] as const){
  assert.equal(resolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
 }
 console.log('Nested dependent saves execute via native gates without custom ability logic');
+
+ // Independent checks can both contribute to a single degree-scaled effect.
+ // The named value is the SECOND check, never the first one.
+const both=[
+ {primitive:'check.roll',result:'first',input:{kind:'save',statistic:'will',actor:'recipient',basic:false,dc:18}},
+ {primitive:'check.roll',result:'second',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:true,dc:18}},
+ {primitive:'composition.branch',input:{on:'first',when:{degreeAtMost:'failure'},then:[
+  {...packet('1d6'),using:'second',input:{...packet('1d6').input,multiplierBinding:'basic-save-degree'}}
+ ]}}
+];
+assert.ok(isJson(both));
+const bothReview:PrimitiveActionReview={...review,steps:both,action:{...action,id:'both-saves'}};
+const bothBound=registry.bind({...candidate,steps:both},bothReview,authority);
+assert.ok(bothBound.ok,JSON.stringify(bothBound));rules.registerAction(bothBound.definition);
+assert.equal(bothBound.definition.effects[2].when?.and?.[0].effectId,bothBound.definition.effects[0].id);
+for(const [rolls,hp] of [[[20,10],30],[[10,20],30],[[10,10,11],28],[[10,2,11],24]] as const){
+ let count=0;
+ const tx={...req,id:'both-'+rolls.join('-'),actionId:'both-saves'};
+ const result=resolver.execute(initial,tx,0,{next:()=>{assert.ok(count<rolls.length);return (rolls[count++]-.5)/20;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing conjunction receipt');
+ assert.equal(count,rolls.length);assert.equal(result.snapshot.state[1].currentHp,hp);
+ assert.equal(resolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
+}
+console.log('Independent outcome conjunction and named prior degree reuse existing transaction dispatch');

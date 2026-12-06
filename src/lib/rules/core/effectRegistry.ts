@@ -1,7 +1,7 @@
 import type { EffectDefinition, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleIssue, RuleTrace, StateChange } from './contracts';
 import type { PreparedAction, ResolverPorts } from './actionResolver';
 import { equalJson, isJson, isRecord, isNonemptyString } from './predicates';
-import { validEffectOutcomeGate } from './definitionValidation';
+import { effectOutcomeTests, validEffectOutcomeGate } from './definitionValidation';
 import { applyChanges, type MutationPort } from './transactions';
 
 export interface EffectInvocation {
@@ -44,11 +44,13 @@ const occurrenceKey=(instanceId:string,effectId:string,targetId?:string):string=
 const gateAllows=(invocation:EffectInvocation,outcomes:ReadonlyMap<string,OutcomeState>):boolean=>{
   const {effect,action,targetId}=invocation;
   if(!effect.when)return true;
-  const dependency=action.definition.effects.find(e=>e.id===effect.when!.effectId);
-  const prior=outcomes.get(occurrenceKey(action.context.instance!.id,effect.when.effectId,
-    dependency?.scope==='target'?targetId:undefined));
-  if(!prior)throw Error('Missing required preceding effect outcome');
-  return prior.status==='completed'&&prior.outcome!==undefined&&effect.when.outcomes.includes(prior.outcome);
+  return effectOutcomeTests(effect.when).every(test=>{
+    const dependency=action.definition.effects.find(e=>e.id===test.effectId);
+    const prior=outcomes.get(occurrenceKey(action.context.instance!.id,test.effectId,
+      dependency?.scope==='target'?targetId:undefined));
+    if(!prior)throw Error('Missing required preceding effect outcome');
+    return prior.status==='completed'&&prior.outcome!==undefined&&test.outcomes.includes(prior.outcome);
+  });
 };
 
 export class EffectRegistry<S> {
@@ -84,8 +86,11 @@ export class EffectRegistry<S> {
       if(target&&this.handlers.get(effect.type)?.targetScoped!==true)
         issues.push({code:'unsupported-effect-scope',ruleId:effect.id,message:'Handler has not declared target-scope support'});
       if(effect.when!==undefined){
-        const gate=effect.when,producer=validEffectOutcomeGate(gate)?prior.get(gate.effectId):undefined;
-        if(!producer?.domain||(!target&&producer.target)||!gate.outcomes.every(o=>producer.domain!.includes(o)))
+        const gate=effect.when;
+        if(!validEffectOutcomeGate(gate)||!effectOutcomeTests(gate).every(test=>{
+          const producer=prior.get(test.effectId);
+          return !!producer?.domain&&(target||!producer.target)&&test.outcomes.every(o=>producer.domain!.includes(o));
+        }))
           issues.push({code:'invalid-effect-dependency',ruleId:effect.id,source:action.definition.source,message:'Gate requires an earlier compatible outcome producer and declared values'});
       }
       prior.set(effect.id,{domain:this.domains.get(effect.type),target});

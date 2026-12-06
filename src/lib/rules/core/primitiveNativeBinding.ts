@@ -1,7 +1,7 @@
 import type {ActionDefinition,EffectDefinition,EffectOutcomeGate,Json,RuleIssue} from './contracts';
 import type {EffectHandler} from './effectRegistry';
 import {EffectRegistry} from './effectRegistry';
-import {validEffectOutcomeGate,validateActionDefinition} from './definitionValidation';
+import {effectOutcomeTests,validEffectOutcomeGate,validateActionDefinition} from './definitionValidation';
 import {equalJson,isJson,isNonemptyString,isRecord} from './predicates';
 import {compilePrimitiveSteps} from './primitiveCompositionCompiler.mjs';
 
@@ -120,8 +120,10 @@ export class PrimitiveNativeRegistry<S,A>{
    if(op.when!==undefined){
     if(!validEffectOutcomeGate(op.when)){fail(op.id,'invalid-outcome-edge','Invalid outcome gate');continue;}
     when=op.when as EffectOutcomeGate;
-    const prior=effects.find(e=>e.id===when!.effectId),domain=domains.get(when.effectId);
-    if(!prior||!domain||op.scope!=='target'&&prior.scope==='target'||!when.outcomes.every(v=>domain.includes(v))){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
+    if(!effectOutcomeTests(when).every(test=>{
+     const prior=effects.find(e=>e.id===test.effectId),domain=domains.get(test.effectId);
+     return !!prior&&!!domain&&(op.scope==='target'||prior.scope!=='target')&&test.outcomes.every(v=>domain.includes(v));
+    })){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
    }
    if(op.scope==='target'&&(multi||explicitEach)&&!fanout){
     fail(op.id,'unsupported-target-scope','Independent target fanout requires full source review');continue;
@@ -150,13 +152,13 @@ export class PrimitiveNativeRegistry<S,A>{
     const id=op.data.producerId;
     const prior=isNonemptyString(id)?producers.get(id):undefined,domain=prior?domains.get(prior.id):undefined;
     const spec=contract.degreeInput;
-    if(!prior||!spec||!domain||prior.type!==spec.producerType||prior.scope!==op.scope||prior.when!==undefined||
-       contract.handler.outcomes||domain.length!==spec.outcomes.length||!spec.outcomes.every(d=>domain.includes(d))||
-       when&&when.effectId!==prior.id){
+    if(!prior||!spec||!domain||prior.type!==spec.producerType||prior.scope!==op.scope||
+       contract.handler.outcomes||domain.length!==spec.outcomes.length||!spec.outcomes.every(d=>domain.includes(d))){
      fail(op.id,'unsupported-value-edge','Only declared finite compatible prior degree bindings supported');continue;
     }
-    for(const outcome of spec.outcomes.filter(d=>!when||when.outcomes.includes(d))){
-     emit(op.id+':degree:'+outcome,{effectId:prior.id,outcomes:[outcome]},{producer:prior,outcome});
+    const tests=when?effectOutcomeTests(when):[],own=tests.find(t=>t.effectId===prior.id),others=tests.filter(t=>t.effectId!==prior.id);
+    for(const outcome of spec.outcomes.filter(d=>!own||own.outcomes.includes(d))){
+     emit(op.id+':degree:'+outcome,{effectId:prior.id,outcomes:[outcome],...(others.length?{and:others}:{})},{producer:prior,outcome});
     }
    }else if(emit(op.id,when)&&contract.handler.outcomes){
     domains.set(op.id,contract.handler.outcomes);producers.set(op.id,occurrence);
@@ -167,9 +169,11 @@ export class PrimitiveNativeRegistry<S,A>{
   // throwing away a meaningful no-effect declaration.
   for(const marker of plan.outcomeMarkers){
    const m=marker as {id:string;outcome:string;when:EffectOutcomeGate};
-   const domain=domains.get(m.when.effectId);
-   if(!validEffectOutcomeGate(m.when)||!domain||!m.when.outcomes.every(v=>domain.includes(v))||
-    effects.some(e=>e.id!==m.when.effectId&&e.scope==='target'&&(!e.when||e.when.effectId===m.when.effectId&&e.when.outcomes.some(v=>m.when.outcomes.includes(v)))))
+   if(!validEffectOutcomeGate(m.when)){fail(m.id,'conflicting-outcome-marker','Malformed no-effect marker');continue;}
+   const tests=effectOutcomeTests(m.when);
+   if(!tests.every(t=>domains.get(t.effectId)&&t.outcomes.every(v=>domains.get(t.effectId)!.includes(v)))||
+    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&e.scope==='target'&&
+      (!e.when||!effectOutcomeTests(e.when).some(t=>tests.some(m=>m.effectId===t.effectId&&!m.outcomes.some(v=>t.outcomes.includes(v)))))))
     fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
   }
   if(issues.length)return {ok:false,issues};

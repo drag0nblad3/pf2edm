@@ -36,6 +36,7 @@ function activeDegrees(op:PrimitiveOperation,producer:string):readonly DegreeOfS
  if(!op.when)return degrees;
  if(!validEffectOutcomeGate(op.when))return;
  const gate=op.when as EffectOutcomeGate;
+ if(gate.and)return;
  if(gate.effectId!==producer||gate.outcomes.some(d=>!degrees.includes(d as DegreeOfSuccess)))return;
  return gate.outcomes as readonly DegreeOfSuccess[];
 }
@@ -122,7 +123,7 @@ export function bindReviewedPrimitiveSaveProfile(candidate:{sourceId:string;sour
  if(basic&&!damageComponents.length)return reject('Basic save requires initial damage');
  if(basic)for(const degree of degrees)saveOutcomes[degree].damageMultiplier=basicSaveMultiplier(degree);
  for(const marker of plan.outcomeMarkers){
-  if(!validEffectOutcomeGate(marker.when)||marker.when.effectId!==first.id)return reject('Unbound outcome marker');
+  if(!validEffectOutcomeGate(marker.when)||marker.when.and||marker.when.effectId!==first.id)return reject('Unbound outcome marker');
   for(const degree of marker.when.outcomes as DegreeOfSuccess[]){
    if(!degrees.includes(degree)||markers.has(degree)||saveOutcomes[degree].damageMultiplier!==0||marker.outcome!=='no-damage'&&covered.has(degree))return reject('Conflicting explicit empty outcome');
    // A no-damage statement is not an unaffected statement. Other explicitly

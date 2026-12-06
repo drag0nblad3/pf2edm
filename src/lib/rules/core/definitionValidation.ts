@@ -1,4 +1,4 @@
-import type { RuleIssue } from './contracts';
+import type { EffectOutcomeGate, EffectOutcomeTest, RuleIssue } from './contracts';
 import { isJson, isNonemptyString as str, isPredicate, isRecord as record } from './predicates';
 
 const kinds = new Set(['basic','skill','feat','spell','item','creature','condition','class','ancestry','hazard']);
@@ -35,9 +35,19 @@ export function validException(v: unknown): boolean {
     ((v.operation.type === 'suppress' && Object.keys(v.operation).length === 1) ||
       (v.operation.type === 'replace' && Object.keys(v.operation).length === 2 && isJson(v.operation.value)));
 }
-export function validEffectOutcomeGate(v:unknown):boolean {
-  return record(v)&&Object.keys(v).length===2&&str(v.effectId)&&Array.isArray(v.outcomes)&&v.outcomes.length>0&&v.outcomes.length<=64&&
+function validOutcomeTest(v:unknown):v is EffectOutcomeTest {
+  return record(v)&&str(v.effectId)&&Array.isArray(v.outcomes)&&v.outcomes.length>0&&v.outcomes.length<=64&&
     Array.from(v.outcomes).every(str)&&new Set(v.outcomes).size===v.outcomes.length;
+}
+export function validEffectOutcomeGate(v:unknown):v is EffectOutcomeGate {
+  if(!validOutcomeTest(v)||!record(v)||Object.keys(v).some(k=>!['effectId','outcomes','and'].includes(k)))return false;
+  if(!Object.hasOwn(v,'and'))return true;
+  return Array.isArray(v.and)&&v.and.length>0&&v.and.length<=24&&
+    v.and.every(t=>validOutcomeTest(t)&&Object.keys(t).length===2)&&
+    new Set([v.effectId,...v.and.map(t=>t.effectId)]).size===v.and.length+1;
+}
+export function effectOutcomeTests(gate:EffectOutcomeGate):readonly EffectOutcomeTest[]{
+  return [{effectId:gate.effectId,outcomes:gate.outcomes},...(gate.and??[])];
 }
 function integer(v: unknown): v is number { return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0; }
 
