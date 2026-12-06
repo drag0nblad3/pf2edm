@@ -7,6 +7,7 @@ import { createReactionDriver } from '../resolution/reactions.mjs';
 
 export interface MovementPoint { x:number; y:number; zFt:number }
 export interface MovementPath { points:readonly MovementPoint[]; cost:number; suppressReactions:boolean }
+export interface MovementProgress {spentFt:number;ruggedUsed:boolean}
 type ReactionResult={status:'finished';disruptsTrigger?:boolean;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]}
  |{status:'window';event:RuleEvent;moveInstanceId?:string;continuation:Json;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]};
 export interface MovementWindowPorts<S>{
@@ -14,6 +15,9 @@ export interface MovementWindowPorts<S>{
   position(state:Readonly<S>,actorId:string):MovementPoint|undefined;
   canContinue(state:Readonly<S>,invocation:EffectInvocation,next:MovementPoint):boolean;
   move(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath):readonly StateChange[];
+  /** Recompute the next step against live state before and after reactions. */
+  step?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,progress:MovementProgress):MovementProgress|null;
+  enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   candidates(state:Readonly<S>,action:PreparedAction,event:RuleEvent):readonly ReactionChoice[];
   beginReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,event:RuleEvent,random:RandomSource):ReactionResult;
   resumeReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,continuation:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource):ReactionResult;
@@ -24,10 +28,10 @@ const validPoint=(p:MovementPoint)=>Number.isSafeInteger(p.x)&&Number.isSafeInte
 function validPath(path:MovementPath|null):path is MovementPath{
  return !!path&&Array.isArray(path.points)&&path.points.length>=2&&path.points.length<=1024&&Number.isFinite(path.cost)&&path.cost>0&&typeof path.suppressReactions==='boolean'&&path.points.every(validPoint)&&path.points.slice(1).every((p,i)=>Math.max(Math.abs(p.x-path.points[i].x),Math.abs(p.y-path.points[i].y))===1);
 }
-type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json};
+type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json;progress?:MovementProgress};
 function readSaved(value:Json,invocation:EffectInvocation):Saved{
  const c=value as unknown as Saved;
- if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction)throw Error('Invalid movement continuation');
+ if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction||(c.progress!==undefined&&(!Number.isFinite(c.progress.spentFt)||c.progress.spentFt<0||typeof c.progress.ruggedUsed!=='boolean')))throw Error('Invalid movement continuation');
  return c;
 }
 /** Phase runner: one departure window, then one square mutation and enter
@@ -38,13 +42,15 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
    candidates:(state:S,action:PreparedAction,event:RuleEvent)=>[...ports.candidates(state,action,event)],
    beginReaction:ports.beginReaction,resumeReaction:ports.resumeReaction,mutate:ports.mutate,
  });
- function run(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource,path:MovementPath,start:number,response?:{reaction:Json;decision:ReactionDecision}):EventResolution{
+ function run(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource,path:MovementPath,start:number,response?:{reaction:Json;decision:ReactionDecision;progress?:MovementProgress}):EventResolution{
    let working=structuredClone(state) as S;
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
    const seen=new Set<string>();
    const {action,occurrenceId}=invocation,instance=action.context.instance;
    if(!instance)throw Error('Missing movement instance');
    let schedule:ReturnType<typeof driver.open>['schedule']|undefined;
+   // v1 saves written before step budgets existed continue their validated route.
+   let progress:MovementProgress|undefined=response?response.progress:ports.step?{spentFt:0,ruggedUsed:false}:undefined;
    const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]})=>{
      working=applyChanges(working,r.changes??[],ports.mutate,seen);
      changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);
@@ -57,6 +63,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
    for(let index=start;index<path.points.length;index++){
      const from=path.points[index-1],to=path.points[index];
      if(!(index===start&&response)&&(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to)))return finish('disrupted');
+     if(!(index===start&&response)&&progress&&ports.step&&!ports.step(working,invocation,from,to,progress))return finish('disrupted');
      let result:ReturnType<typeof driver.open>|undefined;
      if(index===start&&response)result=driver.resume(working,action,response.reaction,response.decision,random);
      else{
@@ -68,15 +75,20 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
        const resolution=result.resolution as EventResolution;
        append(resolution);
        if(resolution.status==='pending')return {...resolution,changes,events,trace,
-         continuation:{kind:'movement-windows-v1',occurrenceId,index,path,reaction:resolution.continuation} as unknown as Json};
+         continuation:{kind:'movement-windows-v1',occurrenceId,index,path,reaction:resolution.continuation,...(progress?{progress}:{})} as unknown as Json};
        if(resolution.status==='disrupted')return finish('disrupted');
      }
      // A reaction can incapacitate, immobilize, or move the actor. Never
      // teleport to the destination or debit the action again on resume.
      if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
+     if(progress&&ports.step){const next=ports.step(working,invocation,from,to,progress);if(!next)return finish('disrupted');progress=next;}
      append({changes:ports.move(working,invocation,from,to,index,path)});
      if(!same(ports.position(working,instance.actorId),to))throw Error('Movement port did not reach requested square');
-     events.push(event(index,'movement.enter',to));
+     const entered=event(index,'movement.enter',to);
+     events.push(progress?{...entered,data:{...entered.data,spentFt:progress.spentFt}}:entered);
+     const entry=ports.enter?.(working,invocation,from,to,index,path,random);
+     if(entry){append(entry);if(entry.status==='disrupted')return finish('disrupted');}
+     if(!same(ports.position(working,instance.actorId),to))return finish('disrupted');
    }
    return finish('continue');
  }
@@ -93,7 +105,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
    },
    resume(state,invocation,continuation,decision,random){
      const saved=readSaved(continuation,invocation);
-     return run(state,invocation,random,saved.path,saved.index,{reaction:saved.reaction,decision});
+     return run(state,invocation,random,saved.path,saved.index,{reaction:saved.reaction,decision,progress:saved.progress});
    },
  };
 }

@@ -1,3 +1,4 @@
+import {contactsGroundDuringMove} from '../combat/groundContact';
 import {ownsTumbleBehind,recordTumbleBehind} from './feintAttackEffects';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
@@ -119,7 +120,8 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
         [x,y]=landing.key.split(',').map(Number);cellInfo=landing.cell;
       }else cellInfo=requested;
     }
-    const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
+    const nextZ = getTileElevationFt(x,y,tileMap);
+    const groundContact=contactsGroundDuringMove(activeCombatant,moveMode);
 
     if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl')&&dispatchGroundMove(activeCombatant,moveMode,x,y,cellInfo.path)){
       setMoveMode('none');
@@ -218,7 +220,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     }
 
     // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
-    if (cellInfo.dropFt && cellInfo.dropFt >= 5 && moveMode !== 'fly') {
+    if (cellInfo.dropFt && cellInfo.dropFt >= 5 && groundContact) {
       const fallDmg = ancestryFallingDamage(activeCombatant,cellInfo.dropFt);
       if (fallDmg > 0) {
         applyDamageToCombatant(activeCombatant.id,fallDmg,'bludgeoning',false,'Falling',{falling:true});
@@ -264,7 +266,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
 
     // Check Arcane Sigil Hazard
     const destTile = occupiedSquareKeys({...activeCombatant,x,y}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
-    if (destTile?.terrain === 'hazard') {
+    if (groundContact&&!boardStrikeGeometry().movementConsequences?.hazardsDisabled&&destTile?.terrain === 'hazard') {
       const saveMod = getEffectiveSave(movedActor, 'reflex',{trap:destTile.hazardKind==='trap'});
       const nat = rollD20();
       const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);

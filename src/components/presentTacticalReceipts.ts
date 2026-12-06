@@ -54,6 +54,18 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
+        if(event.actionId==='movement:entry-consequence'&&a){
+          const label=String(event.data.label??'Movement consequence');
+          if(event.type==='check.degree'){
+            const degree=event.data.degree as DegreeOfSuccess;
+            pushLog({actorName:a.name,side:a.side,action:label,detail:'Entered '+String(event.data.square)+' · Reflex '+String(event.data.total)+' — '+degreeLabel(degree),degree});
+          }
+          if(event.type==='damage.after'){
+            const amount=Number(event.data.amount),x=Number(event.data.x),y=Number(event.data.y);
+            spawnFloat(x,y,'-'+amount,amount?'hit':'miss');
+            pushLog({actorName:a.name,side:a.side,action:label,detail:'At ('+x+', '+y+'): '+amount+' '+String(event.data.damageType)+' damage.'});
+          }
+        }
         if(event.type==='check.after'&&event.actionId==='basic:strike'&&a&&t){
           const degree=event.data.degree as DegreeOfSuccess|undefined;
           const detail=degree?'Rolled '+event.data.total+' — '+degreeLabel(degree):'Visibility flat check failed.';

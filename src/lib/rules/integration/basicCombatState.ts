@@ -1,3 +1,4 @@
+import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
 import { reconcileCombatTemporaryHp } from './combatTemporaryHp';
 import { settleStandConditions } from './conditionRecoveryActions';
@@ -138,6 +139,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   }
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
   if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
+  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;

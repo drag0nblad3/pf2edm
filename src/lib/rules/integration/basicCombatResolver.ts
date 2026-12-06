@@ -1,3 +1,6 @@
+import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
+import {diagonalSteps} from '../combat/gridGeometry';
+import {resolveMovementEntry} from './movementEntryConsequences';
 import {ordinaryCombatEffects} from './ordinaryCombatEffects';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
 import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
@@ -33,7 +36,7 @@ import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, huntersAimAvailable, UNITED_ASSAU
 import type { RuleEvent, ReactionChoice } from '../core/contracts';
 import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
 import { getTileElevationFt, tileKey } from '../../combatEngine';
-import { reviewedFlySpeed } from '../combat/reachability';
+import { reviewedFlySpeed,movementAllowanceFt } from '../combat/reachability';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
 import { checkCreatureLine, footprintsOverlap, occupiedSquareKeys, canTransitCreature, canShareFootprint, footprintStepFits } from '../../combatEngine';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
@@ -148,7 +151,7 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
       actor.zFt!==next.zFt||actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
     const projected={...actor,...next};
-    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard'))return false;
+    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
     const raw=invocation.action.context.facts['movement.path'];
     const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
     return (!final||canShareFootprint(projected,state))&&!state.some(c=>!c.defeated&&!c.mountedOnId&&c.id!==actor.id&&!canTransitCreature(actor,c)&&footprintsOverlap(c,projected));
@@ -157,6 +160,17 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
     data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost},
   }],
+  step:(state,invocation,from,to,progress)=>{
+    const actor=actorFor(state,invocation.action.context.actorId);
+    if(!actor||!geometry)return null;
+    const mode=movementMode(invocation.action.definition.id),profile=movementTraversalProfile(actor,mode);
+    const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed);
+    if(!step)return null;
+    const spentFt=progress.spentFt+step.cost;
+    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined);
+    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
+  },
+  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random):{status:'continue',changes:[],events:[],trace:[]},
   candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{

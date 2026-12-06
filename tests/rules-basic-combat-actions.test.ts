@@ -1,3 +1,4 @@
+import './rules-ground-movement-consequences.cases';
 import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {projectChargeFirstStride} from '../src/lib/rules/integration/combatTargetingPreview';
 import {previewSpellTargetPick} from '../src/lib/rules/integration/boardActionPlanning';
@@ -312,3 +313,4 @@ assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);
  assert.equal(previewSpellTargetPick(caster,spell,2,target,[target.id,target.id],[caster,target],60,geometry.encounter,geometry.tileMap).ok,false);
  assert.equal(JSON.stringify(caster),before);
 }
+

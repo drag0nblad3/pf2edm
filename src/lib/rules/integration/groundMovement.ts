@@ -1,3 +1,4 @@
+import {movementConsequenceIssue,type MovementConsequenceAuthority} from './movementEntryConsequences';
 import { scoundrelCanStepAfterFeint } from '../../playerRules';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
 import { occupiedSquareKeys } from '../combat/gridGeometry';
@@ -10,12 +11,11 @@ import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyR
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
 export type BoardMoveMode=GroundMoveMode|'fly';
-export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry }
+export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;
 };
-/** Classify BEFORE dispatch. Only hazard-free ground moves without an eligible
- * intervening reaction are migrated. Never retry a resolver rejection as legacy. */
+/** Classify before dispatch; supported ground consequences share the movement transaction. */
 export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[]):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
@@ -32,8 +32,12 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   if(mode!=='step'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected')))return {route:'legacy',reason:'Stealth movement requires detection handling'};
   if(actor.mountedRiderId||hasCondition(actor,'Flying')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused'))
     return {route:mode==='fly'?'rejected':'legacy',reason:'Special movement requires legacy handling'};
-  if(cell.dropFt||cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}))
-    return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
+  const groundConsequences=!!cell.dropFt||(!geometry.movementConsequences?.hazardsDisabled&&cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}));
+  if(groundConsequences){
+    if(mode==='fly'||!geometry.movementConsequences)return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
+    const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state);
+    if(issue)return {route:'rejected',reason:issue};
+  }
   const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost);
   if(!suppressReactions){
     for(const key of cell.path.slice(0,-1)){
@@ -41,10 +45,10 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked);
       if(candidates.length){
-        if(!geometry.strike)return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires reaction handling'};
+        if(!geometry.strike)return {route:mode==='fly'||groundConsequences?'rejected':'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p}:c);
         if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
-          return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
+          return {route:mode==='fly'||groundConsequences?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
       }
     }
   }
@@ -60,7 +64,7 @@ export function scoundrelStepOptions(state:readonly Combatant[],actorId:string,g
  const cells=computeReachableCells(actor,geometry.encounter,geometry.tileMap,[...state],'step');
  return [...cells.keys()].flatMap(key=>{
   const [x,y]=key.split(',').map(Number);
-  const plan=planGroundMovement(state,actorId,'step',x,y,geometry);
+  const plan=planGroundMovement(state,actorId,'step',x,y,{...geometry,movementConsequences:undefined});
   return plan.route==='resolver'&&plan.suppressReactions&&plan.path.length>1?[plan]:[];
  });
 }
