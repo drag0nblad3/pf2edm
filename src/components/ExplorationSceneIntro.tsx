@@ -1,0 +1,68 @@
+import {ChevronDown,ChevronRight,Moon} from 'lucide-react';
+import type {ExplorationScene} from '../types/pf2e';
+import type {SessionRunnerViewContext} from './SessionRunner';
+
+type IntroContext=Pick<SessionRunnerViewContext,'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'>;
+export function ExplorationSceneIntro({node:currentNode,context}:{node:ExplorationScene;context:IntroContext}){
+ const {showSceneProse,setShowSceneProse,currentRestRules,setShowRecoveryBar,setShowOutfitter}=context;
+ return (<>
+          {/* Scene Narrative Card (Collapsible when Explorable Map is present) */}
+          <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
+            {currentNode.backdropUrl && !currentNode.mapConfig && (
+              <div className="h-28 md:h-36 relative">
+                <img src={currentNode.backdropUrl} alt={currentNode.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-80" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/35 to-transparent" />
+                <div className="absolute bottom-2.5 left-3.5 right-3.5">
+                  <div className="text-[11px] uppercase tracking-wider text-[#E5B85C]">{currentNode.location}</div>
+                  <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
+                </div>
+              </div>
+            )}
+            {currentNode.mapConfig ? (
+              <div className="px-3.5 py-2.5 space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowSceneProse((v) => !v)}
+                  className="w-full flex items-center justify-between gap-2 text-left"
+                >
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+                    {showSceneProse ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
+                    <span>Scene Narration · {currentNode.location}</span>
+                  </span>
+                  <span className="text-[11px] text-[#9CA3AF]">{showSceneProse ? 'Collapse' : 'Expand'}</span>
+                </button>
+                {showSceneProse && (
+                  <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+                )}
+              </div>
+            ) : (
+              <p className="p-3.5 text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+            )}
+          </div>
+
+          {currentRestRules.recommendLongRest && (
+            <div className="rounded-xl bg-[#1D2436] border border-[#7C8CF0]/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#9DB4FF] flex items-center gap-1.5">
+                  <Moon className="w-3.5 h-3.5" /> Safe Camp · Overnight Rest &amp; Daily Preparations Available
+                </div>
+                <p className="text-xs text-[#D1D5DB]">
+                  {currentRestRules.reason}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowRecoveryBar(true);
+                  setShowOutfitter(false);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#7C8CF0] hover:bg-[#93A3F8] text-[#11141B] text-xs font-bold cursor-pointer shrink-0"
+              >
+                <Moon className="w-3.5 h-3.5" /> Open Camp Rest (8 h)
+              </button>
+            </div>
+          )}
+
+
+ </>);
+}

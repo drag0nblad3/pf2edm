@@ -9,6 +9,7 @@ import {removeReviewedAuraApplication,settleReviewedAuraChildren,validateReviewe
  * vitality changes. No individual child maintains a timer. */
 export function settleReviewedAuraBoundary(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,
  authority:ReviewedAuraAuthority,event?:DurationEvent):{actors:Combatant[];authority:ReviewedAuraAuthority}{
+ if(authority.nowSeconds!==undefined&&!isValidDurationEvent({kind:'time',nowSeconds:authority.nowSeconds}))throw Error('Invalid aura elapsed clock');
  if(event&&!isValidDurationEvent(event))throw Error('Invalid aura boundary event');
  if(event?.kind==='encounter-end'&&event.encounterId!==encounter.id)throw Error('Foreign aura encounter boundary');
  if(event?.kind==='time'&&authority.nowSeconds!==undefined&&event.nowSeconds<authority.nowSeconds)throw Error('Reversed aura elapsed clock');
