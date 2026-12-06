@@ -187,7 +187,9 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  writeLines('source-dependency-closure.jsonl',closure.rows);
  writeLines('source-dependency-cycles.jsonl',closure.cycles);
  const unresolved=clauseResult.rows.filter(r=>r.status==='unresolved');
- const sample=({kind,raw,scope,groups,lowGroups,occurrences,examples,triage})=>({kind,sample:raw.slice(0,350),scope,groups,lowGroups,occurrences,triage,examples:examples.slice(0,1)});
+ // Direct semantic authoring requires the complete original clause, not
+ // a truncated example. Keep the high-priority work queue inspectable.
+ const sample=({kind,raw,scope,groups,lowGroups,occurrences,examples,triage})=>({kind,sample:raw,scope,groups,lowGroups,occurrences,triage,examples:examples.slice(0,1)});
  const topDescriptive=clauseResult.rows.filter(r=>r.status==='descriptive').slice(0,30).map(sample);
  const topUnresolved=unresolved.slice(0,30).map(sample);
  const topMechanicalUnresolved=unresolved.filter(r=>['partially-translated-rule','explicit-rule-context','mechanical-signal-review'].includes(r.triage)).slice(0,30).map(sample);
