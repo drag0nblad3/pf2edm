@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`59f78f8076`](https://github.com/drag0nblad3/pf2edm/commit/59f78f807675cfc8b536ea4258c589448abd8422). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`0d04acbb24`](https://github.com/drag0nblad3/pf2edm/commit/0d04acbb2498f7cbc426e92f086f2e4f59e5b265). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -194,12 +194,12 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - rank-2:automated: 46
 - rank-2:manual-fallback: 598
 - rank-2:resolved: 716
-- rank-2:reviewed-atomic-direct-save: 2
+- rank-2:reviewed-atomic-direct-save: 3
 - rank-2:save-outcomes: 29
 - rank-3:automated: 50
 - rank-3:manual-fallback: 802
 - rank-3:resolved: 968
-- rank-3:reviewed-atomic-direct-save: 3
+- rank-3:reviewed-atomic-direct-save: 4
 - rank-3:save-outcomes: 34
 - registered-stance: 6
 - scoped-spell-evidence: 34
