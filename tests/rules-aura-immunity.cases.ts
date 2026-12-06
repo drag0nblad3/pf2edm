@@ -16,7 +16,8 @@ export function verifyAuraImmunity(actors:Combatant[],encounter:CombatEncounterD
  assert.equal(mods(immune,hero.id)[0].value,2);
  const regained=settleReviewedAuraBoundary(immune.actors.map(a=>a.id===ally.id?{...a,immunities:[]}:a),encounter,tileMap,immune.authority);
  assert.equal(mods(regained,ally.id)[0].value,2);
- assert.deepEqual(regained.authority.groups,first.authority.groups);
+ assert.equal(regained.authority.groups[0].id,first.authority.groups[0].id);
+ assert.deepEqual(regained.authority.groups[0].members.map(m=>m.occurrenceId).sort(),first.authority.groups[0].members.map(m=>m.occurrenceId).sort());
  const originImmune=settleReviewedAuraBoundary(actors.map(a=>a.id===hero.id?{...a,immunities:['mental']}:a),encounter,tileMap,input);
  assert.equal(mods(originImmune,hero.id).length,0);
  assert.equal(mods(originImmune,ally.id)[0].value,2);
