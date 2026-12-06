@@ -169,7 +169,7 @@ export function runFoundryActorPreparationCases(sheets){
   const encounter={id:'fixture:physical-consumer',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'dark',enemies:[]};
   const native=initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc');assert.ok(native);
   const actor={...native,size:'Medium',spaceSquares:undefined,x:1,y:1,vision:'normal',speedFt:25,conditions:[]};
-  const source={id:'fixture:native-physical',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture',ownerId:actor.id;
+  const source={id:'fixture:native-physical',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture',ownerId=actor.id;
   const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:physical-consumer',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
   const base={ownerId,phase:'beforeDerived',provenance:'fresh-native',speeds:{land:25,fly:null,swim:null,climb:null,burrow:null},size:'Medium',reachFt:5,manipulateReachFt:5,polymorphed:false,senses:[],hasStandardVision:true};
   const row=(order,payload)=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',priority:20,order,...payload});
