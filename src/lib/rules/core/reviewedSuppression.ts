@@ -104,8 +104,8 @@ export function projectReviewedSuppression(ownerId:string,acquired:readonly Stam
   if(!root||root.revision!==s.revision||root.fingerprint!==s.fingerprint||!text(root.reviewId)||
     !Array.isArray(root.relationships)||root.relationships.length>4096||
     Array.from(root.relationships).some(e=>!isRecord(e)||!isRecord(e.target))||
-    new Set(root.relationships.map(e=>e.relationshipId)).size!==root.relationships.length||
-    new Set(root.relationships.map(e=>e.target.documentId)).size!==root.relationships.length){
+    new Set((root.relationships as readonly ReviewedSuppressionEdge[]).map(e=>e.relationshipId)).size!==root.relationships.length||
+    new Set((root.relationships as readonly ReviewedSuppressionEdge[]).map(e=>e.target.documentId)).size!==root.relationships.length){
    fail('incomplete-suppression-root',id,'Complete pinned suppression relationship review required');continue;
   }
   if(grants&&root.relationships.length&&(root.sourceEligibility!=='reviewed-class-feature-suppressor'||!id.startsWith('class-features:'))){

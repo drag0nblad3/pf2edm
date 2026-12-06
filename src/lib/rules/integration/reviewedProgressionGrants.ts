@@ -76,7 +76,7 @@ export function bindReviewedProgressionEdges(source:RuleSource,packet:Progressio
   if(native&&native.grants.filter(g=>g.key===row.sourcePath[2]&&g.level===row.level&&g.uuid===row.raw.uuid).length!==1)
    return fail('stale-native-progression','Local pinned class key, level or source reference mismatch');
   seen.add(row.referenceId);
-  edges.push({occurrenceId:row.referenceId,sourcePath:[...row.sourcePath],rawFingerprint:row.rawFingerprint,
+  edges.push({occurrenceId:row.referenceId,sourcePath:['system','items',row.sourcePath[2]],rawFingerprint:row.rawFingerprint,
    minLevel:row.level,lifecycle:'derived-cascade-no-duplicates',target:{...row.target}});
  }
  return {edges:edges.sort((a,b)=>a.occurrenceId.localeCompare(b.occurrenceId)),issues:[]};

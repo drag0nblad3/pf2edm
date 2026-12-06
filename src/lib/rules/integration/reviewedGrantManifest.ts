@@ -86,8 +86,9 @@ function targetsOf(d:GrantDraft):readonly ReviewedGrantTarget[]|undefined{
   }
  }
  for(const edge of d.edges){
+  const raw:unknown=edge.target;
+  if(!isRecord(raw))return undefined;
   const target=edge.target;
-  if(!isRecord(target))return undefined;
   if('choiceOccurrenceId'in target){
    const id=target.choiceOccurrenceId;
    if(Object.keys(target).length!==1||!d.choices.some(c=>c.occurrenceId===id))return undefined;

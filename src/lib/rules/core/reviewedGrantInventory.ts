@@ -212,15 +212,15 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
   if(result===undefined)fail('unknown-grant-predicate',ruleId,'Malformed or incomplete acquisition predicate context');
   return result;
  };
- const byId=new Map(catalog.map(d=>[d.source.id,d]));
+ const byId=new Map<string,ReviewedGrantDocument>(catalog.map(d=>[d.source.id,d]));
  const acquired=new Map<string,{doc:ReviewedGrantDocument;paths:GrantOwnershipPath[];selections:readonly ReviewedGrantSelection[]}>();
  const rootSelections:ReviewedRootSelections[]=[];
  const seen=new Set<string>();
- const activeRoots=roots.filter(r=>r.acquisition.ownerId===ownerId&&r.acquisition.activation==='active');
+ const activeRoots=(roots as readonly StampedRuntimeSource[]).filter(r=>r.acquisition.ownerId===ownerId&&r.acquisition.activation==='active');
  if(!unique(activeRoots.map(r=>r.acquisition.documentId))){
   fail('duplicate-root-document',ownerId,'Repeated acquired document semantics need separate review');return reject();
  }
- for(const stamp of roots){
+ for(const stamp of roots as readonly StampedRuntimeSource[]){
   const a=stamp.acquisition;
   if(a.ownerId!==ownerId)continue;
   if(!text(a.instanceId)||!text(a.documentId)||seen.has(a.instanceId)||a.kind!=='intrinsic'||!['active','inactive'].includes(a.activation)){
@@ -232,7 +232,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
   if(!root||root.revision!==stamp.revision||root.fingerprint!==stamp.fingerprint){
    fail('stale-grant-root',a.documentId,'Exact acquired document stamp required');continue;
   }
-  const rootChoices=choices.filter(c=>c.ownerId===ownerId&&c.acquisitionId===a.instanceId);
+  const rootChoices=(choices as readonly AcquiredChoice[]).filter(c=>c.ownerId===ownerId&&c.acquisitionId===a.instanceId);
   const incoming=new Map<string,readonly ReviewedGrantPreselection[]>();
   const selectionsByDocument=new Map<string,readonly ReviewedGrantSelection[]>();
   const graph=new Map<string,GrantSource>();
@@ -245,22 +245,23 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      !Array.isArray(doc.edges)||!Array.isArray(doc.choices)||doc.edges.length>4096||doc.choices.length>4096||
      Array.from(doc.edges).some(e=>!onlyKeys(e,['occurrenceId','rawFingerprint','minLevel','lifecycle','target','preselectChoices','predicate','sourcePath']))||
      Array.from(doc.choices).some(c=>!onlyKeys(c,['occurrenceId','rawFingerprint','flag','predicate','allowNoSelection','alternatives','catalogFilter']))||
-     !unique([...doc.edges.map(e=>e.occurrenceId),...doc.choices.map(c=>c.occurrenceId)])||
-     !unique(doc.choices.map(c=>c.flag))){
+     !unique([...(doc.edges as readonly ReviewedGrantEdge[]).map(e=>e.occurrenceId),...(doc.choices as readonly ReviewedChoiceDefinition[]).map(c=>c.occurrenceId)])||
+     !unique((doc.choices as readonly ReviewedChoiceDefinition[]).map(c=>c.flag))){
     fail('invalid-grant-document',id,'Complete pinned reviewed grant document required');break;
    }
+   const definitions:readonly ReviewedChoiceDefinition[]=doc.choices;
    const isRoot=id===a.documentId;
    const preset=incoming.get(id)??[];
    if(isRoot&&preset.length){
     fail('grant-cycle',id,'A grant cannot preselect choices on its own acquired root');break;
    }
-   if(isRoot?(!unique(rootChoices.map(c=>c.occurrenceId))||rootChoices.some(c=>!doc.choices.some(d=>d.occurrenceId===c.occurrenceId))):
-      preset.some(p=>!doc.choices.some(c=>c.flag===p.flag))){
+   if(isRoot?(!unique(rootChoices.map(c=>c.occurrenceId))||rootChoices.some(c=>!definitions.some(d=>d.occurrenceId===c.occurrenceId))):
+      preset.some(p=>!definitions.some(c=>c.flag===p.flag))){
     fail('incomplete-grant-choices',id,'Duplicate or unbound reviewed selection');break;
    }
    const resolved=new Map<string,ReviewedGrantTarget|undefined>();
    const selections:ReviewedGrantSelection[]=[];
-   for(const choice of doc.choices){
+   for(const choice of definitions){
     const selected=isRoot?rootChoices.find(c=>c.occurrenceId===choice.occurrenceId):undefined;
     const preselected=isRoot?undefined:preset.find(c=>c.flag===choice.flag);
     if(!occurrence(choice.occurrenceId,id)||!hash(choice.rawFingerprint)||
@@ -300,7 +301,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    selectionsByDocument.set(id,selections.sort((a,b)=>a.occurrenceId.localeCompare(b.occurrenceId)));
    if(isRoot&&selections.length)rootSelections.push({stamp,selections});
    const edges:GrantSource['grants'][number][]=[];
-   for(const edge of doc.edges){
+   for(const edge of doc.edges as readonly ReviewedGrantEdge[]){
     if(!validEdgeTarget(edge.target)||!validProgressionPath(edge,doc.source)||!hash(edge.rawFingerprint)||
       !Number.isSafeInteger(edge.minLevel)||edge.minLevel<0||edge.minLevel>20||
       edge.lifecycle!=='derived-cascade-no-duplicates'||
@@ -309,7 +310,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      fail('unsupported-grant-edge',edge.occurrenceId,'Only reviewed literal, level/predicate-gated derived grants supported');continue;
     }
     const choiceId='choiceOccurrenceId'in edge.target?edge.target.choiceOccurrenceId:undefined;
-    if(choiceId!==undefined&&!doc.choices.some(c=>c.occurrenceId===choiceId)){
+    if(choiceId!==undefined&&!definitions.some(c=>c.occurrenceId===choiceId)){
      fail('unbound-grant-target',edge.occurrenceId,'Referenced choice occurrence does not exist on this item');continue;
     }
     // Validate direct literal provenance even for an inactive grant. A
@@ -355,7 +356,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      fail('intrinsic-grant-overlap',grant.sourceId,'Already acquired target requires native overlap review');continue;
     }
     const selections=selectionsByDocument.get(grant.sourceId)??[];
-    const entry=acquired.get(grant.sourceId)??{doc:byId.get(grant.sourceId)!,paths:[],selections};
+    const entry:{doc:ReviewedGrantDocument;paths:GrantOwnershipPath[];selections:readonly ReviewedGrantSelection[]}=acquired.get(grant.sourceId)??{doc:byId.get(grant.sourceId)!,paths:[],selections};
     if(selectionKey(entry.selections)!==selectionKey(selections)){
      fail('conflicting-grant-preselection',grant.sourceId,'Independent roots disagree on choices of one nonduplicate target');continue;
     }
