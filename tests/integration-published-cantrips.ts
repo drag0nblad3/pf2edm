@@ -18,6 +18,7 @@ import {resolveSpellSaveOutcome} from '../src/lib/rules/integration/spellSaveOut
 import {composeSaveBatch} from '../src/lib/rules/integration/saveOutcomeBatch';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import {validateSpellPoint} from '../src/lib/rules/integration/spellTargeting';
+import {resolveSpellTargetSelection} from '../src/lib/rules/integration/spellTargetSelection';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import type {CombatEncounterData,Combatant,DegreeOfSuccess,SpellEntry} from '../src/types/pf2e';
@@ -84,7 +85,8 @@ for(const spec of specs){
   assert.equal(plan.castKind,'cantrip');
   assert.equal(spell.isCantrip,true);
   assert.equal(spell.saveType,spec.save);
-  assert.equal(spell.targetCount??1,spec.targets);
+  assert.equal(spell.targetType,spec.targets===1?'singleEnemy':'multiEnemy');
+  assert.deepEqual(spell.targetCount,spec.targets===1?undefined:{min:1,max:spec.targets});
   const after=plan.state.find(c=>c.id===caster.id)!;
   assert.equal(after.actionsRemaining,1);
   assert.equal(after.attacksThisTurn,caster.attacksThisTurn);
@@ -98,6 +100,14 @@ for(const spec of specs){
   for(const target of targets){
    assert.equal(target.saves[spec.save],wolf.saves[spec.save]);
    assert.ok(validateSpellPoint(caster,target,spell.rangeFt,encounter,tileMap).ok);
+  }
+  if(spec.targets===2){
+   const select=(ids:readonly string[],pool=actors)=>resolveSpellTargetSelection(caster,spell,ids,pool,spell.rangeFt,encounter,tileMap);
+   for(const ids of [[targets[0].id],targets.map(t=>t.id)]){
+    const selected=select(ids);assert.ok(selected.ok);assert.deepEqual(selected.targets.map(t=>t.id),ids);
+   }
+   for(const ids of [[],[targets[0].id,targets[0].id],[caster.id],[targets[0].id,'missing']])assert.equal(select(ids).ok,false);
+   assert.equal(select(targets.map(t=>t.id),actors.map(a=>a.id===targets[1].id?{...a,x:100,y:100}:a)).ok,false);
   }
   const dc=caster.spellcasters![option.casterIndex].spellDC;
   const diceCount=(spec.targets===1?1:2)+Math.floor((rank-1)/spec.interval);
@@ -114,7 +124,7 @@ for(const spec of specs){
    });
    const tape=[dice[0],...damageDice,...dice.slice(1)];
    const roll=(sides:number)=>{const n=tape.shift();assert.ok(n&&n<=sides,'Unexpected damage or save die');return n;};
-   const result: ReturnType<typeof composeSaveBatch<ReturnType<typeof resolveSpellSave>,never,ReturnType<typeof settleSaveOutcome>>>=composeSaveBatch<ReturnType<typeof resolveSpellSave>,never,ReturnType<typeof settleSaveOutcome>>(plan.state,caster.id,recipients,{
+   const result:ReturnType<typeof composeSaveBatch<ReturnType<typeof resolveSpellSave>,never,ReturnType<typeof settleSaveOutcome>>>=composeSaveBatch<ReturnType<typeof resolveSpellSave>,never,ReturnType<typeof settleSaveOutcome>>(plan.state,caster.id,recipients,{
     check:(_snapshot,origin,target,_recipient,die)=>({kind:'resolved',check:resolveSpellSave(origin,target,spell,spec.save,die(20),dc)}),
     rollDamage:die=>rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),
     settle:(state,target,check,packets,die)=>settleSaveOutcome(state,resolveSpellSaveOutcome(spell,check.degree,packets,{casterId:caster.id,casterLevel:level,targetId:target.id,spellDC:dc}),{
