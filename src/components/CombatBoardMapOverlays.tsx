@@ -212,7 +212,7 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                           <span className="ml-1.5 font-mono text-[11px] tabular-nums">
                             ({spellTargetingInfo.previewEnemyCount} foe{spellTargetingInfo.previewEnemyCount === 1 ? '' : 's'}
                             {spellTargetingInfo.previewAllyCount > 0 && (
-                              <span className="text-[#FCA5A5]"> · {spellTargetingInfo.previewAllyCount} ally!</span>
+                              <span className="text-[#FCA5A5]"> · {spellTargetingInfo.previewAllyCount} allied in area</span>
                             )}
                             )
                           </span>

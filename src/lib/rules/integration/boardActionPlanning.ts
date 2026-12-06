@@ -5,7 +5,7 @@ import {detectionFor} from '../combat/stealthDetection';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
 import {hasCondition} from '../combat/conditionState';
 import {movementAllowanceFt,type ReachableCell} from '../combat/reachability';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {reactiveStrikeCandidates,movementSuppressesReactions} from './legacyReactiveStrike';
 import {forceBarrageProjectiles,planProjectileAllocation} from './spellAllocation';
 import {spellTargetCount,resolveSpellTargetSelection} from './spellTargetSelection';
 import type {BoardMoveMode} from './combatTargetingPreview';
@@ -41,7 +41,7 @@ export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:Rea
        }
      }
    }
-   if(movementMode!=='step'&&(!jumping||i===1)){
+   if(!movementSuppressesReactions(actor,movementMode,cell.cost)&&(!jumping||i===1)){
      for(const {reactor} of reactiveStrikeCandidates(actor,from,knownReactors,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},tiles).blocked)){
        if(warned.has('reaction:'+reactor.id))continue;
        warned.add('reaction:'+reactor.id);warnings.push({kind:'reaction',key:cell.path[i-1],label:'Possible reaction: '+reactor.name});

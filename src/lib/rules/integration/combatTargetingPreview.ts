@@ -109,6 +109,13 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
     return { mode, effectiveRangeFt, validTargets, previewCells, previewTargetIds:previewTargets.map(c=>c.id), previewEnemyCount, previewAllyCount, shapeLabel };
 }
 
+/** First Stride is a projection only; both activity legs retain their own budgets. */
+export function projectChargeFirstStride(actor:Combatant,first:Point,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,combatants:Combatant[]){
+ const cell=computeReachableCells(actor,encounter,tileMap,combatants,'stride').get(tileKey(first.x,first.y));
+ if(!cell)return;
+ return {cell,actor:{...actor,...first,zFt:getTileElevationFt(first.x,first.y,tileMap),diagonalStepsThisTurn:diagonalSteps(actor)+countPathDiagonals(cell.path)}};
+}
+
 export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId }: MapContext & {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
@@ -126,9 +133,9 @@ export function buildReachableMovementPreview({ activeCombatant, moveMode, encou
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
       if(chargeDraft.second)return new Map<string,ReachableCell>();
-      const first=computeReachableCells(activeCombatant,encounter,tileMap,combatants,'stride').get(tileKey(chargeDraft.first.x,chargeDraft.first.y));
+      const first=projectChargeFirstStride(activeCombatant,chargeDraft.first,encounter,tileMap,combatants);
       if(!first)return new Map<string,ReachableCell>();
-      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap),diagonalStepsThisTurn:diagonalSteps(activeCombatant)+countPathDiagonals(first.path)};
+      const projected=first.actor;
       return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
     }
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);

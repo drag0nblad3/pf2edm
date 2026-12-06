@@ -5,16 +5,18 @@ import {footprintWidth} from '../lib/rules/combat/gridGeometry';
 
 /** Non-interactive geometry overlay. Grid and token layers retain gestures. */
 export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBoardViewContext;showSight:boolean}){
- const {encounter,tilePx,activeCombatant,movementAim,movementPreview,drawnPath,routeDetails,spellDraft,abilityDraft,combatants,selectedTarget,tileMap,spellTargetingInfo}=context;
+ const {encounter,tilePx,activeCombatant,movementAim,movementPreview,drawnPath,routeDetails,spellDraft,abilityDraft,combatants,selectedTarget,tileMap,spellTargetingInfo,firstChargePreview}=context;
  if(!activeCombatant)return null;
  const path=drawnPath??movementPreview?.path??[],width=footprintWidth(activeCombatant);
  const points=path.map(key=>{const [x,y]=key.split(',').map(Number);return {x:(x+width/2)*tilePx,y:(y+width/2)*tilePx};});
+ const firstLeg=firstChargePreview?.cell.path.map(key=>{const [x,y]=key.split(',').map(Number);return (x+width/2)*tilePx+','+(y+width/2)*tilePx;}).join(' ');
  const color=movementPreview?'#67E8F9':'#F87171';
  const targets=new Set(spellDraft?.targetIds??abilityDraft?.targetIds??[]);
  const aimed=spellDraft?(spellTargetingInfo.mode!=='tile'&&spellTargetingInfo.mode!=='fixed'&&targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):abilityDraft?(targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):selectedTarget;
  const line=showSight&&aimed&&aimed.id!==activeCombatant.id&&visiblePlanningTarget(activeCombatant,aimed)?checkCreatureLine(activeCombatant,aimed,tileMap):undefined;
  return <svg aria-hidden="true" className="absolute inset-0 z-[12] pointer-events-none" width={encounter.gridWidth*tilePx} height={encounter.gridHeight*tilePx}>
    {line&&aimed&&<line x1={(activeCombatant.x+width/2)*tilePx} y1={(activeCombatant.y+width/2)*tilePx} x2={(aimed.x+footprintWidth(aimed)/2)*tilePx} y2={(aimed.y+footprintWidth(aimed)/2)*tilePx} stroke={line.blocked?'#F87171':line.coverBonus?'#FBBF24':'#67E8F9'} strokeWidth="2" strokeDasharray="5 3"/>}
+   {firstLeg&&<polyline points={firstLeg} fill="none" stroke="#A78BFA" strokeWidth={Math.max(2,tilePx*.1)} strokeLinecap="round" strokeDasharray="5 3"/>}
    {points.length>1&&<polyline points={points.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke={color} strokeWidth={Math.max(2,tilePx*.1)} strokeLinecap="round" strokeLinejoin="round" opacity=".85"/>}
    {points.slice(1).map((p,i)=><circle key={path[i+1]} cx={p.x} cy={p.y} r={Math.max(2,tilePx*.09)} fill={color}/>)}
    {movementAim&&movementPreview&&<g>

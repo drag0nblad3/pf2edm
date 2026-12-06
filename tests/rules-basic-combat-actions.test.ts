@@ -1,3 +1,6 @@
+import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {projectChargeFirstStride} from '../src/lib/rules/integration/combatTargetingPreview';
+import {previewSpellTargetPick} from '../src/lib/rules/integration/boardActionPlanning';
 import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {previewMovementRoute,visiblePlanningTarget} from '../src/lib/rules/integration/boardActionPlanning';
@@ -285,4 +288,27 @@ assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);
  assert.equal(buildBoardEffectAreas([aura,hiddenAura],geometry.encounter,geometry.tileMap,[],true).length,2);
  assert.ok(buildBoardEffectAreas([{...aura,x:5,y:5}],geometry.encounter,geometry.tileMap,[])[0].cells.includes('5,5'));
  assert.equal(buildBoardEffectAreas([{...aura,conditions:[{...aura.conditions[0],durationRounds:0}]}],geometry.encounter,geometry.tileMap,[]).length,0);
+}
+
+// Route suppression is one policy, and a second Stride inherits diagonal parity.
+{
+ const actor={...mover,conditions:[],diagonalStepsThisTurn:0};
+ assert.equal(movementSuppressesReactions(actor,'step',5),true);
+ const mobile={...actor,feats:[{name:'Mobility'}]} as unknown as Combatant;
+ assert.equal(movementSuppressesReactions(mobile,'stride',10),true);
+ assert.equal(movementSuppressesReactions(mobile,'stride',15),false);
+ const first=projectChargeFirstStride(actor,{x:1,y:1},geometry.encounter,geometry.tileMap,[actor])!;
+ assert.equal(first.actor.diagonalStepsThisTurn,1);
+ const cell=computeReachableCells(first.actor,geometry.encounter,geometry.tileMap,[first.actor],'stride',undefined,false,['1,1','2,2']).get('2,2')!;
+ assert.equal(cell.cost,10);assert.equal(previewMovementRoute(first.actor,'sudden_charge',cell,[first.actor],geometry.tileMap).distanceFt,10);
+ const caster={...actor,level:1};
+ const target={...foe,x:2,y:0};
+ const spell={name:'Force Barrage',rank:1,actions:'variable',ruleStatus:'automated'} as unknown as import('../src/types/pf2e').SpellEntry;
+ const before=JSON.stringify(caster);
+ const pick=previewSpellTargetPick(caster,spell,2,target,[],[caster,target],60,geometry.encounter,geometry.tileMap);
+ assert.ok(pick.ok&&pick.targetIds?.length===1);
+ const next=previewSpellTargetPick(caster,spell,2,target,[target.id],[caster,target],60,geometry.encounter,geometry.tileMap);
+ assert.ok(next.ok&&next.targetIds?.length===2);
+ assert.equal(previewSpellTargetPick(caster,spell,2,target,[target.id,target.id],[caster,target],60,geometry.encounter,geometry.tileMap).ok,false);
+ assert.equal(JSON.stringify(caster),before);
 }
