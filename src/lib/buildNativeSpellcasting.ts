@@ -1,0 +1,225 @@
+import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
+import { mainClassPreparationAccess } from './rules/spellcasting/preparationAccess';
+import { ImportedFeat, ProficiencyRank, SpellEntry, SpellcasterProfile } from '../types/pf2e';
+import { witchPatron, witchBasicLesson } from './rules/integration/witchPatrons';
+import { resolveSpellEntry } from './pf2eCompendium';
+import { getStandardSlotsForRankAtLevel, getClassProgressionProfile } from './pf2eClassProgression';
+import { druidOrder, druidExploration } from './classFeatSlots';
+import { cantripExpansionBonus } from './spellcasting';
+import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
+import { WIZARD_INITIAL_CANTRIPS, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
+import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
+import { canonicalFeatName } from './rulesFilter';
+import { ancestryFeatInnateCasters } from './ancestryFeatEffects';
+import { heritageInnateCaster } from './ancestryHeritageRules';
+import { type DedicationResult } from './archetypeDedications';
+import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
+import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
+import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
+import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP } from './earlyClassFeatures';
+import type { CharacterBuilderDraft } from './characterBuilderDraft';
+import { defaultOracleSignatures, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
+
+interface BuilderSpellcastingInput {
+ draft:CharacterBuilderDraft;cls:typeof BUILDER_CLASSES[number];anc:typeof BUILDER_ANCESTRIES[number];heritage:typeof BUILDER_ANCESTRIES[number]['heritages'][number];lvl:number;
+ prog:ReturnType<typeof getClassProgressionProfile>;rankAt:(start:ProficiencyRank,bumps:number[])=>ProficiencyRank;mods:ReturnType<typeof computeDraftAttributes>;
+ feats:ImportedFeat[];patron:ReturnType<typeof witchPatron>;basicLesson:ReturnType<typeof witchBasicLesson>;patronSpell:string|undefined;
+ mystery:ReturnType<typeof oracleMysteryName>;bloodline:ReturnType<typeof sorcererBloodline>;versatile:ReturnType<typeof resolveVersatileChoices>;
+ additionalMuse:ReturnType<typeof resolveAdditionalMuse>;dedications:DedicationResult;order:ReturnType<typeof druidOrder>;exploration:ReturnType<typeof druidExploration>;
+}
+export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,mods,feats,patron,basicLesson,patronSpell,mystery,bloodline,versatile,additionalMuse,dedications,order,exploration}:BuilderSpellcastingInput){
+  // Spellcasting
+  const tradition = resolveClassTradition(cls, draft.subclassName);
+  const spellcasters: SpellcasterProfile[] = [];
+  const focusSpells: SpellEntry[] = [];
+  const spellProf: ProficiencyRank = rankAt(2, prog.spellBumpLevels);
+  const spellAbility = cls.spellcastingAbility ?? draft.keyAbility;
+  const spellMod = mods[spellAbility];
+
+  if (tradition && cls.castingType) {
+    const maxRank = Math.min(10, Math.ceil(lvl / 2));
+    const slotsMax: Record<number, number> = {};
+    const slotsUsed: Record<number, number> = {};
+    if (cls.isBoundedCaster) {
+      slotsMax[maxRank] = lvl >= 2 ? 2 : 1;
+      slotsUsed[maxRank] = 0;
+      if (maxRank > 1) {
+        slotsMax[maxRank - 1] = 2;
+        slotsUsed[maxRank - 1] = 0;
+      }
+    } else {
+      // Sorcerers get 3 slots at a new rank, then 4; other full casters get 2, then 3.
+      // Oracle Spells per Day matches the sorcerer's table (3 at a new rank, then 4).
+      const isSorcerer = cls.name === 'Sorcerer' || cls.name === 'Oracle';
+      for (let r = 1; r <= maxRank; r++) {
+        const fresh = r === maxRank && lvl % 2 === 1;
+        slotsMax[r] = cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
+        slotsUsed[r] = 0;
+      }
+    }
+
+    const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
+    const cantripMax=(cls.name === 'Psychic' ? 3 : 5)+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
+    const wizard = cls.name==='Wizard';
+    const lowWizard = wizard && lvl<=3;
+    const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
+    // Witches know up to 10 cantrips in the familiar but prepare cantripMax.
+    const knownCantripNames=patron?[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,10):undefined;
+    const mysteryGrant=(rank:number)=>mystery?ORACLE_MYSTERIES[mystery].granted[rank]:undefined;
+    const oracleRank=(rank:number,selected:readonly string[],extra=0)=>[...(mysteryGrant(rank)?[mysteryGrant(rank)!]:[]),...oracleRepertoireChoices(mystery,rank,lvl,selected,extra)];
+    const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
+      : mystery ? oracleRank(0,draft.selectedCantrips,cantripMax-5)
+      : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
+      : knownCantripNames ? knownCantripNames.slice(0,cantripMax)
+      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!mind?.psi.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
+    // Psychic: the mind's granted spell is separate from the ordinary repertoire choices.
+    const pickedRank=(names:string[],rank:number)=>{
+      if(cls.name!=='Psychic')return names;
+      const granted=mind?.ranked[rank-1];
+      return [...new Map(names.map(n=>[n.trim().toLowerCase(),n])).values()]
+        .filter(n=>n.trim().toLowerCase()!==granted?.toLowerCase()).slice(0,slotsMax[rank]??0);
+    };
+    const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
+    const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
+      : mystery ? oracleRank(1,draft.selectedRank1Spells)
+      : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
+      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell)
+      : patron ? [...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()]
+      : pickedRank(draft.selectedRank1Spells,1);
+    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : mystery ? oracleRank(2,draft.selectedRank2Spells) : lowWizard ? wizardRank2
+      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : pickedRank(draft.selectedRank2Spells,2);
+    const spells: SpellEntry[] = [
+      ...(knownCantripNames??cantripNames).map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
+      ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
+      ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
+      ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
+      ...(maxRank >= 3 ? pickedRank(draft.selectedRank3Spells,3).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
+      ...(maxRank >= 4 ? pickedRank(draft.selectedRank4Spells ?? [],4).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
+      ...(maxRank >= 5 ? pickedRank(draft.selectedRank5Spells ?? [],5).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
+    ];
+
+    // Fail closed for psi cantrips rather than cast their ordinary versions.
+    if(mind){
+      for(const n of mind.psi) spells.push({...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
+      for(const [i,n] of mind.ranked.entries()){
+        const rank=i+1;if(rank>maxRank)continue;
+        const granted=resolveSpellEntry(n,rank,tradition,lvl);
+        spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
+      }
+    }
+    const signatureSpells:string[]=[];
+    if(cls.name==='Psychic'&&lvl>=3){
+      for(let rank=1;rank<=maxRank;rank++){
+        const choices=spells.filter(s=>s.rank===rank&&!s.isCantrip&&!signatureSpells.some(n=>n.toLowerCase()===s.name.toLowerCase()));
+        const requested=draft.psychicSignatures?.[rank];
+        const chosen=requested?choices.find(s=>s.name.toLowerCase()===requested.toLowerCase()):undefined;
+        // Default recommendation is displayed in the picker; stale choices
+        // are replaced only by an actually owned spell of the same learned rank.
+        if(chosen??choices[0])signatureSpells.push((chosen??choices[0]).name);
+      }
+    }
+    spellcasters.push({
+      ...(signatureSpells.length?{signatureSpells}:{}),
+      name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
+      tradition,
+      castingType: cls.castingType,
+      ...(cls.castingType==='prepared'?{preparationAccess:mainClassPreparationAccess(cls.name,tradition)}:{}),
+      ability: spellAbility,
+      attackBonus: spellMod + lvl + spellProf,
+      spellDC: 10 + spellMod + lvl + spellProf,
+      slotsMax,
+      slotsUsed,
+      spells,
+      ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
+      ...(mystery && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.oracleSignatureChoices ?? defaultOracleSignatures(spells, lvl)) } : {}),
+      ...(cls.name==='Bard'&&lvl>=3?{signatureSpells:bardSignatureSpells(spells,lvl,draft.bardSignatureChoices)}:{}),
+      ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames.slice(0,cantripMax)}:{}),
+    });
+  }
+
+  if (bloodline) focusSpells.push(resolveSpellEntry(bloodline.focus, Math.ceil(lvl / 2), bloodline.tradition, lvl, true));
+  // Revelation Spells: the mystery's initial revelation spell, a divine focus spell.
+  if (mystery) focusSpells.push(resolveSpellEntry(ORACLE_MYSTERIES[mystery].revelation, Math.ceil(lvl / 2), 'divine', lvl, true));
+
+  const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
+  if(innate)spellcasters.push(innate);
+  const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
+  if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
+  spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
+
+  // School selection, not a generic wizard default, grants the initial focus spell.
+  const wizardSchoolSpells: Record<string, string> = {
+    'School of Battle Magic': 'Force Bolt',
+    'School of Ars Grammatica': 'Protective Wards',
+    'School of Civic Wizardry': 'Earthworks',
+    'School of Mentalism': 'Charming Push',
+    'School of Protean Form': 'Scramble Body',
+    'School of the Boundary': 'Fortify Summoning',
+    'School of Unified Magical Theory': 'Hand of the Apprentice',
+  };
+  const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
+    ? wizardSchoolSpells[draft.subclassName] : undefined;
+  if(cls.name==='Bard') {
+    for(const grant of bardFocusGrants(draft.subclassName,lvl,feats,additionalMuse))
+      focusSpells.push(resolveSpellEntry(grant.name,grant.cantrip?0:1,'occult',lvl,true));
+  }
+  const classFocusSpells = [
+    ...(cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.name === 'Bard' ? [] : cls.defaultFocusSpells ?? []),
+    // Conflux Spells: the hybrid study's conflux spell.
+    ...(cls.name === 'Magus' && MAGUS_HYBRID_STUDIES[draft.subclassName] ? [MAGUS_HYBRID_STUDIES[draft.subclassName].conflux] : []),
+  ];
+  for (const fs of classFocusSpells) {
+    focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
+  }
+  // Boost Eidolon is a link cantrip: a focus spell that costs no Focus Points.
+  if (cls.name === 'Summoner') focusSpells.push(resolveSpellEntry(SUMMONER_LINK_CANTRIP, 0, tradition ?? 'focus', lvl, true));
+
+  // Dedication spellcasting: cantrips only (Basic Spellcasting feats add slots later). Trained in spell attacks and DCs.
+  for (const sc of dedications.spellcasting) {
+    const mod = mods[sc.ability];
+    const prepared = sc.castingType === 'prepared' ? sc.cantrips.slice(0, sc.cantripsPrepared ?? sc.cantrips.length) : undefined;
+    spellcasters.push({
+      name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
+      tradition: sc.tradition,
+      castingType: sc.castingType,
+      ...(sc.castingType==='prepared'?{preparationAccess:'known' as const}:{}),
+      ability: sc.ability,
+      attackBonus: mod + lvl + 2,
+      spellDC: 10 + mod + lvl + 2,
+      slotsMax: {},
+      slotsUsed: {},
+      spells: sc.cantrips.map((n) => resolveSpellEntry(n, 0, sc.tradition, lvl)),
+      ...(prepared ? { preparedCantrips: prepared } : {}),
+    });
+  }
+  for (const fs of dedications.focusSpells) {
+    if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
+    focusSpells.push(resolveSpellEntry(fs.name, Math.ceil(lvl / 2), fs.tradition, lvl, true));
+  }
+
+  if(order) for(const name of order.spells) {
+    const spell=resolveSpellEntry(name,1,'focus',lvl,true);
+    if(!focusSpells.some(f=>f.name.toLowerCase()===spell.name.toLowerCase())) focusSpells.push(spell);
+  }
+
+  // Untamed Form itself grants an order spell, unlike the other order feats.
+  if(exploration?.order.feat==='Untamed Form'&&!focusSpells.some(f=>f.name.toLowerCase()==='untamed form')) focusSpells.push(resolveSpellEntry('Untamed Form',1,'focus',lvl,true));
+
+  const wardenSpells = selectedRangerWardenSpells(draft);
+  for (const name of wardenSpells) {
+    if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
+  }
+  if (wardenSpells.length) {
+    spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+  }
+  if(patron){
+    focusSpells.push(resolveSpellEntry(patron.hex,0,patron.tradition,lvl,true));
+    focusSpells.push(resolveSpellEntry(draft.witchInitialHex==='Phase Familiar'?'Phase Familiar':'Patron’s Puppet',Math.ceil(lvl/2),patron.tradition,lvl,true));
+    if(basicLesson)focusSpells.push(resolveSpellEntry(basicLesson.hex,Math.ceil(lvl/2),patron.tradition,lvl,true));
+    if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
+  }
+
+  const focusPool = (order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+
+  return {spellcasters,focusSpells,focusPool,atavism};
+}
