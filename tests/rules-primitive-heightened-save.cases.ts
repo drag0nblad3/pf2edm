@@ -41,7 +41,7 @@ for(const test of cases)for(let rank=3;rank<=10;rank++){
  for(const [natural,degree,multiplier] of [[1,'criticalFailure',2],[5,'failure',1],[10,'success',.5],[20,'criticalSuccess',0]] as const){
   let draws=0;
   const tx={...request,id:request.id+':'+natural};
-  const result=executeDirectSaveSpell(initial,tx,0,g,{next:()=>++draws<=request.targetIds.length?(natural-.5)/20:2.5/test.sides});
+  const result=executeDirectSaveSpell(initial,tx,0,g,{next:()=>{draws++;return draws===1||draws===test.count(rank)+2?(natural-.5)/20:2.5/test.sides;}});
   assert.equal(result.status,'completed',JSON.stringify(result));
   if(result.status!=='completed')throw Error('Missing heightened receipt');
   for(const id of request.targetIds){
@@ -52,7 +52,7 @@ for(const test of cases)for(let rank=3;rank<=10;rank++){
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
   const changes=result.receipt.changes.filter(c=>c.type==='spell.save-outcome');assert.equal(changes.length,2);
   assert.ok(changes.every(c=>c.source.id===test.id));assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
-  assert.equal(draws,request.targetIds.length+(multiplier===0?0:test.count(rank)));
+  assert.equal(draws,request.targetIds.length+test.count(rank));
   assert.equal(result.snapshot.state.find(a=>a.side==='enemy'&&!request.targetIds.includes(a.id))?.currentHp,1000);
   assert.equal(executeDirectSaveSpell(result.snapshot,tx,0,g,{next:()=>{throw Error('Heightened replay consumed die');}}).status,'replayed');
   journeys++;
