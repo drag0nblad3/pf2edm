@@ -1,3 +1,4 @@
+import {phaseFamiliarCandidate,phaseFamiliarReactionChange} from './witchHexEffects';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {unseenStateFor} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
@@ -18,7 +19,7 @@ import { resolveShieldBlock } from '../resolution/damage';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean;offGuard?:boolean}};
-type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -40,11 +41,16 @@ function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:numbe
   return [{...p,amount,...(p.precision!==undefined?{precision:Math.min(p.precision,amount)}:{})}];
  });
 }
-function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[]):PhaseResult{
+function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false):PhaseResult{
  const defender=target(state,plan.targetId)!;
  const attacker=target(state,plan.attackerId);
  const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
  const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
+ const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE?undefined:phaseFamiliarCandidate(state,plan.targetId);
+ if(fam&&plan.packets.some(p=>p.amount>0)){
+  const e=event(input,'damage.before',{window:'phase-familiar',amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
+  return {status:'window',event:e,continuation:json({kind:'phase-familiar',input,plan,reactorId:fam.caster.id}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ }
  const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total});
  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
@@ -61,6 +67,10 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window==='hero'){
    if(!geometry.outcomeWindows||a.side!=='pc'||a.heroPoints<1||trigger.data.fortune===true)return [];
    return [{id:JSON.stringify([trigger.id,a.id,'hero-point']),eventId:trigger.id,reactorId:a.id,actionId:'fortune:hero-point'}];
+ }
+ if(trigger.data.window==='phase-familiar'){
+  const c=phaseFamiliarCandidate(state,t.id);
+  return c&&Number(trigger.data.amount)>0?[{id:JSON.stringify([trigger.id,c.caster.id,'phase-familiar']),eventId:trigger.id,reactorId:c.caster.id,actionId:'reaction:phase-familiar'}]:[];
  }
  if(!canOfferReaction(t)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
  const choices:ReactionChoice[]=[];
@@ -92,9 +102,13 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  }
  return choices;
 }
-export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry):PhaseResult{
+export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):PhaseResult{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id))throw Error('Defensive reaction no longer eligible');
  const t=target(state,choice.reactorId)!;
+ if(choice.actionId==='reaction:phase-familiar'){
+  if(!random)throw Error('Missing reaction RNG');
+  return {status:'finished',changes:[phaseFamiliarReactionChange(state,trigger.targetIds[0],t.id,dieRollerFromRandom(random)(20),choice.id+':protect')],events:[],trace:[]};
+ }
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
  if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!})],events:[],trace:[]};
@@ -157,10 +171,8 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  }
  return rollPhase(state,input,geometry,random,false,false);
 }
-/** On a target-only defensive window, the one legal reaction consumes the
- * target's available reaction. A decline leaves it available. The pending
- * root transaction freezes unrelated changes; no inferred global buffs. */
-export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:RuleEvent,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
+/** Resume against the transaction's frozen working state. */
+export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:RuleEvent,geometry:StrikeGeometry,random:RandomSource,reactionChanges:readonly StateChange[]=[]):PhaseResult{
  const phase=saved as unknown as Phase;
  if(!phase||!phase.input||trigger.instance?.id!==phase.input.instance.id||trigger.targetIds[0]!==phase.input.targetId)throw Error('Invalid Strike continuation');
  const t=target(state,phase.input.targetId);
@@ -190,6 +202,12 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const nextPlan=penalty>0?{...phase.plan,packets:applyCringePenalty(phase.plan.packets,penalty)}:phase.plan;
    return settleDamageWindows(working,phase.input,nextPlan,geometry,random,clear,[]);
  }
+ if(phase.kind==='phase-familiar'&&trigger.data.window==='phase-familiar'){
+  const paid=reactionChanges.find(c=>c.type==='strike.phase-familiar'&&c.entityId===phase.reactorId&&c.data.targetId===t.id);
+  if(!paid)return settleDamageWindows(state,phase.input,phase.plan,geometry,random,[],[],true);
+  const done=finishStrikeDamage(state,phase.input.instance,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},random);
+  return {status:'finished',changes:done.changes,events:done.events,trace:[]};
+ }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
    const done=finishStrikeDamage(state,phase.input.instance,{...phase.plan,orcFerocity:t.orcFerocityChoice===true},random);
    return {status:'finished',changes:done.changes,events:done.events,trace:[]};
@@ -212,7 +230,7 @@ export type StrikeWindowResult=EventResolution&{collected?:PendingStrikeDamage};
 export function createStrikeWindows(geometry:StrikeGeometry){
  const driver=createReactionDriver({
   candidates:(state:Combatant[],_action:PreparedAction,e:RuleEvent)=>defensiveCandidates(state,e,geometry),
-  beginReaction:(state:Combatant[],_action:PreparedAction,c:ReactionChoice,e:RuleEvent)=>applyDefensiveReaction(state,c,e,geometry),
+  beginReaction:(state:Combatant[],_action:PreparedAction,c:ReactionChoice,e:RuleEvent,random:RandomSource)=>applyDefensiveReaction(state,c,e,geometry,random),
   resumeReaction:()=>{throw Error('Defensive response has no nested effects');},
   mutate:applyStrikeChange,
  });
@@ -229,7 +247,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      const r=opened.resolution as EventResolution;append(r);
      if(r.status==='pending')return {...r,changes,events,trace,continuation:json({kind:'strike-window-v1',phase:current.continuation,event:current.event,driver:r.continuation})};
      if(r.status==='disrupted')return {status:'disrupted',changes,events,trace};
-     current=resumeStrikePhase(working,json(current.continuation),current.event,geometry,random);
+     current=resumeStrikePhase(working,json(current.continuation),current.event,geometry,random,r.changes);
    }
    throw Error('Strike phase limit');
  }
@@ -243,7 +261,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      if(r.status==='pending')return {...r,continuation:json({...saved,driver:r.continuation})};
      if(r.status==='disrupted')return r;
      const working=apply(state,r.changes??[]);
-     const next=run(working,action,random,resumeStrikePhase(working,json(saved.phase),saved.event,geometry,random),resumed.schedule);
+     const next=run(working,action,random,resumeStrikePhase(working,json(saved.phase),saved.event,geometry,random,r.changes),resumed.schedule);
      return {...next,changes:[...(r.changes??[]),...(next.changes??[])],events:[...(r.events??[]),...(next.events??[])],trace:[...(r.trace??[]),...(next.trace??[])]};
    },
  };
