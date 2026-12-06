@@ -42,7 +42,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContext}) {
-  const { encounter, longPressProps, tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, setSpellHoverTile, activeCombatant, spellTargetingInfo, movementAim, movementPreview, drawnPath, abilityAimDraft, abilityAimPreview, abilityAimReady, boardAim, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
+  const { encounter, longPressProps, visibleTileMap:tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, setSpellHoverTile, activeCombatant, spellTargetingInfo, movementAim, movementPreview, drawnPath, abilityAimDraft, abilityAimPreview, abilityAimReady, boardAim, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
   return (<>
               {/* Grid Tiles (24x30) with Functional Terrain Recognition & Long-Press Inspect */}
               <div

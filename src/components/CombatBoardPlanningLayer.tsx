@@ -1,3 +1,4 @@
+import {movementMotions} from '../lib/rules/integration/movementPresentation';
 import {useMemo} from 'react';
 import {mapAreaGeometry} from '../lib/rules/integration/mapOverlayGeometry';
 import {checkCreatureLine} from '../lib/rules/combat/visibility';
@@ -11,6 +12,10 @@ export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBo
  const {showMovement,showArea,showReposition,showTarget}=context.mapPresentation;
  const areaCells=context.mapFocus==='spell'?spellTargetingInfo.previewCells:context.mapFocus==='ability'?context.abilityAimPreview?.area.cells:undefined;
  const outline=useMemo(()=>areaCells?mapAreaGeometry(areaCells).boundary:'',[areaCells]);
+ const pending=context.combatantSnapshot.pending;
+ const paused=useMemo(()=>pending?movementMotions(pending.changes,pending.events):{},[pending]);
+ const pausedActor=pending?.workingState.find(c=>c.id===pending.request.actorId&&c.side!=='enemy');
+ const pausedRoute=pausedActor?paused[pausedActor.id]:undefined;
  if(!activeCombatant)return null;
  const aim=context.mapFocus==='spell'?spellDraft?.aim:context.mapFocus==='ability'?abilityDraft?.aim:undefined;
  const path=showMovement?(drawnPath??movementPreview?.path??[]):[],width=footprintWidth(activeCombatant);
@@ -21,6 +26,7 @@ export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBo
  const aimed=spellDraft?(spellTargetingInfo.mode!=='tile'&&spellTargetingInfo.mode!=='fixed'&&targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):abilityDraft?(targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):selectedTarget;
  const line=showTarget&&showSight&&!showMovement&&!showReposition&&aimed&&aimed.id!==activeCombatant.id&&visiblePlanningTarget(activeCombatant,aimed)?checkCreatureLine(activeCombatant,aimed,tileMap):undefined;
  return <svg aria-hidden="true" className="absolute inset-0 z-[12] pointer-events-none" width={encounter.gridWidth*tilePx} height={encounter.gridHeight*tilePx}>
+   {context.mapFocus==='resolving'&&pausedActor&&pausedRoute&&<g><polyline points={pausedRoute.points.map(p=>(p.x+footprintWidth(pausedActor)/2)*tilePx+','+(p.y+footprintWidth(pausedActor)/2)*tilePx).join(' ')} fill="none" stroke="#67E8F9" strokeWidth="2" opacity=".65" strokeLinecap="round" strokeLinejoin="round"/><rect x={pausedActor.x*tilePx+1} y={pausedActor.y*tilePx+1} width={footprintWidth(pausedActor)*tilePx-2} height={footprintWidth(pausedActor)*tilePx-2} rx="3" fill="none" stroke="#F5C563" strokeDasharray="3 2" strokeWidth="1.5"/></g>}
    {showArea&&outline&&<path d={outline} transform={'scale('+tilePx+')'} vectorEffect="non-scaling-stroke" stroke="#F5C563" strokeWidth="1.6" fill="none" opacity=".9"/>}
    {showArea&&aim&&<g transform={'translate('+((aim.x+.5)*tilePx)+' '+((aim.y+.5)*tilePx)+')'}><circle r={Math.max(3,tilePx*.16)} fill="#11141B" fillOpacity=".75" stroke="#F5C563" strokeWidth="1.5"/><path d="M-4 0h8M0 -4v8" stroke="#F5C563" strokeWidth="1"/></g>}
    {showReposition&&forcedDraft&&selectedTarget&&repositionChoices.map(p=><rect key={'force:'+p.x+','+p.y} x={p.x*tilePx+2} y={p.y*tilePx+2} width={footprintWidth(selectedTarget)*tilePx-4} height={footprintWidth(selectedTarget)*tilePx-4} rx="3" fill="#FBBF24" fillOpacity={p.distanceFt<=5?.16:.08} stroke="#FBBF24" strokeOpacity=".8" strokeDasharray={p.distanceFt>5?'4 3':undefined}/>)}

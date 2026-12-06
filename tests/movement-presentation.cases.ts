@@ -1,3 +1,6 @@
+import {partyTriggeredTrapKeys,projectVisibleTiles} from '../src/lib/rules/integration/mapHazardKnowledge';
+import type {GridTile,Combatant} from '../src/types/pf2e';
+import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import {mapAreaGeometry} from '../src/lib/rules/integration/mapOverlayGeometry';
 import assert from 'node:assert/strict';
 import type {StateChange,RuleEvent} from '../src/lib/rules/core/contracts';
@@ -22,3 +25,14 @@ const area=mapAreaGeometry(['0,0','1,0','1,0']);
 assert.equal(area.fill,'M0 0h1v1h-1z M1 0h1v1h-1z');
 assert.equal(area.boundary.split('M').length-1,6,'shared edge omitted');
 assert.equal(area.boundary.includes('M1 0v1'),false);
+
+const trap:GridTile={x:1,y:0,terrain:'hazard',hazardKind:'trap',hazardDC:15,hazardDamage:'1d6',label:'Secret rune',elevationFt:5};
+const env:GridTile={x:2,y:0,terrain:'hazard',hazardKind:'environmental'};
+const tiles=new Map([['1,0',trap],['2,0',env]]);
+assert.deepEqual(projectVisibleTiles(tiles,new Set()).get('1,0'),{x:1,y:0,terrain:'open',elevationFt:5});
+assert.equal(projectVisibleTiles(tiles,new Set()).get('2,0'),env);
+assert.equal(projectVisibleTiles(tiles,new Set(['1,0'])).get('1,0'),trap);
+assert.equal(projectVisibleTiles(tiles,new Set(),true),tiles);
+assert.equal(tiles.get('1,0'),trap);
+const snapshot={state:[{id:'hero',side:'pc'},{id:'foe',side:'enemy'}] as Combatant[],receipts:[{events:[{actionId:'movement:entry-consequence',type:'check.degree',actorId:'hero',data:{square:'1,0'}},{actionId:'movement:entry-consequence',type:'check.degree',actorId:'foe',data:{square:'3,0'}}]}]} as unknown as RuleSnapshot<Combatant[]>;
+assert.deepEqual([...partyTriggeredTrapKeys(snapshot)],['1,0']);

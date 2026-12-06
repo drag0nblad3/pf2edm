@@ -1,3 +1,4 @@
+import {partyTriggeredTrapKeys,projectVisibleTiles} from '../lib/rules/integration/mapHazardKnowledge';
 import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
 import {readMapPreference,writeMapPreference,isMapLayerPreference} from '../lib/battleMapPreferences';
 import {battleMapFocus,battleMapPresentation} from '../lib/rules/integration/battleMapPresentation';
@@ -179,6 +180,8 @@ function useTacticalBoardController({
 
   // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
   const { viewportRef, tilePx, pan, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp } = useTacticalCamera(encounter);
+  const knownTrapKeys=useMemo(()=>partyTriggeredTrapKeys(combatantSnapshot),[combatantSnapshot]);
+  const visibleTileMap=useMemo(()=>projectVisibleTiles(tileMap,knownTrapKeys,dmMode),[tileMap,knownTrapKeys,dmMode]);
   const [mapLayerMode, setMapLayerMode] = useState<MapLayerMode>(()=>readMapPreference('layer','art_rules',isMapLayerPreference));
   useEffect(()=>writeMapPreference('layer',mapLayerMode),[mapLayerMode]);
   const [inspectedTile, setInspectedTile] = useState<{ x: number; y: number } | null>(null);
@@ -545,7 +548,7 @@ function useTacticalBoardController({
       /** Explicit lethality choice; differs from the weapon's own at -2 (Player Core). */
       nonlethal?: boolean;
     }
-  ): boolean => executeLegacyBoardStrike({ encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike },attacker, target, weapon, options);
+  ): boolean => executeLegacyBoardStrike({ encounter, storedCombatants, tileMap, visibleTileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike },attacker, target, weapon, options);
 
   /**
    * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
@@ -579,7 +582,7 @@ function useTacticalBoardController({
   useEffect(()=>setAimIssue(null),[pendingSpellCast,activeCombatant?.id,round,turnIndex]);
   const clearMovementPreview=()=>{setMovementAim(null);setDrawnPath(null);lastMoveTap.current=null;};
   const firstChargePreview=useMemo(()=>moveMode==='sudden_charge'&&activeCombatant&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first?projectChargeFirstStride(activeCombatant,chargeDraft.first,encounter,tileMap,combatants):undefined,[activeCombatant,moveMode,chargeDraft,encounter,tileMap,combatants]);
-  const routeDetails=useMemo(()=>activeCombatant&&movementPreview?previewMovementRoute(firstChargePreview?.actor??activeCombatant,moveMode,movementPreview,combatants,tileMap,hazardsDisabled):undefined,[activeCombatant,firstChargePreview,moveMode,movementPreview,combatants,tileMap,hazardsDisabled]);
+  const routeDetails=useMemo(()=>activeCombatant&&movementPreview?previewMovementRoute(firstChargePreview?.actor??activeCombatant,moveMode,movementPreview,combatants,visibleTileMap,hazardsDisabled,knownTrapKeys,dmMode):undefined,[activeCombatant,firstChargePreview,moveMode,movementPreview,combatants,visibleTileMap,hazardsDisabled,knownTrapKeys,dmMode]);
   const forcedDraft:BoardActionDraft|undefined=activeCombatant&&repositionDraft&&selectedTarget?.id===repositionDraft.targetId&&repositionDraft.actorId===activeCombatant.id?{actorId:activeCombatant.id,kind:'ability',label:'Reposition',actionCost:1,aim:repositionPreview??null,targetIds:[repositionDraft.targetId],ready:!!repositionPreview&&!interactionBlocked()&&canPay(activeCombatant,1),warnings:repositionPreview&&repositionPreview.distanceFt>5?['Success: '+(repositionResult(repositionPreview,false)?.cost??0)+' ft · Critical success: '+repositionPreview.distanceFt+' ft']:undefined}:undefined;
   const movementDraft:BoardActionDraft|undefined=activeCombatant&&moveMode!=='none'?{actorId:activeCombatant.id,kind:'movement',label:moveMode.replace(/_/g,' '),actionCost:moveMode==='sudden_charge'?2:1,aim:movementAim,ready:!!movementPreview&&!interactionBlocked()&&canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode),warnings:routeDetails?.warnings.map(w=>w.label),issue:drawnPath&&!movementPreview?'Invalid route':undefined}:undefined;
   // Resolve a creature by stable identity, not merely by its shared tile.
@@ -948,7 +951,7 @@ function useTacticalBoardController({
   };
 
   const inspectTileDetail = (x: number, y: number) => {
-    const tile = tileMap.get(tileKey(x, y));
+    const tile = visibleTileMap.get(tileKey(x, y));
     const terrain = tile?.terrain ?? 'open';
     const elev = tile?.elevationFt ?? 0;
     const light = computeSquareLightLevel(x, y, encounter, tileMap, lightSources, darknessZones);
@@ -965,7 +968,7 @@ function useTacticalBoardController({
     } else if (terrain === 'greater_difficult') {
       rulesList.push('Greater Difficult Terrain (costs 15 ft of movement per square).');
     } else if (terrain === 'hazard') {
-      rulesList.push(`Hazard: Reflex DC ${tile?.hazardDC ?? getLevelDC(encounterLevel)} (${tile?.hazardDamage ?? '1d8'} damage).`);
+      rulesList.push(hazardsDisabled?'Hazard disabled.':dmMode?`Hazard: Reflex DC ${tile?.hazardDC ?? getLevelDC(encounterLevel)} (${tile?.hazardDamage ?? '1d8'} damage).`:'Known ground hazard. Entering may require a Reflex save.');
     } else {
       rulesList.push('Open floor (5 ft movement per square).');
     }
