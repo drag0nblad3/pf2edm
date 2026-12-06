@@ -234,3 +234,23 @@ assert.equal(hiddenMoved.state[0].actionsRemaining,2);
 assert.equal(playerActionPayment(0,true,false,1,'ordinary',null)?.useQuickened,true);
 assert.equal(playerActionPayment(0,true,false,1,'ordinary',['strike']),null);
 assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);
+
+// A drawn route must be the route paid for and traversed, never a shortest-path substitution.
+{
+ const drawn=['0,0','0,1','1,1','2,0'];
+ const p=planGroundMovement(movement.state,'hero','stride',2,0,geometry,drawn);
+ assert.equal(p.route,'resolver');
+ if(p.route!=='resolver')throw Error('Expected legal drawn path');
+ assert.deepEqual(p.path,drawn);assert.equal(p.cost,15);
+ const r=moveRequest('drawn-route','hero','stride',2,0,drawn);
+ const preview=previewBasicAction(movement,r,geometry);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed);
+ assert.equal(movement.state[0].x,0);assert.equal(movement.state[0].actionsRemaining,3);
+ const done=executeBasicAction(movement,r,0,geometry);
+ assert.equal(done.state[0].x,2);
+ assert.equal(done.receipts[0].events.filter(e=>e.type==='movement.enter').length,3);
+ for(const invalid of [['0,0','2,0'],['1,0','2,0'],['0,0','1,0','0,0','2,0'],['0,0','1,0'],['0,0','0,1','0,2','1,2','2,2','2,1','2,0']]){
+   assert.equal(planGroundMovement(movement.state,'hero','stride',2,0,geometry,invalid).route,'rejected');
+   assert.equal(executeBasicAction(movement,moveRequest('bad-route','hero','stride',2,0,invalid),0,geometry),movement);
+ }
+}

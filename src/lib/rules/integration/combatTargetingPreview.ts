@@ -31,7 +31,7 @@ interface SpellPreviewContext extends MapContext {
 export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }: SpellPreviewContext) {
     if (!pendingSpellCast || !activeCombatant) {
       return {
-        mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile',
+        mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile' | 'fixed',
         effectiveRangeFt: 0,
         validTargets: [] as Combatant[],
         previewCells: new Set<string>(),
@@ -64,7 +64,8 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
       !isTileSpell &&
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
 
-    const mode: 'enemy' | 'ally' | 'tile' = isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
+    const fixed=spell.manualOnly||spell.targetType==='self'||spell.targetType==='emanation'||(['heal','harm'].includes(lower)&&actionCost===3)||(Boolean(spell.lightEffect)&&typeof spell.lightEffect==='object')||lower.includes('eidolon');
+    const mode: 'enemy' | 'ally' | 'tile' | 'fixed' = fixed ? 'fixed' : isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
 
     const shapeLabel =
       spell.targetType === 'aoeCone'
@@ -76,7 +77,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
         : '';
 
     const validTargets = combatants.filter((c) => {
-      if (c.defeated) return false;
+      if (c.defeated||mode==='fixed') return false;
       if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
       if(lower==='heal animal'&&!(c.companionKind==='animal_companion'||c.traits?.includes('animal')))return false;
       if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
@@ -89,9 +90,11 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
       return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
     });
 
-    const previewArea=mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
-      ?resolveSpellArea(spell,activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap):undefined;
+    const fixedArea=mode==='fixed'&&(spell.targetType==='emanation'||(['heal','harm'].includes(lower)&&actionCost===3))?resolveSpellArea({...spell,targetType:'emanation'},activeCombatant,undefined,spell.areaRadiusFt??(actionCost===3&&['heal','harm'].includes(lower)?30:effectiveRangeFt),encounter,tileMap):undefined;
+    const previewArea=fixedArea??(mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
+      ?resolveSpellArea(spell,activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap):undefined);
     const previewCells=previewArea?.cells??new Set<string>();
+    if(mode==='fixed'&&!previewArea)previewCells.add(tileKey(activeCombatant.x,activeCombatant.y));
     if(mode==='tile'&&spellHoverTile&&!previewArea&&(spell.summonSubtype||spell.lightEffect==='darkness')&&
       validateSpellPoint(activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap).ok){
       if(spell.summonSubtype)previewCells.add(tileKey(spellHoverTile.x,spellHoverTile.y));
