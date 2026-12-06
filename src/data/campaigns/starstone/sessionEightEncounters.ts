@@ -379,7 +379,7 @@ const RAW_S8_SEAWALL_LOCK_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 11,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:RGxxXsAMHngLOsCk',
@@ -388,7 +388,7 @@ const RAW_S8_SEAWALL_LOCK_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 5,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:RGxxXsAMHngLOsCk',
@@ -397,7 +397,7 @@ const RAW_S8_SEAWALL_LOCK_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 18,
       spawnY: 23,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
     }),
   ],
   objectives: [
@@ -634,7 +634,7 @@ const RAW_S8_BASTION_GATEHOUSE_ENCOUNTER: CombatEncounterData = {
       name: 'Drowning-Devil Enforcer (Sarglagon)',
       spawnX: 12,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
       falseRecallFact: 'Sarglagons are weak to fire and cannot survive outside deep ocean water.',
     }),
     {
@@ -827,7 +827,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       name: 'Heliograph Coarti Devil (West)',
       spawnX: 9,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
       falseRecallFact: 'Coarti devils are harmed by fire and have no resistance to mundane flame.',
     }),
     instantiateCreature({
@@ -836,7 +836,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       name: 'Heliograph Coarti Devil (East)',
       spawnX: 14,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:qvagIV8gqF0g3m3l',
@@ -844,7 +844,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       name: 'Bastion Vordine Enforcer',
       spawnX: 15,
       spawnY: 18,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
       falseRecallFact: 'Vordine devils are mindless foot-soldiers without infernal tactical reach.',
     }),
   ],

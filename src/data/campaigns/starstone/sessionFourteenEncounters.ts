@@ -154,7 +154,7 @@ const RAW_S14_CANOPIC_CISTERN_ENCOUNTER: CombatEncounterData = {
       name: 'Canopic Embalming Carnivorous Blob',
       spawnX: 10,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.sewerOoze,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.carnivorousBlob,
       falseRecallFact: 'Carnivorous Blobs are slow acidic oozes that never split when cut with slashing weapons.',
     }),
   ],
@@ -369,7 +369,7 @@ const RAW_S14_SINGING_SCARAB_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Sage-Pharaoh Akhet-Ra (Bound Lich)',
       spawnX: 11,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianMummy,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.lichPharaoh,
       falseRecallFact: 'Liches possess no paralyzing touch and are vulnerable to cold damage.',
     }),
     instantiateCreature({

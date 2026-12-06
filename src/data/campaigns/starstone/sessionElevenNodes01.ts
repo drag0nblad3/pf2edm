@@ -8,6 +8,7 @@ import {
 
 const manaWastesCanyonMap = FUTURE_SESSION_BATTLEMAPS.manaWastesCanyonMap;
 const silentSunMesaMap = FUTURE_SESSION_BATTLEMAPS.silentSunMesaMap;
+const crystalBurrowMap = FUTURE_SESSION_BATTLEMAPS.crystalBurrowMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. BRIEFING: MANA WASTES BASE CAMP WITH STELLA FANE
@@ -330,7 +331,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'Sector III: The Crystal-Vein Burrow Ridge',
     location: 'Mana Wastes · Eastern Skymetal Trench',
-    backdropUrl: manaWastesCanyonMap,
+    backdropUrl: crystalBurrowMap,
     narration:
       'A jagged trench of exposed skymetal quartz cuts across the eastern ridge—its walls gouged smooth by giant four-tusked claws! Half-buried inside the shimmering rock sits the cabal’s third survey beacon, humming straight into the lair of a massive burrowing beast.',
     allowExplorationActivityPick: true,

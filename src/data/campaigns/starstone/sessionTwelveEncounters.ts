@@ -12,6 +12,7 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 const alkenstarGalaMap = FUTURE_SESSION_BATTLEMAPS.alkenstarGalaMap;
 const embassyVaultMap = FUTURE_SESSION_BATTLEMAPS.embassyVaultMap;
+const skyPavilionMap = FUTURE_SESSION_BATTLEMAPS.skyPavilionMap;
 
 function buildAlkenstarGalaFlipMatTiles(): GridTile[] {
   const tiles: GridTile[] = [];
@@ -269,7 +270,7 @@ const RAW_S12_ENVOY_PAVILION_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s12-clx-1', x: 11, y: 15, brightRadiusFt: 30, dimRadiusFt: 60, label: 'Sky-Pavilion Emerald Beacon' },
   ],
-  backgroundMapUrl: embassyVaultMap,
+  backgroundMapUrl: skyPavilionMap,
   terrainTiles: buildEmbassyVaultFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
