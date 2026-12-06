@@ -398,17 +398,22 @@ const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
  'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble, exact remaster source
  'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy, exact remaster source
 };
-export function reviewedAtomicDirectSaveSource(spell:SpellEntry):string|undefined{
+export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
   if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||spell.targetType!=='singleEnemy'||spell.actions!==2||
-     spell.isFocus||spell.isCantrip||spell.isInnate||spell.innateUsesPerDay!==undefined||
-     !Number.isSafeInteger(spell.rank)||spell.rank<1||spell.rank>10)return;
+     spell.isFocus||spell.isInnate||spell.innateUsesPerDay!==undefined||
+     !Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return;
+  const cantrip=spell.isCantrip===true;
+  if(cantrip?spell.rank!==0||!Number.isSafeInteger(casterLevel)||casterLevel!<1||casterLevel!>20:spell.rank===0)return;
+  const rank=cantrip?Math.ceil(casterLevel!/2):spell.rank;
   const hit=lookupCompendiumSpell(spell.name);
   if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
-  const matches=reviewedSpellSaveRecords.filter(r=>reviewedAtomicDirectSaveRanks[r.id]?.includes(spell.rank)&&r.name===hit.n&&r.publication.title===hit.src&&
+  const matches=reviewedSpellSaveRecords.filter(r=>(cantrip
+    ? r.id==='spells:4gBIw4IDrSfFHik4'&&hit.sourceId===r.id&&[1,2].includes(rank)&&r.baseRank===0
+    : reviewedAtomicDirectSaveRanks[r.id]?.includes(rank))&&r.name===hit.n&&r.publication.title===hit.src&&
     Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&r.area===null&&!r.focus&&
-    spell.rank>=r.baseRank&&Object.hasOwn(r.ranks,String(spell.rank)));
+    rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank)));
   if(matches.length!==1)return;
-  const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:false,isInnate:false},spell.rank);
+  const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:cantrip,isInnate:false},rank);
   if(!expected.saveOutcomes||expected.manualOnly!==false)return;
   // Normalize optional false flags and omitted undefined properties only.
   // Preserve *all* other fields, including additional unknown mechanics.
