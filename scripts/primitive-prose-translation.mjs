@@ -71,6 +71,17 @@ function matchBody(body,scope,context){
   const from=degreeNames[inherited[1].replace(/\b\w/g,x=>x.toUpperCase())];
   if(from!==scope.degree)return {family:'outcome-duration-inheritance',steps:[op('composition.branch',{policy:'inherit-outcome-with-patch',sourceDegree:from,targetDegree:scope.degree,sourceBlockBinding:'owning-check-outcomes-review',patch:{duration:{value:Number(inherited[2]),unit:inherited[3]}}})],requires:['check.degree','effect.duration','composition.instance-state']};
  }
+ // Explicit packet separation: initial and persistent damage are not interchangeable.
+ const packet=scope.degree&&/^(The target|The creature) takes (half|full|double) initial damage but no persistent damage, and the spell ends immediately\.$/.exec(body);
+ if(packet)return {family:'separate-damage-packet-outcome',steps:[op('damage.combat-application',{recipient:'recipient',multiplier:{half:.5,full:1,double:2}[packet[2]],damageBinding:'owning-initial-packet-review'}),op('composition.branch',{policy:'omit-packet',packetBinding:'owning-persistent-packet-review'}),op('effect.duration',{policy:'end-owning-effect'})],requires:['composition.value-binding','composition.sequence','composition.instance-state','effect.duration','check.degree']};
+ const inheritedCondition=scope.degree&&/^As (critical success|success|failure|critical failure), but (the target|the creature) is (@UUID\[[^\]]+\](?:\{[^}]+\})?)\.$/.exec(body);
+ if(inheritedCondition){
+  const from=degreeNames[inheritedCondition[1].replace(/\b\w/g,x=>x.toUpperCase())];
+  const condition=lowerAtomic(inheritedCondition[2][0].toUpperCase()+inheritedCondition[2].slice(1)+' is '+inheritedCondition[3]+'.',scope,context);
+  if(from!==scope.degree&&condition)return {family:'outcome-condition-inheritance',steps:[op('composition.branch',{policy:'inherit-outcome-with-patch',sourceDegree:from,targetDegree:scope.degree,sourceBlockBinding:'owning-check-outcomes-review',patch:{conditionReplacement:condition.steps,replaceBinding:'matching-condition-in-inherited-outcome-review'}})],requires:unique([...condition.requires,'check.degree','composition.instance-state'])};
+ }
+ const increment=scope.heightened&&/^The damage increases by ([1-9][0-9]{0,2}d(?:4|6|8|10|12|20)) and the persistent damage by ([1-9][0-9]{0,2}d(?:4|6|8|10|12|20))\.$/.exec(body);
+ if(increment)return {family:'separate-packet-heightening',steps:[op('composition.rank-mode',{heading:scope.heightened,kind:'increments',changes:[{formula:increment[1],packetBinding:'initial-damage-review'},{formula:increment[2],packetBinding:'persistent-damage-review'}]})],requires:['composition.value-binding','damage.combat-application','damage.persistent-apply']};
  // Only a fully matched conjunction of explicit damage multiplier and a
  // condition qualifies. An extra qualifier anywhere rejects the whole clause.
  const both=scope.degree&&/^(The target|The creature) takes (half|full|double|the) damage and (is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?(?: for [1-9][0-9]{0,2} (?:rounds?|minutes?|hours?|days?))?)\.$/.exec(body);
