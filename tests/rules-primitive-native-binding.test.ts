@@ -47,3 +47,47 @@ assert.equal(registry.bind(candidate,{...review,action:{...base,target:{kind:'mu
 const unknown=[{primitive:'effect.duration',input:{policy:'end-owning-effect'}}];
 assert.equal(registry.bind({...candidate,steps:unknown},{...review,steps:unknown},authority).ok,false);
 console.log('Actual translated healing -> compiler -> native EffectRegistry -> transaction passed');
+
+import {nativePrimitiveCondition,type NativeConditionReview} from '../src/lib/rules/integration/nativePrimitiveCondition';
+const conditionRules=new RuleRegistry();
+const nativeCondition=nativePrimitiveCondition(id=>conditionRules.action(id),(_state,origin,recipient)=>origin==='caster'&&recipient==='target');
+const conditionRegistry=new PrimitiveNativeRegistry<Combatant[],NativeConditionReview>();
+conditionRegistry.register('condition.apply',nativeCondition.contract);
+const conditionCtx={resolveRef:()=>({status:'exact-source',targetId:'conditions:frightened'}),getDocument:()=>({id:'conditions:frightened',type:'condition',name:'Frightened'})};
+const conditionSteps=translateProse('The target is @UUID[fixture]{Frightened 2}.',conditionCtx)[0].steps;
+if(!isJson(conditionSteps))throw Error('Expected actual condition translation');
+const conditionSource={id:'fixture-fear',name:'Reviewed condition fixture',kind:'spell' as const};
+const conditionReview:PrimitiveActionReview={sourceId:conditionSource.id,sourceFingerprint:'c'.repeat(64),fullActionReview:'approved',steps:conditionSteps,action:{...base,id:'fear',source:conditionSource,traits:{spell:[{id:'fear'}]}}};
+const conditionCandidate={sourceId:conditionSource.id,sourceFingerprint:conditionReview.sourceFingerprint,steps:conditionSteps};
+const conditionAuthority:NativeConditionReview={identities:{'conditions:frightened':'Frightened'},lifetime:'native-recovery'};
+const conditionBound=conditionRegistry.bind(conditionCandidate,conditionReview,conditionAuthority);
+assert.ok(conditionBound.ok,JSON.stringify(conditionBound));
+conditionRules.registerAction(conditionBound.definition);
+const conditionResolver=new ActionResolver(conditionRules,{
+ ...conditionRegistry.effects.ports(nativeCondition.mutate),mutate:nativeCondition.mutate,
+ context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),
+ validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native registry');}
+});
+const fearReq={...req,id:'fear-tx',actionId:'fear'};
+const noDie={next:()=>{throw Error('Condition must not roll');}};
+const fear=conditionResolver.execute(initial,fearReq,0,noDie);
+assert.equal(fear.status,'completed',JSON.stringify(fear));
+if(fear.status!=='completed')throw Error('Missing condition receipt');
+const applied=fear.snapshot.state[1].conditions[0];
+assert.equal(applied.name,'Frightened');assert.equal(applied.value,2);assert.equal(applied.sourceId,'caster');
+assert.equal(applied.applicationId,JSON.stringify([fearReq.id,conditionBound.definition.effects[0].id]));
+assert.equal(initial.state[1].conditions.length,0);
+const brave={...initial,state:initial.state.map(a=>a.id==='target'?{...a,hasBravery:true}:a)};
+assert.equal(conditionResolver.execute(brave,fearReq,0,noDie).snapshot.state[1].conditions[0].value,1);
+for(const immunity of ['fear','frightened']){
+ const immune={...initial,state:initial.state.map(a=>a.id==='target'?{...a,immunities:[immunity]}:a)};
+ const skipped=conditionResolver.execute(immune,fearReq,0,noDie);
+ assert.equal(skipped.status,'completed');assert.equal(skipped.snapshot.state[1].conditions.length,0);
+}
+assert.equal(conditionResolver.execute(fear.snapshot,fearReq,0,noDie).status,'replayed');
+assert.throws(()=>nativeCondition.mutate(initial.state,{...fear.receipt.changes[0],data:{...fear.receipt.changes[0].data,applied:false}}));
+assert.equal(conditionRegistry.bind(conditionCandidate,conditionReview,{...conditionAuthority,identities:{}}).ok,false);
+const timedSteps=translateProse('The target is @UUID[fixture]{Frightened 2} for 1 minute.',conditionCtx)[0].steps;
+if(!isJson(timedSteps))throw Error('Expected timed condition candidate');
+assert.equal(conditionRegistry.bind({...conditionCandidate,steps:timedSteps},{...conditionReview,steps:timedSteps},conditionAuthority).ok,false);
+console.log('Actual translated condition -> native source-owned grant -> transaction passed');
