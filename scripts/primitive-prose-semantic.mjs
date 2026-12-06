@@ -5,7 +5,6 @@ import {sentenceSpans} from './primitive-prose-fragments.mjs';
 import {descriptiveLead,descriptiveSentence} from './primitive-prose-classification.mjs';
 import {lifecycleAtom} from './primitive-prose-semantic-lifecycle.mjs';
 import {lowerNode} from './primitive-prose-semantic-lowering.mjs';
-const op=(primitive,input)=>({primitive,input});
 const unique=xs=>[...new Set(xs)].sort();
 const actors={'the target':'recipient','the creature':'recipient','each creature':'each-recipient','each target':'each-recipient','you':'origin','the monster':'origin'};
 const units='rounds?|minutes?|hours?|days?|weeks?';
