@@ -46,10 +46,13 @@ test('backlog triage preserves unknown and descriptive spans without claiming tr
  const inventory=makeClauseInventory();
  inventory.add({id:'a',reviewKey:'g'},rows,true);
  const report=inventory.finish();
- assert.equal(report.summary.unresolvedOccurrences,5);
+ assert.equal(report.summary.unresolvedOccurrences,3);
+ assert.equal(report.summary.descriptiveOccurrences,2);
+ assert.equal(report.summary.uniqueDescriptiveClauses,2);
  assert.equal(report.summary.candidateOccurrences,0);
- for(const key of ['descriptive-review','structured-overlap-review','unknown-review','mechanical-signal-review','explicit-rule-context'])assert.equal(report.summary.unresolvedTriage[key].occurrences,1);
- assert.ok(report.rows.every(r=>r.status==='unresolved'));
+ for(const key of ['structured-overlap-review','mechanical-signal-review','explicit-rule-context'])assert.equal(report.summary.unresolvedTriage[key].occurrences,1);
+ assert.ok(report.rows.every(r=>['unresolved','descriptive'].includes(r.status)));
+ assert.equal(report.rows.filter(r=>r.status==='descriptive').length,2);
 });
 test('damage packet outcomes and rank increments preserve independent packet bindings',()=>{
  const context={resolveRef:x=>({status:'exact-source',targetId:x}),getDocument:id=>({id,type:'condition',name:'Sickened'})};
@@ -58,4 +61,22 @@ test('damage packet outcomes and rank increments preserve independent packet bin
  assert.equal(rows[0].steps[1].input.policy,'omit-packet');
  assert.equal(rows[1].steps[0].input.patch.conditionReplacement[0].input.value,2);
  assert.equal(rows[2].steps[0].input.changes[1].formula,'1d4');
+});
+
+test('conceptual introductions and standalone descriptions have no mechanical requirements',()=>{
+ const rows=translateProse('<p>The blade is ornate.</p><p>Wreathed in swirling shadows, the target takes 2 fire damage.</p><p>While the target is hidden, it takes 2 fire damage.</p><p>The target is pushed away.</p>',ctx);
+ assert.equal(rows[0].status,'descriptive');
+ assert.equal(rows[1].status,'candidate');
+ assert.equal(rows[1].steps.length,1);
+ assert.equal(rows[1].semantic.evidence[0].kind,'descriptive-prefix');
+ assert.equal(rows[2].status,'unresolved');
+ assert.equal(rows[3].status,'unresolved');
+ assert.deepEqual(proseRequirements([rows[0]]),[]);
+ const inventory=makeClauseInventory();
+ inventory.add({id:'sample',reviewKey:'sample'},rows,true);
+ const report=inventory.finish().summary;
+ assert.equal(report.candidateOccurrences,1);
+ assert.equal(report.unresolvedOccurrences,2);
+ assert.equal(report.descriptiveOccurrences,1);
+ assert.equal(report.descriptiveIntroductions,1);
 });
