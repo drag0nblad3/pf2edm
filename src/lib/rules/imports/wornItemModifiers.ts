@@ -136,7 +136,7 @@ export function projectWornSkillState(pc:CharacterSheet):WornSkillState|undefine
  for(const selector of [...Object.keys(pc.skills),'perception'] as Selector[]){
   included[selector]=stackModifiers(wornCandidates(active,selector)).total;
  }
- return {sourceIds:active.map(i=>i.id),included};
+ return {sourceIds:active.map(i=>i.id),included,revision:raw.revision};
 }
 
 /** Shared invested skill bonuses are derived independently from the owner's
@@ -163,6 +163,53 @@ export function expectedSharedEidolonSkills(party:readonly CharacterSheet[]):Rea
   result.set('comb-comp-'+comp.id,{sourceIds:active.map(i=>i.id).sort(),included,sharedOwner:{characterId:pc.id,companionId:comp.id,revision:raw.revision}});
  }
  return result;
+}
+/** Trusted projections are reconstructed from unmodified campaign sheets.
+ * Keep projected totals in external authority only, not in the saved claim. */
+export type EncounterWornSkillAuthority=WornSkillState&{
+ ordinary?:{characterId:string; projected:Partial<Record<Selector,number>>}
+};
+export function expectedEncounterWornSkills(party:readonly CharacterSheet[]):ReadonlyMap<string,EncounterWornSkillAuthority>{
+ const result=new Map<string,EncounterWornSkillAuthority>(expectedSharedEidolonSkills(party));
+ const counts=new Map<string,number>();
+ for(const pc of party)counts.set(pc.id,(counts.get(pc.id)??0)+1);
+ for(const pc of party){
+  if(!pc.id||counts.get(pc.id)!==1)continue;
+  const state=projectWornSkillState(pc);
+  if(!state)continue;
+  const projected=projectWornItemStatistics(pc);
+  const totals:Partial<Record<Selector,number>>={perception:projected.perception};
+  for(const [key,entry] of Object.entries(projected.skills))totals[key as SkillKey]=entry.modifier;
+  result.set('comb-pc-'+pc.id,{...state,ordinary:{characterId:pc.id,projected:totals}});
+ }
+ return result;
+}
+const equalNumbers=(a:unknown,b:Partial<Record<Selector,number>>)=>{
+ if(!a||typeof a!=='object'||Array.isArray(a))return false;
+ const record=a as Record<string,unknown>;
+ const keys=Object.keys(b);
+ return Object.keys(record).length===keys.length&&keys.every(k=>Number.isFinite(record[k])&&record[k]===b[k as Selector]);
+};
+export function ordinaryWornSkillIssue(actor:Combatant,expected?:ReadonlyMap<string,EncounterWornSkillAuthority>):string|undefined{
+ const state=actor.wornSkillState, trusted=expected?.get(actor.id);
+ if(trusted?.ordinary){
+  if(actor.side!=='pc'||actor.masterCombatantId||actor.sourceCharacterId!==trusted.ordinary.characterId||
+     actor.id!=='comb-pc-'+trusted.ordinary.characterId||!state||state.sharedOwner!==undefined||
+     state.revision!==raw.revision||!Array.isArray(state.sourceIds)||
+     JSON.stringify([...state.sourceIds].sort())!==JSON.stringify([...trusted.sourceIds].sort())||
+     !equalNumbers(state.included,trusted.included))return 'Ordinary worn skill ownership differs from character sheet';
+  if(!equalNumbers({...actor.skills,perception:actor.perception},trusted.ordinary.projected))
+   return 'Ordinary worn skill projected statistics differ from character sheet';
+  return;
+ }
+ if(state===undefined||state?.sharedOwner!==undefined||actor.companionKind==='eidolon')return;
+ // A zero-source, zero-subtotal claim cannot introduce an item contribution.
+ // Production supplies authority even for empty reviewed inventories.
+ if(!state||!Array.isArray(state.sourceIds)||!state.included||typeof state.included!=='object'||
+    Array.isArray(state.included)||state.sourceIds.length||Object.values(state.included).some(n=>n!==0))
+  return 'Ordinary worn skill projection requires authoritative character sheet';
+ if(expected)return 'Ordinary worn skill ownership differs from character sheet';
+ if(state.revision!==raw.revision)return 'Invalid or stale ordinary worn skill revision';
 }
 type SkillOwner=Pick<Combatant,'wornSkillState'|'id'|'side'|'companionKind'|'masterCombatantId'>;
 export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<string,WornSkillState>):string|undefined{

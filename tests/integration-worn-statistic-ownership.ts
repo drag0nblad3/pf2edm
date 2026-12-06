@@ -85,16 +85,20 @@ assert.equal(resolveCombatSkillCheck(restored.snapshot.state[0],'intimidation').
 // No legitimate equipment in authoritative sheet; copying a previously valid
 // projected subtotal and its catalog IDs cannot establish possession.
 const forged={...naked,skills:{...naked.skills,intimidation:active.skills.intimidation},wornSkillState:active.wornSkillState};
-let rejected=false,loaded:EncounterCheckpoint|undefined;
-try{loaded=decodeFixtureCheckpoint(JSON.stringify(checkpoint(forged)),identity,[base],encounter,[]);}catch{rejected=true;}
-let gap=false;
-if(!rejected){
- assert.ok(loaded);
- const resolution=resolveCombatSkillCheck(loaded.snapshot.state[0],'intimidation');
- const copiedContribution=resolution.trace.some(t=>t.applied&&[mask.id+'/rule:0',belt.id+'/rule:0'].includes(t.modifier.source));
- gap=copiedContribution||resolution.total!==nativeInt;
-}
-console.log('Independent worn statistic overlap, investment removal, slot replacement and fresh encounter projection; foreign checkpoint gap: '+gap);
+const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeFixtureCheckpoint(JSON.stringify(checkpoint(actor)),identity,[sheet],encounter,[]);
+assert.throws(()=>decode(forged,base),/Ordinary worn skill ownership/);
+assert.throws(()=>decode(active,beltOnly),/Ordinary worn skill ownership/);
+assert.throws(()=>decode({...active,wornSkillState:undefined},withBoth),/Ordinary worn skill ownership/);
+assert.throws(()=>decode({...active,wornSkillState:{...active.wornSkillState!,revision:'stale'}},withBoth),/Ordinary worn skill ownership/);
+assert.throws(()=>decode({...active,wornSkillState:{...active.wornSkillState!,sourceIds:[mask.id,mask.id]}},withBoth),/Ordinary worn skill ownership/);
+assert.throws(()=>decode({...active,wornSkillState:{...active.wornSkillState!,included:{...active.wornSkillState!.included,intimidation:2}}},withBoth),/Ordinary worn skill ownership/);
+assert.throws(()=>decode({...active,skills:{...active.skills,intimidation:nativeInt+2}},withBoth),/projected statistics/);
+assert.throws(()=>decode({...naked,skills:{...naked.skills,intimidation:nativeInt+1}},base),/projected statistics/);
+const valid=checkpoint(active);
+const working={...active,wornSkillState:{...active.wornSkillState!,sourceIds:[mask.id]}};
+const pending={...valid,snapshot:{...valid.snapshot,pending:{workingState:[working]}}};
+assert.throws(()=>decodeFixtureCheckpoint(JSON.stringify(pending),identity,[withBoth],encounter,[]),/Ordinary worn skill ownership/);
+console.log('Independent worn statistic overlap, investment removal, slot replacement, fresh projection and foreign checkpoint rejection passed');
 const test='tests/integration-worn-statistic-ownership.ts';
 export const wornOverlapChecks=items.map(i=>({id:i.id,sourceFile:i.file,scope:'native-worn-statistic-overlap-and-reprojection',test,ruleIds:[i.id+'/rule:0']}));
-export const wornOverlapBlockers=gap?[mask,belt].map(i=>({id:i.id,sourceFile:i.file,scope:'native-worn-skill-checkpoint-authority',test,reason:'foreign-worn-skill-projection-survives-checkpoint'})):[];
+export const wornOverlapBlockers: Array<{id:string;sourceFile:string;scope:string;test:string;reason:string}>=[];

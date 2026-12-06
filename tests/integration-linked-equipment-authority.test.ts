@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import {activeWornItems,setWornItemRule,setEidolonInvestment,expectedSharedEidolonSkills,expectedWornSaveAcquisitions,reviewedInvestmentUsage} from '../src/lib/rules/imports/wornItemModifiers';
+import {activeWornItems,setWornItemRule,setEidolonInvestment,expectedEncounterWornSkills,expectedWornSaveAcquisitions,reviewedInvestmentUsage} from '../src/lib/rules/imports/wornItemModifiers';
 import {expectedEidolonArmor} from '../src/lib/rules/imports/eidolonEquipment';
 import {expectedEidolonWeaponLinks} from '../src/lib/rules/imports/eidolonWeaponLink';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -28,7 +28,7 @@ assert.ok(eid.wornSaveAcquisition?.companionId);
 assert.ok(eid.wornSkillState?.sharedOwner);
 assert.ok(eid.eidolonWeaponLink?.handwraps);
 const checkpoint=(state:Combatant[]):EncounterCheckpoint=>({version:1,identity:'combined-link',snapshot:initialCombatantSnapshot(state),ownerId:id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
-const decode=(state:Combatant[],pc:CharacterSheet=selected)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'combined-link',new Map(),expectedWornSaveAcquisitions([pc]),expectedSharedEidolonSkills([pc]),expectedEidolonWeaponLinks([pc]),expectedEidolonArmor([pc]));
+const decode=(state:Combatant[],pc:CharacterSheet=selected)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'combined-link',new Map(),expectedWornSaveAcquisitions([pc]),expectedEncounterWornSkills([pc]),expectedEidolonWeaponLinks([pc]),expectedEidolonArmor([pc]));
 assert.equal(decode(actors).snapshot.state.length,actors.length);
 const armor=expectedEidolonArmor([selected]);
 assert.equal(armor.get(id)?.ac,eid.ac);
@@ -44,7 +44,7 @@ assert.throws(()=>decode(actors,{...selected,armorPotency:3}),/Linked armor AC d
 const corruptPending=checkpoint(actors);
 const corruptWorking=actors.map(c=>c.id===id?{...c,ac:c.ac+1}:c);
 const pendingRaw=JSON.stringify({...corruptPending,snapshot:{...corruptPending.snapshot,pending:{workingState:corruptWorking}}});
-assert.throws(()=>decodeEncounterCheckpoint(pendingRaw,'combined-link',new Map(),expectedWornSaveAcquisitions([selected]),expectedSharedEidolonSkills([selected]),expectedEidolonWeaponLinks([selected]),armor),/Linked armor AC differs/);
+assert.throws(()=>decodeEncounterCheckpoint(pendingRaw,'combined-link',new Map(),expectedWornSaveAcquisitions([selected]),expectedEncounterWornSkills([selected]),expectedEidolonWeaponLinks([selected]),armor),/Linked armor AC differs/);
 
 for(const key of ['wornSaveAcquisition','wornSkillState','eidolonWeaponLink'] as const){
  assert.throws(()=>decode(actors.map(c=>c.id===id?{...c,[key]:undefined}:c)),/Missing expected linked/);
