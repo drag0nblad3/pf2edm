@@ -21,3 +21,12 @@ test('self loops and long acyclic chains are deterministic and finite',()=>{
  assert.deepEqual(r.rows.find(x=>x.id==='id0').additionalRequirements,['last']);
  assert.deepEqual(r.rows.find(x=>x.id==='id0').closureBlockers,['cycle-review']);
 });
+
+test('only pinned reviewed name identities contribute closure requirements',()=>{
+ const records=new Map([['a',['a']],['b',['b']],['c',['c']]]);
+ const r=dependencyClosure([edge('a','b',{status:'name-review',identity:{disposition:'upstream-compiled-name'}}),edge('b','c',{status:'name-review',identity:{disposition:'unique-name-candidate'}})],records);
+ assert.deepEqual(r.rows.find(x=>x.id==='a').additionalRequirements,['b']);
+ assert.deepEqual(r.rows.find(x=>x.id==='a').directPinned,['b']);
+ assert.deepEqual(r.rows.find(x=>x.id==='a').closureBlockers,['name-review']);
+ assert.equal(r.summary.pinnedNameEdges,1);assert.equal(r.summary.nameReviewEdges,1);
+});
