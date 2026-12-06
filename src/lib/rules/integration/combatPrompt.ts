@@ -5,6 +5,7 @@ const labels:Record<string,string>={
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:shield-block':'Shield Block',
+ 'reaction:magic-shield-block':'Shield spell — Block',
  'reaction:orc-ferocity':'Orc Ferocity (once per day)',
  'reaction:reactive-shield':'Reactive Shield',
  'fortune:hero-point':'Spend Hero Point — reroll',
