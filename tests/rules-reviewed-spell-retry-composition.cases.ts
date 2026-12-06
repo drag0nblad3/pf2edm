@@ -79,3 +79,38 @@ assert.deepEqual(nativeDecline.snapshot.state,initial.state);
 assert.throws(()=>port.mutate(actors,{...completed.receipt.changes[0],entityId:'origin'}));
 assert.throws(()=>port.mutate(actors,{...completed.receipt.changes[0],data:{...completed.receipt.changes[0].data,receipt:{...success.receipt,degree:'criticalSuccess'}}}));
 console.log('Reviewed spell retry native resolver transaction fixtures passed');
+
+import {composeReviewedBoundary} from '../src/lib/rules/integration/reviewedBoundaryComposition';
+const otherSource=def('other',2).source;
+const otherReview:ReviewedSpellRetry={...review,decision:{...review.decision,operationId:'retry-other',binding:{...review.decision.binding,groupId:'other-application',sourceId:'other',subscriptionId:'retry-other'}},expirySubscriptionId:'expire-other',
+ original:{...review.original,applicationId:'other-application',sourceId:'other'},spell:{...review.spell,id:'other'}};
+const otherRuntime={...runtime,context:{...runtime.context,source:otherSource}};
+const otherAuthority:RetryAuthority={...authority,originalReceipt:{...originalReceipt,changes:originalReceipt.changes.map(c=>({...c,source:otherSource}))},event:{...authority.event,eventContext:otherRuntime},rollScope:{runtime:otherRuntime,bindings:{}}};
+const boundarySource={id:'boundary',name:'Boundary fixture',kind:'basic' as const};
+const entries=[
+ {id:'retry-a',order:1,kind:'retry' as const,review,source,authority:()=>authority},
+ {id:'retry-b',order:2,kind:'retry' as const,review:otherReview,source:otherSource,authority:()=>otherAuthority}
+];
+const combined=composeReviewedBoundary(request,boundary,boundarySource,entries);
+const combinedRules=new RuleRegistry();combinedRules.registerAction(combined.definition);
+const combinedResolver=new ActionResolver<Combatant[]>(combinedRules,{...combined.ports,context:(_s,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:{},options:[],facts:{}}),validate:()=>[],pay:()=>[],resolve:()=>{throw Error('Expected native boundary dispatch');}});
+const first=combinedResolver.execute(initial,request,0,noDraw);
+assert.equal(first.status,'pending');
+if(first.status!=='pending')throw Error('Expected first subscription');
+const firstDecision:ReactionDecision={id:'first-accept',transactionId:request.id,windowId:first.pending.windowId,choiceId:first.pending.choices[0].id};
+let boundaryRolls=0;
+const second=combinedResolver.resume(JSON.parse(JSON.stringify(first.snapshot)),firstDecision,first.snapshot.revision,{next:()=>{boundaryRolls++;return .575;}});
+assert.equal(second.status,'pending',JSON.stringify(second));
+if(second.status!=='pending')throw Error('Expected second subscription');
+assert.deepEqual(second.pending.workingState[1].compiledEffects?.groups.map(g=>g.id),['other-application']);
+assert.deepEqual(second.snapshot.state,initial.state);
+const secondDecision:ReactionDecision={id:'second-decline',transactionId:request.id,windowId:second.pending.windowId,choiceId:null};
+const done=combinedResolver.resume(JSON.parse(JSON.stringify(second.snapshot)),secondDecision,second.snapshot.revision,noDraw);
+assert.equal(done.status,'completed',JSON.stringify(done));
+if(done.status!=='completed')throw Error('Expected boundary commit');
+assert.equal(boundaryRolls,1);assert.equal(done.receipt.events.filter(e=>e.id===boundary.id).length,1);
+assert.equal(done.receipt.changes.length,2);assert.deepEqual(done.receipt.decisions,[firstDecision,secondDecision]);
+assert.deepEqual(done.snapshot.state[1].compiledEffects?.groups.map(g=>g.id),['other-application']);
+assert.equal(combinedResolver.resume(done.snapshot,secondDecision,0,noDraw).status,'replayed');
+assert.throws(()=>composeReviewedBoundary(request,boundary,boundarySource,[entries[0],{...entries[1],review}]));
+console.log('Multiple reviewed retry subscriptions use one native boundary, ordered decisions, single commit and replay');
