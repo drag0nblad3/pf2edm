@@ -43,6 +43,10 @@ function numericOperation(text){
   return {kind:'damage',formula:m[1].replace(/\s/g,''),persistent:!!m[2],damageType:m[3].toLowerCase()};
  if((m=new RegExp('^(?:regains?|recovers?) ('+quantity+') (?:Hit Points|HP)$','i').exec(text)))
   return {kind:'healing',formula:m[1].replace(/\s/g,'')};
+ if((m=new RegExp('^(?:takes?|suffers?) (that amount of|the same amount of) (persistent )?('+damageTypes+') damage$','i').exec(text)))
+  return {kind:'damage',formulaBinding:'preceding-amount-review',persistent:!!m[2],damageType:m[3].toLowerCase()};
+ if(/^(?:regains?|recovers?) (?:that amount of|the same amount of) (?:Hit Points|HP)$/i.test(text))
+  return {kind:'healing',formulaBinding:'preceding-amount-review'};
  return null;
 }
 // Modifiers use independent amount, stacking type, selector and duration
@@ -214,7 +218,7 @@ function lowerNode(n){
  }
  if(n.kind==='damage'||n.kind==='healing'){
   const primitive=n.kind==='healing'?'vitality.healing':n.persistent?'damage.persistent-apply':'damage.combat-application';
-  const steps=[op(primitive,{recipient:n.actor,formula:n.formula,...(n.damageType?{type:n.damageType}:{})})];
+  const steps=[op(primitive,{recipient:n.actor,...(n.formulaBinding?{formulaBinding:n.formulaBinding,...(n.amountSource?{amountSource:n.amountSource}:{})}:{formula:n.formula}),...(n.damageType?{type:n.damageType}:{})})];
   const requires=['composition.value-binding',...(n.actor==='each-recipient'?['composition.target-fanout']:[]),...(n.persistent?['damage.persistent-tick','damage.persistent-recovery','composition.instance-state']:[])];
   if(n.event)return {steps:[op('composition.event-trigger',{event:n.event.event,actor:n.actor,occurrence:n.event.occurrence,then:steps})],requires:unique([...requires,'composition.instance-state'])};
   return {steps,requires};
@@ -260,6 +264,16 @@ export function semanticProse(body,scope,context,lower){
  // Multi-node promotion is limited to independent declarations. A later
  // conditional or event can only be composed by an explicit semantic node.
  if(nodes.length>1&&nodes.some(n=>n.kind==='existing-atom'&&n.translation.steps.some(s=>['composition.branch','composition.event-trigger'].includes(s.primitive))))return null;
+ // Bind only a unique preceding literal amount in the same sequence.
+ // Other references remain explicitly review-bound (e.g. an earlier paragraph).
+ let preceding=[];
+ function bindAmount(n){
+  if(n.kind==='conjunction'||n.kind==='conditional'){preceding.push(null);return;}
+  if(n.formulaBinding&&preceding.length===1&&preceding[0]!==null)n.amountSource={nodePath:preceding[0],basis:'source-formula-not-settled-damage'};
+  if(n.formula)preceding.push(currentPath);
+ }
+ let currentPath=0;
+ for(const n of nodes){bindAmount(n);currentPath++;}
  const lowered=nodes.map(lowerNode);
  if(lowered.some(x=>!x))return null;
  return {family:'semantic-composition',steps:lowered.flatMap(x=>x.steps),requires:unique([...lowered.flatMap(x=>x.requires),...(nodes.length>1?['composition.sequence']:[])]),semantic:{version:1,nodes:nodes.map(({translation,...n})=>n),evidence}};
