@@ -80,3 +80,19 @@ test('conceptual introductions and standalone descriptions have no mechanical re
  assert.equal(report.descriptiveOccurrences,1);
  assert.equal(report.descriptiveIntroductions,1);
 });
+
+test('direct authored data is exact-source and revision gated',()=>{
+ const context={...ctx,sourceRevision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'};
+ const raw='<p>Opening a door that bypasses normal space, you instantly transport yourself and any items you\'re wearing and holding from your current space to a clear space within range you can see. If this would bring another creature with you-even if you\'re carrying it in an extradimensional container-the spell is lost.</p>';
+ const row=translateProse(raw,context)[0];
+ assert.equal(row.family,'direct-authored');
+ assert.equal(row.directTranslation.id,'teleport-cargo-eligibility');
+ assert.equal(row.steps[1].input.when.includeExtradimensionalContents,true);
+ assert.equal(row.steps[1].input.else[0].primitive,'composition.teleport');
+ assert.equal(translateProse(raw,{...context,sourceRevision:'changed'})[0].status,'unresolved');
+ assert.equal(translateProse(raw.replace('clear space','any space'),context)[0].status,'unresolved');
+ assert.equal(translateProse('<p><strong>Failure</strong> '+raw.slice(3),context)[0].status,'unresolved');
+ const descriptive=translateProse('<p>This long piece of wood can aid in walking and deliver a mighty blow.</p>',context)[0];
+ assert.equal(descriptive.status,'descriptive');
+ assert.equal(descriptive.steps.length,0);
+});
