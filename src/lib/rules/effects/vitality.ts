@@ -15,6 +15,14 @@ export function deathThreshold(v:Pick<Vitality,'doomed'>, base=4) { return Math.
 function checkDeath(v:Vitality, base=4):Vitality {
   return v.dying>=deathThreshold(v,base) || v.doomed>=base ? {...v,dead:true} : v;
 }
+/** Active reviewed regeneration caps a Dying increase below the lethal
+ * threshold. It cannot reverse an already dead actor or erase Doomed death.
+ * Callers establish suppression from the triggering damage first. */
+function checkDyingDeath(v:Vitality,base:number,regenerating:boolean):Vitality{
+ if(regenerating&&!v.dead&&v.doomed<base&&v.dying>=deathThreshold(v,base))
+  return {...v,dying:Math.max(0,deathThreshold(v,base)-1)};
+ return checkDeath(v,base);
+}
 /** Temporary HP never stacks. A caller chooses whether to replace a pool;
  * default keeps the greater amount. Source expiry only removes its own pool. */
 export function grantTemporaryHp(v:Vitality, hp:number, source:string, replace=hp>v.temporaryHp):Vitality {
@@ -37,11 +45,11 @@ export function loseHp(v:Vitality, damage:number, critical=false, lethal=true, b
   return settleZeroHpDamage(next,critical,lethal,baseDeath);
 }
 export function recoveryDC(v:Vitality):number|null {return v.dead||v.dying===0?null:10+v.dying;}
-export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4):Vitality {
+export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4,regenerating=false):Vitality {
   if(v.dead||v.dying===0)return v;
   const delta=degree==='criticalSuccess'?-2:degree==='success'?-1:degree==='failure'?1:2;
   const dying=Math.max(0,v.dying+delta);
-  return checkDeath({...v,dying,wounded:v.wounded+Number(dying===0)},baseDeath);
+  return checkDyingDeath({...v,dying,wounded:v.wounded+Number(dying===0)},baseDeath,regenerating);
 }
 /** Heroic recovery removes Dying without changing Wounded or restoring HP. */
 export function stabilizeVitality(v:Vitality):Vitality{
@@ -81,11 +89,11 @@ export function finishRest(v:Vitality,level:number,baseDeath=4,reduction=1):Vita
 }
 
 /** Damage that reaches zero HP (or damages an already dying creature). */
-export function settleZeroHpDamage(v:Vitality,critical=false,lethal=true,baseDeath=4):Vitality{
+export function settleZeroHpDamage(v:Vitality,critical=false,lethal=true,baseDeath=4,regenerating=false):Vitality{
  if(v.dead)return v;
- if(v.dying>0)return checkDeath({...v,dying:v.dying+(critical?2:1)},baseDeath);
+ if(v.dying>0)return checkDyingDeath({...v,dying:v.dying+(critical?2:1)},baseDeath,regenerating);
  if(!lethal)return v;
- return checkDeath({...v,dying:(critical?2:1)+v.wounded},baseDeath);
+ return checkDyingDeath({...v,dying:(critical?2:1)+v.wounded},baseDeath,regenerating);
 }
 /** Maximum stored without Drained; effective maximum is derived once. */
 export function effectiveMaxHp(base:number,drained:number,level:number):number{
