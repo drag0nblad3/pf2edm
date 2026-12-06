@@ -1,0 +1,2054 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "baselineRun": 47694944092,
+  "authoring": "Direct interpretation of full archive frequency-ranked exact clauses; explicit option/branch roles; review-only",
+  "entries": [
+    {
+      "id": "prestidigitation-cook",
+      "raw": "<li><strong>Cook</strong> Cool, warm, or flavor 1 pound of nonliving material.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 1
+          }
+        ]
+      },
+      "baselineOccurrences": 314,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "source-option",
+            "option": "cook",
+            "exclusiveGroupBinding": "owning-four-option-list",
+            "choices": [
+              "cool",
+              "warm",
+              "flavor"
+            ],
+            "targetPredicate": {
+              "nonliving": true,
+              "maxWeightLb": 1
+            }
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "selected-material",
+            "statistic": "cosmetic-temperature-or-flavor",
+            "valueBinding": "preceding-choice",
+            "policy": "non-damaging-change",
+            "durationBinding": "owning-option-persistence-review"
+          }
+        }
+      ],
+      "notes": "One selected option per Sustain, with no damage or adverse conditions.",
+      "role": "list-option",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "prestidigitation-lift",
+      "raw": "<li><strong>Lift</strong> Slowly lift an unattended object of light Bulk or less 1 foot off the ground.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 2
+          }
+        ]
+      },
+      "baselineOccurrences": 314,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "source-option",
+            "option": "lift",
+            "exclusiveGroupBinding": "owning-four-option-list",
+            "targetPredicate": {
+              "unattended": true,
+              "maxBulk": "light"
+            }
+          }
+        },
+        {
+          "primitive": "movement.forced",
+          "input": {
+            "recipient": "selected-object",
+            "distanceFt": 1,
+            "direction": "up",
+            "movementMode": "slow-levitation",
+            "durationBinding": "owning-option-persistence-review"
+          }
+        }
+      ],
+      "notes": "One selected option; not a creature movement action.",
+      "role": "list-option",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "prestidigitation-make-remaster",
+      "raw": "<li><strong>Make</strong> Create a temporary object of negligible Bulk, made of congealed magical substance. The object looks crude and artificial and is extremely fragile-it can't be used as a tool, weapon, or locus or cost for a spell.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 3
+          }
+        ]
+      },
+      "baselineOccurrences": 174,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "source-option",
+            "option": "make",
+            "exclusiveGroupBinding": "owning-four-option-list",
+            "objectBinding": "chosen-negligible-bulk-object-review"
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "temporary-magical-object",
+            "bulk": "negligible",
+            "appearance": "crude-and-artificial",
+            "fragility": "extremely-fragile",
+            "prohibitedUses": [
+              "tool",
+              "weapon",
+              "spell-locus",
+              "spell-cost"
+            ],
+            "durationBinding": "owning-option-persistence-review"
+          }
+        }
+      ],
+      "notes": "Temporary nonfunctional creation; preserve source-specific prohibitions.",
+      "role": "list-option",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "prestidigitation-make-legacy",
+      "raw": "<li><strong>Make</strong> Create a temporary object of negligible Bulk, made of congealed magical substance. The object looks crude and artificial and is extremely fragile-it can't be used as a tool, weapon, or spell component.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 3
+          }
+        ]
+      },
+      "baselineOccurrences": 140,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "source-option",
+            "option": "make",
+            "exclusiveGroupBinding": "owning-four-option-list",
+            "objectBinding": "chosen-negligible-bulk-object-review"
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "temporary-magical-object",
+            "bulk": "negligible",
+            "appearance": "crude-and-artificial",
+            "fragility": "extremely-fragile",
+            "prohibitedUses": [
+              "tool",
+              "weapon",
+              "spell-component"
+            ],
+            "durationBinding": "owning-option-persistence-review"
+          }
+        }
+      ],
+      "notes": "Temporary nonfunctional creation; preserve source-specific prohibitions.",
+      "role": "list-option",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "prestidigitation-tidy-remaster",
+      "raw": "<li><strong>Tidy</strong> Color, clean, or soil an object of light Bulk or less. You can affect an object of 1 Bulk with 10 rounds of concentration, and a larger object a 1 minute per Bulk.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 4
+          }
+        ]
+      },
+      "baselineOccurrences": 202,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "source-option",
+            "option": "tidy",
+            "exclusiveGroupBinding": "owning-four-option-list",
+            "choices": [
+              "color",
+              "clean",
+              "soil"
+            ],
+            "targetBinding": "selected-object"
+          }
+        },
+        {
+          "primitive": "composition.time-cost",
+          "input": {
+            "policy": "bulk-dependent-concentration",
+            "cases": [
+              {
+                "maxBulk": "light",
+                "costBinding": "owning-sustain-option"
+              },
+              {
+                "bulk": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "rounds"
+                }
+              },
+              {
+                "bulkGreaterThan": 1,
+                "formula": "bulk * 1",
+                "unit": "minutes"
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "selected-object",
+            "statistic": "cosmetic-state",
+            "valueBinding": "preceding-choice",
+            "durationBinding": "owning-option-persistence-review"
+          }
+        }
+      ],
+      "notes": "Concentration time depends on Bulk; cosmetic effect only.",
+      "role": "list-option",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "prestidigitation-tidy-legacy",
+      "raw": "<li><strong>Tidy</strong> Color, clean, or soil an object of light Bulk or less. You can affect an object of 1 Bulk with 10 rounds of concentration, and a larger object at 1 minute per Bulk.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 4
+          }
+        ]
+      },
+      "baselineOccurrences": 112,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "source-option",
+            "option": "tidy",
+            "exclusiveGroupBinding": "owning-four-option-list",
+            "choices": [
+              "color",
+              "clean",
+              "soil"
+            ],
+            "targetBinding": "selected-object"
+          }
+        },
+        {
+          "primitive": "composition.time-cost",
+          "input": {
+            "policy": "bulk-dependent-concentration",
+            "cases": [
+              {
+                "maxBulk": "light",
+                "costBinding": "owning-sustain-option"
+              },
+              {
+                "bulk": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "rounds"
+                }
+              },
+              {
+                "bulkGreaterThan": 1,
+                "formula": "bulk * 1",
+                "unit": "minutes"
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "selected-object",
+            "statistic": "cosmetic-state",
+            "valueBinding": "preceding-choice",
+            "durationBinding": "owning-option-persistence-review"
+          }
+        }
+      ],
+      "notes": "Concentration time depends on Bulk; cosmetic effect only.",
+      "role": "list-option",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "undead-touch-living",
+      "raw": "<li><strong>Living Creature</strong> The spell deals void damage equal to 1d4 plus your spellcasting modifier. The target attempts a basic Fortitude save, but is also @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} for 1 round on a critical failure.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 1
+          }
+        ]
+      },
+      "baselineOccurrences": 109,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "living"
+              }
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "recipient",
+                  "statistic": "fortitude",
+                  "basic": true,
+                  "dcBinding": "owning-spell-review",
+                  "resultBinding": "living-save-degree"
+                }
+              },
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "recipient",
+                  "type": "void",
+                  "formula": "1d4 + spellcastingAbilityModifier",
+                  "multiplierBinding": "living-basic-save-degree"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "livingSaveDegree": "criticalFailure"
+                  },
+                  "then": [
+                    {
+                      "primitive": "condition.apply",
+                      "input": {
+                        "recipient": "recipient",
+                        "name": "Enfeebled",
+                        "value": 1,
+                        "reference": "Compendium.pf2e.conditionitems.Item.Enfeebled",
+                        "duration": {
+                          "value": 1,
+                          "unit": "round"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Exclusive living-target branch, no undead effects.",
+      "role": "list-target-branch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "undead-touch-undead",
+      "raw": "<li><strong>Undead Creature</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] for 1 round on a failed Fortitude save. On a critical failure, the target is also @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] for 1 round unless it succeeds at a Will save.</li>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "list": [
+          {
+            "kind": "ul",
+            "id": 1,
+            "item": 2
+          }
+        ]
+      },
+      "baselineOccurrences": 109,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "undead"
+              }
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "recipient",
+                  "statistic": "fortitude",
+                  "dcBinding": "owning-spell-review",
+                  "resultBinding": "undead-fortitude-degree"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "undeadFortitudeDegreeAny": [
+                      "failure",
+                      "criticalFailure"
+                    ]
+                  },
+                  "then": [
+                    {
+                      "primitive": "condition.apply",
+                      "input": {
+                        "recipient": "recipient",
+                        "name": "Off-Guard",
+                        "reference": "Compendium.pf2e.conditionitems.Item.Off-Guard",
+                        "duration": {
+                          "value": 1,
+                          "unit": "round"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "undeadFortitudeDegree": "criticalFailure"
+                  },
+                  "then": [
+                    {
+                      "primitive": "check.roll",
+                      "input": {
+                        "kind": "save",
+                        "actor": "recipient",
+                        "statistic": "will",
+                        "dcBinding": "owning-spell-review",
+                        "resultBinding": "undead-will-degree"
+                      }
+                    },
+                    {
+                      "primitive": "composition.branch",
+                      "input": {
+                        "when": {
+                          "undeadWillDegreeAny": [
+                            "failure",
+                            "criticalFailure"
+                          ]
+                        },
+                        "then": [
+                          {
+                            "primitive": "condition.apply",
+                            "input": {
+                              "recipient": "recipient",
+                              "name": "Fleeing",
+                              "reference": "Compendium.pf2e.conditionitems.Item.Fleeing",
+                              "duration": {
+                                "value": 1,
+                                "unit": "round"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Nested Will save occurs only on critical Fortitude failure; no living damage packet.",
+      "role": "list-target-branch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "undead-touch-selector",
+      "raw": "<p>Siphoning void energy into yourself, your hand radiates a pale darkness. Your touch weakens the living and disorients undead, possibly even causing them to flee. The effect depends on whether the target is living or undead.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 109,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-effect-branch-selection",
+            "selector": "recipient-vital-classification",
+            "branches": [
+              "living",
+              "undead"
+            ],
+            "sourceBinding": "owning-list-target-branches-review"
+          }
+        }
+      ],
+      "notes": "Introduction is conceptual; selects mutually exclusive list branches.",
+      "role": "spell-effect-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "undead-touch-rank",
+      "raw": "<p><strong>Heightened (+1)</strong> The void damage to living creatures increases by 1d4.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 109,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "damage",
+            "type": "void",
+            "formula": "1d4",
+            "packetBinding": "owning-living-branch-damage"
+          }
+        }
+      ],
+      "notes": "Does not scale undead branch.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "unnoticed-cast-success",
+      "raw": "<p><strong>Success</strong> The target is unaffected and thinks you were talking to them normally, not casting a spell on them.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 147,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "outcome": "unaffected",
+            "scope": "owning-spell-effect"
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "recipient",
+            "subject": "origin",
+            "fact": "interpreted-interaction",
+            "value": "ordinary-conversation-not-spellcasting",
+            "scopeBinding": "owning-attempt"
+          }
+        }
+      ],
+      "notes": "No magical effect on success; target perception is distinct.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "stabilize-dying",
+      "raw": "<p>Life energy shuts death's door. The target loses the @UUID[Compendium.pf2e.conditionitems.Item.Dying] condition, though it remains @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] at 0 Hit Points.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 108,
+      "steps": [
+        {
+          "primitive": "vitality.recovery",
+          "input": {
+            "recipient": "recipient",
+            "policy": "stabilize-remove-dying",
+            "resultHP": 0,
+            "preserveUnconscious": true,
+            "woundedBinding": "native-dying-removal-review"
+          }
+        }
+      ],
+      "notes": "Use native stabilization and applicable wounded transition; no healing or forced awakening.",
+      "role": "spell-composition",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "fire-attack-mode",
+      "raw": "<p>You snap your fingers and point at a target, which begins to smolder. Make a spell attack roll against the target's AC, dealing 2d4 fire damage on a hit. If the target is within your melee reach, you can choose to make a melee spell attack with the flame instead of a ranged spell attack, which increases all the spell's damage dice to d6s.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "spell-attack-mode",
+            "options": [
+              {
+                "mode": "ranged",
+                "diceFaces": 4
+              },
+              {
+                "mode": "melee",
+                "diceFaces": 6,
+                "predicate": {
+                  "targetWithinMeleeReach": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "actor": "origin",
+            "recipient": "recipient",
+            "attackKindBinding": "preceding-mode",
+            "dcBinding": "target-ac",
+            "resultBinding": "owning-attack-degree"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "type": "fire",
+            "formulaBinding": "2d(selectedMode.diceFaces)",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "owning-attack-outcomes-review"
+          }
+        }
+      ],
+      "notes": "Melee choice changes all damage dice including persistent damage; no additional attack.",
+      "role": "spell-composition",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "fire-attack-critical",
+      "raw": "<p><strong>Critical Success</strong> The target takes double damage and 1d4 persistent fire damage.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "damageBinding": "owning-initial-damage-packet",
+            "multiplier": 2
+          }
+        },
+        {
+          "primitive": "damage.persistent-apply",
+          "input": {
+            "recipient": "recipient",
+            "type": "fire",
+            "formula": "1d4",
+            "diceFacesBinding": "owning-attack-mode-review",
+            "rankBinding": "owning-persistent-heightening-review"
+          }
+        }
+      ],
+      "notes": "Critical initial damage doubles; persistent packet is stated separately and not doubled again.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "fire-attack-heighten",
+      "raw": "<p><strong>Heightened (+1)</strong> The initial damage increases by 1d4 and the persistent fire damage on a critical hit increases by 1d4.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "initial-damage",
+            "formula": "1d4",
+            "diceFacesBinding": "owning-attack-mode-review",
+            "packetBinding": "owning-initial-damage-packet"
+          }
+        },
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "persistent-damage",
+            "formula": "1d4",
+            "diceFacesBinding": "owning-attack-mode-review",
+            "packetBinding": "owning-critical-persistent-fire-packet"
+          }
+        }
+      ],
+      "notes": "Heightening modifies each existing packet once; alternate inline roll displays may duplicate it.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "fire-persistent-reference-6",
+      "raw": "<p>@Damage[(@item.rank)d6[persistent,fire]]{Scaling Persistent Fire Damage (Melee)}</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "composition.source-reference",
+          "input": {
+            "kind": "damage-formula-reference",
+            "packetBinding": "owning-critical-persistent-fire-packet",
+            "formulaBinding": "item.rank * d6",
+            "mode": "melee",
+            "arbitrationBinding": "alternate-display-do-not-apply-second-packet"
+          }
+        }
+      ],
+      "notes": "Roll macro is evidence of the same heightening, not a second persistent effect.",
+      "role": "reference-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "fire-persistent-reference-4",
+      "raw": "<p>@Damage[(@item.rank)d4[persistent,fire]]{Scaling Persistent Fire Damage}</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "composition.source-reference",
+          "input": {
+            "kind": "damage-formula-reference",
+            "packetBinding": "owning-critical-persistent-fire-packet",
+            "formulaBinding": "item.rank * d4",
+            "mode": "ranged",
+            "arbitrationBinding": "alternate-display-do-not-apply-second-packet"
+          }
+        }
+      ],
+      "notes": "Roll macro is evidence of the same heightening, not a second persistent effect.",
+      "role": "reference-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "vine-spell-attack",
+      "raw": "<p>A vine appears from thin air, flicking from your hand and lashing itself to the target. Attempt a spell attack roll against the target.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "actor": "origin",
+            "recipient": "recipient",
+            "dcBinding": "target-ac",
+            "resultBinding": "owning-attack-degree"
+          }
+        }
+      ],
+      "notes": "No condition or damage before outcome.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "vine-critical-escape",
+      "raw": "<p><strong>Critical Success</strong> The target gains the @UUID[Compendium.pf2e.conditionitems.Item.Immobilized] condition and takes a –10-foot circumstance penalty to its Speeds for 1 round. It can attempt to @UUID[Compendium.pf2e.actionspf2e.Item.Escape] against your spell DC to remove the penalty and the immobilized condition.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Immobilized",
+            "reference": "Compendium.pf2e.conditionitems.Item.Immobilized",
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            },
+            "instanceBinding": "owning-vine-condition"
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "recipient",
+            "selector": "all-speeds",
+            "value": -10,
+            "unit": "feet",
+            "type": "circumstance",
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            },
+            "instanceBinding": "owning-vine-penalty"
+          }
+        },
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "recipient",
+            "kind": "action-permission",
+            "action": "escape",
+            "dcBinding": "origin-spell-dc",
+            "targetBinding": "owning-vine-effect",
+            "costBinding": "native-escape-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "successful-escape",
+            "actor": "recipient",
+            "when": {
+              "targetBinding": "owning-vine-effect"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-associated-condition-and-modifier",
+                  "targetBinding": "owning-vine-effect"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Escape removes only associated effects, not all immobilization.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "remote-eye",
+      "raw": "<p>You create an @UUID[Compendium.pf2e.conditionitems.Item.Invisible] floating eye at a location within range (even if it's outside your line of sight or line of effect). The eye can't move, but you can see in all directions from that point as if using your normal visual senses.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 106,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "remote-sensor-location",
+            "predicate": {
+              "rangeBinding": "owning-spell-range-review",
+              "requiresLineOfSight": false,
+              "requiresLineOfEffect": false
+            }
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "remote-sensory-point",
+            "locationBinding": "preceding-choice",
+            "stationary": true,
+            "invisible": true,
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "sense.consequences",
+          "input": {
+            "observer": "origin",
+            "originBinding": "owning-remote-eye",
+            "modality": "visual",
+            "profileBinding": "origin-normal-visual-senses",
+            "directions": "all"
+          }
+        }
+      ],
+      "notes": "Stationary sensory point, not creature or caster relocation.",
+      "role": "spell-sensory-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "remote-ear",
+      "raw": "<p>You create an @UUID[Compendium.pf2e.conditionitems.Item.Invisible] floating ear at a location within range (even if it's outside your line of sight or line of effect). It can't move, but you can hear through the ear as if using your normal auditory senses.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 93,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "remote-sensor-location",
+            "predicate": {
+              "rangeBinding": "owning-spell-range-review",
+              "requiresLineOfSight": false,
+              "requiresLineOfEffect": false
+            }
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "remote-sensory-point",
+            "locationBinding": "preceding-choice",
+            "stationary": true,
+            "invisible": true,
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "sense.consequences",
+          "input": {
+            "observer": "origin",
+            "originBinding": "owning-remote-ear",
+            "modality": "auditory",
+            "profileBinding": "origin-normal-auditory-senses"
+          }
+        }
+      ],
+      "notes": "No movement or extra visual capability.",
+      "role": "spell-sensory-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "animal-form-harmful-cast",
+      "raw": "<p>You transform the target creature into a harmless animal appropriate to the area, with effects based on its Fortitude save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 106,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "harmless-animal-form",
+            "provider": "GM-area-appropriate-animal-review"
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "fortitude",
+            "dcBinding": "owning-spell-review",
+            "resultBinding": "owning-save-degree"
+          }
+        }
+      ],
+      "notes": "Transformation is outcome dependent, not unconditional.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "animal-form-harmful-critical",
+      "raw": "<p><strong>Critical Failure</strong> The target is transformed into the chosen harmless animal, body and mind, for an unlimited duration.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 106,
+      "steps": [
+        {
+          "primitive": "composition.transform",
+          "input": {
+            "recipient": "recipient",
+            "selectionBinding": "owning-harmless-animal-choice",
+            "aspects": [
+              "body",
+              "mind"
+            ],
+            "duration": {
+              "kind": "unlimited"
+            },
+            "statAndBehaviorBinding": "chosen-form-and-native-polymorph-rule-review"
+          }
+        }
+      ],
+      "notes": "No invented animal statistics; preserve source and native polymorph restrictions.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "eight-hour-variant",
+      "raw": "<p><strong>Heightened (5th)</strong> The spell has a duration of 8 hours.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 105,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "duration": {
+              "value": 8,
+              "unit": "hours"
+            },
+            "targetBinding": "owning-source-duration-review"
+          }
+        }
+      ],
+      "notes": "Replace duration only.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "see-invisible-legacy",
+      "raw": "<p>You can see @UUID[Compendium.pf2e.conditionitems.Item.Invisible] creatures and objects. They appear to you as translucent shapes, and they are @UUID[Compendium.pf2e.conditionitems.Item.Concealed] to you.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 105,
+      "steps": [
+        {
+          "primitive": "detection.observer-state",
+          "input": {
+            "observer": "origin",
+            "subject": "invisible-creatures-and-objects",
+            "policy": "ignore-invisibility-for-visual-detection",
+            "state": {
+              "name": "Concealed",
+              "reference": "Compendium.pf2e.conditionitems.Item.Concealed"
+            },
+            "appearance": "translucent",
+            "scopeBinding": "owning-effect"
+          }
+        }
+      ],
+      "notes": "Observer-relative change, no global condition removal.",
+      "role": "passive-sensory-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "orientation-location",
+      "raw": "<p>In your mind's eye, you magically reorient yourself. You immediately know which direction is north (if it exists at your current location), and you can choose a location you were at within the last 24 hours and learn what direction it lies.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 102,
+      "steps": [
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "north-direction",
+            "predicate": {
+              "northExistsAtCurrentLocation": true
+            },
+            "valueBinding": "world-orientation-review"
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "prior-location",
+            "provider": "origin-visited-location-history",
+            "predicate": {
+              "visitedWithin": {
+                "value": 24,
+                "unit": "hours"
+              }
+            }
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "direction-to-selected-location",
+            "valueBinding": "world-location-bearing-review"
+          }
+        }
+      ],
+      "notes": "Direction only, not distance, map route or teleport.",
+      "role": "spell-information",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "orientation-heighten-3rd",
+      "raw": "<p><strong>Heightened (3rd)</strong> You can choose a location you were at within the last week.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 102,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (3rd)",
+            "historyWindow": {
+              "value": 1,
+              "unit": "week"
+            },
+            "targetBinding": "owning-prior-location-eligibility"
+          }
+        }
+      ],
+      "notes": "Replace lookback period; still requires prior visit.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "orientation-heighten-7th",
+      "raw": "<p><strong>Heightened (7th)</strong> You can choose a location you were at regardless of how long ago you were there.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (7th)",
+        "section": null
+      },
+      "baselineOccurrences": 102,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (7th)",
+            "historyWindow": {
+              "kind": "unlimited"
+            },
+            "targetBinding": "owning-prior-location-eligibility"
+          }
+        }
+      ],
+      "notes": "Replace lookback period; still requires prior visit.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "troop-movement-segments",
+      "raw": "<p>Whenever a troop moves, you move one of its segments and the other segments follow behind it. At the end of the movement, you can group the other segments adjacent to the one you moved as you see fit, provided none of them moves farther than the moving segment. If you choose not to move the troop any distance, you can instead reshape the position of all the segments as long as one stays in place.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.TroopMovement"
+      },
+      "baselineOccurrences": 102,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-troop-movement",
+            "policy": "segmented-footprint",
+            "movingSegmentBinding": "selected-leading-segment",
+            "followPolicy": "other-segments-follow",
+            "endArrangement": {
+              "adjacentToLeadingSegment": true,
+              "eachDistanceAtMost": "leading-segment-distance",
+              "preserveContiguity": true
+            },
+            "zeroDistanceAlternative": {
+              "reshape": true,
+              "atLeastOneSegmentStationary": true
+            }
+          }
+        }
+      ],
+      "notes": "Movement policy of one actor, not independent extra moves per segment.",
+      "role": "actor-movement-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "dream-message",
+      "raw": "<p>You send a message to your target's dream. The message is one-way, up to 1 minute of speech (roughly 150 words). If the target is asleep, they receive the message instantly. If not, they receive it the next time they sleep. As soon as they receive it, the spell ends, and you know the message was sent.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 101,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "message-content",
+            "maxSpeechDuration": {
+              "value": 1,
+              "unit": "minute"
+            },
+            "approxWords": 150,
+            "oneWay": true
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipientAsleep": true
+            },
+            "then": [
+              {
+                "primitive": "composition.knowledge-state",
+                "input": {
+                  "observer": "recipient",
+                  "fact": "received-dream-message",
+                  "valueBinding": "selected-message-content"
+                }
+              },
+              {
+                "primitive": "composition.knowledge-state",
+                "input": {
+                  "observer": "origin",
+                  "fact": "message-delivered",
+                  "value": true
+                }
+              },
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ],
+            "else": [
+              {
+                "primitive": "composition.event-trigger",
+                "input": {
+                  "event": "recipient-next-sleep",
+                  "actor": "recipient",
+                  "occurrence": "once",
+                  "then": [
+                    {
+                      "primitive": "composition.knowledge-state",
+                      "input": {
+                        "observer": "recipient",
+                        "fact": "received-dream-message",
+                        "valueBinding": "selected-message-content"
+                      }
+                    },
+                    {
+                      "primitive": "composition.knowledge-state",
+                      "input": {
+                        "observer": "origin",
+                        "fact": "message-delivered",
+                        "value": true
+                      }
+                    },
+                    {
+                      "primitive": "effect.duration",
+                      "input": {
+                        "policy": "end-owning-effect"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Deferred delivery is source-owned; no reply or repeated messages.",
+      "role": "spell-communication",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "inherit-success-minute",
+      "raw": "<p><strong>Failure</strong> As success, but the duration is 1 minute.</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 101,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "policy": "inherit-outcome",
+            "sourceDegree": "success",
+            "targetDegree": "failure",
+            "sourceBlockBinding": "owning-check-outcomes-review",
+            "patch": {
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        }
+      ],
+      "notes": "Requires source-local outcome and duration binding; not a universal effect.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "wind-success",
+      "raw": "<p><strong>Success</strong> The creature can't move against the wind.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 100,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "recipient-movement",
+            "policy": "prohibit-direction",
+            "directionBinding": "against-owning-wind",
+            "durationBinding": "while-owning-wind-applies-review"
+          }
+        }
+      ],
+      "notes": "Directional restriction, not Immobilized.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mental-message-reply",
+      "raw": "<p>You send the creature a mental message of 25 words or fewer, and it can respond immediately with its own message of 25 words or fewer.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 100,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "mental-message",
+            "maxWords": 25
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "recipient",
+            "fact": "received-mental-message",
+            "valueBinding": "preceding-choice"
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "recipient",
+            "kind": "immediate-mental-reply",
+            "optional": true,
+            "maxWords": 25,
+            "costBinding": "source-reply-policy-review",
+            "then": [
+              {
+                "primitive": "composition.knowledge-state",
+                "input": {
+                  "observer": "origin",
+                  "fact": "received-mental-reply",
+                  "valueBinding": "preceding-choice"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "No persistent telepathy grant or invented reaction cost.",
+      "role": "spell-communication",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "revealing-light-policy",
+      "raw": "<p>A wave of magical light washes over the area. You choose the appearance of the light, such as colorful, heatless flames or sparkling motes. A creature affected by <em>revealing light</em> is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled]. If the creature was @UUID[Compendium.pf2e.conditionitems.Item.Invisible], it becomes @UUID[Compendium.pf2e.conditionitems.Item.Concealed] instead. If the creature was already concealed for any other reason, it is no longer concealed.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "cosmetic-light-appearance",
+            "provider": "source-cosmetic-options-review"
+          }
+        },
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "affected-recipient",
+            "name": "Dazzled",
+            "reference": "Compendium.pf2e.conditionitems.Item.Dazzled",
+            "durationBinding": "owning-outcome-duration-review"
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "recipient": "affected-recipient",
+            "target": "preexisting-concealment",
+            "predicate": {
+              "not": {
+                "reason": "invisibility"
+              }
+            },
+            "durationBinding": "owning-outcome-duration-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipientWasInvisible": true
+            },
+            "then": [
+              {
+                "primitive": "composition.suppression",
+                "input": {
+                  "recipient": "affected-recipient",
+                  "target": "invisibility-visibility-consequences",
+                  "durationBinding": "owning-outcome-duration-review"
+                }
+              },
+              {
+                "primitive": "condition.apply",
+                "input": {
+                  "recipient": "affected-recipient",
+                  "name": "Concealed",
+                  "reference": "Compendium.pf2e.conditionitems.Item.Concealed",
+                  "durationBinding": "owning-outcome-duration-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Do not delete underlying effects; duration is supplied by save outcome.",
+      "role": "spell-effect-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "revealing-light-duration-success",
+      "raw": "<p><strong>Success</strong> The light affects the creature for 2 rounds.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "effect.duration",
+          "input": {
+            "policy": "set-owning-effect-duration",
+            "targetBinding": "affected-recipient-owning-light-review",
+            "duration": {
+              "value": 2,
+              "unit": "rounds"
+            }
+          }
+        }
+      ],
+      "notes": "Bind the duration to this recipient's own outcome, not to all creatures in the area.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "revealing-light-duration-failure",
+      "raw": "<p><strong>Failure</strong> The light affects the creature for 1 minute.</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "effect.duration",
+          "input": {
+            "policy": "set-owning-effect-duration",
+            "targetBinding": "affected-recipient-owning-light-review",
+            "duration": {
+              "value": 1,
+              "unit": "minutes"
+            }
+          }
+        }
+      ],
+      "notes": "Bind the duration to this recipient's own outcome, not to all creatures in the area.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "revealing-light-duration-criticalFailure",
+      "raw": "<p><strong>Critical Failure</strong> The light affects the creature for 10 minutes.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "effect.duration",
+          "input": {
+            "policy": "set-owning-effect-duration",
+            "targetBinding": "affected-recipient-owning-light-review",
+            "duration": {
+              "value": 10,
+              "unit": "minutes"
+            }
+          }
+        }
+      ],
+      "notes": "Bind the duration to this recipient's own outcome, not to all creatures in the area.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sap-strength-cast",
+      "raw": "<p>You sap the target's strength, depending on its Fortitude save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "fortitude",
+            "dcBinding": "owning-spell-review"
+          }
+        }
+      ],
+      "notes": "No unconditional Enfeebled application.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "icy-ray-critical",
+      "raw": "<p><strong>Critical Success</strong> The target takes double damage and takes a –10-foot status penalty to its Speeds for 1 round.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "damageBinding": "owning-damage-packet-review",
+            "multiplier": 2
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "recipient",
+            "selector": "all-speeds",
+            "value": -10,
+            "type": "status",
+            "unit": "feet",
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            }
+          }
+        }
+      ],
+      "notes": "Separate damage and modifier, not two rolls.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "icy-ray-attack",
+      "raw": "<p>You blast an icy ray. Make a spell attack roll. The ray deals 2d4 cold damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "actor": "origin",
+            "recipient": "recipient",
+            "dcBinding": "target-ac",
+            "resultBinding": "owning-attack-degree"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "formula": "2d4",
+            "type": "cold",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "owning-attack-outcome-review"
+          }
+        }
+      ],
+      "notes": "Damage declaration, not unconditional damage.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "normal-damage-success",
+      "raw": "<p><strong>Success</strong> The target takes normal damage.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "damageBinding": "owning-damage-packet-review",
+            "multiplier": 1
+          }
+        }
+      ],
+      "notes": "Uses owning damage packet; no invented formula.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "produce-flame-attack-mode",
+      "raw": "<p>A small ball of flame appears in the palm of your hand, and you lash out with it either in melee or at range. Make a spell attack roll against your target's AC. This is normally a ranged attack, but you can also make a melee attack against a creature in your unarmed reach.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "spell-attack-mode",
+            "options": [
+              {
+                "mode": "ranged"
+              },
+              {
+                "mode": "melee",
+                "predicate": {
+                  "targetWithinUnarmedReach": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "actor": "origin",
+            "recipient": "recipient",
+            "attackKindBinding": "preceding-choice",
+            "dcBinding": "target-ac",
+            "resultBinding": "owning-attack-degree"
+          }
+        }
+      ],
+      "notes": "Legacy variant does not state a dice-face increase; preserve difference.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "produce-flame-outcomes",
+      "raw": "<p>On a success, you deal 2d4 fire damage. On a critical success, the target takes double damage and @Damage[(@item.level)d4[persistent,fire]] damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "on": "owning-attack-degree",
+            "branches": {
+              "success": [
+                {
+                  "primitive": "damage.combat-application",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d4",
+                    "type": "fire",
+                    "multiplier": 1,
+                    "heighteningBinding": "owning-initial-heightening-review"
+                  }
+                }
+              ],
+              "criticalSuccess": [
+                {
+                  "primitive": "damage.combat-application",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d4",
+                    "type": "fire",
+                    "multiplier": 2,
+                    "heighteningBinding": "owning-initial-heightening-review"
+                  }
+                },
+                {
+                  "primitive": "damage.persistent-apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "type": "fire",
+                    "formulaBinding": "item.level * d4",
+                    "arbitrationBinding": "already-scaled-do-not-double-heighten"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "notes": "Explicit attack outcome; critical persistent damage separate.",
+      "role": "spell-outcome-composition",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "produce-flame-heighten",
+      "raw": "<p><strong>Heightened (+1)</strong> Increase the damage by 1d4 and the persistent damage on a critical hit by 1d4.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 98,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "damage",
+            "formula": "1d4",
+            "packetBinding": "owning-initial-packet"
+          }
+        },
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "persistent-damage",
+            "formula": "1d4",
+            "packetBinding": "owning-critical-persistent-packet",
+            "arbitrationBinding": "do-not-double-scale-item-level-formula"
+          }
+        }
+      ],
+      "notes": "Separate heightening for two packets.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "moving-poison-fog",
+      "raw": "<p>You conjure a poisonous fog. This functions as @UUID[Compendium.pf2e.spells-srd.Item.Mist], except the area moves 10 feet away from you each round. You deal 6d8 poison damage to each breathing creature that starts its turn in the spell's area. You can Dismiss the spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 97,
+      "steps": [
+        {
+          "primitive": "composition.source-reference",
+          "input": {
+            "reference": "Compendium.pf2e.spells-srd.Item.Mist",
+            "policy": "inherit-zone-behavior",
+            "sourceBinding": "owning-fog-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "round-boundary",
+            "timingBinding": "native-zone-round-review",
+            "then": [
+              {
+                "primitive": "movement.forced",
+                "input": {
+                  "recipient": "owning-zone",
+                  "distanceFt": 10,
+                  "direction": "away-from-origin",
+                  "movementMode": "zone-translation"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "turn-start",
+            "actor": "each-recipient",
+            "when": {
+              "all": [
+                {
+                  "insideOwningZone": true
+                },
+                {
+                  "breathing": true
+                }
+              ]
+            },
+            "then": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "event-creature",
+                  "formula": "6d8",
+                  "type": "poison",
+                  "settlementBinding": "owning-source-save-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "effect.dismiss",
+          "input": {
+            "actor": "origin",
+            "optional": true,
+            "targetBinding": "owning-spell",
+            "costBinding": "native-dismiss-review"
+          }
+        }
+      ],
+      "notes": "Inherit Mist, not a second zone. Native save fields must be reconciled.",
+      "role": "spell-zone",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "fireball-packet",
+      "raw": "<p>A roaring blast of fire detonates at a spot you designate, dealing 6d6 fire damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 96,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "area-origin",
+            "provider": "owning-spell-eligible-locations-review"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "source-area-recipients-review",
+            "formula": "6d6",
+            "type": "fire",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "structured-save-and-area-review"
+          }
+        }
+      ],
+      "notes": "Bind structured save and area; no unconditional damage.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "illusory-scene-speech",
+      "raw": "<p><strong>Heightened (6th)</strong> Creatures or objects in your scene can speak. You must speak the specific lines for each actor when creating your program. The spell disguises your voice for each actor.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (6th)",
+        "section": null
+      },
+      "baselineOccurrences": 96,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (6th)",
+            "sceneCapabilitiesAdd": [
+              "programmed-speech"
+            ],
+            "speechPolicy": {
+              "linesRecordedAtCreation": true,
+              "actorSpecificLines": true,
+              "voiceDisguise": true
+            },
+            "targetBinding": "owning-illusory-scene"
+          }
+        }
+      ],
+      "notes": "No autonomous generated speech; scripted lines only.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    }
+  ]
+}
