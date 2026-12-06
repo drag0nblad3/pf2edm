@@ -32,7 +32,7 @@ export function bindPeriodClock(clock:ReviewedPeriodClock):number{
 export function planReviewedPeriodUse(history:readonly UseRecord[],binding:PeriodicUseBinding,period:ReviewedPeriod,clock:ReviewedPeriodClock){
  if(![binding.timelineId,binding.ownerId,binding.sourceId,binding.instanceId,binding.resourceId].every(id)||
   !count(period.limit)||period.limit<1||!count(period.seconds)||period.seconds<1)throw Error('Invalid reviewed period binding');
- const now=bindPeriodClock(clock),key=JSON.stringify([binding.ownerId,binding.sourceId,binding.instanceId,binding.resourceId]);
+ const now=bindPeriodClock(clock),key=JSON.stringify([binding.timelineId,binding.ownerId,binding.sourceId,binding.instanceId,binding.resourceId]);
  if(history.some(r=>!id(r.key)||!count(r.timeSeconds)||r.timeSeconds>now))throw Error('Invalid or future frequency record');
  if(history.some(r=>r.key===key&&r.scopeId!==undefined))throw Error('Frequency record has conflicting scope policy');
  return recordUse(history,key,{kind:'period',limit:period.limit,seconds:period.seconds},now);

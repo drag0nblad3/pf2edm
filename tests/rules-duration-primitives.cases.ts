@@ -89,3 +89,5 @@ import './rules-reviewed-conditional-effects.cases';
 import './rules-reviewed-cost-period.cases';
 
 import './rules-portable-scoped-effects.cases';
+
+import './rules-reviewed-optional-decision.cases';
