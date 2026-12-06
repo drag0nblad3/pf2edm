@@ -54,6 +54,9 @@ const request=(a:ActionDefinition,id=a.id):ActionRequest=>({id,actionId:a.id,act
 const random=(natural:number):RandomSource=>({next:()=> (natural-.5)/20});
 const execute=(a:ActionDefinition,n:number)=>resolver.execute(initial,request(a),0,random(n));
 assert.equal(resolver.availability(initial,request(spell)).allowed,true);assert.equal(rolls,0);
+const legacy=new ActionResolver(registry,{...ports,effectSupport:()=>[]});
+assert.ok(legacy.availability(initial,request(spell)).issues.some(i=>i.code==='effect-composition-unverified'));
+assert.equal(legacy.execute(initial,request(spell),0,{next:()=>{throw Error('Legacy must not roll');}}).status,'rejected');
 const fail=execute(spell,5);assert.equal(fail.status,'completed');assert.equal(fail.snapshot.state.penalty,-1);assert.equal(fail.snapshot.state.actions,1);
 const pass=execute(spell,15);assert.equal(pass.status,'completed');assert.equal(pass.snapshot.state.penalty,0);assert.equal(pass.snapshot.state.actions,1);
 assert.ok(pass.snapshot.receipts[0].events.some(e=>e.type==='effect.outcome'&&e.data.effectId==='penalty'&&e.data.status==='skipped'));

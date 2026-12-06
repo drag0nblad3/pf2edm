@@ -27,6 +27,9 @@ export interface ResolverPorts<S> {
   validate(state: Readonly<S>, action: PreparedAction): readonly RuleIssue[];
   /** Explicit capability preflight for every nonempty declarative effect list. */
   effectSupport?(state: Readonly<S>, action: PreparedAction): readonly RuleIssue[];
+  /** A legacy effect port may validate its own payload but must never silently
+   * ignore declarative gates. The registered composition runner supplies this capability. */
+  effectOutcomeSupport?(action:PreparedAction):readonly RuleIssue[];
   /** Plan changes without applying them. Must check total resources, not each cost in isolation. */
   pay(state: Readonly<S>, action: PreparedAction): readonly StateChange[];
   mutate: MutationPort<S>;
@@ -222,6 +225,10 @@ export class ActionResolver<S> {
       } else costs.push({ ...cost, amount });
     }
     const action: PreparedAction = { definition, context, costs, modifiers: collected.modifiers, exceptions };
+    if (!issues.length && definition.effects.some(e=>e.when!==undefined)) {
+      if(!this.ports.resolvePhased||!this.ports.effectOutcomeSupport)issues.push(issue('effect-composition-unverified',definition.id,'No registered outcome composition runner installed'));
+      else issues.push(...this.ports.effectOutcomeSupport(action));
+    }
     if (!issues.length && definition.effects.length) {
       if (!this.ports.effectSupport) issues.push(issue('effect-support-unverified', definition.id, 'No effect capability preflight installed'));
       else issues.push(...this.ports.effectSupport(state, action));
