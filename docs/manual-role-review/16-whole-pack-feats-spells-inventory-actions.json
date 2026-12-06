@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "reviewKind": "manual-parent-routing",
+  "sourceDirectory": "data/pf2e-source",
+  "lineNumbering": "1-based-inclusive",
+  "coverage": {
+    "previousRootCensus": 5016,
+    "newParentRouted": 17236,
+    "cumulativeRootCensus": 22252,
+    "previousDetailedReview": 1393
+  },
+  "status": {
+    "individualMechanics": "not-complete",
+    "compiled": false,
+    "runtimeBound": false,
+    "executableVerified": false,
+    "maySuppressComponentReviewObligation": false
+  },
+  "cohorts": [
+    {
+      "file": "feats-001.jsonl",
+      "first": 61,
+      "last": 3030,
+      "count": 2970,
+      "sha256": "8ee3543556f514ae8986743202a5cecc60d73d1a8bb583f695ae045516b209ad",
+      "parentRole": "FEAT_PROFILE",
+      "sourceTypeActionCounts": {
+        "feat/passive": 1870,
+        "feat/action": 758,
+        "feat/reaction": 232,
+        "feat/free": 110
+      }
+    },
+    {
+      "file": "feats-002.jsonl",
+      "first": 1,
+      "last": 3069,
+      "count": 3069,
+      "sha256": "5f539dbaac4ba4d1159ae02501c8d5091e96314d988ce052c677d3937aeb0a1a",
+      "parentRole": "FEAT_PROFILE",
+      "sourceTypeActionCounts": {
+        "feat/passive": 1948,
+        "feat/action": 793,
+        "feat/reaction": 233,
+        "feat/free": 95
+      }
+    },
+    {
+      "file": "feats-003.jsonl",
+      "first": 1,
+      "last": 387,
+      "count": 387,
+      "sha256": "5d29e8c537dc19ba203762cdca1c0864faca87f6b70c6d7c3af72597ae48ac53",
+      "parentRole": "FEAT_PROFILE",
+      "sourceTypeActionCounts": {
+        "feat/passive": 246,
+        "feat/action": 101,
+        "feat/reaction": 23,
+        "feat/free": 17
+      }
+    },
+    {
+      "file": "equipment-001.jsonl",
+      "first": 1,
+      "last": 2261,
+      "count": 2261,
+      "sha256": "ea50c8d750c764fdbbdbc6d3fbf581e3d39569cb8a2b184e099447e88ecf3b8a",
+      "parentRole": "ITEM_PROFILE",
+      "sourceTypeActionCounts": {
+        "equipment/-": 914,
+        "consumable/-": 651,
+        "weapon/-": 402,
+        "treasure/-": 62,
+        "armor/-": 84,
+        "ammo/-": 79,
+        "backpack/-": 26,
+        "shield/-": 42,
+        "kit/-": 1
+      }
+    },
+    {
+      "file": "equipment-002.jsonl",
+      "first": 1,
+      "last": 2256,
+      "count": 2256,
+      "sha256": "6975ad903db0583047d0eb3fba571624f91d26d8203c91f97ae34e9b524d0d0f",
+      "parentRole": "ITEM_PROFILE",
+      "sourceTypeActionCounts": {
+        "equipment/-": 961,
+        "consumable/-": 658,
+        "weapon/-": 366,
+        "treasure/-": 43,
+        "armor/-": 83,
+        "ammo/-": 79,
+        "backpack/-": 13,
+        "shield/-": 52,
+        "kit/-": 1
+      }
+    },
+    {
+      "file": "equipment-003.jsonl",
+      "first": 1,
+      "last": 1488,
+      "count": 1488,
+      "sha256": "994be3c19ddaa3a518f5232150a312fbdefc62de35b662128305d3f8f7597d20",
+      "parentRole": "ITEM_PROFILE",
+      "sourceTypeActionCounts": {
+        "equipment/-": 579,
+        "consumable/-": 444,
+        "weapon/-": 263,
+        "treasure/-": 48,
+        "armor/-": 55,
+        "ammo/-": 60,
+        "backpack/-": 7,
+        "shield/-": 32
+      }
+    },
+    {
+      "file": "spells-001.jsonl",
+      "first": 1,
+      "last": 2036,
+      "count": 2036,
+      "sha256": "ad5380184b1b1b1df475dab17cad57fbd25dcb4e51a1fa94865e3f51868ac7b2",
+      "parentRole": "CAST_PROFILE",
+      "sourceTypeActionCounts": {
+        "spell/-": 2036
+      }
+    },
+    {
+      "file": "actions-001.jsonl",
+      "first": 1,
+      "last": 592,
+      "count": 592,
+      "sha256": "ed964292c79c387f2628c3ecba2c750f0f073a37c0421613117ed8988f221963",
+      "parentRole": "ACTION_OR_ACTIVITY",
+      "sourceTypeActionCounts": {
+        "action/passive": 74,
+        "action/action": 355,
+        "action/reaction": 111,
+        "action/free": 52
+      }
+    },
+    {
+      "file": "adventure-specific-actions-001.jsonl",
+      "first": 1,
+      "last": 208,
+      "count": 208,
+      "sha256": "bae175628ff8eaf856ae297a70bd29ec59eaabc6434c03a44e844147597775ba",
+      "parentRole": "SCENARIO_ACTIVITY_OR_FEATURE",
+      "sourceTypeActionCounts": {
+        "action/action": 76,
+        "feat/action": 11,
+        "action/passive": 96,
+        "action/reaction": 12,
+        "action/free": 8,
+        "feat/passive": 5
+      }
+    },
+    {
+      "file": "bestiary-effects-001.jsonl",
+      "first": 1,
+      "last": 720,
+      "count": 720,
+      "sha256": "cbcdd3232e7ccd447ea1fab58e83c66c8d803897a721e6b89e70faf5bd5ae453",
+      "parentRole": "EFFECT",
+      "sourceTypeActionCounts": {
+        "effect/-": 720
+      }
+    },
+    {
+      "file": "bestiary-family-ability-glossary-001.jsonl",
+      "first": 1,
+      "last": 487,
+      "count": 487,
+      "sha256": "7aaabd44a8000e5a8c00962fbfecdc49dfb6e8bbd5047a2a599efb4650403d25",
+      "parentRole": "FAMILY_ABILITY_TEMPLATE",
+      "sourceTypeActionCounts": {
+        "action/passive": 284,
+        "action/action": 157,
+        "action/reaction": 26,
+        "action/free": 20
+      }
+    },
+    {
+      "file": "boons-and-curses-001.jsonl",
+      "first": 1,
+      "last": 247,
+      "count": 247,
+      "sha256": "9da0ecc6931b40c76748bcc01f7e6f5174bc2993297b644799293ee13c426afd",
+      "parentRole": "PATRON_ENTITLEMENT_OR_EFFECT",
+      "sourceTypeActionCounts": {
+        "feat/passive": 240,
+        "effect/-": 7
+      }
+    },
+    {
+      "file": "kingmaker-features-001.jsonl",
+      "first": 1,
+      "last": 132,
+      "count": 132,
+      "sha256": "e2b94c25525d3d622abbcea48a6768a82e9a82021524d20725724ad8b7f97fa4",
+      "parentRole": "KINGDOM_ARMY_DOMAIN",
+      "sourceTypeActionCounts": {
+        "campaignFeature/passive": 98,
+        "campaignFeature/action": 15,
+        "campaignFeature/reaction": 2,
+        "effect/-": 17
+      }
+    },
+    {
+      "file": "pathfinder-society-boons-001.jsonl",
+      "first": 1,
+      "last": 157,
+      "count": 157,
+      "sha256": "c091f9585bd6326dbd84fd744623d1be2f9fc014da7fc7bc428b3259da9f68ca",
+      "parentRole": "ORGANIZED_PLAY_ENTITLEMENT",
+      "sourceTypeActionCounts": {
+        "feat/passive": 143,
+        "feat/action": 4,
+        "feat/reaction": 5,
+        "feat/free": 5
+      }
+    },
+    {
+      "file": "hazards-001.jsonl",
+      "first": 1,
+      "last": 53,
+      "count": 53,
+      "sha256": "7bb98995eae09878b24b4ee37715d0d439454b00488d230c704f3034bd71c33e",
+      "parentRole": "HAZARD_PROFILE",
+      "sourceTypeActionCounts": {
+        "hazard/-": 53
+      }
+    },
+    {
+      "file": "vehicles-001.jsonl",
+      "first": 1,
+      "last": 100,
+      "count": 100,
+      "sha256": "b4a203c254f84ac326b4bc9e0d39b75f98e747557ab38d0f4a6b9c3bde2302a8",
+      "parentRole": "VEHICLE_PROFILE",
+      "sourceTypeActionCounts": {
+        "vehicle/-": 100
+      }
+    },
+    {
+      "file": "pathfinder-dark-archive-001.jsonl",
+      "first": 1,
+      "last": 31,
+      "count": 31,
+      "sha256": "4ddfb8ab23239bd681fb6b206aba2d523d5b17c8aa668ab00d16b1eb52c303be",
+      "parentRole": "ENCOUNTER_PROFILE",
+      "sourceTypeActionCounts": {
+        "hazard/-": 20,
+        "npc/-": 11
+      }
+    },
+    {
+      "file": "fall-of-plaguestone-001.jsonl",
+      "first": 1,
+      "last": 24,
+      "count": 24,
+      "sha256": "2e38d3794bbfb46c07fa0660d4e48a4c7cca083143a1c95c9a4d3acf05a1a759",
+      "parentRole": "ENCOUNTER_PROFILE",
+      "sourceTypeActionCounts": {
+        "hazard/-": 3,
+        "npc/-": 21
+      }
+    },
+    {
+      "file": "standalone-adventures-001.jsonl",
+      "first": 1,
+      "last": 18,
+      "count": 18,
+      "sha256": "8e942f1348ddd4aa8993ee37124ed2ce409fef2fe07cdb5edc1d86ac6d2ad44e",
+      "parentRole": "ENCOUNTER_PROFILE",
+      "sourceTypeActionCounts": {
+        "hazard/-": 1,
+        "npc/-": 17
+      }
+    }
+  ],
+  "roleDecisions": {
+    "FEAT_PROFILE": {
+      "parent": "acquisition and ownership",
+      "activationCandidates": {
+        "action": "costed action",
+        "reaction": "triggered reaction",
+        "free": "free action",
+        "passive": "feature or inline/linked activity review"
+      },
+      "note": "All have acquisition semantics; metadata does not prove execution or encounter eligibility."
+    },
+    "ITEM_PROFILE": {
+      "parent": "inventory identity",
+      "activation": "Review separately named activation modes, including prose-only activations; preserve held/worn/invested/loaded state, costs, frequency and lifecycle."
+    },
+    "CAST_PROFILE": {
+      "parent": "casting definition",
+      "castingTimeSource": "system.time.value",
+      "ritualSource": "system.ritual",
+      "nonritualFixedActionCounts": {
+        "1": 252,
+        "2": 1121,
+        "3": 215
+      },
+      "nonritualVariableActionCounts": {
+        "1 or 2": 6,
+        "1 to 3": 31,
+        "2 or 3": 6
+      },
+      "reactionCounts": {
+        "reaction": 95,
+        "Reaction": 1
+      },
+      "free": 10,
+      "longNonritual": {
+        "1 minute": 64,
+        "10 minutes": 48,
+        "1 hour": 4,
+        "5 minutes": 1,
+        "30 minutes": 1
+      },
+      "ritual": 174,
+      "multiround": 7,
+      "multiroundIds": [
+        "spells:8Uzc9WKqRr755S5d",
+        "spells:IV76q50T2pZemxAl",
+        "spells:NyxQAazFBdBAqZGX",
+        "spells:Y1glh4WNHAlpTwH3",
+        "spells:eSEmqOBuywoJ6tYd",
+        "spells:moTWtlU84IScjnCh",
+        "spells:sbhjhvWaqyXJKvpH"
+      ],
+      "note": "Long cast versus ritual, reaction versus free, selected cost and staged cast require distinct execution routes."
+    },
+    "ACTION_OR_ACTIVITY": {
+      "parent": "activity or mechanic",
+      "passiveMetadata": "uncosted activity/feature review; do not assume passive",
+      "example": "actions:1kGNdIIhuglAjIp9 Treat Wounds: 10-minute callable activity"
+    },
+    "SCENARIO_ACTIVITY_OR_FEATURE": {
+      "parent": "scenario-scoped activity or entitlement",
+      "passiveMetadata": "uncosted activity/feature review"
+    },
+    "FAMILY_ABILITY_TEMPLATE": {
+      "parent": "creature-family template",
+      "passiveMetadata": "event, modifier, state or activity review",
+      "note": "Bind consumer creature parameters, including blank template DCs; no default zero."
+    },
+    "EFFECT": {
+      "parent": "applied effect profile",
+      "note": "Parent application, ongoing rule ownership, lifecycle and child activities; do not recast parent."
+    },
+    "PATRON_ENTITLEMENT_OR_EFFECT": {
+      "parent": "patron-granted feature/curse or applied state",
+      "note": "Conditional acquisition, context and lifecycle"
+    },
+    "KINGDOM_ARMY_DOMAIN": {
+      "parent": "kingdom/army actor domain",
+      "note": "Passive includes activities; preserve separate stats and action budget."
+    },
+    "ORGANIZED_PLAY_ENTITLEMENT": {
+      "parent": "organized-play entitlement",
+      "note": "Scope and limited use, optional activation, do not grant globally."
+    },
+    "HAZARD_PROFILE": {
+      "parent": "hazard encounter object",
+      "note": "Owns trigger/routine/disable/reset and embedded activities."
+    },
+    "VEHICLE_PROFILE": {
+      "parent": "vehicle actor profile",
+      "note": "Crew, movement, control, dimensions and domain-specific activities."
+    },
+    "ENCOUNTER_PROFILE": {
+      "parent": "NPC or hazard object per exact source type",
+      "note": "Route embedded items independently using parent instance identity."
+    }
+  }
+}

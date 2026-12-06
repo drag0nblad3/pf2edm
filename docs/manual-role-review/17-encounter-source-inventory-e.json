@@ -1,0 +1,385 @@
+{
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "kind": "source-metadata-observation-only",
+  "scope": "remaining encounter root files, indexes 64–72, plus five already root-routed encounter packs for embedded metadata only",
+  "entries": [
+    {
+      "file": "the-dead-gods-hand-bestiary-001.jsonl",
+      "sha256": "94effb5f8600909d4651272734b8f69bdcbf6e4b8f425b8ae021fc8353bd403c",
+      "first": 1,
+      "last": 40,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "hazard": 10,
+        "npc": 29,
+        "vehicle": 1
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 19,
+        "action/action": 38,
+        "melee/-": 46,
+        "weapon/-": 20,
+        "spell/-": 102,
+        "spellcastingEntry/-": 14,
+        "action/passive": 71,
+        "lore/-": 25,
+        "equipment/-": 24,
+        "armor/-": 11,
+        "consumable/-": 7,
+        "ammo/-": 4,
+        "action/free": 2,
+        "treasure/-": 6,
+        "shield/-": 3,
+        "backpack/-": 3
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "the-enmity-cycle-bestiary-001.jsonl",
+      "sha256": "12d4acd66a27397ba0a1c2da3f0b327f19ebd9f82a0c62ac62d59b7ba2683068",
+      "first": 1,
+      "last": 17,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "npc": 12,
+        "hazard": 5
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 25,
+        "weapon/-": 11,
+        "equipment/-": 9,
+        "action/action": 12,
+        "lore/-": 2,
+        "action/passive": 13,
+        "action/reaction": 8,
+        "spell/-": 59,
+        "spellcastingEntry/-": 8,
+        "armor/-": 4,
+        "consumable/-": 1,
+        "ammo/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "the-slithering-bestiary-001.jsonl",
+      "sha256": "d5fafb27d7230f6b69499937681e33941399d7f02dc879ce482cbdd88f070781",
+      "first": 1,
+      "last": 13,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "npc": 9,
+        "hazard": 4
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 25,
+        "weapon/-": 14,
+        "action/action": 10,
+        "armor/-": 6,
+        "action/passive": 25,
+        "lore/-": 7,
+        "consumable/-": 5,
+        "equipment/-": 8,
+        "shield/-": 2,
+        "action/reaction": 13,
+        "ammo/-": 1,
+        "spellcastingEntry/-": 7,
+        "spell/-": 58
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "triumph-of-the-tusk-bestiary-001.jsonl",
+      "sha256": "dba5d0f3ca10ff1537d423c1b0f9a8fb2ef6ed7564e6ea5f7ee687bbcdcc09e9",
+      "first": 1,
+      "last": 89,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "npc": 70,
+        "hazard": 19
+      },
+      "embeddedTypeActionCounts": {
+        "weapon/-": 72,
+        "armor/-": 33,
+        "melee/-": 158,
+        "action/reaction": 93,
+        "action/passive": 136,
+        "action/action": 132,
+        "consumable/-": 8,
+        "lore/-": 12,
+        "ammo/-": 12,
+        "spell/-": 186,
+        "equipment/-": 17,
+        "spellcastingEntry/-": 21,
+        "action/free": 14,
+        "shield/-": 4,
+        "treasure/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "troubles-in-grayce-bestiary-001.jsonl",
+      "sha256": "106b0e649632e1913060922e7703a81b290f5fb2fa350c3ce4d219c7ae6c521e",
+      "first": 1,
+      "last": 53,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "hazard": 26,
+        "npc": 27
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 36,
+        "action/passive": 58,
+        "melee/-": 53,
+        "action/action": 47,
+        "weapon/-": 22,
+        "armor/-": 10,
+        "action/free": 1,
+        "lore/-": 3,
+        "spellcastingEntry/-": 13,
+        "spell/-": 64,
+        "ammo/-": 2,
+        "shield/-": 1,
+        "equipment/-": 2
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "troubles-in-otari-bestiary-001.jsonl",
+      "sha256": "d1a787abe9fbe3e45bc08325976590962d48296950cfc4a8701095c4a49e6240",
+      "first": 1,
+      "last": 18,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "hazard": 6,
+        "npc": 12
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 12,
+        "melee/-": 26,
+        "action/action": 9,
+        "spell/-": 39,
+        "action/free": 1,
+        "spellcastingEntry/-": 4,
+        "armor/-": 7,
+        "weapon/-": 14,
+        "action/passive": 14,
+        "lore/-": 2,
+        "equipment/-": 4,
+        "consumable/-": 3,
+        "ammo/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "vaultlines-bestiary-001.jsonl",
+      "sha256": "3d56d7076b157f3bb2e09aac2affa4dbc792a85e930885747008d92c896afb78",
+      "first": 1,
+      "last": 112,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "npc": 78,
+        "hazard": 33,
+        "vehicle": 1
+      },
+      "embeddedTypeActionCounts": {
+        "action/action": 140,
+        "action/passive": 243,
+        "action/reaction": 84,
+        "melee/-": 152,
+        "armor/-": 11,
+        "spellcastingEntry/-": 42,
+        "spell/-": 515,
+        "equipment/-": 10,
+        "weapon/-": 22,
+        "lore/-": 35,
+        "action/free": 21,
+        "consumable/-": 6,
+        "effect/-": 6,
+        "shield/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "war-of-immortals-bestiary-001.jsonl",
+      "sha256": "39a3612d39168152e9cb6f98bf11ede04d433a2fc34c1973622a332bcdd441a2",
+      "first": 1,
+      "last": 16,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "npc": 11,
+        "hazard": 5
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 67,
+        "melee/-": 28,
+        "action/action": 40,
+        "action/reaction": 14,
+        "action/free": 8,
+        "weapon/-": 3,
+        "armor/-": 1,
+        "spell/-": 66,
+        "spellcastingEntry/-": 5,
+        "equipment/-": 2,
+        "consumable/-": 2
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "wardens-of-wildwood-bestiary-001.jsonl",
+      "sha256": "2220d13015e8cf37cdcb74a0a1f9d9c27afe6c68bff1d6688064183159315d08",
+      "first": 1,
+      "last": 90,
+      "previousRootCensus": false,
+      "rootTypeCounts": {
+        "npc": 73,
+        "hazard": 17
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 195,
+        "melee/-": 131,
+        "action/reaction": 56,
+        "action/action": 140,
+        "action/free": 13,
+        "ammo/-": 10,
+        "armor/-": 15,
+        "weapon/-": 38,
+        "lore/-": 20,
+        "spell/-": 265,
+        "spellcastingEntry/-": 35,
+        "equipment/-": 12,
+        "consumable/-": 6,
+        "treasure/-": 2,
+        "effect/-": 2
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "fall-of-plaguestone-001.jsonl",
+      "sha256": "2e38d3794bbfb46c07fa0660d4e48a4c7cca083143a1c95c9a4d3acf05a1a759",
+      "first": 1,
+      "last": 24,
+      "previousRootCensus": true,
+      "rootTypeCounts": {
+        "npc": 21,
+        "hazard": 3
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 48,
+        "action/reaction": 13,
+        "action/action": 23,
+        "action/passive": 21,
+        "equipment/-": 5,
+        "armor/-": 6,
+        "weapon/-": 20,
+        "lore/-": 1,
+        "treasure/-": 3,
+        "consumable/-": 10,
+        "backpack/-": 1,
+        "ammo/-": 2,
+        "action/free": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "hazards-001.jsonl",
+      "sha256": "7bb98995eae09878b24b4ee37715d0d439454b00488d230c704f3034bd71c33e",
+      "first": 1,
+      "last": 53,
+      "previousRootCensus": true,
+      "rootTypeCounts": {
+        "hazard": 53
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 52,
+        "action/passive": 14,
+        "melee/-": 12,
+        "action/free": 2
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-dark-archive-001.jsonl",
+      "sha256": "4ddfb8ab23239bd681fb6b206aba2d523d5b17c8aa668ab00d16b1eb52c303be",
+      "first": 1,
+      "last": 31,
+      "previousRootCensus": true,
+      "rootTypeCounts": {
+        "hazard": 20,
+        "npc": 11
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 23,
+        "spell/-": 32,
+        "spellcastingEntry/-": 3,
+        "action/passive": 22,
+        "action/free": 4,
+        "melee/-": 19,
+        "action/action": 19,
+        "lore/-": 3,
+        "equipment/-": 2,
+        "weapon/-": 1,
+        "treasure/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "standalone-adventures-001.jsonl",
+      "sha256": "8e942f1348ddd4aa8993ee37124ed2ce409fef2fe07cdb5edc1d86ac6d2ad44e",
+      "first": 1,
+      "last": 18,
+      "previousRootCensus": true,
+      "rootTypeCounts": {
+        "npc": 17,
+        "hazard": 1
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 24,
+        "melee/-": 35,
+        "action/reaction": 6,
+        "ammo/-": 3,
+        "armor/-": 3,
+        "weapon/-": 9,
+        "spellcastingEntry/-": 2,
+        "spell/-": 12,
+        "backpack/-": 1,
+        "action/action": 13,
+        "treasure/-": 2,
+        "consumable/-": 1,
+        "equipment/-": 2,
+        "lore/-": 1,
+        "action/free": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "vehicles-001.jsonl",
+      "sha256": "b4a203c254f84ac326b4bc9e0d39b75f98e747557ab38d0f4a6b9c3bde2302a8",
+      "first": 1,
+      "last": 100,
+      "previousRootCensus": true,
+      "rootTypeCounts": {
+        "vehicle": 100
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 152,
+        "action/action": 31,
+        "action/reaction": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    }
+  ]
+}

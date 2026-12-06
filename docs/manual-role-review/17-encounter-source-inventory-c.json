@@ -1,0 +1,454 @@
+{
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "kind": "source-metadata-observation-only",
+  "scope": "remaining encounter root files, indexes 32–47",
+  "entries": [
+    {
+      "file": "pathfinder-bestiary-002.jsonl",
+      "sha256": "80682c498e87cd63b68eded30c04cda93a2283d11027bb1edc9dd5c5c3cf0a21",
+      "first": 1,
+      "last": 5,
+      "rootTypeCounts": {
+        "npc": 5
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 16,
+        "action/reaction": 4,
+        "melee/-": 14,
+        "spellcastingEntry/-": 4,
+        "action/passive": 13,
+        "action/action": 7,
+        "weapon/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-bestiary-2-001.jsonl",
+      "sha256": "e47e9e2ac3471e69197bc6cfd980615b74b6776348e46d58bdcd7b8c6fc86ce9",
+      "first": 1,
+      "last": 151,
+      "rootTypeCounts": {
+        "npc": 151
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 288,
+        "action/passive": 410,
+        "action/free": 20,
+        "action/action": 280,
+        "spell/-": 496,
+        "spellcastingEntry/-": 66,
+        "action/reaction": 72,
+        "consumable/-": 5,
+        "weapon/-": 35,
+        "ammo/-": 5,
+        "armor/-": 10,
+        "lore/-": 13,
+        "equipment/-": 4,
+        "shield/-": 1,
+        "backpack/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-bestiary-3-001.jsonl",
+      "sha256": "2c3dae2971b97304128732e69ded0a68bd55b9917153df0fc84654ccee5c1a6e",
+      "first": 1,
+      "last": 157,
+      "rootTypeCounts": {
+        "npc": 157
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 447,
+        "melee/-": 249,
+        "action/action": 242,
+        "spell/-": 456,
+        "spellcastingEntry/-": 66,
+        "ammo/-": 9,
+        "action/reaction": 59,
+        "weapon/-": 41,
+        "armor/-": 8,
+        "lore/-": 31,
+        "equipment/-": 9,
+        "action/free": 15,
+        "shield/-": 4,
+        "consumable/-": 5
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-monster-core-001.jsonl",
+      "sha256": "cda909cde9bf4854a325519016093cb98eb83b1d6cf94d74a7131dc7a9ebad43",
+      "first": 1,
+      "last": 223,
+      "rootTypeCounts": {
+        "npc": 223
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 917,
+        "action/passive": 561,
+        "melee/-": 465,
+        "lore/-": 53,
+        "spellcastingEntry/-": 115,
+        "action/action": 388,
+        "action/free": 27,
+        "action/reaction": 108,
+        "weapon/-": 106,
+        "ammo/-": 23,
+        "shield/-": 6,
+        "armor/-": 30,
+        "equipment/-": 12,
+        "consumable/-": 5,
+        "effect/-": 4,
+        "condition/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-monster-core-002.jsonl",
+      "sha256": "bb64ef696e441be6ac9cba24eb6ff4563f5f52f47f4f1c4a906af7bdfe9483d8",
+      "first": 1,
+      "last": 228,
+      "rootTypeCounts": {
+        "npc": 228
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 906,
+        "lore/-": 45,
+        "action/passive": 585,
+        "action/reaction": 107,
+        "spellcastingEntry/-": 118,
+        "melee/-": 483,
+        "action/action": 409,
+        "action/free": 21,
+        "equipment/-": 16,
+        "weapon/-": 97,
+        "armor/-": 27,
+        "ammo/-": 18,
+        "shield/-": 2,
+        "effect/-": 6,
+        "backpack/-": 1,
+        "condition/-": 2,
+        "treasure/-": 1,
+        "consumable/-": 3
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-monster-core-003.jsonl",
+      "sha256": "68a38a582bb595d3b8fc75913bf8b9d3f156f34e8177e153f8bdd1c6dc7ccd2f",
+      "first": 1,
+      "last": 41,
+      "rootTypeCounts": {
+        "npc": 41
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 100,
+        "melee/-": 83,
+        "action/action": 68,
+        "weapon/-": 17,
+        "action/reaction": 24,
+        "action/free": 4,
+        "spell/-": 197,
+        "spellcastingEntry/-": 24,
+        "lore/-": 6,
+        "armor/-": 5,
+        "ammo/-": 4,
+        "consumable/-": 1,
+        "equipment/-": 2,
+        "condition/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-monster-core-2-001.jsonl",
+      "sha256": "9afb4357d4a7f224f23c4134a05504b7dd9f638da4514025b18db2c762eab3d8",
+      "first": 1,
+      "last": 227,
+      "rootTypeCounts": {
+        "npc": 227
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 992,
+        "lore/-": 78,
+        "action/action": 419,
+        "action/free": 33,
+        "action/reaction": 111,
+        "melee/-": 420,
+        "action/passive": 615,
+        "spellcastingEntry/-": 124,
+        "weapon/-": 56,
+        "armor/-": 16,
+        "equipment/-": 19,
+        "treasure/-": 3,
+        "effect/-": 4,
+        "shield/-": 1,
+        "ammo/-": 8,
+        "consumable/-": 4
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-monster-core-2-002.jsonl",
+      "sha256": "c98280735eb11d3af8725db16d72d97fb31ab978a9bc7f3b8d91ad191ed33d9b",
+      "first": 1,
+      "last": 206,
+      "rootTypeCounts": {
+        "npc": 205,
+        "hazard": 1
+      },
+      "embeddedTypeActionCounts": {
+        "spellcastingEntry/-": 114,
+        "spell/-": 1004,
+        "action/action": 391,
+        "action/passive": 597,
+        "melee/-": 404,
+        "action/reaction": 126,
+        "weapon/-": 55,
+        "armor/-": 17,
+        "action/free": 28,
+        "shield/-": 5,
+        "lore/-": 65,
+        "equipment/-": 21,
+        "effect/-": 5,
+        "treasure/-": 1,
+        "ammo/-": 5,
+        "consumable/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-monster-core-2-003.jsonl",
+      "sha256": "0d648bcf69fd1b8c4b06158803ba5038504e1be1809381716bb8bfd617f41cdf",
+      "first": 1,
+      "last": 13,
+      "rootTypeCounts": {
+        "npc": 13
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 35,
+        "melee/-": 31,
+        "action/passive": 33,
+        "action/action": 25,
+        "spellcastingEntry/-": 8,
+        "action/reaction": 3,
+        "lore/-": 3,
+        "weapon/-": 4,
+        "action/free": 3,
+        "armor/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-npc-core-001.jsonl",
+      "sha256": "dcfa3c2200e12c6e696c8af4d0b6ae5301932e0e8458e958d0e717241d250e3c",
+      "first": 1,
+      "last": 208,
+      "rootTypeCounts": {
+        "npc": 208
+      },
+      "embeddedTypeActionCounts": {
+        "action/action": 267,
+        "action/passive": 412,
+        "lore/-": 166,
+        "spell/-": 785,
+        "equipment/-": 211,
+        "melee/-": 551,
+        "armor/-": 111,
+        "spellcastingEntry/-": 74,
+        "weapon/-": 291,
+        "action/free": 10,
+        "shield/-": 8,
+        "action/reaction": 94,
+        "ammo/-": 68,
+        "consumable/-": 43,
+        "treasure/-": 12,
+        "backpack/-": 4,
+        "effect/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pathfinder-npc-core-002.jsonl",
+      "sha256": "7c310d0bd3d041f295706732fb0b8daeae94f1528c9e3b98c88267a9c5fee5c1",
+      "first": 1,
+      "last": 63,
+      "rootTypeCounts": {
+        "npc": 63
+      },
+      "embeddedTypeActionCounts": {
+        "spellcastingEntry/-": 24,
+        "spell/-": 197,
+        "melee/-": 168,
+        "weapon/-": 88,
+        "equipment/-": 54,
+        "shield/-": 3,
+        "action/reaction": 28,
+        "action/action": 74,
+        "lore/-": 43,
+        "action/passive": 129,
+        "armor/-": 27,
+        "ammo/-": 23,
+        "consumable/-": 12,
+        "backpack/-": 1,
+        "treasure/-": 3,
+        "action/free": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pfs-introductions-bestiary-001.jsonl",
+      "sha256": "9cd48e25096d10199d42ea64c9a4315fff086672cad368abf45bcd095e5c7155",
+      "first": 1,
+      "last": 13,
+      "rootTypeCounts": {
+        "hazard": 9,
+        "npc": 4
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 9,
+        "action/passive": 8,
+        "melee/-": 7,
+        "action/action": 8,
+        "action/free": 1,
+        "spellcastingEntry/-": 2,
+        "spell/-": 3,
+        "lore/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pfs-season-1-bestiary-001.jsonl",
+      "sha256": "a1630fec2d15dfc45b98f1f169121eed9160568b6a16f2243fce324bd294b765",
+      "first": 1,
+      "last": 331,
+      "rootTypeCounts": {
+        "npc": 259,
+        "hazard": 72
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 142,
+        "weapon/-": 190,
+        "melee/-": 495,
+        "armor/-": 71,
+        "action/passive": 389,
+        "action/action": 255,
+        "spell/-": 625,
+        "spellcastingEntry/-": 108,
+        "consumable/-": 20,
+        "backpack/-": 2,
+        "treasure/-": 4,
+        "ammo/-": 39,
+        "lore/-": 50,
+        "action/free": 20,
+        "equipment/-": 85,
+        "condition/-": 6,
+        "shield/-": 11
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pfs-season-2-bestiary-001.jsonl",
+      "sha256": "bd8046e6956e16b39666e3d930de95050ada96282cd06df2599a78e5c9cc9dfc",
+      "first": 1,
+      "last": 254,
+      "rootTypeCounts": {
+        "npc": 199,
+        "hazard": 55
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 154,
+        "action/passive": 393,
+        "melee/-": 382,
+        "weapon/-": 127,
+        "ammo/-": 29,
+        "action/action": 223,
+        "armor/-": 43,
+        "lore/-": 21,
+        "spell/-": 420,
+        "spellcastingEntry/-": 59,
+        "action/free": 14,
+        "equipment/-": 37,
+        "condition/-": 7,
+        "consumable/-": 17,
+        "shield/-": 1,
+        "treasure/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pfs-season-3-bestiary-001.jsonl",
+      "sha256": "e012361100851691e49f739fa270386ab340849741d4f35fc4461af480cf17b6",
+      "first": 1,
+      "last": 277,
+      "rootTypeCounts": {
+        "npc": 197,
+        "hazard": 80
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 369,
+        "action/passive": 373,
+        "action/action": 225,
+        "action/reaction": 144,
+        "action/free": 13,
+        "spell/-": 456,
+        "spellcastingEntry/-": 65,
+        "backpack/-": 5,
+        "treasure/-": 14,
+        "weapon/-": 157,
+        "consumable/-": 30,
+        "lore/-": 41,
+        "armor/-": 55,
+        "equipment/-": 52,
+        "shield/-": 9,
+        "ammo/-": 25,
+        "condition/-": 2
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "pfs-season-4-bestiary-001.jsonl",
+      "sha256": "0fb0212afa14c5497176040b0d493b3046176b436f71b9b69c6dd4b201da7f16",
+      "first": 1,
+      "last": 220,
+      "rootTypeCounts": {
+        "npc": 175,
+        "hazard": 45
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 349,
+        "weapon/-": 159,
+        "equipment/-": 46,
+        "action/passive": 371,
+        "ammo/-": 24,
+        "armor/-": 73,
+        "action/action": 210,
+        "lore/-": 63,
+        "spell/-": 560,
+        "spellcastingEntry/-": 92,
+        "action/free": 19,
+        "condition/-": 6,
+        "action/reaction": 120,
+        "consumable/-": 17,
+        "shield/-": 9,
+        "effect/-": 4
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    }
+  ]
+}
