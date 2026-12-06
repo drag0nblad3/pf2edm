@@ -1,3 +1,4 @@
+import {previewMovementRoute} from '../src/lib/rules/integration/boardActionPlanning';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
@@ -119,6 +120,7 @@ assert.equal(reviewedFlySpeed({...flyingWisp,monsterSaveRoot:{...flyingWisp.mons
 assert.equal(computeReachableCells(flyingWisp,flightEncounter,flightTiles,[flyingWisp],'stride').size,0,'fly-only root cannot Stride');
 const flightCells=reviewedHorizontalFlightCells(flyingWisp,flightEncounter,flightTiles,[flyingWisp]);
 assert.equal(flightCells.get('10,0')?.cost,50,'fly Speed ignores ground difficult terrain');
+assert.equal(previewMovementRoute(flyingWisp,'fly',flightCells.get('10,0')!,[flyingWisp],flightTiles).budgetFt,50);
 assert.equal(flightCells.has('11,0'),false);
 assert.equal(reviewedHorizontalFlightCells({...flyingWisp,conditions:[{name:'Grabbed'}]},flightEncounter,flightTiles,[]).size,0);
 for(const terrain of [{x:1,y:0,terrain:'wall' as const},{x:1,y:0,terrain:'hazard' as const},{x:1,y:0,terrain:'open' as const,elevationFt:5}]){
