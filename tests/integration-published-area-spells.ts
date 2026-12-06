@@ -120,7 +120,8 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  const key=Object.keys(raw.system.damage)[0];
  assert.equal(raw.system.damage[key].formula,'1d8');assert.equal(raw.system.damage[key].type,'acid');
  assert.equal(raw.system.heightening.interval,2);assert.equal(raw.system.heightening.damage[key],'1d8');
- assert.ok(raw.system.description.value.includes('persistent acid damage'));
+ assert.match(raw.system.description.value,/critical failure, the creature also takes @Damage\[\(1\+floor\(\(@item\.rank -1\)\/2\)\)\[persistent,acid\]\] damage/);
+ assert.match(raw.system.description.value,/persistent damage on a critical failure increases by 1/);
  assert.deepEqual(raw.system.rules,[]);
  for(const level of [1,3,5]){
   const draft=createRecommendedDraft('Wizard',level);
