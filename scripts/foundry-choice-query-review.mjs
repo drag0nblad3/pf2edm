@@ -94,7 +94,7 @@ export function buildOwnedWeaponChoiceDraft(document,row,binding){
   !Number.isSafeInteger(row.index)||row.index<0||row.id!==document.id+'/rule:'+row.index||!document.occurrenceIds?.includes(row.id)||
   row.reviewOperation?.status!=='lowered-review')return reject('stale-choice-query-binding');
  const raw=row.raw,checked=inspectChoiceQuery(raw);
- if(checked.issues.length||checked.filter.kind!=='owned-weapon-cohort'||!flag(raw.flag)||
+ if(checked.issues.length||checked.filter.kind!=='owned-weapon-cohort'||!flag(raw.flag)||raw.ignored===true||row.dependencyIds?.length||
   !Object.keys(raw).every(k=>['key','flag','choices','predicate','ignored','label','prompt','adjustName','allowNoSelection'].includes(k))||
   raw.adjustName!==undefined&&raw.adjustName!==false||raw.allowNoSelection!==undefined&&typeof raw.allowNoSelection!=='boolean')return reject('unsupported-owned-weapon-choice-shape');
  if(!(binding.options instanceof Map)||binding.numericFacts!==undefined&&!(binding.numericFacts instanceof Map))return reject('explicit-choice-predicate-mapping-required');
