@@ -967,6 +967,15 @@
     ]
   },
   {
+    "id": "effect.target-outcome-history",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomes.ts",
+      "symbol": "settleTargetOutcomeBoundary"
+    },
+    "testCandidate": "tests/rules-target-outcomes.test.ts"
+  },
+  {
     "id": "equipment.armor-penalty",
     "stage": "defined"
   },
