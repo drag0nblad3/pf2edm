@@ -7,7 +7,7 @@ import type { ActionDefinition, ActionRequest, ReactionDecision, StateChange } f
 import type { RuleSnapshot } from '../src/lib/rules/core/transactions';
 import { createMovementWindowHandler } from '../src/lib/rules/integration/movementWindows';
 
-type State={x:number;actions:number;hp:number;reaction:boolean};
+type State={x:number;actions:number;hp:number;reaction:boolean;speedFt?:number};
 const source={id:'test:stride',kind:'basic',name:'Stride'} as const;
 const definition:ActionDefinition={id:source.id,source,traits:{action:[{id:'move'}]},costs:[{id:'action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:'movement',type:'ground.move',data:{}}],automation:'automated'};
 const registry=new RuleRegistry();registry.registerAction(definition);
@@ -16,7 +16,7 @@ const mutate=(state:Readonly<State>,change:StateChange):State=>{
   case 'pay':return {...state,actions:state.actions-1};
   case 'move':return {...state,x:Number(change.data.x)};
   case 'hazard':return {...state,hp:Math.max(0,state.hp-2)};
-  case 'reaction':return {...state,reaction:false,hp:Math.max(0,state.hp-Number(change.data.damage))};
+  case 'reaction':return {...state,reaction:false,hp:Math.max(0,state.hp-Number(change.data.damage)),...(state.speedFt===undefined?{}:{speedFt:5})};
   default:throw Error('Unknown change');
  }
 };
@@ -25,6 +25,7 @@ effects.register(createMovementWindowHandler<State>({
  path:()=>({points:[0,1,2,3].map(x=>({x,y:0,zFt:0})),cost:15,suppressReactions:false}),
  position:s=>({x:s.x,y:0,zFt:0}),
  canContinue:s=>s.hp>0,
+ step:(s,_i,_from,_to,p)=>p.spentFt+5<=(s.speedFt??15)?{spentFt:p.spentFt+5,ruggedUsed:p.ruggedUsed}:null,
  move:(_s,i,_from,to,index)=>[{id:i.occurrenceId+':move:'+index,type:'move',source,entityId:'mover',data:{x:to.x}}],
  enter:(s,i,_from,to,index)=>to.x===1?{status:s.hp<=2?'disrupted':'continue',changes:[{id:i.occurrenceId+':hazard:'+index,type:'hazard',source,entityId:'mover',data:{}}],events:[],trace:[]}:{status:'continue',changes:[],events:[],trace:[]},
  // Fixture provider, not a production Strike implementation. The same reactor
@@ -79,3 +80,12 @@ const hazardKnockout=resolver.execute({...initial,state:{...initial.state,hp:2}}
 assert.equal(hazardKnockout.status,'disrupted');
 assert.deepEqual(hazardKnockout.snapshot.state,{x:1,actions:2,hp:0,reaction:true});
 assert.equal(hazardKnockout.snapshot.receipts[0].events.filter(e=>e.type==='movement.enter').length,1);
+
+const slowed=resolver.execute({...initial,state:{...initial.state,speedFt:15}},request,0,new SeededRandom(42));
+assert.equal(slowed.status,'pending');
+if(slowed.status!=='pending')throw Error('Expected movement reaction');
+const afterSlow=resolver.resume(JSON.parse(JSON.stringify(slowed.snapshot)),{...accepted,windowId:slowed.pending.windowId,choiceId:slowed.pending.choices[0].id},1,new SeededRandom(99));
+assert.equal(afterSlow.status,'disrupted');
+assert.equal(afterSlow.snapshot.state.x,1);
+assert.equal(afterSlow.snapshot.state.actions,2);
+assert.deepEqual(afterSlow.snapshot.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.spentFt),[5]);
