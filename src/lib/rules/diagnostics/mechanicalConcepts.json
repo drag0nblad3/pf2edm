@@ -811,6 +811,15 @@
     ]
   },
   {
+    "id": "effect.component-checkpoint-inventory",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectComponentState.ts",
+      "symbol": "validateEffectComponentState"
+    },
+    "testCandidate": "tests/rules-paid-aura-cast.cases.ts"
+  },
+  {
     "id": "effect.composition-branch",
     "stage": "implemented",
     "implementation": {

@@ -1,3 +1,8 @@
+import {targetOutcomeComponentBinding,type EffectComponentState} from '../src/lib/rules/effects/effectComponentState';
+import {targetOutcomeChange,type TargetOutcomeAuthority,type TargetOutcomeEvidence} from '../src/lib/rules/effects/targetOutcomeEvidence';
+import type {TargetOutcomePolicy} from '../src/lib/rules/effects/targetOutcomes';
+import {commitResolution} from '../src/lib/rules/core/transactions';
+import type {Json,RuleEvent} from '../src/lib/rules/core/contracts';
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
 import type {ReviewedAuraApplication} from '../src/lib/rules/integration/reviewedAuraMembership';
@@ -55,6 +60,25 @@ export function verifyPaidAuraCast(actors:Combatant[],encounter:CombatEncounterD
  const checkpoint:EncounterCheckpoint={version:1,identity:'paid-aura-fixture',snapshot:grow.value.snapshot,ownerId:caster.id,round:2,sequence:3,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active',auraGroups:[...grow.value.authority.groups]};
  const decode=(value:EncounterCheckpoint,authority=census)=>decodeEncounterCheckpoint(JSON.stringify(value),checkpoint.identity,undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,authority);
  assert.deepEqual(decode(checkpoint),JSON.parse(JSON.stringify(checkpoint)));
+ // Exercise the real save decoder with one generic component on a real
+ // independently reconstructed paid parent. Synthetic eligibility evidence
+ // is not a claim of live Bane or aura-saving-throw execution.
+ const parent=grow.value.authority.groups[0],policy:TargetOutcomePolicy={ruleId:'fixture:eligibility',outcomes:['eligible'],applies:['eligible'],terminal:['eligible'],onEntry:'unresolved',onRetry:'never',retainOutside:true};
+ const evidence:TargetOutcomeEvidence={request:{id:'component-boundary',actorId:caster.id,actionId:'fixture:observe',targetIds:[ally.id]},boundary:{eventId:'component-boundary:entry',trigger:'entry',eligibleIds:[ally.id]},results:[{targetId:ally.id,outcome:'eligible'}],clock:{nowSeconds:12}};
+ const boundaryEvent:RuleEvent={id:evidence.boundary.eventId,type:'movement.enter',actorId:caster.id,actionId:evidence.request.actionId,transactionId:evidence.request.id,targetIds:[ally.id],data:{}};
+ const composedSnapshot=commitResolution(checkpoint.snapshot,checkpoint.snapshot.state,evidence.request,{changes:[targetOutcomeChange(parent,definition.occurrence.source,policy,evidence)],events:[boundaryEvent],trace:[]},'completed').snapshot;
+ const componentAuthority:TargetOutcomeAuthority={group:parent,source:definition.occurrence.source,policy,activationRequest:checkpoint.snapshot.receipts[0].request,activationClock:{nowSeconds:6},history:[evidence]};
+ const binding=targetOutcomeComponentBinding<Combatant[]>(componentAuthority,{nowSeconds:12});
+ const component:EffectComponentState={groupId:binding.groupId,ownerId:binding.ownerId,sourceId:binding.sourceId,componentId:binding.componentId,kind:binding.kind,value:binding.derive(composedSnapshot)};
+ const composed:EncounterCheckpoint={...checkpoint,snapshot:composedSnapshot,effectComponents:[component]};
+ const decodeComposed=(saved:EncounterCheckpoint,authority={components:[binding]})=>decodeEncounterCheckpoint(JSON.stringify(saved),checkpoint.identity,undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,census,undefined,undefined,authority);
+ assert.deepEqual(decodeComposed(composed),JSON.parse(JSON.stringify(composed)));
+ assert.throws(()=>decode(composed),/authoritative component inventory/);
+ assert.throws(()=>decodeComposed({...composed,effectComponents:[]}),/Incomplete effect component/);
+ assert.throws(()=>decodeComposed({...composed,effectComponents:[{...component,value:{forged:true} as Json}]}),/differs from authoritative/);
+ assert.throws(()=>decodeComposed(composed,{components:[]}),/Incomplete effect component/);
+ assert.throws(()=>decodeComposed({...composed,effectComponents:[{...component,groupId:'missing'}]}),/differs from authoritative/);
+
  assert.throws(()=>decode({...checkpoint,auraGroups:checkpoint.auraGroups!.map(g=>({...g,duration:{kind:'elapsed',expiresAtSeconds:67}}))}),/authoritative lifecycle/);
  assert.throws(()=>decode(checkpoint,{...census,active:[{cast:proof,growths:[]}]}),/lifecycle receipt inventory/);
  assert.throws(()=>decode(checkpoint,{...census,active:[{cast:proof,growths:[{requestId:'paid-grow',round:2,nowSeconds:13}]}]}),/growth receipt/);
