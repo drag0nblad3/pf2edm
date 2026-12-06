@@ -1,7 +1,7 @@
 import type {ActionDefinition,EffectDefinition,EffectOutcomeGate,Json,RuleIssue} from './contracts';
 import type {EffectHandler} from './effectRegistry';
 import {EffectRegistry} from './effectRegistry';
-import {validEffectOutcomeGate,validateActionDefinition} from './definitionValidation';
+import {effectOutcomeTests,validEffectOutcomeGate,validateActionDefinition} from './definitionValidation';
 import {equalJson,isJson,isNonemptyString,isRecord} from './predicates';
 import {compilePrimitiveSteps} from './primitiveCompositionCompiler.mjs';
 
@@ -26,6 +26,9 @@ export interface PrimitiveActionReview {
   * Shared damage rolls, linked pools, selection and geometry remain owned by
   * the native action provider; this is not permission to invent recipients. */
  readonly targetFanout?:'independent';
+ /** Native effect-major order: action-wide leaves once, target leaves in
+  * the authoritative target order. Explicit only for mixed-scope fanout. */
+ readonly targetOrder?:'effect-major';
 }
 export type PrimitiveBindingResult={ok:true;definition:ActionDefinition}|{ok:false;issues:readonly RuleIssue[]};
 export interface PrimitiveNativeContract<S,A> {
@@ -86,9 +89,16 @@ export class PrimitiveNativeRegistry<S,A>{
   const multi=target.min!==1||target.max!==1;
   if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<1||target.max<target.min||target.max>128))
    fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
+  const hasAction=plan.operations.some(o=>o.scope==='action'),hasTarget=plan.operations.some(o=>o.scope==='target');
+  const mixed=multi&&hasAction&&hasTarget;
+  if(mixed&&(!fanout||review.targetOrder!=='effect-major'))
+   fail(review.action.id,'unsupported-mixed-fanout','Mixed scopes require reviewed native effect-major order');
+  if(!mixed&&review.targetOrder!==undefined)
+   fail(review.action.id,'unexpected-target-order','Mixed-scope ordering is not applicable');
   const effects:EffectDefinition[]=[];
   const domains=new Map<string,readonly string[]>();
   const producers=new Map<string,PrimitiveOperation>();
+  const numericProducers=new Map<string,PrimitiveOperation>();
   // Limit concurrently possible packets, not the number of written branches.
   // Gates on one producer are mutually exclusive by native outcome semantics.
   // Different producers may all fire; sum their maxima conservatively.
@@ -120,16 +130,15 @@ export class PrimitiveNativeRegistry<S,A>{
    if(op.when!==undefined){
     if(!validEffectOutcomeGate(op.when)){fail(op.id,'invalid-outcome-edge','Invalid outcome gate');continue;}
     when=op.when as EffectOutcomeGate;
-    const prior=effects.find(e=>e.id===when!.effectId),domain=domains.get(when.effectId);
-    if(!prior||!domain||op.scope!=='target'&&prior.scope==='target'||!when.outcomes.every(v=>domain.includes(v))){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
+    if(!effectOutcomeTests(when).every(test=>{
+     const prior=effects.find(e=>e.id===test.effectId),domain=domains.get(test.effectId);
+     return !!prior&&!!domain&&(op.scope==='target'||prior.scope!=='target')&&test.outcomes.every(v=>domain.includes(v));
+    })){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
    }
    if(op.scope==='target'&&(multi||explicitEach)&&!fanout){
     fail(op.id,'unsupported-target-scope','Independent target fanout requires full source review');continue;
    }
-   if(fanout&&multi&&op.scope!=='target'){
-    fail(op.id,'unsupported-mixed-fanout','Mixed action and target effects need a reviewed ordering policy');continue;
-   }
-   const contract=this.contracts.get(op.type);
+    const contract=this.contracts.get(op.type);
    if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
    if(contract.maxPlanOccurrences!==undefined&&(operationCounts.get(op.type)??0)>contract.maxPlanOccurrences){fail(op.id,'unsupported-effect-batching','Multiple leaf occurrences need a reviewed shared effect settlement');continue;}
    if(op.scope==='target'&&contract.handler.targetScoped!==true){fail(op.id,'unsupported-target-handler','Native target scope not declared');continue;}
@@ -139,27 +148,40 @@ export class PrimitiveNativeRegistry<S,A>{
    // The existing EffectRegistry supplies exact occurrence IDs and target
    // order. Bind the leaf to one occurrence, never run a second fanout loop.
    const occurrence=explicitEach?{...op,data:{...op.data,...(op.data.recipient==='each-recipient'?{recipient:'recipient'}:{}),...(op.data.actor==='each-recipient'?{actor:'recipient'}:{})}}:op;
-   const emit=(id:string,gate:EffectOutcomeGate|undefined,prior?:{producer:PrimitiveOperation;outcome:string})=>{
+   const emit=(id:string,gate:EffectOutcomeGate|undefined,prior?:{producer:PrimitiveOperation;outcome:string},read?:EffectDefinition['read'])=>{
     const bound=contract.bind(occurrence,review,authority,prior);
     if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);return false;}
     if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');return false;}
-    effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{})});
+    effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
     return true;
    };
-   if(Object.hasOwn(op.data,'producerId')){
+   if(Object.hasOwn(op.data,'valueOutput')){
+    const id=op.data.producerId,output=op.data.valueOutput;
+    const prior=isNonemptyString(id)?numericProducers.get(id):undefined;
+    const native=prior&&this.contracts.get(prior.type)?.handler;
+    const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
+    const tests=when?effectOutcomeTests(when):[];
+    if(!prior||!isNonemptyString(output)||!native?.numericOutputs?.includes(output)||!contract.handler.numericInput||
+      prior.scope!==op.scope&&!(prior.scope==='target'&&op.scope==='action'&&!multi)||
+      !guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){
+     fail(op.id,'unsupported-numeric-edge','Prior numeric value requires exact reachable native occurrence and scope');continue;
+    }
+    emit(op.id,when,undefined,{effectId:prior.id,output});
+   }else if(Object.hasOwn(op.data,'producerId')){
     const id=op.data.producerId;
     const prior=isNonemptyString(id)?producers.get(id):undefined,domain=prior?domains.get(prior.id):undefined;
     const spec=contract.degreeInput;
-    if(!prior||!spec||!domain||prior.type!==spec.producerType||prior.scope!==op.scope||prior.when!==undefined||
-       contract.handler.outcomes||domain.length!==spec.outcomes.length||!spec.outcomes.every(d=>domain.includes(d))||
-       when&&when.effectId!==prior.id){
+    if(!prior||!spec||!domain||prior.type!==spec.producerType||prior.scope!==op.scope||
+       contract.handler.outcomes||domain.length!==spec.outcomes.length||!spec.outcomes.every(d=>domain.includes(d))){
      fail(op.id,'unsupported-value-edge','Only declared finite compatible prior degree bindings supported');continue;
     }
-    for(const outcome of spec.outcomes.filter(d=>!when||when.outcomes.includes(d))){
-     emit(op.id+':degree:'+outcome,{effectId:prior.id,outcomes:[outcome]},{producer:prior,outcome});
+    const tests=when?effectOutcomeTests(when):[],own=tests.find(t=>t.effectId===prior.id),others=tests.filter(t=>t.effectId!==prior.id);
+    for(const outcome of spec.outcomes.filter(d=>!own||own.outcomes.includes(d))){
+     emit(op.id+':degree:'+outcome,{effectId:prior.id,outcomes:[outcome],...(others.length?{and:others}:{})},{producer:prior,outcome});
     }
-   }else if(emit(op.id,when)&&contract.handler.outcomes){
-    domains.set(op.id,contract.handler.outcomes);producers.set(op.id,occurrence);
+   }else if(emit(op.id,when)){
+    if(contract.handler.outcomes){domains.set(op.id,contract.handler.outcomes);producers.set(op.id,occurrence);}
+    if(contract.handler.numericOutputs)numericProducers.set(op.id,occurrence);
    }
   }
   // Explicit empty outcomes have no native mutation. Validate their exact
@@ -167,9 +189,11 @@ export class PrimitiveNativeRegistry<S,A>{
   // throwing away a meaningful no-effect declaration.
   for(const marker of plan.outcomeMarkers){
    const m=marker as {id:string;outcome:string;when:EffectOutcomeGate};
-   const domain=domains.get(m.when.effectId);
-   if(!validEffectOutcomeGate(m.when)||!domain||!m.when.outcomes.every(v=>domain.includes(v))||
-    effects.some(e=>e.id!==m.when.effectId&&e.scope==='target'&&(!e.when||e.when.effectId===m.when.effectId&&e.when.outcomes.some(v=>m.when.outcomes.includes(v)))))
+   if(!validEffectOutcomeGate(m.when)){fail(m.id,'conflicting-outcome-marker','Malformed no-effect marker');continue;}
+   const tests=effectOutcomeTests(m.when);
+   if(!tests.every(t=>domains.get(t.effectId)&&t.outcomes.every(v=>domains.get(t.effectId)!.includes(v)))||
+    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&e.scope==='target'&&
+      (!e.when||!effectOutcomeTests(e.when).some(t=>tests.some(m=>m.effectId===t.effectId&&!m.outcomes.some(v=>t.outcomes.includes(v)))))))
     fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
   }
   if(issues.length)return {ok:false,issues};

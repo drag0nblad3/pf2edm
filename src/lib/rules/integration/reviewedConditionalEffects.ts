@@ -59,6 +59,13 @@ export function lowerReviewedRecipientPredicate(raw:unknown):Predicate|undefined
  if(raw.negated===true)predicate={not:predicate};
  return unless?{not:predicate}:predicate;
 }
+/** Existing predicate facts are tri-state; the recipient trait/willingness
+ * lowering additionally requires explicitly typed boolean values. */
+export function reviewedRecipientFactsComplete(predicate:Predicate,scope:RuntimeContext):boolean{
+ if('not'in predicate)return reviewedRecipientFactsComplete(predicate.not,scope);
+ if('all'in predicate)return predicate.all.every(p=>reviewedRecipientFactsComplete(p,scope));
+ return 'fact'in predicate&&Object.hasOwn(scope.context.facts,predicate.fact)&&typeof scope.context.facts[predicate.fact]==='boolean';
+}
 export interface ReviewedRecipientBranch {
  readonly sourceId:string;
  readonly sourceFingerprint:string;
@@ -84,12 +91,7 @@ export function selectReviewedPrimitiveBranch(candidate:{sourceId:string;sourceF
  // Native evaluator distinguishes missing facts. Also require the facts to
  // have the declared boolean type so malformed values cannot be mistaken
  // for known false, especially under negation.
- function validFacts(p:Predicate):boolean{
-  if('not'in p)return validFacts(p.not);
-  if('all'in p)return p.all.every(validFacts);
-  return 'fact'in p&&Object.hasOwn(scope.context.facts,p.fact)&&typeof scope.context.facts[p.fact]==='boolean';
- }
- if(!validFacts(predicate))return reject('Incomplete recipient facts');
+ if(!reviewedRecipientFactsComplete(predicate,scope))return reject('Incomplete recipient facts');
  const then=step.input.then,otherwise=step.input.otherwise??[];
  if(!isJson(then)||!isJson(otherwise))return reject('Invalid branch body');
  const plans=[compilePrimitiveSteps(then),compilePrimitiveSteps(otherwise)];

@@ -143,3 +143,28 @@ for(const a of [invalidScope,invalidDependency]){
 const targetOnly=register({...areaBase,id:'fixture:legacy-target',effects:[targetCheck]});
 assert.equal(legacy.execute(initial,{...request(targetOnly),targetIds:['a','b']},0,noRoll).status,'rejected');
 console.log('Target-local effect outcomes: independent saves, explicit scope, repeated pending windows, root fan-out, target receipt validation, and one payment.');
+
+// Numeric edges reuse exact native change evidence even after a suspended
+// target choice. The consumer cannot read a different target or a future
+// value. A tampered event disagrees with reconstructed native output.
+effects.register({type:'target.numeric-producer',targetScoped:true,numericOutputs:['amount'],
+ validate:()=>[],begin:(_s,v)=>({status:'continue',changes:[change(v.occurrenceId+':numeric',v.action.definition.source,v.targetId!,'penalty',v.targetId==='a'?2:3)],events:[],trace:[]}),
+ readNumericOutputs(v,changes){const c=changes.filter(c=>c.id===v.occurrenceId+':numeric'&&c.entityId===v.targetId);if(c.length!==1)throw Error('Missing numeric delta');return {amount:Number(c[0].data.value)};}});
+effects.register({type:'target.numeric-consumer',targetScoped:true,numericInput:true,validate:()=>[],begin:(_s,v)=>({status:'continue',changes:[change(v.occurrenceId,v.action.definition.source,v.targetId!,'hp',-v.inputValue!)],events:[],trace:[]})});
+const numericProducer={id:'value',type:'target.numeric-producer',scope:'target' as const,data:{}};
+const numericConsumer={id:'consume',type:'target.numeric-consumer',scope:'target' as const,read:{effectId:'value',output:'amount'},data:{}};
+const numericAction=register({...areaBase,id:'fixture:numeric-resume',effects:[numericProducer,{id:'numeric-window',type:'target.window',scope:'target',data:{}},numericConsumer]});
+const numericReq={...request(numericAction),targetIds:['a','b']};
+const numericPending=resolver.execute(initial,numericReq,0,noRoll);
+assert.equal(numericPending.status,'pending');
+if(numericPending.status!=='pending')throw Error('Missing numeric suspension');
+const numericDecision:ReactionDecision={id:'numeric-decline',transactionId:numericReq.id,windowId:numericPending.pending.windowId,choiceId:null};
+const numericSaved:RuleSnapshot<State>=JSON.parse(JSON.stringify(numericPending.snapshot));
+const numericDone=resolver.resume(numericSaved,numericDecision,numericSaved.revision,noRoll);
+assert.equal(numericDone.status,'completed',JSON.stringify(numericDone));assert.equal(numericDone.snapshot.state.hp,15);
+const numericBad={...numericSaved,pending:{...numericSaved.pending!,events:numericSaved.pending!.events.map(e=>e.type==='effect.outcome'&&e.data.effectId==='value'?{...e,data:{...e.data,values:{amount:999}}}:e)}};
+assert.equal(resolver.resume(numericBad,numericDecision,numericSaved.revision,noRoll).status,'rejected');
+for(const badRead of [{effectId:'missing',output:'amount'},{effectId:'value',output:'missing'}]){
+ const bad=register({...areaBase,id:'fixture:bad-numeric:'+badRead.effectId+badRead.output,effects:[numericProducer,{...numericConsumer,read:badRead}]});
+ assert.equal(resolver.execute(initial,{...request(bad),targetIds:['a','b']},0,noRoll).status,'rejected');
+}

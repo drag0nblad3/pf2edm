@@ -164,7 +164,7 @@ export class ActionResolver<S> {
       } else costs.push({ ...cost, amount });
     }
     const action: PreparedAction = { definition, context, costs, modifiers: collected.modifiers, exceptions };
-    if (!issues.length && definition.effects.some(e=>e.when!==undefined||e.scope==='target')) {
+    if (!issues.length && definition.effects.some(e=>e.when!==undefined||e.read!==undefined||e.scope==='target')) {
       if(!this.ports.resolvePhased||!this.ports.effectOutcomeSupport)issues.push(issue('effect-composition-unverified',definition.id,'No registered outcome composition runner installed'));
       else issues.push(...this.ports.effectOutcomeSupport(action));
     }
