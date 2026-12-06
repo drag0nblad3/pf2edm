@@ -111,6 +111,22 @@ import tokenEarthScampFullbody from '../assets/images/token_earth_scamp_17964845
 import tokenRatSwarmFullbody from '../assets/images/token_rat_swarm_1796587000849.jpg';
 import tokenBastionPhalanxFullbody from '../assets/images/token_bastion_phalanx_1796587002718.jpg';
 import tokenClockworkMageFullbody from '../assets/images/token_clockwork_mage_1796587008123.jpg';
+import tokenCinderDragonFullbody from '../assets/images/token_cinder_dragon_1796591510467.jpg';
+import tokenOsirianSphinxFullbody from '../assets/images/token_osirian_sphinx_1796591511956.jpg';
+import tokenOsirianGuardianFullbody from '../assets/images/token_osirian_guardian_1796593422230.jpg';
+import tokenArborealRegentFullbody from '../assets/images/token_arboreal_regent_1796593424426.jpg';
+import tokenGrimDaemonFullbody from '../assets/images/token_grim_daemon_1796593425627.jpg';
+import tokenLichPharaohFullbody from '../assets/images/token_lich_pharaoh_1796593428377.jpg';
+import tokenBehemothHippoFullbody from '../assets/images/token_behemoth_hippo_1796594103661.jpg';
+import tokenRiverDeinosuchusFullbody from '../assets/images/token_river_deinosuchus_1796594104052.jpg';
+import tokenCarnivorousBlobFullbody from '../assets/images/token_carnivorous_blob_1796594104797.jpg';
+import tokenGirtabliluSeerFullbody from '../assets/images/token_girtablilu_seer_1796594107136.jpg';
+import tokenCanyonShulnFullbody from '../assets/images/token_canyon_shuln_1796594108228.jpg';
+import tokenShiningChildFullbody from '../assets/images/token_shining_child_1796594109132.jpg';
+import tokenResurrectionDragonFullbody from '../assets/images/token_resurrection_dragon_1796594489468.jpg';
+import tokenContractDevilFullbody from '../assets/images/token_contract_devil_1796594491744.jpg';
+import tokenBrimorakDemonFullbody from '../assets/images/token_brimorak_demon_1796594493093.jpg';
+import tokenShriezyxHorrorFullbody from '../assets/images/token_shriezyx_horror_1796594493497.jpg';
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
 import tokenBrambleFullbody from '../assets/images/token_bramble_fullbody.jpg';
@@ -261,6 +277,22 @@ export const FULLBODY_TOKEN_ASSETS = {
   ratSwarm: tokenRatSwarmFullbody,
   bastionPhalanx: tokenBastionPhalanxFullbody,
   clockworkMage: tokenClockworkMageFullbody,
+  cinderDragon: tokenCinderDragonFullbody,
+  osirianSphinx: tokenOsirianSphinxFullbody,
+  osirianGuardian: tokenOsirianGuardianFullbody,
+  arborealRegent: tokenArborealRegentFullbody,
+  grimDaemon: tokenGrimDaemonFullbody,
+  lichPharaoh: tokenLichPharaohFullbody,
+  behemothHippo: tokenBehemothHippoFullbody,
+  riverDeinosuchus: tokenRiverDeinosuchusFullbody,
+  carnivorousBlob: tokenCarnivorousBlobFullbody,
+  girtabliluSeer: tokenGirtabliluSeerFullbody,
+  canyonShuln: tokenCanyonShulnFullbody,
+  shiningChild: tokenShiningChildFullbody,
+  resurrectionDragon: tokenResurrectionDragonFullbody,
+  contractDevil: tokenContractDevilFullbody,
+  brimorakDemon: tokenBrimorakDemonFullbody,
+  shriezyxHorror: tokenShriezyxHorrorFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,

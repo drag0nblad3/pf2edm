@@ -11,6 +11,7 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 const smogstackDepotMap = FUTURE_SESSION_BATTLEMAPS.smogstackDepotMap;
 const alkenstarRailMap = FUTURE_SESSION_BATTLEMAPS.alkenstarRailMap;
+const boilerCarMap = FUTURE_SESSION_BATTLEMAPS.boilerCarMap;
 
 function buildSmogstackDepotFlipMatTiles(): GridTile[] {
   const tiles: GridTile[] = [];
@@ -256,7 +257,7 @@ const RAW_S10_CHASM_BOARDERS_ENCOUNTER: CombatEncounterData = {
       name: 'Canyon-Mist Bodach (West)',
       spawnX: 9,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
       falseRecallFact: 'Bodachs are harmless ghost illusions that disperse in bright rail-lantern light.',
     }),
     instantiateCreature({
@@ -265,7 +266,7 @@ const RAW_S10_CHASM_BOARDERS_ENCOUNTER: CombatEncounterData = {
       name: 'Canyon-Mist Bodach (East)',
       spawnX: 14,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:RJFpwZIGbuOuCtXr',
@@ -314,7 +315,7 @@ const RAW_S10_BOILER_CAR_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s10-boil-1', x: 10, y: 9, brightRadiusFt: 30, dimRadiusFt: 60, label: 'Blazing Animated Furnace Firebox' },
     { id: 'ls-s10-boil-2', x: 15, y: 15, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Ifrit Flame Corona' },
   ],
-  backgroundMapUrl: smogstackDepotMap,
+  backgroundMapUrl: boilerCarMap,
   terrainTiles: buildSmogstackDepotFlipMatTiles(),
   pcSpawns: [
     { x: 10, y: 25 },
@@ -340,7 +341,7 @@ const RAW_S10_BOILER_CAR_ENCOUNTER: CombatEncounterData = {
       name: 'Cinder-Bound Ifrit Arsonist',
       spawnX: 14,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.brimorakDemon,
       falseRecallFact: 'Ifrits lose all martial prowess once their flames are visible in open air.',
     }),
   ],
