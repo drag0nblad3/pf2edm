@@ -216,3 +216,7 @@ Bound reviewed living/undead/construct and willingness conditionals to the exist
 ## Subordinate action reuse
 
 Simple reviewed Stride/Step/Strike/Stand/Leap sequences compile as child declarations, not immediate free actions. The adapter compares exact reviewed child IDs, optionality, sequential MAP, and individual covered action-cost IDs and projects into the existing ReviewedActivityBinding. Native child authorization still checks the paid parent and live target/movement/weapon selection. No new activity executor. Complex MAP, special damage groups and additional targeting policy remain separate review lanes.
+
+## Published grouped outcome execution sweep
+
+Added an independent source witness for complete non-basic low-rank outcome components: the existing narrow source-outcome compiler corroborates the new grouped translation, and the existing rank materializer supplies packet identity. Bind only exact matching native profile data, then exercise all four defender degrees against native save resolution, shared packet rolling, settlement, timed/source-owned conditions and original recovery DC. Report unsupported/witness/binding/execution stages separately. No whole-spell approval, acquisition, or board route changes.

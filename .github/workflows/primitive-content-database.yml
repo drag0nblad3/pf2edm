@@ -14,6 +14,7 @@ on:
       - 'src/lib/rules/integration/reviewedPrimitiveSaveProfile.ts'
       - 'scripts/primitive-published-gameplay-sweep.ts'
       - 'scripts/primitive-translated-runtime-sweep.ts'
+      - 'scripts/primitive-outcome-runtime-sweep.ts'
       - 'scripts/build-primitive-content-database.mjs'
       - 'scripts/foundry-*.mjs'
       - 'tests/primitive-*.test.mjs'
@@ -41,6 +42,7 @@ jobs:
       - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content" --localization "$RUNNER_TEMP/pf2e-en.json"
       - run: node scripts/primitive-compilation-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/compilation-census.json"
       - run: node scripts/primitive-outcome-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/outcome-census.json"
+      - run: bun scripts/primitive-outcome-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/outcome-census.json" "$RUNNER_TEMP/primitive-content/outcome-native-sweep.json"
       - run: node scripts/primitive-rank-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/rank-census.json"
       - run: node scripts/primitive-batch-backlog.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/batch-backlog.json"
       - run: bun scripts/primitive-translated-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/translated-native-sweep.json"
