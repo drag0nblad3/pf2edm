@@ -1,5 +1,6 @@
+import {CombatBoardEffectLayer} from './CombatBoardEffectLayer';
 import {CombatBoardPlanningLayer} from './CombatBoardPlanningLayer';
-import {useRef, type PointerEvent} from 'react';
+import {useRef,useState, type PointerEvent} from 'react';
 import {occupiesSquare,tileKey} from '../lib/combatEngine';
 
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -11,6 +12,8 @@ import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
 
 export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}) {
   const { encounter, viewportRef, tilePx, pan, onPointerDown, onPointerMove, onPointerUp, mapLayerMode } = context;
+  const [showEffectAreas,setShowEffectAreas]=useState(true);
+  const [showSight,setShowSight]=useState(false);
   const stageRef=useRef<HTMLDivElement|null>(null);
   const gesture=useRef<{pointerId:number;kind:'spell'|'movement';path:string[];moved:boolean}|null>(null);
   const pointers=useRef(new Set<number>());
@@ -24,7 +27,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
     pointers.current.add(e.pointerId);
     onPointerDown(e);
     if(pointers.current.size>1){gesture.current=null;return;}
-    if(e.button!==0||!stageRef.current?.contains(e.target as Node))return;
+    if(e.button!==0||e.shiftKey||!stageRef.current?.contains(e.target as Node))return;
     const p=point(e);if(!p)return;
     const actor=context.activeCombatant;
     const kind=(context.pendingSpellCast&&context.spellTargetingInfo.mode!=='fixed')||context.abilityAimDraft?'spell':
@@ -35,7 +38,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
   };
   const stageDown=(e:PointerEvent<HTMLDivElement>)=>{
     const p=point(e),actor=context.activeCombatant;
-    if(e.button!==0||!p||!(context.pendingSpellCast&&context.spellTargetingInfo.mode!=='fixed'||context.abilityAimDraft||context.canDrawMovement&&actor&&occupiesSquare(actor,p.x,p.y)))return;
+    if(e.button!==0||e.shiftKey||!p||!(context.pendingSpellCast&&context.spellTargetingInfo.mode!=='fixed'||context.abilityAimDraft||context.canDrawMovement&&actor&&occupiesSquare(actor,p.x,p.y)))return;
     // Intercept before token/tile long-press handlers start their timers.
     e.stopPropagation();down(e);
   };
@@ -83,7 +86,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
           >
               <CombatBoardTargetHud context={context}/>
 
-              <CombatBoardMapTools context={context}/>
+              <CombatBoardMapTools context={context} showEffects={showEffectAreas} toggleEffects={()=>setShowEffectAreas(v=>!v)} showSight={showSight} toggleSight={()=>setShowSight(v=>!v)}/>
 
               <CombatBoardMapOverlays context={context}/>
 
@@ -116,7 +119,8 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
 
               <CombatBoardGridTiles context={context}/>
 
-              <CombatBoardPlanningLayer context={context}/>
+              {showEffectAreas&&<CombatBoardEffectLayer context={context}/>}
+              <CombatBoardPlanningLayer context={context} showSight={showSight}/>
               <CombatBoardTokensLayer context={context}/>
             </div>
           </div>

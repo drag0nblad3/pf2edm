@@ -1,3 +1,4 @@
+import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {previewMovementRoute,visiblePlanningTarget} from '../src/lib/rules/integration/boardActionPlanning';
 import { equipmentRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
@@ -273,4 +274,15 @@ assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);
  assert.equal(visiblePlanningTarget(actor,unseen),false);
  assert.equal(visiblePlanningTarget(actor,{...unseen,conditions:[{name:'Hidden',vsId:actor.id}]}),true);
  assert.equal(visiblePlanningTarget(actor,{...unseen,conditions:[{name:'Undetected',vsId:'different-observer'}]}),true);
+}
+
+// Persistent effects follow the live owner and do not expose enemy-only aura details.
+{
+ const aura={...mover,x:2,y:2,conditions:[{name:'Bless Aura' as const,auraRadiusFt:10,durationRounds:2,sourceId:mover.id}]};
+ const hiddenAura={...aura,id:'enemy-aura',side:'enemy' as const,conditions:[{name:'Bane Aura' as const,auraRadiusFt:10,sourceId:'enemy-aura'}]};
+ const areas=buildBoardEffectAreas([aura,hiddenAura],geometry.encounter,geometry.tileMap,[]);
+ assert.equal(areas.length,1);assert.ok(areas[0].cells.includes('2,2'));assert.equal(areas[0].duration,'2 rounds');
+ assert.equal(buildBoardEffectAreas([aura,hiddenAura],geometry.encounter,geometry.tileMap,[],true).length,2);
+ assert.ok(buildBoardEffectAreas([{...aura,x:5,y:5}],geometry.encounter,geometry.tileMap,[])[0].cells.includes('5,5'));
+ assert.equal(buildBoardEffectAreas([{...aura,conditions:[{...aura.conditions[0],durationRounds:0}]}],geometry.encounter,geometry.tileMap,[]).length,0);
 }
