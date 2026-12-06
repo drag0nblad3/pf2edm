@@ -10,6 +10,7 @@ import {
 import { instantiateCreature } from '../../../lib/bestiary';
 
 const parchedDunesRidgeMap = FUTURE_SESSION_BATTLEMAPS.parchedDunesRidgeMap;
+const oasisTerracesMap = FUTURE_SESSION_BATTLEMAPS.oasisTerracesMap;
 const pharaohObservatoryMap = FUTURE_SESSION_BATTLEMAPS.pharaohObservatoryMap;
 
 function buildParchedDunesRidgeFlipMatTiles(): GridTile[] {
@@ -177,7 +178,7 @@ const RAW_S15_SUN_LENS_TERRACES_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'bright',
   lightSources: [],
-  backgroundMapUrl: parchedDunesRidgeMap,
+  backgroundMapUrl: oasisTerracesMap,
   terrainTiles: buildParchedDunesRidgeFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
@@ -194,7 +195,7 @@ const RAW_S15_SUN_LENS_TERRACES_ENCOUNTER: CombatEncounterData = {
       name: 'Ancient Oasis Arboreal Regent (West)',
       spawnX: 5,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.arborealRegent,
       falseRecallFact: 'Arboreal Regents are brittle dry timber with no reach or boulder-hurling power.',
     }),
     instantiateCreature({
@@ -203,7 +204,7 @@ const RAW_S15_SUN_LENS_TERRACES_ENCOUNTER: CombatEncounterData = {
       name: 'Ancient Oasis Arboreal Regent (East)',
       spawnX: 16,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.arborealRegent,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:rdgs2gxTWxkyanD6',
@@ -304,7 +305,7 @@ const RAW_S15_MIRROR_GALLERY_VANGUARD_ENCOUNTER: CombatEncounterData = {
       name: 'Observatory Girtablilu Seer',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.magmaScorpion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSeer,
       falseRecallFact: 'Girtablilu Seers have no divine spellcasting or desert stinger venom.',
     }),
     instantiateCreature({
@@ -313,7 +314,7 @@ const RAW_S15_MIRROR_GALLERY_VANGUARD_ENCOUNTER: CombatEncounterData = {
       name: 'Girtablilu Gallery Sentry (West)',
       spawnX: 7,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.magmaScorpion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSeer,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:Eqyg78faM4mqIoh5',
@@ -321,7 +322,7 @@ const RAW_S15_MIRROR_GALLERY_VANGUARD_ENCOUNTER: CombatEncounterData = {
       name: 'Girtablilu Gallery Sentry (East)',
       spawnX: 15,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.magmaScorpion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSeer,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:0cj7cQhgNnLxbUmR',
@@ -390,7 +391,7 @@ const RAW_S15_PHARAOHS_MIRROR_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Contract-Bound Phistophilus Devil',
       spawnX: 8,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:Tf1eWEQJmFEtcCps',
@@ -398,7 +399,7 @@ const RAW_S15_PHARAOHS_MIRROR_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Bound Mirror-Fiend Sacristan',
       spawnX: 15,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
     }),
   ],
   objectives: [

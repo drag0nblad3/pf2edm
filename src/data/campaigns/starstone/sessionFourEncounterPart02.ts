@@ -189,7 +189,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
       tokenColor: '#B45309',
       portraitUrl: FULLBODY_TOKEN_ASSETS.smogAlchemist,
     },
-    instantiateCreature({compendiumId:'pathfinder-monster-core-2:zfy0YOxEAMaeHAWI',id:'s4-bastion-abrikandilu',name:'Wrecker-Bound Abrikandilu',spawnX:11,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.planarFiend,tokenColor:'#991B1B',falseRecallFact:'Abrikandilu wrecker-demons are immune to cold iron and calm down when shown a polished mirror.'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core-2:zfy0YOxEAMaeHAWI',id:'s4-bastion-abrikandilu',name:'Wrecker-Bound Abrikandilu',spawnX:11,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.brimorakDemon,tokenColor:'#991B1B',falseRecallFact:'Abrikandilu wrecker-demons are immune to cold iron and calm down when shown a polished mirror.'}),
     {
       id: 's4-bastion-spotter',
       name: 'Cairnlands Spotter',

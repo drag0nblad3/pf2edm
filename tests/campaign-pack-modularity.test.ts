@@ -1,3 +1,4 @@
+import './starstone-scene-splits.cases';
 import {checkCampaignElapsedTime} from './campaign-elapsed-time.cases';
 import { INITIAL_SESSION_ONE as pack1 } from '../src/data/campaigns/starstone/sessionOne';
 import { INITIAL_SESSION_ONE as legacy1 } from '../src/data/initialCampaign';
