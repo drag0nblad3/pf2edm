@@ -1,14 +1,8 @@
-import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
-import React, { useRef, useState } from 'react';
-import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles } from 'lucide-react';
-import { CampaignState, CampaignVaultItem, CharacterSheet, SkillKey } from '../types/pf2e';
-import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
-import { MerchantShop } from './MerchantShop';
-import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkills, vaultResaleGp, type IncomeSkill } from '../lib/campaignEngine';
-import { formatMod, getLevelDC } from '../lib/pf2eRules';
-import { getCharacterInitials } from '../lib/portraitRenderer';
-import { buildCharacterInspect, useInspect } from './InspectOverlay';
-import { weaponCanHoldFundamentalRunes, detectVaultFundamentalRunes, formatWeaponNameWithRunes, FUNDAMENTAL_RUNE_SPECS, FundamentalRuneKind, getArmorPotencyTier, getArmorResilientTier, getWeaponPotencyTier, getWeaponStrikingTier, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
+import { useRef, useState } from 'react';
+
+import { CampaignVaultItem, CharacterSheet } from '../types/pf2e';
+
+import { weaponCanHoldFundamentalRunes, detectVaultFundamentalRunes, FundamentalRuneKind, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
 
 /** Shared forge state keeps vault shortcuts and the transfer form synchronized. */
 export function useRuneForge(vaultItems:CampaignVaultItem[],activeParty:CharacterSheet[],onTransferRune:(req:RuneTransferRequest)=>RuneTransferResult){
