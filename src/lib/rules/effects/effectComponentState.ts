@@ -27,6 +27,7 @@ export interface EffectComponentCheckpointAuthority<S> {
 }
 const key=(c:Omit<EffectComponentState,'value'>)=>JSON.stringify([c.groupId,c.componentId]);
 const text=isNonemptyString;
+const serializable=(value:unknown):boolean=>isJson(value);
 function validIdentity(c:Omit<EffectComponentState,'value'>){
  return !!c&&[c.groupId,c.ownerId,c.sourceId,c.componentId,c.kind].every(text);
 }
@@ -53,7 +54,7 @@ export function validateEffectComponentState<S>(snapshot:RuleSnapshot<S>,groups:
  if(saved.length!==expected.size)throw Error('Incomplete effect component inventory');
  const seen=new Set<string>();
  for(const component of saved){
-  if(!validIdentity(component)||!isJson(component)||seen.has(key(component)))throw Error('Malformed or duplicate saved effect component');
+  if(!validIdentity(component)||!serializable(component)||seen.has(key(component)))throw Error('Malformed or duplicate saved effect component');
   seen.add(key(component));
   const actual=expected.get(key(component));
   if(!actual||!equalJson(component as unknown as Json,actual as unknown as Json))throw Error('Saved effect component differs from authoritative state');

@@ -161,7 +161,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  // Component storage is generic; active groups still use their existing
  // authoritative validation above. A historical component receipt requires
  // an explicit complete independent census, even when none remain active.
- const hasComponentReceipts=s.receipts.some(r=>r.changes.some(c=>c.type==='effect.target-outcome'));
+ const hasComponentReceipts=s.receipts.some(r=>r.changes.some((c:import('../core/contracts').StateChange)=>c.type==='effect.target-outcome'));
  if(value.effectComponents!==undefined||expectedComposition||hasComponentReceipts){
    if(!expectedComposition||!Array.isArray(value.effectComponents))throw Error('Effect checkpoint requires authoritative component inventory');
    const groups=[...(auraAuthority?.groups??[]),...s.state.flatMap(a=>a.compiledEffects?.groups??[])];
