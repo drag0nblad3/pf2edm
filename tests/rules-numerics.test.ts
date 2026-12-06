@@ -108,7 +108,7 @@ assert.throws(()=>resolveD20({substitution:{...fixedFortune,value:0}},noRoll));
 assert.equal(resolveD20({},()=>9).natural,9);
 // Native Strike uses the same zero-draw substitution and natural adjustment.
 {
- const finesse={id:'sword',name:'Sword',attackBonus:9,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['finesse'],propertyRunes:[]} as WeaponAttack;
+ const finesse:WeaponAttack={id:'sword',name:'Sword',group:'sword',attackBonus:9,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['finesse'],propertyRunes:[]};
  const devised={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:1,actionsRemaining:3,currentHp:20,maxHp:20,tempHp:0,conditions:[],weapons:[finesse],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false,devisedTargetId:'enemy',devisedRoll:15} as unknown as Combatant;
  const fortune: Combatant={...devised,conditions:[{name:'Sure Strike'}]};
  assert.equal(rollStrikeCheck(fortune,'enemy',finesse,9,20,noRoll).nat,15);
