@@ -17,6 +17,10 @@ export interface MovementWindowPorts<S>{
   move(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath):readonly StateChange[];
   /** Recompute the next step against live state before and after reactions. */
   step?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,progress:MovementProgress):MovementProgress|null;
+  /** Start and pre-entry checks are transaction-owned; resume never repeats them. */
+  start?(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
+  beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
+  finish?(state:Readonly<S>,invocation:EffectInvocation,path:MovementPath,status:'continue'|'disrupted',random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   candidates(state:Readonly<S>,action:PreparedAction,event:RuleEvent):readonly ReactionChoice[];
   beginReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,event:RuleEvent,random:RandomSource):ReactionResult;
@@ -55,7 +59,11 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      working=applyChanges(working,r.changes??[],ports.mutate,seen);
      changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);
    };
-   const finish=(status:'continue'|'disrupted'):EventResolution=>({status,changes,events,trace});
+   const finish=(status:'continue'|'disrupted'):EventResolution=>{
+     const r=ports.finish?.(working,invocation,path,status,random);if(r){append(r);if(r.status==='disrupted')status='disrupted';}
+     return {status,changes,events,trace};
+   };
+   if(!response&&start===1){const r=ports.start?.(working,invocation,random);if(r){append(r);if(r.status==='disrupted')return finish('disrupted');}}
    const event=(index:number,type:'movement.leave'|'movement.enter',point:MovementPoint):RuleEvent=>({
      id:occurrenceId+':'+index+':'+type,type,transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,
      targetIds:[],instance,data:{square:point.x+','+point.y,x:point.x,y:point.y,zFt:point.zFt},
@@ -80,6 +88,9 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      }
      // A reaction can incapacitate, immobilize, or move the actor. Never
      // teleport to the destination or debit the action again on resume.
+     if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
+     const before=ports.beforeStep?.(working,invocation,from,to,index,path,random);
+     if(before){append(before);if(before.status==='disrupted')return finish('disrupted');}
      if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
      if(progress&&ports.step){const next=ports.step(working,invocation,from,to,progress);if(!next)return finish('disrupted');progress=next;}
      append({changes:ports.move(working,invocation,from,to,index,path)});

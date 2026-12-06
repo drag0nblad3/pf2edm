@@ -41,3 +41,24 @@ assert.equal(contactsGroundDuringMove(mover,'fly'),false);
 const airborne={...mover,conditions:[{name:'Flying' as const}]};
 assert.equal(isAirborne(airborne),true);
 assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
+
+// Special movement shares the same entry and interruption runner.
+{
+ const actor={...mover,level:1,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{acrobatics:0,athletics:10,stealth:0},saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const foe={...actor,id:'foe',side:'enemy' as const,x:2,saves:{fortitude:0,reflex:5,will:0}};
+ const g={...geometry,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const path=['0,0','1,0','2,0','3,0'];
+ const r=moveRequest('tumble-fail',actor.id,'tumble',3,0,path);
+ const failed=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),r,0,g,{next:()=>0.1}).snapshot;
+ assert.equal(failed.receipts[0].status,'disrupted');assert.equal(failed.state[0].x,1);assert.equal(failed.state[0].actionsRemaining,2);
+ assert.deepEqual(failed.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.square),['1,0']);
+ const passed=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),r,0,g,{next:()=>0.99}).snapshot;
+ assert.equal(passed.state[0].x,3);assert.equal(passed.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,1);
+ const rider={...actor,id:'rider',mountedOnId:actor.id};
+ const mount={...actor,mountedRiderId:rider.id};
+ const moved=dispatchCombatAction(initialCombatantSnapshot([mount,rider]),moveRequest('mounted',actor.id,'stride',3,0,path),0,g,{next:()=>0.5}).snapshot;
+ assert.deepEqual(moved.state.map(c=>c.x),[3,3]);assert.equal(moved.state[1].actionsRemaining,3);
+ const hidden={...actor,conditions:[{name:'Hidden' as const,vsId:foe.id}]};
+ const open=dispatchCombatAction(initialCombatantSnapshot([hidden]),moveRequest('reveal',actor.id,'stride',1,0),0,g,{next:()=>0.5}).snapshot;
+ assert.equal(open.state[0].conditions.some(c=>c.name==='Hidden'),false);
+}

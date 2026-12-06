@@ -347,10 +347,10 @@ function useTacticalBoardController({
       return ()=>clearTimeout(timer);
     }
   },[resolverPending?.windowId,resolverPending?.revision,pilotError]);
-  const dispatchGroundMove=(actor:Combatant,mode:ResolverMoveMode,x:number,y:number,path?:readonly string[])=>{
+  const dispatchGroundMove=(actor:Combatant,mode:ResolverMoveMode,x:number,y:number,path?:readonly string[],assured=false)=>{
     if(resolverPending||pilotBusyRef.current)return true;
     const geometry=boardStrikeGeometry();
-    const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry,path);
+    const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry,path,assured);
     if(plan.route==='legacy')return false;
     if(pendingReaction||pendingHeroReroll||battleOutcome!=='active')return true;
     if(plan.route==='rejected'){
@@ -358,7 +358,7 @@ function useTacticalBoardController({
       if(actor.side==='enemy')handleEndTurn();
       return true;
     }
-    const request=moveRequest('board:move:'+(++pilotSequence.current),actor.id,mode,x,y,path);
+    const request=moveRequest('board:move:'+(++pilotSequence.current),actor.id,mode,x,y,path,assured);
     const preview=previewBasicAction(combatantSnapshot,request,geometry);
     if(preview.route!=='resolver'||!preview.result.allowed){
       if(actor.side==='enemy')handleEndTurn();

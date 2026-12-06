@@ -1,0 +1,100 @@
+import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
+import type {RuleEvent,StateChange,RandomSource} from '../core/contracts';
+import type {EffectInvocation} from '../core/effectRegistry';
+import type {MovementPath,MovementPoint} from './movementWindows';
+import type {GroundGeometry} from './groundMovement';
+import {movementMode} from './basicCombatRegistry';
+import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {resolveCombatSkillCheck,getEffectiveSave,getEffectiveAC} from '../combat/statistics';
+import {getTargetVisibilityState} from '../combat/visibility';
+import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
+import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
+import {hasPanache,stylishCombatantBonus} from './dedicationCombatEffects';
+import {recordTumbleBehind} from './feintAttackEffects';
+import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {detectionFor,setDetectionFor,sheltered,coverStealthBonus,sneakOutcome} from '../combat/stealthDetection';
+
+const result=(changes:StateChange[]=[],events:RuleEvent[]=[],disrupted=false)=>({status:disrupted?'disrupted' as const:'continue' as const,changes,events,trace:[]});
+const success=(d:DegreeOfSuccess)=>d==='success'||d==='criticalSuccess';
+function mutation(i:EffectInvocation,id:string,type:string,data:StateChange['data']):StateChange{
+ return {id:i.occurrenceId+':'+id,type,entityId:i.action.context.actorId,source:i.action.definition.source,data};
+}
+function checkEvent(i:EffectInvocation,id:string,data:RuleEvent['data']):RuleEvent{
+ const instance=i.action.context.instance!;
+ return {id:i.occurrenceId+':'+id,type:'check.degree',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[],instance,data};
+}
+export function blockingMovementEnemies(actor:Combatant,to:MovementPoint,state:readonly Combatant[]){
+ return state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mountedOnId&&!canTransitCreature(actor,c)&&footprintsOverlap({...actor,...to},c));
+}
+/** An ordinary open move reveals the mover before its first reaction window. */
+export function startSpecialMovement(state:readonly Combatant[],i:EffectInvocation){
+ const mode=movementMode(i.action.definition.id),actor=state.find(c=>c.id===i.action.context.actorId);
+ return actor&&mode!=='step'&&mode!=='sneak'&&actor.conditions.some(c=>c.name==='Hidden'||c.name==='Undetected')?result([mutation(i,'reveal','movement.reveal',{})]):result();
+}
+/** Checks occur at the exact attempted entry, after departure reactions. */
+export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource){
+ const actor=state.find(c=>c.id===i.action.context.actorId),mode=movementMode(i.action.definition.id);
+ if(!actor)return result([],[],true);
+ const foes=mode==='tumble'?blockingMovementEnemies(actor,to,state):[];
+ const foe=foes[0];
+ if(mode==='tumble'&&foe&&foe.id!==i.action.context.facts['movement.passedEnemyId'])return result([],[],true);
+ const tumble=mode==='tumble'&&foe&&!footprintsOverlap({...actor,...from},foe);
+ const climb=mode==='climb'&&index===1;
+ if(!tumble&&!climb)return result();
+ const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):15;
+ const assured=i.action.context.facts['movement.assured']===true;
+ const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
+ if(assured&&!fixed)return result([],[],true);
+ const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
+ const natural=fixed?10:dieRollerFromRandom(random)(20);
+ const total=fixed?.total??natural+resolveCombatSkillCheck(actor,skill,[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(actor,stylishBonus):0}],tumble?'tumble-through':'climb').total;
+ const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
+ const degree=climb?heritageAthleticsDegree(actor,'climb',rolled):rolled;
+ const id='step-check:'+index;
+ const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
+ return result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
+}
+/** Sneak has one secret roll, compared with each relevant observer at the
+ * actual endpoint, including a route truncated by damage or a reaction. */
+export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocation,path:MovementPath,geometry:GroundGeometry|undefined,random:RandomSource){
+ if(movementMode(i.action.definition.id)!=='sneak'||!geometry?.strike)return result();
+ const actor=state.find(c=>c.id===i.action.context.actorId);
+ if(!actor||actor.defeated||actor.currentHp<=0||(actor.x===path.points[0].x&&actor.y===path.points[0].y))return result();
+ const foes=state.filter(c=>!c.defeated&&(c.side==='enemy')!==(actor.side==='enemy'));
+ const unseen=foes.filter(c=>detectionFor(actor.conditions,c.id)!=='observed');
+ if(!unseen.length)return result();
+ const natural=dieRollerFromRandom(random)(20),seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+ const rows=unseen.map(foe=>{
+   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones).state!=='observed'};
+   const dc=10+foe.perception,total=natural+(actor.skills?.stealth??0)+coverStealthBonus(shelter),degree=evaluateCheckDegree(natural,total,dc);
+   return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
+ });
+ return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id)})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,natural})]);
+}
+/** Replay only typed outcomes, never a second check or a whole actor patch. */
+export function applySpecialMovementChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const d=change.data;
+ return state.map(c=>{
+   if(c.id!==change.entityId)return c;
+   if(change.type==='movement.reveal')return {...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')};
+   if(change.type==='movement.skill-result'){
+     if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');
+     const degree=d.degree as DegreeOfSuccess;
+     let next={...c,conditions:d.assured===true?c.conditions:consumeGuidance(c.conditions)};
+     if(d.swash===true)next={...next,conditions:panacheAfterBravado(next.conditions,degree,next.id)};
+     if(typeof d.targetId==='string')next=recordTumbleBehind(next,d.targetId,degree);
+     return next;
+   }
+   if(change.type==='movement.sneak'){
+     if(!Array.isArray(d.rows)||!Array.isArray(d.observerIds)||!d.observerIds.every(x=>typeof x==='string'))throw Error('Invalid Sneak outcomes');
+     let conditions=c.conditions;
+     for(const row of d.rows){
+       if(!row||Array.isArray(row)||typeof row!=='object'||typeof row.observerId!=='string'||!d.observerIds.includes(row.observerId)||!['observed','hidden','undetected'].includes(String(row.next)))throw Error('Invalid observer outcome');
+       conditions=setDetectionFor(conditions,row.observerId,row.next as 'observed'|'hidden'|'undetected',d.observerIds as string[]);
+     }
+     return {...c,conditions};
+   }
+   throw Error('Unknown movement check mutation');
+ });
+}

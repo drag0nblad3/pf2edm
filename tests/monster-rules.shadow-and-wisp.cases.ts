@@ -123,7 +123,7 @@ assert.equal(flightCells.has('11,0'),false);
 assert.equal(reviewedHorizontalFlightCells({...flyingWisp,conditions:[{name:'Grabbed'}]},flightEncounter,flightTiles,[]).size,0);
 for(const terrain of [{x:1,y:0,terrain:'wall' as const},{x:1,y:0,terrain:'hazard' as const},{x:1,y:0,terrain:'open' as const,elevationFt:5}]){
  const blockedMap=buildTileMap([terrain]);
- assert.equal(reviewedHorizontalFlightCells(flyingWisp,flightEncounter,blockedMap,[flyingWisp]).has('2,0'),false);
+ assert.equal(reviewedHorizontalFlightCells(flyingWisp,flightEncounter,blockedMap,[flyingWisp]).has('2,0'),terrain.terrain!=='wall');
 }
 const flyingSnapshot=initialCombatantSnapshot([flyingWisp]);
 const flightReq=moveRequest('flight-1',flyingWisp.id,'fly',10,0);

@@ -54,6 +54,8 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
+        if(event.data.kind==='movement-skill'&&a){const degree=event.data.degree as DegreeOfSuccess;pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.total)+' vs DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});}
+        if(event.data.kind==='movement-secret'&&a){pushLog({actorName:a.name,side:a.side,action:'Sneak (Secret)',detail:'Moves carefully, hoping to stay unseen.',isSecret:true,gmDetail:JSON.stringify(event.data.rows)});}
         if(event.actionId==='movement:entry-consequence'&&a){
           const label=String(event.data.label??'Movement consequence');
           if(event.type==='check.degree'){
@@ -142,16 +144,16 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         }
         pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?(receipt.request.actionId==='basic:release-grip'?'Release disrupted.':'Manipulate action disrupted; action spent.'):String(change?.data.name??'Equipment updated')});
       }
-      else if(['basic:step','basic:stride','basic:fly','basic:crawl'].includes(receipt.request.actionId)){
+      else if(['basic:step','basic:stride','basic:fly','basic:crawl','basic:tumble','basic:climb','basic:sneak'].includes(receipt.request.actionId)){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         if(!move||typeof move.fromX!=='number'||typeof move.fromY!=='number'){
           if(receipt.status==='disrupted')pushLog({actorName:actor.name,side:actor.side,action:'Movement interrupted',detail:'Could not leave the starting square.'});
           continue;
         }
-        const ms=triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);
+        const ms=triggerUnitSlide([actor.id,...(actor.mountedRiderId?[actor.mountedRiderId]:[])],move.fromX,move.fromY,actor.x,actor.y,actor.side);
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
-        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':'Stride',
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':receipt.request.actionId==='basic:tumble'?'Tumble Through':receipt.request.actionId==='basic:climb'?'Climb':receipt.request.actionId==='basic:sneak'?'Sneak':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
       }
       else if(receipt.request.actionId===PACK_SEEK){

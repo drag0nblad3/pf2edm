@@ -18,14 +18,13 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
   return hasReviewedWispImmunity(actor)?50:undefined;
 }
-/** This first flight slice uses the board's existing tile-elevation model.
- * Restrict it to horizontal moves at ground elevation; no invented ascent,
- * hover, falling, or vertical occupancy semantics. */
-export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[]):Map<string,ReachableCell>{
+/** Binary airborne movement: terrain reference follows the map, without an altitude field.
+ * The reviewed fly-only source ignores ground hazards and terrain penalties. */
+export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[],exactPath?:readonly string[]):Map<string,ReachableCell>{
   const speed=reviewedFlySpeed(actor);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
     actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
-  return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,true);
+  return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,false,exactPath);
 }
 
 /** Crawl keeps the normal Prone requirement and uses the same adjusted land

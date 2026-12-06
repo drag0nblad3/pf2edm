@@ -9,7 +9,7 @@ import { ancestryFallingDamage, heritageAthleticsDegree } from '../../ancestryHe
 import { rollD20, evaluateDegreeOfSuccess, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
-import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
+import { planGroundMovement, type GroundGeometry, type BoardMoveMode as ResolverMoveMode } from './groundMovement';
 import { planSuddenCharge } from './suddenCharge';
 import { planRunningReload } from './runningReload';
 import { runningReloadRequest } from './basicCombatActions';
@@ -40,7 +40,7 @@ interface BoardMovementContext {
   dispatchBoardTransaction: (request: ActionRequest, geometry: GroundGeometry) => boolean;
   pilotSequence: { current: number };
   tileMap: Map<string, GridTile>;
-  dispatchGroundMove: (actor: Combatant, mode: GroundMoveMode, x: number, y: number, path?:readonly string[]) => boolean;
+  dispatchGroundMove: (actor: Combatant, mode: ResolverMoveMode, x: number, y: number, path?:readonly string[],assured?:boolean) => boolean;
   combatants: Combatant[];
   setCombatants: CombatantUpdater;
   spendActions: SpendActions;
@@ -123,7 +123,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     const nextZ = getTileElevationFt(x,y,tileMap);
     const groundContact=contactsGroundDuringMove(activeCombatant,moveMode);
 
-    if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl')&&dispatchGroundMove(activeCombatant,moveMode,x,y,cellInfo.path)){
+    if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl'||moveMode==='tumble'||moveMode==='climb'||moveMode==='sneak')&&dispatchGroundMove(activeCombatant,moveMode,x,y,cellInfo.path,!!assuranceChoice)){
       setMoveMode('none');
       return;
     }

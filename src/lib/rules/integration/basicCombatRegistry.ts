@@ -38,8 +38,9 @@ export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|
 }
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
-export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', CRAWL='basic:crawl';
-export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===CRAWL?'crawl':'stride';
+export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak';
+export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':'stride';
+export const movementActionIds=[STEP,STRIDE,FLY,CRAWL,TUMBLE,CLIMB,SNEAK] as readonly string[];
 export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
@@ -83,7 +84,7 @@ registry.registerAction({
   target: {min:0,max:0,kind:'self'},
   effects: [{id:'stand:benefit',type:'condition.stand',data:{}}],
 });
-for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[CRAWL,'Crawl']] as const){
+for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[CRAWL,'Crawl'],[TUMBLE,'Tumble Through'],[CLIMB,'Climb'],[SNEAK,'Sneak']] as const){
   registry.registerAction({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'move'}]},
     costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
     effects:[{id:id+':movement',type:'ground.move',data:{}}]});

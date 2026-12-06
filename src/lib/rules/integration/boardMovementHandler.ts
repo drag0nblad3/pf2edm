@@ -1,0 +1,95 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {RuleEvent,ReactionChoice} from '../core/contracts';
+import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
+import type {GroundGeometry} from './groundMovement';
+import {actorFor,mutate} from './basicCombatState';
+import {movementMode,FLY} from './basicCombatRegistry';
+import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
+import {diagonalSteps} from '../combat/gridGeometry';
+import {reviewedFlySpeed,movementAllowanceFt} from '../combat/reachability';
+import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {strikePilotIssues,STRIKE} from './atomicStrike';
+import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
+import {resolveMovementEntry} from './movementEntryConsequences';
+import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement} from './specialMovementChecks';
+
+export function createBoardMovementHandler(geometry?:GroundGeometry){
+const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
+  const actor=actorFor(state,actorId);
+  if(!actor||!geometry||cannotAct(actor))return [];
+  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
+  if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
+  return candidates.map(({reactor,weapon})=>{
+    if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
+    const choice:ReactionChoice={id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'};
+    return {choice,weapon};
+  });
+};
+return createMovementWindowHandler<Combatant[]>({
+  path:(_state,invocation)=>{
+    const f=invocation.action.context.facts,raw=f['movement.path'],cost=f['movement.cost'];
+    if(!geometry||f['movement.route']!=='resolver'||!Array.isArray(raw)||typeof cost!=='number')return null;
+    const points:MovementPoint[]=[];
+    for(const key of raw){
+      if(typeof key!=='string')return null;
+      const [x,y]=key.split(',').map(Number);
+      points.push({x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)});
+    }
+    return {points,cost,suppressReactions:f['movement.suppressReactions']===true};
+  },
+  position:(state,id)=>actorFor(state,id),
+  canContinue:(state,invocation,next)=>{
+    const actor=actorFor(state,invocation.action.context.actorId);
+    if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
+    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
+      actor.mountedOnId||actor.mountedRiderId||
+      actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
+    const projected={...actor,...next};
+    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
+    const raw=invocation.action.context.facts['movement.path'];
+    const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
+    if(actor.mountedRiderId){const rider=state.find(c=>c.id===actor.mountedRiderId);if(!rider||rider.defeated||rider.mountedOnId!==actor.id||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt)return false;}
+    const blockers=blockingMovementEnemies(actor,next,state);
+    return (!final||canShareFootprint(projected,state))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
+  },
+  move:(_state,invocation,from,to,index,path)=>[{
+    id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
+    data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost,mode:movementMode(invocation.action.definition.id)},
+  }],
+  step:(state,invocation,from,to,progress)=>{
+    const actor=actorFor(state,invocation.action.context.actorId);
+    if(!actor||!geometry)return null;
+    const mode=movementMode(invocation.action.definition.id),profile=movementTraversalProfile(actor,mode);
+    const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,blockingMovementEnemies(actor,to,state).length>0);
+    if(!step)return null;
+    const spentFt=progress.spentFt+step.cost;
+    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined);
+    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
+  },
+  start:(state,invocation)=>startSpecialMovement(state,invocation),
+  beforeStep:(state,invocation,from,to,index,_path,random)=>beforeSpecialMovementStep(state,invocation,from,to,index,random),
+  finish:(state,invocation,path,_status,random)=>finishSpecialMovement(state,invocation,path,geometry,random),
+  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random):{status:'continue',changes:[],events:[],trace:[]},
+  candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
+    geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
+  beginReaction:(state,action,choice,event,random)=>{
+    if(event.type!=='movement.leave'){
+      if(!geometry?.strike)throw Error('Defensive geometry unavailable');
+      return applyDefensiveReaction(state,choice,event,geometry.strike);
+    }
+    const selected=candidatesFor(state,action.context.actorId,event).find(x=>x.choice.id===choice.id);
+    const parent=action.context.instance;
+    if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
+    const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
+    return beginStrikePhase(state,{instance:child,targetId:action.context.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random);
+  },
+  resumeReaction:(state,_action,_choice,continuation,outcome,random)=>{
+    if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');
+    if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
+    return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
+  },
+  mutate,
+});
+}
