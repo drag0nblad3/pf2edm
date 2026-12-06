@@ -82,6 +82,7 @@ export function validateActionDefinition(input: unknown): RuleIssue[] {
   entries('costs', c => record(c) && str(c.id) && str(c.resource) && integer(c.amount));
   entries('effects', e => record(e) && str(e.id) && str(e.type) && data(e.data) && (e.traits === undefined || traits(e.traits)) &&
     (e.when === undefined || validEffectOutcomeGate(e.when)) &&
+    (e.read === undefined || record(e.read)&&Object.keys(e.read).length===2&&str(e.read.effectId)&&str(e.read.output)) &&
     (e.scope === undefined || e.scope === 'action' || e.scope === 'target'));
   entries('elements', validElement, true);
   entries('requirements', r => validRequirement(r) || isPredicate(r), true);

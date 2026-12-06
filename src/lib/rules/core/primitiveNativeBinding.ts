@@ -98,6 +98,7 @@ export class PrimitiveNativeRegistry<S,A>{
   const effects:EffectDefinition[]=[];
   const domains=new Map<string,readonly string[]>();
   const producers=new Map<string,PrimitiveOperation>();
+  const numericProducers=new Map<string,PrimitiveOperation>();
   // Limit concurrently possible packets, not the number of written branches.
   // Gates on one producer are mutually exclusive by native outcome semantics.
   // Different producers may all fire; sum their maxima conservatively.
@@ -147,14 +148,26 @@ export class PrimitiveNativeRegistry<S,A>{
    // The existing EffectRegistry supplies exact occurrence IDs and target
    // order. Bind the leaf to one occurrence, never run a second fanout loop.
    const occurrence=explicitEach?{...op,data:{...op.data,...(op.data.recipient==='each-recipient'?{recipient:'recipient'}:{}),...(op.data.actor==='each-recipient'?{actor:'recipient'}:{})}}:op;
-   const emit=(id:string,gate:EffectOutcomeGate|undefined,prior?:{producer:PrimitiveOperation;outcome:string})=>{
+   const emit=(id:string,gate:EffectOutcomeGate|undefined,prior?:{producer:PrimitiveOperation;outcome:string},read?:EffectDefinition['read'])=>{
     const bound=contract.bind(occurrence,review,authority,prior);
     if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);return false;}
     if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');return false;}
-    effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{})});
+    effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
     return true;
    };
-   if(Object.hasOwn(op.data,'producerId')){
+   if(Object.hasOwn(op.data,'valueOutput')){
+    const id=op.data.producerId,output=op.data.valueOutput;
+    const prior=isNonemptyString(id)?numericProducers.get(id):undefined;
+    const native=prior&&this.contracts.get(prior.type)?.handler;
+    const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
+    const tests=when?effectOutcomeTests(when):[];
+    if(!prior||!isNonemptyString(output)||!native?.numericOutputs?.includes(output)||!contract.handler.numericInput||
+      prior.scope!==op.scope&&!(prior.scope==='target'&&op.scope==='action'&&!multi)||
+      !guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){
+     fail(op.id,'unsupported-numeric-edge','Prior numeric value requires exact reachable native occurrence and scope');continue;
+    }
+    emit(op.id,when,undefined,{effectId:prior.id,output});
+   }else if(Object.hasOwn(op.data,'producerId')){
     const id=op.data.producerId;
     const prior=isNonemptyString(id)?producers.get(id):undefined,domain=prior?domains.get(prior.id):undefined;
     const spec=contract.degreeInput;
@@ -166,8 +179,9 @@ export class PrimitiveNativeRegistry<S,A>{
     for(const outcome of spec.outcomes.filter(d=>!own||own.outcomes.includes(d))){
      emit(op.id+':degree:'+outcome,{effectId:prior.id,outcomes:[outcome],...(others.length?{and:others}:{})},{producer:prior,outcome});
     }
-   }else if(emit(op.id,when)&&contract.handler.outcomes){
-    domains.set(op.id,contract.handler.outcomes);producers.set(op.id,occurrence);
+   }else if(emit(op.id,when)){
+    if(contract.handler.outcomes){domains.set(op.id,contract.handler.outcomes);producers.set(op.id,occurrence);}
+    if(contract.handler.numericOutputs)numericProducers.set(op.id,occurrence);
    }
   }
   // Explicit empty outcomes have no native mutation. Validate their exact

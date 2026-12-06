@@ -96,6 +96,8 @@ export interface EffectDefinition {
   readonly type: string;
   readonly traits?: readonly TraitRef[];
   readonly when?: EffectOutcomeGate;
+  /** Named numeric output of a preceding native occurrence. */
+  readonly read?: {readonly effectId:RuleId;readonly output:string};
   /** Target scope repeats this primitive for each authoritative target, not each action. */
   readonly scope?: 'action' | 'target';
   readonly data: Readonly<Record<string, Json>>;
