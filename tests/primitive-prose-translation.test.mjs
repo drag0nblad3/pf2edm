@@ -187,3 +187,13 @@ test('recurring save requests retain event ownership and explicit success expiry
  assert.ok(proseRequirements(rows).includes('composition.target-fanout'));
  assert.equal(translateProse('The target must attempt a Will save at the end of its turn unless it is immune.',ctx)[0].status,'unresolved');
 });
+
+test('turn-boundary damage is event-owned and preserves one-shot versus repeat cadence',()=>{
+ const rows=translateProse('<p>The target takes 2d6 fire damage at the end of each of its turns.</p><p>The creature takes 3 cold damage at the start of its next turn.</p>',ctx);
+ assert.deepEqual(rows.map(r=>r.family),['turn-boundary-damage','next-turn-damage']);
+ assert.equal(rows[0].steps[0].primitive,'composition.event-trigger');
+ assert.equal(rows[0].steps[0].input.occurrence,'each-matching');
+ assert.equal(rows[0].steps[0].input.then[0].input.formula,'2d6');
+ assert.equal(rows[1].steps[0].input.occurrence,'next');
+ assert.equal(translateProse('The target takes 2 fire damage at the end of its next turn unless it moves.',ctx)[0].status,'unresolved');
+});
