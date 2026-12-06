@@ -58,23 +58,39 @@ assert.equal(sneakOutcome('hidden', 'criticalFailure', true), 'observed');
 assert.equal(sneakOutcome('hidden', 'success', false), 'observed');
 assert.equal(sneakOutcome('observed', 'success', true), 'observed');
 
-function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Combatant[], shelterIds: string[]) {
-  let combatants = [mover, ...others];
-  const logs: string[] = [];
-  executeBoardMovement({ activeCombatant: mover, moveMode: mode, canPay: () => true, pushLog: (e) => { logs.push(e.action); }, setMoveMode: () => {},
-    reachableCells: new Map([['1,0', { cost: 5, path: ['0,0', '1,0'] }]]), chargeDraft: null, boardStrikeGeometry: () => ({}) as never,
-    storedCombatants: combatants, setChargeDraft: () => {}, reloadMoveChoice: null, dispatchBoardTransaction: () => false, pilotSequence: { current: 0 },
-    tileMap: new Map(), dispatchGroundMove: () => false, combatants, setCombatants: (u) => { combatants = u(combatants); }, spendActions: () => {},
-    applyDamageToCombatant: () => 0, triggerUnitSlide: () => 0, encounterLevel: 1, triggerReactiveStrikes: () => {},
-    stealthShelterFrom: (_a, o) => ({ cover: shelterIds.includes(o.id) ? 2 : 0, concealed: false }) }, 1, 0);
-  return { actor: combatants.find((c) => c.id === mover.id)!, logs };
+import { initialCombatantSnapshot, moveRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
+import { buildTileMap } from '../src/lib/combatEngine';
+import type { CombatEncounterData } from '../src/types/pf2e';
+
+function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Combatant[]) {
+  const complete=(actor:Combatant):Combatant=>({...actor,level:1,ac:15,initiative:20,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:false,heroPoints:0,vision:'normal',saves:{fortitude:0,reflex:0,will:0}});
+  let snapshot=initialCombatantSnapshot([mover,...others].map(complete));
+  const actor=snapshot.state[0];
+  const encounter={id:'stealth-regression',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
+  const tileMap=buildTileMap([{x:2,y:0,terrain:'cover'}]);
+  const geometry={encounter,tileMap,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id},strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+  const forbid=()=>{throw Error('Native movement entered legacy fallback');};
+  let draws=0;
+  executeBoardMovement({ activeCombatant: actor, moveMode: mode, canPay: () => true, pushLog: forbid, setMoveMode: () => {},
+    reachableCells: new Map([['1,0', { cost: 5, path: ['0,0', '1,0'] }]]), chargeDraft: null, boardStrikeGeometry: () => geometry,
+    storedCombatants: snapshot.state, setChargeDraft: forbid, reloadMoveChoice: null, dispatchBoardTransaction: forbid, pilotSequence: { current: 0 },
+    tileMap, dispatchGroundMove: (unit,requested,x,y,path,assured) => {
+      const result=dispatchCombatAction(snapshot,moveRequest('stealth:'+mode,unit.id,requested,x,y,path,assured),snapshot.revision,geometry,{next:()=>{draws++;return 0.5;}});
+      assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+      snapshot=result.snapshot;return true;
+    }, combatants: snapshot.state, setCombatants: forbid, spendActions: forbid,
+    applyDamageToCombatant: forbid, triggerUnitSlide: forbid, encounterLevel: 1, triggerReactiveStrikes: forbid }, 1, 0);
+  assert.equal(snapshot.state[0].x,1);
+  assert.equal(snapshot.state[0].actionsRemaining,2);
+  return { actor: snapshot.state[0], events:snapshot.receipts[0].events, draws };
 }
 const sneaker = { ...rogue, conditions: [{ name: 'Hidden' }], speedFt: 25 } as Combatant;
-const watcher = { ...covered, id: 'w', perception: 0 } as Combatant, exposed = { ...covered, id: 'x', perception: 0 } as Combatant;
-const snuck = move('sneak', sneaker, [watcher, exposed], ['w']);
+const watcher = { ...covered, id: 'w', perception: 0 } as Combatant, exposed = { ...open, id: 'x', x:1, perception: 0 } as Combatant;
+const snuck = move('sneak', sneaker, [watcher, exposed]);
 assert.equal(detectionFor(snuck.actor.conditions, 'w'), 'undetected', 'success behind cover: undetected');
 assert.equal(detectionFor(snuck.actor.conditions, 'x'), 'observed', 'no cover at the end: observed');
-assert.ok(snuck.logs.includes('Sneak (Secret)'));
-assert.equal(detectionFor(move('stride', sneaker, [watcher], ['w']).actor.conditions, 'w'), 'observed', 'Stride reveals you');
-assert.equal(detectionFor(move('step', sneaker, [watcher], ['w']).actor.conditions, 'w'), 'hidden', 'Step keeps you hidden');
-console.log('Sneak and movement detection passed');
+assert.equal(snuck.events.filter(e=>e.data.kind==='movement-secret').length,1);
+assert.equal(snuck.draws,1,'One secret roll across all observers');
+assert.equal(detectionFor(move('stride', sneaker, [watcher]).actor.conditions, 'w'), 'observed', 'Stride reveals you');
+assert.equal(detectionFor(move('step', sneaker, [watcher]).actor.conditions, 'w'), 'hidden', 'Step keeps you hidden');
+console.log('Sneak and movement detection passed through native transactions');
