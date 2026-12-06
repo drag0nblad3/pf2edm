@@ -1529,5 +1529,13 @@
   {
     "id": "action.disrupt",
     "stage": "defined"
+  },
+  {
+    "id": "composition.attitude",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.knowledge-state",
+    "stage": "defined"
   }
 ]

@@ -5,6 +5,7 @@
 import {createHash} from 'node:crypto';
 import {commonProse} from './primitive-prose-common.mjs';
 import {metadataProse,commonCompound} from './primitive-prose-metadata.mjs';
+import {lifecycleProse} from './primitive-prose-lifecycle.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -49,7 +50,7 @@ function matchAtomicBody(body,scope,context){
  if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
 }
 function matchBody(body,scope,context){
- const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx);
+ const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx)??lifecycleProse(text,sc,ctx);
  const atomic=metadataProse(body,scope)??lowerAtomic(body,scope,context)??commonCompound(body,scope,context,lowerAtomic);
  if(atomic)return atomic;
  // Only a fully matched conjunction of explicit damage multiplier and a

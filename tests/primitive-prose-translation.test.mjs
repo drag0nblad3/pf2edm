@@ -92,3 +92,23 @@ test('condition conjunction and reaction trigger retain conditional context',()=
  assert.equal(rows[4].steps[0].input.map.increment,false);
  assert.ok(proseRequirements(rows).includes('action.disrupt'));
 });
+
+test('rank overrides and action modes preserve exact source conditions',()=>{
+ const rows=translateProse('<p><strong>Heightened (+1)</strong> The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.</p><p><strong>Heightened (4th)</strong> The spell lasts 1 minute, but it doesn\'t end if the target uses a hostile action.</p><p><strong>Heightened (8th)</strong> The duration lasts until the next time you make your daily preparations, and you can target up to 10 creatures.</p><hr /><p><span class="action-glyph">1</span> <strong>(somatic)</strong> The spell has a range of touch.</p><p><span class="action-glyph">2</span> (concentrate) The spell has a range of 30 feet. If you\'re healing a living creature, increase the Hit Points restored by 8.</p><p><span class="action-glyph">3</span> (concentrate) You disperse vital energy in a @Template[emanation|distance:30]. This targets all living and undead creatures in the burst.</p>',ctx).filter(x=>x.status!=='structural');
+ assert.deepEqual(rows.map(r=>r.family),['rank-mode-multiple-increments','rank-duration-trigger-override','rank-preparation-expiry','mode-range','mode-conditional-healing','mode-area-targets']);
+ assert.equal(rows[0].steps[0].input.changes[1].actions,2);
+ assert.equal(rows[1].steps[0].input.events[0].input.policy,'remove-end-trigger');
+ assert.equal(rows[2].steps[0].input.target.max,10);
+ assert.deepEqual(rows[3].steps[0].input.sourceComponents,['somatic']);
+ assert.equal(rows[4].steps[0].input.effect.input.when.recipientTrait,'living');
+ assert.equal(rows[5].steps[0].input.geometryBinding,'conflicting-source-wording-review');
+});
+test('social attitude and awareness are distinct source-scoped effects',()=>{
+ const rows=translateProse('<p><strong>Critical Success</strong> The target is unaffected and aware you tried to charm it.</p><p><strong>Success</strong> The target is unaffected but thinks your spell was something harmless instead of charm, unless it identifies the spell.</p><p><strong>Critical Failure</strong> The target\'s attitude becomes Helpful toward you, and it can\'t use hostile actions against you.</p><hr /><p>If you use hostile actions against the target, the spell ends.</p>',ctx).filter(x=>x.status!=='structural');
+ assert.deepEqual(rows.map(x=>x.family),['unaffected-awareness','unaffected-conditional-awareness','attitude-restriction','hostile-action-expiry']);
+ assert.equal(rows[2].steps[0].input.toward,'origin');
+ assert.equal(rows[2].steps[1].input.against,'origin');
+ assert.equal(rows[3].steps[0].input.actor,'origin');
+ assert.ok(proseRequirements(rows).includes('composition.knowledge-state'));
+ assert.equal(translateProse('<p>If you use hostile actions against the target, the spell ends unless it consents.</p>',ctx)[0].status,'unresolved');
+});
