@@ -49,8 +49,8 @@ assert.throws(()=>decodeEncounterCheckpoint(pendingRaw,'combined-link',new Map()
 for(const key of ['wornSaveAcquisition','wornSkillState','eidolonWeaponLink'] as const){
  assert.throws(()=>decode(actors.map(c=>c.id===id?{...c,[key]:undefined}:c)),/Missing expected linked/);
 }
-assert.throws(()=>decode(actors.filter(c=>c.id!==master)),/Missing or invalid linked (?:equipment|armor) master/);
-assert.throws(()=>decode(actors.map(c=>c.id===master?{...c,sourceCharacterId:'foreign'}:c)),/Missing or invalid linked (?:equipment|armor) master|Invalid or stale/);
+assert.throws(()=>decode(actors.filter(c=>c.id!==master)),/Missing or invalid linked (?:equipment|armor) master|Missing expected ordinary worn skill owner/);
+assert.throws(()=>decode(actors.map(c=>c.id===master?{...c,sourceCharacterId:'foreign'}:c)),/Missing or invalid linked (?:equipment|armor) master|Invalid or stale|Ordinary worn skill ownership/);
 assert.strictEqual(setWornItemRule(selected,other[8].id,true),selected);
 const stale={...selected,wornItemRules:[...selected.wornItemRules!,{sourceId:other[8].id,invested:true}]};
 assert.equal(activeWornItems(stale).active.length,10);

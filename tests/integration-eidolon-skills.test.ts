@@ -3,7 +3,7 @@ import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {EIDOLON_PRESETS} from '../src/lib/pf2eCompanions';
 import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck} from '../src/lib/combatEngine';
-import {expectedSharedEidolonSkills,expectedWornSaveAcquisitions,sharedEidolonSkillIssue,setWornItemRule} from '../src/lib/rules/imports/wornItemModifiers';
+import {expectedEncounterWornSkills,expectedSharedEidolonSkills,expectedWornSaveAcquisitions,sharedEidolonSkillIssue,setWornItemRule} from '../src/lib/rules/imports/wornItemModifiers';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -24,7 +24,7 @@ for(const preset of EIDOLON_PRESETS){
   const actors=initializeCombatants([sheet],encounter,[]);
   const actor=actors.find(c=>c.id===id)!;
   assert.equal(sharedEidolonSkillIssue(actor,expected),undefined);
-  const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expected).snapshot.state.find(c=>c.id===id)!;
+  const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state.find(c=>c.id===id)!;
   for(const k of selectors){
    const baseValue=k==='perception'?comp.perception:comp.skills[k]!;
    const included=Math.max(0,...item.modifiers.filter(m=>m.selector===k).map(m=>m.value));
@@ -36,10 +36,10 @@ for(const preset of EIDOLON_PRESETS){
     assert.equal(check.total,baseValue+Math.max(tier,included)+1);
    }
   }
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===id?{...c,wornSkillState:undefined}:c))),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expected),/Missing expected linked skill acquisition/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===id?{...c,wornSkillState:undefined}:c))),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])),/Missing expected linked skill acquisition/);
   const removed={...sheet,equipment:[]};
   assert.equal(expectedSharedEidolonSkills([removed]).has(id),false);
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([removed]),expectedSharedEidolonSkills([removed])),/differs from character sheet/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([removed]),expectedEncounterWornSkills([removed])),/differs from character sheet/);
   assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet])),/authoritative character sheet/);
   assert.ok(sharedEidolonSkillIssue({...actor,masterCombatantId:'wrong'},expected));
   assert.ok(sharedEidolonSkillIssue({...actor,wornSkillState:{...actor.wornSkillState!,included:{...actor.wornSkillState!.included,perception:99}}},expected));

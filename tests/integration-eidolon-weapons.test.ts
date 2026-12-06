@@ -3,7 +3,7 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {EIDOLON_PRESETS} from '../src/lib/pf2eCompanions';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {eligibleEidolonWeapon,expectedEidolonWeaponLinks,refreshEidolonWeaponLinks,eidolonWeaponLinkIssue} from '../src/lib/rules/imports/eidolonWeaponLink';
-import {expectedSharedEidolonSkills,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import {expectedEncounterWornSkills,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {applyEquipmentChange} from '../src/lib/rules/integration/equipmentActions';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
@@ -34,7 +34,7 @@ for(const preset of EIDOLON_PRESETS)for(const level of [2,5,10,13,20]){
     assert.equal(attack.potency,held?p:0);assert.equal(attack.striking,held?s:0);
     assert.deepEqual(attack.propertyRunes,[]);
    }
-   const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'linked-weapons',new Map(),expectedWornSaveAcquisitions([sheet]),expectedSharedEidolonSkills([sheet]),trusted).snapshot.state;
+   const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'linked-weapons',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),trusted).snapshot.state;
    assert.equal(eidolonWeaponLinkIssue(restored,restored.find(c=>c.id===id)!,trusted),undefined);
   };
   verify(actors,true);
@@ -49,7 +49,7 @@ for(const preset of EIDOLON_PRESETS)for(const level of [2,5,10,13,20]){
   assert.equal(expectedEidolonWeaponLinks([sheet,{...sheet,id:'foreign'}]).has(id),false);
   assert.ok(eidolonWeaponLinkIssue(actors,{...eid,masterCombatantId:'foreign'},trusted));
   assert.ok(eidolonWeaponLinkIssue(actors,{...eid,weapons:eid.weapons.map(a=>({...a,attackBonus:a.attackBonus+1}))},trusted));
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'linked-weapons',new Map(),expectedWornSaveAcquisitions([sheet]),expectedSharedEidolonSkills([sheet]),expectedEidolonWeaponLinks([foreign])),/differs from character sheet/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'linked-weapons',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expectedEidolonWeaponLinks([foreign])),/differs from character sheet/);
  }
 }
 console.log('Linked eidolon weapons: 300 native profiles, held/stowed/drawn lifecycle, stacking replacement and checkpoint authority passed.');
