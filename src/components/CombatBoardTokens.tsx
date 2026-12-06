@@ -1,3 +1,4 @@
+import {isAirborne} from '../lib/rules/combat/groundContact';
 import React, { useMemo } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { hasCondition, footprintWidth } from '../lib/combatEngine';
@@ -74,6 +75,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   const isMountedRider = Boolean(c.mountedOnId);
   const isCompanionUnit = Boolean(c.masterCombatantId);
   const isDying = hasCondition(c, 'Dying');
+  const airborne=isAirborne(c);
   const condSummary = useMemo(() => getCombatantConditionSummary(c, flanked), [c, flanked]);
   const debuffBadges = condSummary.statBadges.filter((b) => b.polarity === 'debuff').slice(0, 2);
 
@@ -123,7 +125,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   return (
     <button
       type="button"
-      title={tokenTitle}
+      title={tokenTitle+(airborne?' · Airborne':'')}
       onPointerDown={(e) => {
         tokenLongPress.onPointerDown(e);
       }}
@@ -205,6 +207,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
           {getCharacterInitials(c.name)}
         </span>
       )}
+
+      {airborne&&<span title="Airborne — not touching the ground" className="absolute right-0 bottom-[14%] z-20 rounded-full bg-[#102B3A] border border-[#67E8F9] px-1 text-[9px] font-bold text-[#CFFAFE] pointer-events-none">↑</span>}
 
       {/* Compact Stat Debuff & Persistent Damage Icon Strip Above Token */}
       {tilePx >= 24 && (condSummary.persistentDamages.length > 0 || debuffBadges.length > 0) && (

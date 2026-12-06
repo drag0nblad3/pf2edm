@@ -35,6 +35,9 @@ export interface EncounterCheckpoint {
  lightSources:MapLightSource[];darknessZones:DarknessZone[];
  logs:CombatLogEntry[];consumablesUsedByPc:Record<string,string[]>;adjudicationNotes:string[];
  outcome:'active'|'victory'|'defeat';
+ /** Encounter-local objective completion; restores disabled hazard triggers. */
+ completedObjectiveIds?:string[];
+ objectiveProgress?:Record<string,number>;
  /** Parent membership is committed with the actor snapshot. */
  auraGroups?:EffectGroup[];
 }
@@ -133,6 +136,8 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
     !Array.isArray(value.logs)||!object(value.consumablesUsedByPc)||!Array.isArray(value.adjudicationNotes)||!['active','victory','defeat'].includes(value.outcome))throw Error('Malformed encounter metadata');
+ if(value.completedObjectiveIds!==undefined&&(!Array.isArray(value.completedObjectiveIds)||value.completedObjectiveIds.some(id=>!string(id)||expectedBattlefield&&!expectedBattlefield.objectives?.some(o=>o.id===id))||new Set(value.completedObjectiveIds).size!==value.completedObjectiveIds.length))throw Error('Malformed completed objectives');
+ if(value.objectiveProgress!==undefined&&(!object(value.objectiveProgress)||Object.entries(value.objectiveProgress).some(([id,n])=>!string(id)||!integer(n)||expectedBattlefield&&!expectedBattlefield.objectives?.some(o=>o.id===id))))throw Error('Malformed objective progress');
  for(const id of expectedDiehard?.keys()??[])if(!s.state.some(c=>c.id===id))throw Error('Missing Diehard owner');
  for(const c of s.state){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const resourceIssue=abilityResourceCheckpointIssue(c.abilityResources,c.id,value.round,expectedBattlefield?.id);if(resourceIssue)throw Error(resourceIssue);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
  const ids=new Set<string>();let prior=0;

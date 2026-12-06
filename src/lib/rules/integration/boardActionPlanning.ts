@@ -1,5 +1,7 @@
+import {contactsGroundDuringMove} from '../combat/groundContact';
+import {enteredHazardTiles} from './movementEntryConsequences';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
-import {diagonalSteps,occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
+import {diagonalSteps,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {detectionFor} from '../combat/stealthDetection';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
@@ -23,20 +25,17 @@ export type RouteWarning={kind:'hazard'|'reaction';key:string;label:string};
 export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:ReachableCell,actors:readonly Combatant[],tiles:Map<string,GridTile>,hazardsDisabled=false){
  const movementMode=mode==='sudden_charge'||mode==='running_reload_stride'?'stride':mode==='running_reload_step'?'step':mode;
  const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'?undefined:movementAllowanceFt(actor,actors,movementMode);
- const airborne=movementMode==='fly'||hasCondition(actor,'Flying'),jumping=movementMode==='leap'||movementMode==='quick_jump';
+ const airborne=!contactsGroundDuringMove(actor,movementMode),jumping=movementMode==='leap'||movementMode==='quick_jump';
  const warnings:RouteWarning[]=[],warned=new Set<string>();
  const knownReactors=actors.filter(a=>a.side==='enemy'&&getEnemyKnowledge(a).knownReactiveStrike&&visiblePlanningTarget(actor,a));
- const points=cell.path.map(key=>{const [x,y]=key.split(',').map(Number);return {...actor,x,y,zFt:airborne?Math.max(actor.zFt,getTileElevationFt(x,y,tiles)):getTileElevationFt(x,y,tiles)};});
+ const points=cell.path.map(key=>{const [x,y]=key.split(',').map(Number);return {...actor,x,y,zFt:getTileElevationFt(x,y,tiles)};});
  let diagonals=diagonalSteps(actor),distanceFt=0;
  for(let i=1;i<points.length;i++){
    const from=points[i-1],to=points[i];
    distanceFt+=from.x!==to.x&&from.y!==to.y&&++diagonals%2===0?10:5;
    if(!hazardsDisabled&&!airborne&&(!jumping||i===points.length-1)){
-     const previous=new Set(occupiedSquareKeys(from));
-     for(const entered of occupiedSquareKeys(to)){
-       const tile=tiles.get(entered);
-       // No trap discovery state yet: preview only explicit environmental hazards.
-       if(!previous.has(entered)&&tile?.terrain==='hazard'&&tile.hazardKind==='environmental'&&!warned.has('hazard:'+entered)){
+     for(const {key:entered,tile} of enteredHazardTiles(actor,jumping?points[0]:from,to,tiles)){
+       if(tile.hazardKind==='environmental'&&!warned.has('hazard:'+entered)){
          warned.add('hazard:'+entered);warnings.push({kind:'hazard',key:entered,label:tile.label??'Environmental hazard'});
        }
      }

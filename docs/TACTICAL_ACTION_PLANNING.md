@@ -9,9 +9,14 @@ No general turn/action queue, GM editor, or exploration/combat continuity expans
 - Independent effect-area and sight-line overlays. Native source-owned aura conditions and live darkness zones are projected, not independently timed.
 - Sudden Charge inherits the first Stride's diagonal parity; each Stride has its own allowance. Shared Step/Mobility reaction suppression.
 
+## Movement authority and ground contact
+- Ordinary reviewed movement traverses individual squares, resolving departure reactions, placement, entered tile hazards and drops in that order. Recheck live speed, diagonal parity, terrain allowance and movement restrictions before the next step. Stop at the actual interruption square.
+- The saved pending transaction owns movement progress and recorded dice. Receipt logs identify entry consequences, and the map displays the working position during a reaction choice. Completed objectives restore hazard disabling.
+- No numerical above-ground altitude, vertical paths, altitude editing, or altitude-based targeting controls. Grounded/airborne is binary; use the existing Flying condition and explicitly reviewed fly-only actors. Terrain heights and genuine ground drops are retained. Jumps contact the ground on landing. Existing reviewed flight limitations remain until that source-specific path is migrated.
+
 ## Remaining
 - General primitive-to-draft adapter for targets, area, range, path, cost, checks and nested activities.
-- Legacy hazard-bearing movement still uses destination-triggered settlement. Introduce per-entry hazard identity, discovery, checks and continuations through existing movement windows before migrating those paths.
+- Ordinary supported ground routes now use per-entry consequences. Special legacy movement (including Tumble Through, Sneak, mounted movement, leaps, forced movement and unreviewed reactions) still needs migration into the shared transaction engine. Full authored hazard stat-block triggers, non-Strike damage reaction windows and discovery/disable state beyond encounter objective completion remain outstanding.
 - Existing token/knowledge rendering is not redesigned. Area outlines show known geometrical recipients, not guaranteed effects.
-- Reviewed aura authority, generic ongoing areas, elevation, forced movement, template handles, contextual actions, replay and action-economy presentation.
+- Reviewed aura authority, generic ongoing areas, forced movement, template handles, contextual actions, replay and action-economy presentation.
 - Touch-device checks for capture, pinch, cancellation, overlapping tokens, repeated allocations and overlays.

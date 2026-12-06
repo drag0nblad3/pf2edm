@@ -53,6 +53,9 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewContext}) {
   const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
+  // A pending transaction owns its tentative position; no action input reads
+  // this display projection. Keep the committed state untouched until receipt.
+  const displayedCombatants=context.combatantSnapshot.pending?.workingState??combatants;
   return (<>
               {/* Localized Light Sources */}
               {lightSources.map((ls) => (
@@ -68,7 +71,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
               ))}
 
               {/* Whole-Body Transparent Standee Combat Tokens (Long-press any token to inspect!) */}
-              {combatants
+              {displayedCombatants
                 .filter((c) => !c.defeated)
                 .map((c) => {
                   const isActive = activeCombatant?.id === c.id;
@@ -76,7 +79,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                   const flanked = Boolean(
                     activeCombatant &&
                       c.side !== activeCombatant.side &&
-                      isFlankedBy(c, activeCombatant, combatants)
+                      isFlankedBy(c, displayedCombatants.find(a=>a.id===activeCombatant.id)??activeCombatant, displayedCombatants)
                   );
                   const isSpellTargetable =
                     Boolean(pendingSpellCast) &&
@@ -86,7 +89,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                       key={c.id}
                       combatant={c}
                       tilePx={tilePx}
-                      tinySlot={c.size==='Tiny'?Math.max(0,combatants.filter(t=>!t.defeated&&t.size==='Tiny'&&t.x===c.x&&t.y===c.y&&!t.mountedOnId).findIndex(t=>t.id===c.id)):0}
+                      tinySlot={c.size==='Tiny'?Math.max(0,displayedCombatants.filter(t=>!t.defeated&&t.size==='Tiny'&&t.x===c.x&&t.y===c.y&&!t.mountedOnId).findIndex(t=>t.id===c.id)):0}
                       isActive={isActive}
                       isTarget={isTarget}
                       flanked={flanked}
