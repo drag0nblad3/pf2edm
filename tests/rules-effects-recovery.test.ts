@@ -293,3 +293,13 @@ import './rules-direct-hp-loss.test';
 import './rules-regeneration.test';
 
 import './rules-token-mark.test';
+
+const choiceState=[sourceActor,{...firstPool,conditions:[refreshGrant]}];
+const hpChoices=new Map([['recipient',poolChoice]]);
+const chosenSustain=planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',hpChoices);
+assert.ok(chosenSustain);
+assert.equal(chosenSustain[0].actionsRemaining,2);
+assert.equal(chosenSustain[1].tempHp,3);
+assert.equal(chosenSustain[1].conditions[0].sustainClock?.remainingEnds,2);
+assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map()),null);
+assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map([['recipient',{...poolChoice,expectedAmount:6}]])),null);
