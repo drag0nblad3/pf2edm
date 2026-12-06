@@ -1,5 +1,6 @@
 import type { CharacterSheet, FeatSourceLink, ImportedFeat } from '../../../types/pf2e';
 import type { RuleIssue } from '../core/contracts';
+import { isStandaloneFeatSourceId } from '../core/reviewedSourceIdentity';
 import type { RuntimeSource } from '../core/runtimeOwnership';
 import type { SourceInventory } from './actorSourceInventory';
 
@@ -20,7 +21,7 @@ export interface ReviewedFeatAcquisition extends ReviewedFeatSource {
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const hash=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function validSource(s:ReviewedFeatSource):boolean{
-  return !!s&&text(s.documentId)&&s.documentId.startsWith('feats:')&&text(s.revision)&&hash(s.fingerprint);
+  return !!s&&isStandaloneFeatSourceId(s.documentId)&&text(s.revision)&&hash(s.fingerprint);
 }
 /** Exact selection snapshot, not an archive lookup by name. Changing a
  * choice, daily selection, book or slot invalidates the old approval. */
