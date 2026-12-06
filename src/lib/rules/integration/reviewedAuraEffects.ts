@@ -118,6 +118,11 @@ export interface ReviewedAuraAuthority {
  applications:readonly {application:ReviewedAuraApplication;bindings:readonly ReviewedAuraChildBinding[]}[];
  nowSeconds?:number;
 }
+/** Membership is an identity set; movement can append links in a different
+ * order than deterministic reconstruction from current geometry. */
+function canonicalAuraGroups(groups:readonly EffectGroup[]):string{
+ return canonical([...groups].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(g=>({...g,members:[...g.members].sort((a,b)=>canonical(a)<canonical(b)?-1:canonical(a)>canonical(b)?1:0)})));
+}
 /** Closed roster validation for restore and pre-check authority. Require
  * settled geometry, the complete exact child inventory and authoritative
  * parent clocks. Do not repair or create effects while validating a save. */
@@ -125,7 +130,7 @@ export function validateReviewedAuraRoster(actors:readonly Combatant[],encounter
  savedGroups:readonly EffectGroup[],authority:ReviewedAuraAuthority):string|undefined{
  try{
   if(!Array.isArray(savedGroups)||validateEffectGroups(savedGroups)||validateEffectGroups(authority.groups)||
-   canonical(savedGroups)!==canonical(authority.groups))return 'Aura parent groups differ from authoritative lifecycle';
+   canonicalAuraGroups(savedGroups)!==canonicalAuraGroups(authority.groups))return 'Aura parent groups differ from authoritative lifecycle';
   const apps=authority.applications;
   if(new Set(apps.map(a=>a.application.groupId)).size!==apps.length||
    apps.length!==savedGroups.length||savedGroups.some(g=>!apps.some(a=>a.application.groupId===g.id)))
