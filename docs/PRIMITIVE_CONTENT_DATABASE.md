@@ -91,3 +91,7 @@ Use the existing foundry-reference-review.mjs authority for observed inline UUID
 ## Shared structured rule review
 
 All archived declarative rule occurrences are now reviewed through the existing unified compiler's exported syntax/reference inspectors and lowerReviewOperation. The primitive database retains the typed operation, predicate AST, contextual-number evidence, references, capability needs and exact issues alongside the source family mapping. Disabled, unsupported and blocked occurrences are separate from lowered-review, and the archive census must match the manifest. No second predicate language, selector grammar or rule runtime has been introduced. These are offline handoffs, not execution claims.
+
+## Composition review plans
+
+Each record now has a non-executable composition review plan grouping source clauses by original layer, section, list, heightening and explicit degree-of-success block. Four-degree coverage is counted only when all four are explicit recognized outcomes; missing outcomes and owning check bindings remain blocked. Nested operation IDs must exist in the master inventory. Unknown spans, provisional fragments, declared bindings, structured-rule failures, profile failures and cross-source duplicate-effect arbitration are reported separately. Recognized prose, rule elements and spell profiles are deliberately not concatenated as independent runtime effects. The coverage census reports record and distinct review-group counts and ranks gaps by low-level group demand. No RAW certification or runtime activation is implied.
