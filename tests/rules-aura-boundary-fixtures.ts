@@ -1,3 +1,4 @@
+import {executeReviewedAuraStep,commitReviewedAuraBoundary} from '../src/lib/rules/integration/reviewedAuraTransactions';
 
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
@@ -53,4 +54,37 @@ assert.equal(expired.authority.groups.length,0);
 assert.equal(mod(expired,ally.id).length,0);
 assert.throws(()=>reviewedAuraCheckClock(staleGeometry.snapshot.state,encounter,tileMap,auraAuthority),/membership is not settled/);
 assert.equal(boundary(actors,{groups,applications:auraAuthority.applications}).authority.groups[0].members.length,3);
+
+ // A real native Step crosses the radius, consumes the action exactly once,
+ // and publishes child/parent changes in the same revision as movement.
+ const stepActors=[{...hero,x:0,y:0},{...ally,x:2,y:0}];
+ const initialAura=settleReviewedAuraBoundary(stepActors,encounter,tileMap,{groups,applications:auraAuthority.applications});
+ const initialValue={snapshot:initialCombatantSnapshot(initialAura.actors),authority:initialAura.authority};
+ const stepGeometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:ally.id}};
+ const leave=executeReviewedAuraStep(initialValue,0,'aura-step-out',ally.id,3,0,stepGeometry);
+ assert.equal(leave.status,'completed',JSON.stringify(leave));
+ assert.equal(leave.value.snapshot.revision,1);
+ assert.equal(leave.value.snapshot.state.find(a=>a.id===ally.id)?.x,3);
+ assert.equal(leave.value.snapshot.state.find(a=>a.id===ally.id)?.actionsRemaining,ally.actionsRemaining-1);
+ assert.equal(leave.value.snapshot.state.find(a=>a.id===ally.id)?.compiledEffects,undefined);
+ assert.equal(leave.value.authority.groups[0].members.length,2);
+ assert.equal(executeReviewedAuraStep(leave.value,0,'aura-step-out',ally.id,3,0,stepGeometry).status,'replayed');
+ assert.equal(executeReviewedAuraStep(leave.value,1,'aura-step-out',ally.id,2,0,stepGeometry).status,'rejected');
+ const stale=executeReviewedAuraStep(leave.value,0,'new-step',ally.id,2,0,stepGeometry);
+ assert.equal(stale.status,'rejected');assert.equal(stale.value,leave.value);
+ const back=executeReviewedAuraStep(leave.value,1,'aura-step-in',ally.id,2,0,stepGeometry);
+ assert.equal(back.status,'completed',JSON.stringify(back));
+ assert.equal(back.value.snapshot.state.find(a=>a.id===ally.id)?.actionsRemaining,ally.actionsRemaining-2);
+ assert.equal(back.value.authority.groups[0].members.length,3);
+ const check=reviewedAuraCheckClock(back.value.snapshot.state,encounter,tileMap,back.value.authority);
+ assert.equal(liveCompiledModifiers(back.value.snapshot.state.find(a=>a.id===ally.id)!,'fortitude',undefined,check)[0].value,2);
+ const first=commitReviewedAuraBoundary(back.value,2,'aura-start-1',hero.id,turn(hero.id),stepGeometry);
+ assert.equal(first.status,'completed',JSON.stringify(first));
+ assert.equal(first.value.authority.groups[0].duration.kind,'turns');
+ assert.equal(commitReviewedAuraBoundary(first.value,2,'aura-start-1',hero.id,turn(hero.id),stepGeometry).status,'replayed');
+ const second=commitReviewedAuraBoundary(first.value,3,'aura-start-2',hero.id,turn(hero.id),stepGeometry);
+ assert.equal(second.status,'completed',JSON.stringify(second));
+ assert.equal(second.value.authority.groups.length,0);
+ assert.ok(second.value.snapshot.state.every(a=>!a.compiledEffects));
+ assert.equal(commitReviewedAuraBoundary(back.value,2,'foreign',ally.id,turn(hero.id),stepGeometry).status,'rejected');
 }
