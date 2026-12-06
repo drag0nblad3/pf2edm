@@ -90,3 +90,21 @@ optional decision and RNG replay; then bind exact immunity/cleanup policies
 and record individual executable source proofs. Test fixtures cover selection,
 owner/recipient identity, missing facts, next-event authority, duplicate
 consumption, exact save occurrence, native formula and numeric value binding.
+
+## Native roll and temporary-immunity composition
+
+The existing composeSaveBatch now admits an explicit reviewed shared or
+per-recipient damage-roll policy. Shared remains the default for existing
+callers. Skipped saves consume no damage dice; packet results are cloned
+and each actual damage roll carries its recipient anchor, checked dice and
+unscaled packets. The root transaction must persist the relevant evidence;
+the batch is not a new replay store. No blanket assumption that all
+multi-target effects share rolls.
+
+Temporary immunity now has a template-based adapter over the existing
+grantTemporaryImmunity implementation. Exact source family and all-casters
+versus same-caster scope are required. Protected recipient owns the
+lifetime; repeat exposure does not extend it. New consumers use tri-state
+temporaryImmunityActivity so unknown clock authority cannot mean eligible.
+Existing spell immunity consumer is unchanged; migrate it only with the
+proper authoritative turn/clock context. No separate immunity registry.

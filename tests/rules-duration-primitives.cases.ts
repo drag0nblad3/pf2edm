@@ -79,3 +79,5 @@ assert.deepEqual(advanceEffectGroups(afterCurrent.active,end('caster')).cleanup[
 console.log('Reviewed translation duration and native ownership fixtures passed');
 
 import './rules-primitive-interface.cases';
+
+import './rules-native-roll-immunity.cases';
