@@ -1,6 +1,7 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {activateCompiledAuraChild,emptyCompiledEffects,removeCompiledEffect,type CompiledEffectDefinition} from '../effects/compiledEffects';
 import {appendEffectMembers,detachEffectMember,removeEffectGroup,validateEffectGroups,type EffectGroup} from '../effects/effectGroups';
+import {durationActivity,isValidDurationEvent} from '../effects/durations';
 import {liveCompiledEffectIssue} from './liveCompiledEffects';
 import {planReviewedAuraMembership,type AuraMembershipIntent,type ReviewedAuraApplication} from './reviewedAuraMembership';
 
@@ -129,6 +130,7 @@ function canonicalAuraGroups(groups:readonly EffectGroup[]):string{
 export function validateReviewedAuraRoster(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,
  savedGroups:readonly EffectGroup[],authority:ReviewedAuraAuthority):string|undefined{
  try{
+  if(authority.nowSeconds!==undefined&&!isValidDurationEvent({kind:'time',nowSeconds:authority.nowSeconds}))return 'Invalid aura elapsed clock';
   if(!Array.isArray(savedGroups)||validateEffectGroups(savedGroups)||validateEffectGroups(authority.groups)||
    canonicalAuraGroups(savedGroups)!==canonicalAuraGroups(authority.groups))return 'Aura parent groups differ from authoritative lifecycle';
   const apps=authority.applications;
@@ -147,6 +149,14 @@ export function validateReviewedAuraRoster(actors:readonly Combatant[],encounter
     return 'Orphan aura recipient modifier';
   }
   for(const {application,bindings} of apps){
+   // An anchor-only parent has no child delta to expose a stale lifecycle.
+   // Require a live origin/source and active clock independently of membership.
+   const group=savedGroups.find(g=>g.id===application.groupId)!;
+   const origin=actors.find(a=>a.id===application.originId);
+   if(!origin||origin.defeated||application.source.acquisition.activation!=='active')return 'Unsettled aura parent lifecycle';
+   const active=durationActivity(group.duration,{encounterId:encounter.id,nowSeconds:authority.nowSeconds});
+   if(active===undefined)return 'unknown-aura-clock';
+   if(!active)return 'Unsettled aura parent lifecycle';
    const result=settleReviewedAuraChildren(actors,encounter,tileMap,savedGroups,application,bindings,authority.nowSeconds);
    if(result.plan.enter.length||result.plan.exit.length)return 'Aura geometry or source membership is not settled';
   }
