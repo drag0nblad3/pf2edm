@@ -118,3 +118,10 @@ const restore=(value:EncounterCheckpoint,expected?:RegenerationCheckpointAuthori
 assert.deepEqual(restore(regenCheckpoint,authority),JSON.parse(JSON.stringify(regenCheckpoint)));
 assert.throws(()=>restore(regenCheckpoint),/Regeneration checkpoint requires/);
 assert.throws(()=>restore({...regenCheckpoint,snapshot:initialCombatantSnapshot([tampered])},authority),/Regeneration checkpoint state differs/);
+
+import {reconcileRegenerationActor} from '../src/lib/rules/integration/regeneration';
+const multipleSources={...saved,regenerationState:{...saved.regenerationState!,suppressions:both}};
+const retainedSource=reconcileRegenerationActor(multipleSources,[second],'regen-fixture',5);
+assert.deepEqual(retainedSource.regenerationState?.suppressions,both.filter(s=>s.sourceId===second.sourceId));
+assert.equal(retainedSource.regenerationState?.lastStart,saved.regenerationState?.lastStart);
+assert.equal(reconcileRegenerationActor(saved,[],'regen-fixture',5).regenerationState,undefined);
