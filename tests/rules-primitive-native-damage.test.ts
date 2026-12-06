@@ -50,3 +50,34 @@ const direct=translateProse('The target takes 1d6 fire damage.',ctx)[0]?.steps;
 assert.ok(isJson(direct));assert.equal(compilePrimitiveSteps(direct).status,'compiled-unbound');
 assert.equal(registry.bind({...candidate,steps:direct},{...review,steps:direct},authority).ok,true);
 console.log('Native single-packet basic-save degree binding, IWR, temp HP, replay, source and shared-damage guards passed');
+
+ // Four explicitly different outcomes are a composition of the existing save
+ // and damage primitives, not a new bespoke damage handler. At most one
+ // packet is possible for a recipient on this producer.
+const packet=(formula:string)=>({primitive:'damage.combat-application',input:{recipient:'recipient',formula,type:'fire'}});
+const explicit=[{primitive:'check.roll',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:false,dc:18}},
+ {primitive:'composition.branch',input:{on:'recipient-save-degree',branches:{criticalFailure:[packet('2d6')],failure:[packet('1d6')],success:[],criticalSuccess:[]}}}];
+assert.ok(isJson(explicit));
+const explicitReview:PrimitiveActionReview={...review,steps:explicit,action:{...action,id:'explicit-damage'}};
+const explicitCandidate={...candidate,steps:explicit};
+const explicitBound=registry.bind(explicitCandidate,explicitReview,authority);
+assert.ok(explicitBound.ok,JSON.stringify(explicitBound));
+rules.registerAction(explicitBound.definition);
+assert.deepEqual(explicitBound.definition.effects.slice(1).map(e=>e.when?.outcomes),[['criticalFailure'],['failure']]);
+for(const [natural,hp,draws] of [[2,24,3],[10,28,2],[13,30,1],[20,30,1]] as const){
+ let count=0;
+ const tx={...req,id:'explicit-'+natural,actionId:'explicit-damage'};
+ const r=resolver.execute(initial,tx,0,{next:()=>++count===1?(natural-.5)/20:0.5});
+ assert.equal(r.status,'completed',JSON.stringify(r));
+ if(r.status!=='completed')throw Error('Missing explicit damage receipt');
+ assert.equal(count,draws);assert.equal(r.snapshot.state[1].currentHp,hp);
+ assert.equal(r.receipt.changes.length,draws===1?0:1);
+ assert.equal(resolver.execute(r.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
+}
+// Two overlapping packets still require a common native packet settlement.
+const overlap=[explicit[0],{primitive:'composition.branch',input:{on:'recipient-save-degree',branches:{criticalFailure:[packet('2d6')],failure:[packet('1d6'),packet('1d6')],success:[],criticalSuccess:[]}}}];
+assert.ok(isJson(overlap));
+const rejected=registry.bind({...candidate,steps:overlap},{...explicitReview,steps:overlap},authority);
+assert.equal(rejected.ok,false);
+if(rejected.ok===false)assert.ok(rejected.issues.some(i=>i.code==='unsupported-effect-batching'));
+console.log('Exclusive degree branches reuse singleton native damage; overlapping packets reject');

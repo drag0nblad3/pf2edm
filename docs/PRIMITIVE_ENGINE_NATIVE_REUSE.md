@@ -226,3 +226,21 @@ Added an independent source witness for complete non-basic low-rank outcome comp
 Reviewed complete published Fireball and Lightning Bolt descriptions and structured damage, basic Reflex, two-action casting, area geometry and interval heightening. The primitive profile bridge checks the source-owned rank packet against independently stipulated formulas and the native canonical catalog at all 16 rank rows; gateway authorization restricted to exact base rank until higher-rank full journeys are separately verified. No promotion of Signal Skyrocket (vertical/enclosed-space restriction) or Deathly Scream (thrall-origin focus targeting) from their successful component tables. S2 extends the actual acquisition, area targeting, native debit, four degree, shared packet, unaffected outsider and replay sweep, retaining S1 as a separate gate.
 
 S2 acquisition reconciliation: replace the two legacy hand-written acquisition branches with canonical source-pinned generated profiles, before the stale summary cache. `primitive-basic-save-approvals.json` pins whole source hashes and independently reviewed geometry and packet bindings. `primitive-reviewed-basic-save-profiles.ts` exports regenerated canonical records using the existing structured lowering, rank materializer and native profile binder; CI compares the entire committed record and checks actual acquisition/heightening. Stale source or conflicting packet increments fail closed. No automatically inferred review or separate runtime registry.
+
+## Composition-first batching: exclusive outcome alternatives
+
+A native leaf's occurrence limit applies to simultaneously possible
+applications, not the total number of branches in its data definition.
+The shared native binder now counts unconditional operations plus the maximum
+overlap for each outcome producer. Distinct producers are conservatively
+additive. Thus a source-reviewed non-basic save can select different ordinary
+damage formulas on different degrees using the same damage handler; two
+packets that can execute together still require the existing native shared
+packet settlement. No spell-specific runtime implementation, bypass of source
+review, or blanket claim of shared-roll support. Regression fixtures cover
+all four degrees, RNG use, receipt replay and an overlapping-packet rejection.
+
+Architecture rule: a new content source should ordinarily add only reviewed
+primitive data, source identity, and parameter bindings. A runtime change
+must address a missing reusable mechanical capability or composition
+contract, not an individual spell, feat, creature, or action name.
