@@ -1,0 +1,1032 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "baselineRun": 47683501712,
+  "authoring": "direct semantic review after manual parent-role census PRs 337/338; role is component intent, not a runtime promotion",
+  "entries": [
+    {
+      "id": "poison-stage-one-d4",
+      "raw": "<p><strong>Stage 1</strong> @Damage[1d4[poison]] damage (1 round)</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Maximum Duration"
+      },
+      "baselineOccurrences": 25,
+      "steps": [
+        {
+          "primitive": "affliction.stage",
+          "input": {
+            "stage": 1,
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            },
+            "sourceBinding": "owning-affliction-review",
+            "effects": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "afflicted-creature",
+                  "formula": "1d4",
+                  "type": "poison",
+                  "timingBinding": "native-affliction-stage-entry-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Stage definition, not a new attack; surrounding maximum duration heading is a parser context artifact.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "affliction-stage"
+    },
+    {
+      "id": "poison-stage-one-d6",
+      "raw": "<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage (1 round)</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Maximum Duration"
+      },
+      "baselineOccurrences": 23,
+      "steps": [
+        {
+          "primitive": "affliction.stage",
+          "input": {
+            "stage": 1,
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            },
+            "sourceBinding": "owning-affliction-review",
+            "effects": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "afflicted-creature",
+                  "formula": "1d6",
+                  "type": "poison",
+                  "timingBinding": "native-affliction-stage-entry-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Stage definition, not a new attack; surrounding maximum duration heading is a parser context artifact.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "affliction-stage"
+    },
+    {
+      "id": "affliction-onset-ten-minutes",
+      "raw": "<p><strong>Onset</strong> 10 minutes</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Saving Throw"
+      },
+      "baselineOccurrences": 33,
+      "steps": [
+        {
+          "primitive": "affliction.stage",
+          "input": {
+            "policy": "onset-declaration",
+            "duration": {
+              "value": 10,
+              "unit": "minutes"
+            },
+            "sourceBinding": "owning-affliction-review"
+          }
+        }
+      ],
+      "notes": "Onset belongs to the affliction lifecycle, not the duration of the save or a separate action.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "affliction-onset"
+    },
+    {
+      "id": "void-and-bleed-criticalFailure",
+      "raw": "<p><strong>Critical Failure</strong> The creature takes double void damage and double persistent bleed damage.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 132,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "type": "void",
+            "damageBinding": "owning-void-packet-review",
+            "multiplier": 2
+          }
+        },
+        {
+          "primitive": "damage.persistent-apply",
+          "input": {
+            "recipient": "recipient",
+            "type": "bleed",
+            "damageBinding": "owning-bleed-packet-review",
+            "multiplier": 2
+          }
+        }
+      ],
+      "notes": "Outcome modifies separate packets; no additional check or action.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-outcome"
+    },
+    {
+      "id": "void-and-bleed-success",
+      "raw": "<p><strong>Success</strong> The creature takes half the void damage and no persistent bleed damage.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 132,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "type": "void",
+            "damageBinding": "owning-void-packet-review",
+            "multiplier": 0.5
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "outcome": "no-damage",
+            "packetBinding": "owning-persistent-bleed-packet-review"
+          }
+        }
+      ],
+      "notes": "Outcome modifies separate packets; no additional check or action.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-outcome"
+    },
+    {
+      "id": "void-and-bleed-heightening",
+      "raw": "<p><strong>Heightened (+1)</strong> The void damage increases by 2d4, and the persistent bleed damage increases by 1.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 132,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "damage",
+            "formula": "2d4",
+            "type": "void",
+            "packetBinding": "owning-void-packet-review"
+          }
+        },
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "persistent-damage",
+            "formula": "1",
+            "type": "bleed",
+            "packetBinding": "owning-bleed-packet-review",
+            "arbitrationBinding": "do-not-double-scale-source-rank-formula"
+          }
+        }
+      ],
+      "notes": "Heightening must reconcile the existing item-rank bleed formula rather than applying both representations.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-rank-patch"
+    },
+    {
+      "id": "void-line-declarations",
+      "raw": "<p>Tendrils of darkness curl out from your fingertips and race through the air. You deal 2d4 void damage and @Damage[(@item.level)[bleed]] damage to living creatures in the line. Each living creature in the line must attempt a Fortitude save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 130,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "creature",
+            "choose": "all",
+            "predicate": {
+              "classification": "living"
+            },
+            "areaBinding": "owning-line-review"
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "each-recipient",
+            "statistic": "fortitude",
+            "dcBinding": "owning-source-review",
+            "degreeBinding": "explicit-outcome-block-review"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "each-recipient",
+            "formula": "2d4",
+            "type": "void",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "explicit-outcome-block-review"
+          }
+        },
+        {
+          "primitive": "damage.persistent-apply",
+          "input": {
+            "recipient": "each-recipient",
+            "type": "bleed",
+            "formulaBinding": "item.level",
+            "packetKindBinding": "source-outcome-and-structured-damage-review",
+            "settlementBinding": "explicit-outcome-block-review"
+          }
+        }
+      ],
+      "notes": "The later outcome explicitly identifies persistent bleed; resolve item.level against cast-rank/source evidence. Do not settle before outcomes.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-cast-declaration"
+    },
+    {
+      "id": "cast-activation-extra-action",
+      "raw": "<p><strong>Activate</strong> Cast a Spell (add 1 action)</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Activate"
+      },
+      "baselineOccurrences": 43,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "selected-spell-cast-cost",
+            "adjustment": {
+              "actions": 1
+            },
+            "source": "item-activation",
+            "costBinding": "selected-spell-and-item-review"
+          }
+        },
+        {
+          "primitive": "action.subordinate",
+          "input": {
+            "actor": "origin",
+            "action": "cast-spell",
+            "sourceBinding": "item-selected-spell-review",
+            "costBinding": "adjusted-activation-cost"
+          }
+        }
+      ],
+      "notes": "Activation composition, not an extra standalone action button.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "item-activation"
+    },
+    {
+      "id": "temporary-hp-declaration",
+      "raw": "<p>You gain temporary Hit Points.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 28,
+      "steps": [
+        {
+          "primitive": "damage.temporary-hp",
+          "input": {
+            "recipient": "origin",
+            "amountBinding": "owning-structured-rule-or-source-effect-review",
+            "durationBinding": "owning-effect-review",
+            "policy": "declaration-not-second-application"
+          }
+        }
+      ],
+      "notes": "Effect parent declares a benefit; structured amount and ownership must bind before settlement.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "passive-effect"
+    },
+    {
+      "id": "disguise-self-heightened-2",
+      "raw": "<p><strong>Heightened (2nd)</strong> The spell also disguises your voice and scent, and it gains the auditory and olfactory traits.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (2nd)",
+        "section": null
+      },
+      "baselineOccurrences": 83,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (2nd)",
+            "traitAdditions": [
+              "auditory",
+              "olfactory"
+            ],
+            "transformAspectsAdd": [
+              "voice",
+              "scent"
+            ]
+          }
+        }
+      ],
+      "notes": "Patch owning transformation; retain all unspecified restrictions.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-rank-patch"
+    },
+    {
+      "id": "disguise-self-heightened-3",
+      "raw": "<p><strong>Heightened (3rd)</strong> You can appear as any creature of the same size, even a specific individual. You must have seen an individual to take on their appearance. The spell also disguises your voice and scent, and it gains the auditory and olfactory traits.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 83,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (3rd)",
+            "traitAdditions": [
+              "auditory",
+              "olfactory"
+            ],
+            "transformAspectsAdd": [
+              "voice",
+              "scent"
+            ],
+            "appearanceEligibility": {
+              "sameSize": true,
+              "allowSpecificIndividual": true,
+              "individualRequiresHistory": {
+                "event": "seen",
+                "actor": "origin",
+                "target": "selected-individual"
+              }
+            }
+          }
+        }
+      ],
+      "notes": "Patch owning transformation; retain all unspecified restrictions.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-rank-patch"
+    },
+    {
+      "id": "disguise-self-check-policy",
+      "raw": "<p>Casting illusory disguise counts as setting up a disguise for the @UUID[Compendium.pf2e.action-macros.Macro.Impersonate: Deception]{Impersonate} use of Deception; it ignores any circumstance penalties you might take for disguising yourself as a dissimilar creature, it gives you a +4 status bonus to Deception checks to prevent others from seeing through your disguise, and you add your level even if you're untrained. You can Dismiss this spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 84,
+      "steps": [
+        {
+          "primitive": "composition.transform",
+          "input": {
+            "recipient": "origin",
+            "policy": "counts-as-disguise-setup",
+            "actionBinding": "canonical-Impersonate-review",
+            "sourceReference": "Compendium.pf2e.action-macros.Macro.Impersonate: Deception",
+            "skill": "deception"
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "recipient": "origin",
+            "target": "check-modifier",
+            "predicate": {
+              "modifierType": "circumstance",
+              "sign": "penalty",
+              "reason": "dissimilar-creature-disguise"
+            },
+            "scopeBinding": "owning-disguise"
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "origin",
+            "value": 4,
+            "type": "status",
+            "selector": "deception-checks",
+            "predicate": {
+              "purpose": "prevent-seeing-through-owning-disguise"
+            },
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.check-adjustment",
+          "input": {
+            "actor": "origin",
+            "policy": "include-level-if-untrained",
+            "statistic": "deception",
+            "predicate": {
+              "purpose": "prevent-seeing-through-owning-disguise"
+            }
+          }
+        },
+        {
+          "primitive": "effect.dismiss",
+          "input": {
+            "actor": "origin",
+            "optional": true,
+            "targetBinding": "owning-spell",
+            "costBinding": "native-dismiss-review"
+          }
+        }
+      ],
+      "notes": "Modifier and native Impersonate interaction, not a new check implementation.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-effect-policy"
+    },
+    {
+      "id": "wall-segment-heightening",
+      "raw": "<p><strong>Heightened (+1)</strong> The Hit Points of each section of the wall increase by 5, and the piercing damage increases by 1d4.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 90,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "hit-points",
+            "value": 5,
+            "targetBinding": "each-owned-wall-section"
+          }
+        },
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "statistic": "damage",
+            "formula": "1d4",
+            "type": "piercing",
+            "packetBinding": "owning-wall-piercing-packet-review"
+          }
+        }
+      ],
+      "notes": "Independent wall-section health and damage packet parameters.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-rank-patch"
+    },
+    {
+      "id": "composite-longbow-profile",
+      "raw": "<p>This projectile weapon is made from horn, wood, and sinew laminated together to increase the power of its pull and the force of its projectile. Like all longbows, its great size also increases the bow's range and power. You must use two hands to fire it, and it cannot be used while mounted. Any time an ability is specifically restricted to a longbow, such as Erastil's favored weapon, it also applies to composite longbows unless otherwise stated.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 107,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-weapon-use",
+            "all": [
+              {
+                "handsRequired": 2
+              },
+              {
+                "not": {
+                  "actorMounted": true
+                }
+              }
+            ],
+            "arbitrationBinding": "structured-weapon-usage-review"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "longbow-specific-eligibility",
+            "policy": "include-owning-composite-longbow",
+            "exceptionBinding": "explicit-source-exclusions-review"
+          }
+        }
+      ],
+      "notes": "Equipment profile and eligibility equivalence. No inferred damage/range bonus from narrative.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "item-profile"
+    },
+    {
+      "id": "sleep-outcome-failure",
+      "raw": "<p><strong>Failure</strong> The creature falls Unconscious. If it's still Unconscious after 1 minute, it wakes up automatically.</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 89,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Unconscious",
+            "conditionBinding": "canonical-condition-review",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            },
+            "instanceBinding": "owning-magical-sleep"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-sleep-duration-ended",
+            "when": {
+              "owningSleepStillActive": true
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-associated-unconsciousness",
+                  "targetBinding": "owning-magical-sleep"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Never remove unrelated unconsciousness; use base source sleep exceptions.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-outcome"
+    },
+    {
+      "id": "sleep-outcome-criticalFailure",
+      "raw": "<p><strong>Critical Failure</strong> The creature falls Unconscious. If it's still Unconscious after 1 hour, it wakes up automatically.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 89,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Unconscious",
+            "conditionBinding": "canonical-condition-review",
+            "duration": {
+              "value": 1,
+              "unit": "hour"
+            },
+            "instanceBinding": "owning-magical-sleep"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-sleep-duration-ended",
+            "when": {
+              "owningSleepStillActive": true
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-associated-unconsciousness",
+                  "targetBinding": "owning-magical-sleep"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Never remove unrelated unconsciousness; use base source sleep exceptions.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-outcome"
+    },
+    {
+      "id": "sleep-base-policy",
+      "raw": "<p>Each creature in the area becomes drowsy and might fall asleep. A creature that falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] from this spell doesn't fall @UUID[Compendium.pf2e.conditionitems.Item.Prone] or release what it's holding. This spell doesn't prevent creatures from waking up due to a successful Perception check, limiting its utility in combat.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 89,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "creature",
+            "choose": "all",
+            "areaBinding": "owning-area-review"
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "target": "native-unconscious-entry-consequences",
+            "policy": "suppress",
+            "effects": [
+              "fall-prone",
+              "drop-held-items"
+            ],
+            "scopeBinding": "owning-spell-unconsciousness"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-magical-sleep",
+            "policy": "preserve-native-perception-wake-check"
+          }
+        }
+      ],
+      "notes": "Do not add a new drowsy condition or unconditional unconsciousness.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-effect-policy"
+    },
+    {
+      "id": "sleep-rank-four-policy",
+      "raw": "<p><strong>Heightened (4th)</strong> The creatures fall Unconscious for 1 round on a failure or 1 minute on a critical failure. They fall Prone and release what they're holding, and they can't attempt Perception checks to wake up. When the duration ends, the creature is sleeping normally instead of automatically waking up.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 89,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (4th)",
+            "outcomeDurations": {
+              "failure": {
+                "value": 1,
+                "unit": "round"
+              },
+              "criticalFailure": {
+                "value": 1,
+                "unit": "minute"
+              }
+            },
+            "restoreNativeEntryConsequences": [
+              "fall-prone",
+              "drop-held-items"
+            ],
+            "wakePolicy": {
+              "perceptionCheckAllowed": false,
+              "expiry": "transition-to-normal-sleep"
+            },
+            "sourceBinding": "owning-magical-sleep-review"
+          }
+        }
+      ],
+      "notes": "Override base sleep policy, not stack a second sleep effect.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-rank-patch"
+    },
+    {
+      "id": "craft-listed-cast",
+      "raw": "<p><strong>Craft Requirements</strong> Supply a listed-level casting of the spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect"
+      },
+      "baselineOccurrences": 36,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "craft-requirement",
+            "resource": "spell-casting",
+            "count": 1,
+            "rankBinding": "owning-item-listed-level-review",
+            "spellBinding": "owning-item-spell-review",
+            "costBinding": "crafting-source-review"
+          }
+        }
+      ],
+      "notes": "Crafting requirement, not an equipment activation cost.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "crafting-requirement"
+    },
+    {
+      "id": "slow-conceptual-intro",
+      "raw": "<p>You dilate the flow of time around the target, slowing its actions.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 231,
+      "steps": [],
+      "notes": "Conceptual introduction. Actual Slowed values and durations are declared by the outcome blocks; no additional condition.",
+      "descriptive": [],
+      "status": "descriptive",
+      "role": "description"
+    },
+    {
+      "id": "plant-communication",
+      "raw": "<p>You can ask questions of and receive answers from plants, but the spell doesn't make them more friendly or intelligent than normal. Most normal plants have a distinctive view of the world around them, so they don't recognize details about creatures or know anything about the world beyond their immediate vicinity. Cunning plant monsters are likely to be terse and evasive, while less intelligent ones often make inane comments.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 40,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "recipient": "origin",
+            "capability": "plant-communication",
+            "interlocutor": {
+              "kind": "plant"
+            },
+            "allowed": [
+              "ask-questions",
+              "receive-answers"
+            ],
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.attitude",
+          "input": {
+            "subject": "plant-interlocutor",
+            "toward": "origin",
+            "policy": "preserve-existing-attitude"
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "subject": "plant-interlocutor",
+            "policy": "preserve-existing-intelligence-and-knowledge",
+            "typicalLimitations": [
+              "immediate-vicinity",
+              "limited-creature-details"
+            ],
+            "adjudicationBinding": "GM-plant-perspective-review"
+          }
+        }
+      ],
+      "notes": "Roleplaying guidance remains GM adjudicated; not a grant of universal plant knowledge.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "passive-capability"
+    },
+    {
+      "id": "mirror-image-hit-resolution",
+      "raw": "<p>Once an image is hit, it is destroyed. If an attack roll fails to hit your AC but doesn't critically fail, it destroys an image but has no additional effect (even if the attack would normally have an effect on a failure). If an attack roll is a critical success and would hit one of the images, one of the images is destroyed and the attack roll becomes a success against you. Once all the images are destroyed, the spell ends.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 114,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "attack-resolution",
+            "target": "origin",
+            "when": {
+              "owningImagesActive": true
+            },
+            "timingBinding": "owning-image-selection-and-native-attack-review",
+            "then": [
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "branches": [
+                    {
+                      "when": {
+                        "degree": "failure"
+                      },
+                      "then": [
+                        {
+                          "primitive": "composition.counter",
+                          "input": {
+                            "counter": "owning-image-count",
+                            "policy": "decrement",
+                            "amount": 1
+                          }
+                        },
+                        {
+                          "primitive": "composition.suppression",
+                          "input": {
+                            "target": "triggering-attack-failure-effects",
+                            "policy": "prevent"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "when": {
+                        "degree": "criticalSuccess",
+                        "imageSelected": true
+                      },
+                      "then": [
+                        {
+                          "primitive": "composition.counter",
+                          "input": {
+                            "counter": "owning-image-count",
+                            "policy": "decrement",
+                            "amount": 1
+                          }
+                        },
+                        {
+                          "primitive": "check.degree-adjustment",
+                          "input": {
+                            "checkBinding": "triggering-attack",
+                            "policy": "set",
+                            "degree": "success"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "when": {
+                        "degree": "success",
+                        "imageSelected": true
+                      },
+                      "then": [
+                        {
+                          "primitive": "composition.counter",
+                          "input": {
+                            "counter": "owning-image-count",
+                            "policy": "decrement",
+                            "amount": 1
+                          }
+                        },
+                        {
+                          "primitive": "composition.suppression",
+                          "input": {
+                            "target": "triggering-attack-effects-on-origin",
+                            "policy": "prevent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "owningImageCount": 0
+                  },
+                  "then": [
+                    {
+                      "primitive": "effect.duration",
+                      "input": {
+                        "policy": "end-owning-effect"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Bind image selection and timing from preceding rules. Critical hit against image becomes normal success against origin.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "reactive-passive-effect"
+    },
+    {
+      "id": "alignment-aura-eligibility",
+      "raw": "<p>Only creatures of 6th level or higher-unless divine spellcasters, undead, or beings from the Outer Sphere-have alignment auras.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 72,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "legacy-alignment-aura-detection",
+            "any": [
+              {
+                "creatureLevelAtLeast": 6
+              },
+              {
+                "divineSpellcaster": true
+              },
+              {
+                "trait": "undead"
+              },
+              {
+                "originPlaneCategory": "Outer Sphere"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Legacy alignment rules only; not a remaster sanctification conversion.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "reference-policy"
+    },
+    {
+      "id": "alignment-aura-detection",
+      "raw": "<p>Your eyes glow as you sense aligned auras. Choose chaotic, evil, good, or lawful. You detect auras of that alignment. You receive no information beyond presence or absence. You can choose not to detect creatures or effects you're aware have that alignment.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 72,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "alignment",
+            "options": [
+              "chaotic",
+              "evil",
+              "good",
+              "lawful"
+            ]
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "ignore-known-aligned-sources",
+            "optional": true,
+            "provider": "known-sources-of-selected-alignment-review"
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "selected-alignment-aura-present-or-absent",
+            "subjectBinding": "eligible-auras-in-owning-range-review",
+            "excludeBinding": "preceding-choice",
+            "detailPolicy": "presence-only"
+          }
+        }
+      ],
+      "notes": "Knowledge output, not a combat attack or additional aura grant.",
+      "descriptive": [],
+      "status": "candidate",
+      "role": "spell-information"
+    }
+  ]
+}
