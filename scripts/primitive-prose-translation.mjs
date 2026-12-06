@@ -1,0 +1,153 @@
+// Bounded paragraph grammar. A match is a review candidate, never an
+// independently executable instruction. Preserve raw HTML, source offsets,
+// explicit branch scope and every unmatched span. Do not split arbitrary
+// prose at periods: conditional sentences can change the meaning of a clause.
+import {createHash} from 'node:crypto';
+import {commonProse} from './primitive-prose-common.mjs';
+import {metadataProse,commonCompound} from './primitive-prose-metadata.mjs';
+import {lifecycleProse} from './primitive-prose-lifecycle.mjs';
+import {saveEventProse} from './primitive-prose-save-events.mjs';
+import {compositionProse} from './primitive-prose-composition.mjs';
+import {fragmentEvidence,nestedPrimitiveIds} from './primitive-prose-fragments.mjs';
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
+const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
+const subjects="The target|The creature|You";
+const actor=s=>s==='You'?'origin':'recipient';
+const amount='(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\\+[0-9]{1,4})?|[0-9]{1,4})';
+const duration='([1-9][0-9]{0,2}) (rounds?|minutes?|hours?|days?)';
+const op=(primitive,input)=>({primitive,input});
+const unique=x=>[...new Set(x)].sort();
+function matchAtomicBody(body,scope,context){
+ let m;
+ const save=/^(The target|The creature) (?:must attempt|attempts) (?:a|an) (?:@Check\[(fortitude|reflex|will)(?:\|dc:([1-9][0-9]{0,2}))?(?:\|basic(?::(true|false))?)?\]\s*(?:save|saving throw)|(?:basic )?(Fortitude|Reflex|Will) (?:save|saving throw))\.$/.exec(body);
+ if(save)return {family:'save-request',steps:[op('check.roll',{kind:'save',statistic:(save[2]??save[5]).toLowerCase(),actor:'recipient',dc:save[3]?Number(save[3]):null,basic:save[4]?save[4]==='true':/\|basic\]|\bbasic (?:Fortitude|Reflex|Will)/.test(body)})],requires:['check.dc','check.degree']};
+ if(scope.degree&&/^(?:The target|The creature) is unaffected\.$/.test(body))return {family:'unaffected',steps:[op('composition.branch',{recipient:'recipient',outcome:'unaffected'})],requires:['check.degree']};
+ if(scope.degree&&(m=/^(The target|The creature) takes (half|full|double|the) damage\.$/.exec(body)))return {family:'damage-multiplier',steps:[op('damage.combat-application',{recipient:'recipient',multiplier:{half:.5,full:1,double:2,the:1}[m[2]],damageBinding:'owning-action-damage'})],requires:['composition.value-binding','check.degree']};
+ if((m=new RegExp('^('+subjects+') (takes|take) ('+amount+') ('+damageTypes+') damage\\.$').exec(body)))return {family:'literal-damage',steps:[op('damage.combat-application',{recipient:actor(m[1]),formula:m[3],type:m[4]})],requires:['composition.value-binding']};
+ if((m=new RegExp('^('+subjects+') (takes|take) @Damage\\[('+amount+')\\[('+damageTypes+')\\]\\](?: damage)?\\.$').exec(body)))return {family:'inline-damage',steps:[op('damage.combat-application',{recipient:actor(m[1]),formula:m[3],type:m[4]})],requires:['composition.value-binding']};
+ if((m=new RegExp('^('+subjects+') (regains|regain|recovers|recover) ('+amount+') (?:Hit Points|HP)\\.$').exec(body)))return {family:'literal-healing',steps:[op('vitality.healing',{recipient:actor(m[1]),formula:m[3]})],requires:['composition.value-binding']};
+ if((m=new RegExp('^('+subjects+') (gains|gain) ('+amount+') temporary Hit Points for '+duration+'\\.$').exec(body)))return {family:'temporary-hp',steps:[op('damage.temporary-hp',{recipient:actor(m[1]),formula:m[3],duration:{value:Number(m[4]),unit:m[5]}})],requires:['effect.duration','composition.instance-state']};
+ if((m=new RegExp('^('+subjects+') (gains|gain) (?:a )?([1-9][0-9]?) (?:point[s]? of )?(resistance|weakness) to ('+damageTypes+')(?: damage)?\\.$').exec(body)))return {family:'iwr',steps:[op('damage.iwr',{recipient:actor(m[1]),kind:m[4],value:Number(m[3]),type:m[5]})],requires:['composition.instance-state']};
+ if((m=new RegExp('^('+subjects+') (gains|gain) (resistance|weakness) ([1-9][0-9]?) to ('+damageTypes+')(?: damage)?\\.$').exec(body)))return {family:'iwr',steps:[op('damage.iwr',{recipient:actor(m[1]),kind:m[3],value:Number(m[4]),type:m[5]})],requires:['composition.instance-state']};
+ if((m=new RegExp('^('+subjects+') (gains|gain|takes|take) a ([+−-][1-9][0-9]?) (status|circumstance|item) (bonus|penalty) to (AC|Perception checks|Fortitude saves|Reflex saves|Will saves|attack rolls|damage rolls)(?: for '+duration+')?\\.$').exec(body))){
+  const value=Number(m[3].replace('−','-'));
+  if((m[5]==='bonus')!==(value>0))return;
+  return {family:'typed-modifier',steps:[op('effect.check-modifier',{recipient:actor(m[1]),value,type:m[4],selector:m[6],duration:m[7]?{value:Number(m[7]),unit:m[8]}:null})],requires:['modifier.typed-stacking','composition.instance-state',...(m[7]?['effect.duration']:[])]};
+ }
+ if((m=new RegExp('^(The target|The creature) is temporarily immune (?:to this (spell|ability|effect) )?for '+duration+'\\.$').exec(body)))return {family:'immunity-window',steps:[op('composition.immunity-window',{recipient:'recipient',sourceBinding:m[2]?'owning-'+m[2]:null,duration:{value:Number(m[3]),unit:m[4]}})],requires:['composition.instance-state','effect.duration']};
+ if(scope.degree&&(m=/^(The target|The creature) moves ([1-9][0-9]{0,2}) feet (toward the center|away from you)\.$/.exec(body)))return {family:'movement-outcome',steps:[op('movement.forced',{recipient:'recipient',distanceFt:Number(m[2]),direction:m[3],movementMode:'requires-context-review'})],requires:['composition.value-binding','composition.target-history']};
+ // Explicit UUID condition only, exact source and condition type; do not
+ // interpret a name-only reference as an authoritative condition identity.
+ if((m=new RegExp('^('+subjects+') (?:is|are|becomes|become) @UUID\\[([^\\]]+)\\](?:\\{([^}]+)\\})?(?: for '+duration+')?\\.$').exec(body))){
+  const ref=context.resolveRef(m[2]),doc=context.getDocument(ref.targetId);
+  if(ref.status!=='exact-source'||doc?.type!=='condition')return;
+  const label=m[3]??doc.name;
+  const name=doc.name,valued=['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Drained','Doomed','Wounded'];
+  const number=label.startsWith(name+' ')?label.slice(name.length+1):null;
+  if(valued.includes(name)?!number||! /^[1-9][0-9]?$/.test(number):label!==name)return;
+  return {family:'condition',steps:[op('condition.apply',{recipient:actor(m[1]),conditionId:doc.id,name,value:number?Number(number):null,duration:m[4]?{value:Number(m[4]),unit:m[5]}:null})],requires:['composition.instance-state',...(m[4]?['effect.duration']:[])]};
+ }
+ // Full explicit one-action instructions are candidates for subordinate
+ // action settlement, not permission to waive action costs.
+ if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
+}
+const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx)??lifecycleProse(text,sc,ctx)??saveEventProse(text,sc)??compositionProse(text,sc,ctx);
+function matchBody(body,scope,context){
+ const atomic=metadataProse(body,scope)??lowerAtomic(body,scope,context)??commonCompound(body,scope,context,lowerAtomic);
+ if(atomic)return atomic;
+ // Only a fully matched conjunction of explicit damage multiplier and a
+ // condition qualifies. An extra qualifier anywhere rejects the whole clause.
+ const both=scope.degree&&/^(The target|The creature) takes (half|full|double|the) damage and (is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?(?: for [1-9][0-9]{0,2} (?:rounds?|minutes?|hours?|days?))?)\.$/.exec(body);
+ if(both){
+  const damage=matchAtomicBody(both[1]+' takes '+both[2]+' damage.',scope,context);
+  const conditionBody=both[1]+' '+both[3]+' '+both[4]+'.';
+  const condition=matchAtomicBody(conditionBody,scope,context)??commonProse(conditionBody,scope,context);
+  if(damage&&condition)return {family:'damage-and-condition',steps:[...damage.steps,...condition.steps],requires:unique([...damage.requires,...condition.requires,'composition.sequence'])};
+ }
+ // Split only a narrow sequence of complete independent sentences, all
+ // with explicit subjects. Never split inside UUIDs/macros or accept a
+ // subset as the complete paragraph. Raw parent paragraph remains intact.
+ const parts=body.split(/(?<=\.)\s+(?=The target |The creature |You )/);
+ if(parts.length>1&&parts.length<=8){
+  const parsed=parts.map(part=>lowerAtomic(part,scope,context));
+  if(parsed.every(Boolean))return {family:'explicit-sequence',steps:parsed.flatMap(x=>x.steps),requires:unique(['composition.sequence',...parsed.flatMap(x=>x.requires)]),clauseFamilies:parsed.map(x=>x.family)};
+ }
+}
+export function translateProse(html,context){
+ if(typeof html!=='string'||!html.trim())return [];
+ let offset=0,degree=null,heightened=null,section=null;
+ const listStack=[];let listId=0;
+ // Validate bare list boundaries before treating them as presentation.
+ const tags=[...html.matchAll(/<\/?(?:ul|ol)>/gi)];const check=[];let balanced=true;
+ for(const tag of tags){const name=tag[0].replace(/[<>/]/g,'').toLowerCase();if(tag[0][1]==='/'){if(check.pop()!==name){balanced=false;break;}}else check.push(name);}
+ balanced=balanced&&check.length===0;
+ const rows=[];
+ const push=(start,end,raw,kind,body)=>{
+  const scope={degree,heightened,section,...(listStack.length?{list:listStack.map(x=>({kind:x.kind,id:x.id,item:x.item}))}:{})};
+  const result=kind==='paragraph'||kind==='nested-markup'?matchBody(body,scope,context):null;
+  const status=result?'candidate':['separator','list-boundary'].includes(kind)?'structural':'unresolved';
+  const partial=status==='unresolved'&&kind==='paragraph'?fragmentEvidence(body,scope,context,lowerAtomic):null;
+  rows.push({start,end,raw,scope,status,kind,...(result??{}),...(partial?{partial,bodyOffset:raw.indexOf(body)}:{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
+ };
+ if(!/[<>]/.test(html)&&!html.includes('@Localize[')){push(0,html.length,html,'paragraph',html.trim());return rows;}
+ const gap=(start,end)=>{const raw=html.slice(start,end);if(!raw.trim())return;
+  const match=balanced&&/^\s*<(\/?)(ul|ol)>\s*$/i.exec(raw);
+  if(!match){push(start,end,raw,'unparsed-markup');return;}
+  if(match[1]){if(listStack.at(-1)?.kind!==match[2].toLowerCase()){push(start,end,raw,'unparsed-markup');return;}push(start,end,raw,'list-boundary');listStack.pop();}
+  else{listStack.push({kind:match[2].toLowerCase(),id:++listId,item:0});push(start,end,raw,'list-boundary');}
+ };
+ // Match full flat paragraphs/list items only. Nested markup/other tags are
+ // captured as unresolved source spans; they are not silently discarded.
+ const token=/<(p|li)>([\s\S]*?)<\/\1>|<hr\s*\/?>/gi;
+ for(const m of html.matchAll(token)){
+  if(m.index>offset)gap(offset,m.index);
+  const end=m.index+m[0].length;
+  if(m[1]===undefined){degree=null;heightened=null;section=null;push(m.index,end,m[0],'separator');}
+  else{
+   if(m[1].toLowerCase()==='li'&&listStack.length)listStack.at(-1).item++;
+   let body=m[2].trim();
+   const heading=/^<strong>\s*(Critical Success|Success|Failure|Critical Failure|Heightened \([^<]+\)|Trigger|Requirements|Effect|Frequency|Special|Activate|Maximum Duration|Saving Throw)\s*<\/strong>\s*/.exec(body);
+   if(heading){const h=heading[1];if(degreeNames[h]){degree=degreeNames[h];section=null;}
+    else if(h.startsWith('Heightened')){heightened=h;degree=null;section=null;}else{section=h;degree=null;}
+    body=body.slice(heading[0].length).trim();}
+   // @Localize is a missing source dependency, not a display string.
+   const kind=body.includes('@Localize[')?'localization-reference':body.includes('<')?'nested-markup':'paragraph';
+   push(m.index,end,m[0],kind,body);
+  }
+  offset=end;
+ }
+ if(offset<html.length)gap(offset,html.length);
+ return rows;
+}
+export function proseRequirements(rows){
+ return unique(rows.flatMap(r=>r.status==='candidate'?[...nestedPrimitiveIds(r.steps),...r.requires,...(r.scope.degree?['composition.branch','check.degree']:[]),...(r.scope.heightened?['composition.rank-mode']:[]),...(r.scope.section==='Trigger'?['composition.event-trigger']:[])]:[]));
+}
+export function fragmentRequirements(rows){
+ return unique(rows.flatMap(r=>r.partial?.segments.flatMap(s=>s.status==='candidate-fragment'?[...nestedPrimitiveIds(s.steps),...s.requires]:[])??[]));
+}
+export function makeClauseInventory(){
+ const map=new Map();
+ let candidates=0,unresolved=0,partialParagraphs=0,partialCandidateFragments=0;
+ const partialFamilies={};
+ return {
+  add(entry,rows,low){
+   for(const r of rows){
+    if(r.status==='structural')continue;
+    if(r.status==='candidate')candidates++;else unresolved++;
+    if(r.partial){partialParagraphs++;for(const s of r.partial.segments)if(s.status==='candidate-fragment'){partialCandidateFragments++;partialFamilies[s.family]=(partialFamilies[s.family]??0)+1;}}
+    // Identical unresolved wording shares review work, not contextual meaning.
+    // Include candidate semantics in key to separate context-dependent UUIDs.
+    const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.scope.layerKind??null,r.scope.layerKey??null,r.scope.list??null,r.status,r.steps??null,r.requires??null]));
+    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
+    const row=map.get(key);row.occurrences++;row.groups.add(entry.reviewKey);if(low)row.lowGroups.add(entry.reviewKey);
+    if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end,sourceLayer:r.scope.sourceLayer??'base',localizationKey:r.scope.localizationKey??null,rankModes:r.scope.rankModes??null,layerKind:r.scope.layerKind??null,layerKey:r.scope.layerKey??null});
+   }
+  },
+  finish(){
+   const rows=[...map.values()].map(r=>({...r,groups:r.groups.size,lowGroups:r.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||(a.key<b.key?-1:1));
+   const families={};for(const r of rows)if(r.family)families[r.family]=(families[r.family]??0)+r.occurrences;
+   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families}};
+  }
+ };
+}
