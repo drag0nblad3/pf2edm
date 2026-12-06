@@ -169,7 +169,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                           cleanArt ? 'border-white/[0.03]' : highRules ? 'border-white/[0.11]' : 'border-white/[0.06]'
                         } ${bgClass} ${
                           isSpellPreview
-                            ? 'ring-1 ring-inset ring-[#F5C563]/65 bg-[#F5C563]/18 cursor-crosshair z-[6]'
+                            ? 'bg-[#F5C563]/18 cursor-crosshair z-[6]'
                             : isPath&&invalidRoute ? 'ring-2 ring-inset ring-red-400 bg-red-500/30 z-[6]' : isDestination ? 'ring-2 ring-inset ring-cyan-200 bg-cyan-500/60 z-[6]' : isPath ? 'bg-cyan-500/12 z-[6]' : reach
                             ? 'ring-1 ring-inset ring-[#62C38E]/25 bg-[#62C38E]/12 cursor-pointer'
                             : pendingSpellCast && spellTargetingInfo.mode === 'tile'

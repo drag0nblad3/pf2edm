@@ -234,6 +234,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     const el = viewportRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if(e.target instanceof Element&&e.target.closest('[data-map-control]'))return;
       e.preventDefault();
       cancelCameraAnimation(true);
       const rect = el.getBoundingClientRect();

@@ -1,3 +1,4 @@
+import {mapAreaGeometry} from '../src/lib/rules/integration/mapOverlayGeometry';
 import assert from 'node:assert/strict';
 import type {StateChange,RuleEvent} from '../src/lib/rules/core/contracts';
 import {movementMotions,motionFrames,unseenMovementChanges} from '../src/lib/rules/integration/movementPresentation';
@@ -16,3 +17,8 @@ assert.deepEqual(unseenMovementChanges(changes,seen).map(c=>c.id),['c']);
 assert.equal(movementMotions([move('jump',0,0,3,0,'leap')],[]).hero.points.length,2);
 assert.ok(motionFrames(movementMotions([move('jump',0,0,3,0,'leap')],[]).hero).some(p=>p.lift>0));
 assert.deepEqual(movementMotions([changes[0],move('teleport-gap',4,4,5,4)],[]).hero.points.map(p=>[p.x,p.y]),[[4,4],[5,4]]);
+
+const area=mapAreaGeometry(['0,0','1,0','1,0']);
+assert.equal(area.fill,'M0 0h1v1h-1z M1 0h1v1h-1z');
+assert.equal(area.boundary.split('M').length-1,6,'shared edge omitted');
+assert.equal(area.boundary.includes('M1 0v1'),false);

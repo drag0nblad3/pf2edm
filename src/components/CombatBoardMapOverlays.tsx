@@ -1,3 +1,4 @@
+import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
 import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
@@ -125,13 +126,14 @@ import {
 } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewContext}) {
+export function CombatBoardMapOverlays({context,effectAreas}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[]}) {
   const { encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, abilityDraft, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, drawnPath, canDrawMovement, confirmMovementAim, abilityAimDraft, setAbilityAimDraft, abilityAimReady, confirmAbilityAim, abilityAimPreview, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
   const {mapFocus,mapPresentation}=context;
   return (<>
             {/* BOTTOM-RIM FLOATING OVERLAY STACK: Reactions, Spell Targets, Move Mode, Tile Info, & Non-Blocking Result Toast */}
             <div
               onPointerDown={(e) => e.stopPropagation()}
+              data-map-control
               className="absolute bottom-1 inset-x-1 z-45 flex flex-col items-center gap-1 pointer-events-none"
             >
               {/* Pending Reaction Prompt */}
@@ -296,8 +298,9 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
               {/* Compact Inspected Tile Chip */}
               {mapPresentation.showSecondary && inspectedTile && (() => {
                 const detail = inspectTileDetail(inspectedTile.x, inspectedTile.y);
+                const areas=effectAreas.filter(a=>a.cells.includes(tileKey(inspectedTile.x,inspectedTile.y)));
                 return (
-                  <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/92 backdrop-blur-md border border-[#D4A24C]/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] shadow-lg">
+                  <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/92 backdrop-blur-md border border-[#D4A24C]/50 px-2 py-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] shadow-lg">
                     <button
                       type="button"
                       onClick={() => inspect(detail)}
@@ -315,6 +318,7 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
+                    {!!areas.length&&<details className="basis-full text-[#C4B5FD]"><summary>Effects here ({areas.length})</summary><div className="max-h-20 overflow-auto space-y-1">{areas.map(a=><div key={a.id}>{a.label} · {a.radiusFt} ft{a.sourceName?' · '+a.sourceName:''}{a.duration?' · '+a.duration:''}</div>)}</div></details>}
                   </div>
                 );
               })()}
