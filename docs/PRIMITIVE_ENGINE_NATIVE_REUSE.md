@@ -208,3 +208,7 @@ The initial cross-clause census (103,583 rows, 12,222 base outcome blocks) demon
 ## Rank context reuse
 
 Rank packet increments, including separate immediate and persistent packets, are declarations only. The offline bridge corroborates each explicit interval and packet ID against exact source fingerprints and existing Foundry rank materialization, with separate fixed-duration evidence. No new rank scaler or runtime heightening arithmetic. Ambiguous equal packet increments, conflicting intervals, unsupported overlays and incomplete profiles remain review work. A new census counts source-corroborated rank components and materialized rows separately from runtime-enabled content.
+
+## Recipient contextual binding
+
+Bound reviewed living/undead/construct and willingness conditionals to the existing native predicate evaluator. Explicit authoritative recipient-relative boolean facts are required; absence, malformed fact values, mismatched subjects, guessed willingness and unsupported nested branches remain blocked. Validate both candidate bodies with the shared compiler before selection. The adapter returns a selected plan only; the root transaction still owns execution, payment and replay. Regression exercises translated conditional healing against true, false and missing context.

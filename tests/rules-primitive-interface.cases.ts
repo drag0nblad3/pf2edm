@@ -59,3 +59,21 @@ assert.equal(selectReviewedEvent(saveBinding,{...save,data:{subjectId:'other',de
 assert.equal(selectReviewedEvent(saveBinding,{...save,id:'other-save'},saveAuthority).status,'no-match');
 assert.equal(selectReviewedEvent(saveBinding,save,{...saveAuthority,save:{...saveAuthority.save!,groupId:'other'}}).status,'unresolved');
 console.log('Reviewed primitive interface fixtures passed');
+
+import {selectReviewedPrimitiveBranch,lowerReviewedRecipientPredicate,type ReviewedRecipientBranch} from '../src/lib/rules/integration/reviewedConditionalEffects';
+import {translateProse} from '../scripts/primitive-prose-translation.mjs';
+import {isJson} from '../src/lib/rules/core/predicates';
+const translatedBranch=translateProse('If the target is a willing living creature, you restore 2d6 Hit Points.',{resolveRef:()=>({status:'missing'}),getDocument:()=>undefined})[0]?.steps;
+assert.ok(isJson(translatedBranch));
+const reviewedBranch:ReviewedRecipientBranch={sourceId:'spell',sourceFingerprint:'a'.repeat(64),steps:translatedBranch,approval:'reviewed-recipient-branch',predicate:{all:[{fact:'composition:recipient-living',equals:true},{fact:'composition:recipient-willing',equals:true}]}};
+const targetScope={...runtime,context:{...runtime.context,facts:{...runtime.context.facts,'composition:recipient-id':'target','composition:recipient-living':true,'composition:recipient-willing':true}}};
+const selectedBranch=selectReviewedPrimitiveBranch(reviewedBranch,reviewedBranch,'target',targetScope);
+assert.ok(selectedBranch.ok,JSON.stringify(selectedBranch));assert.equal(selectedBranch.branch,'then');assert.equal(selectedBranch.plan.operations[0].type,'vitality.healing');
+const unwilling={...targetScope,context:{...targetScope.context,facts:{...targetScope.context.facts,'composition:recipient-willing':false}}};
+const other=selectReviewedPrimitiveBranch(reviewedBranch,reviewedBranch,'target',unwilling);assert.ok(other.ok);assert.equal(other.branch,'else');assert.equal(other.plan.operations.length,0);
+assert.equal(selectReviewedPrimitiveBranch(reviewedBranch,reviewedBranch,'target',runtime).ok,false);
+assert.equal(selectReviewedPrimitiveBranch(reviewedBranch,reviewedBranch,'caster',targetScope).ok,false);
+assert.equal(selectReviewedPrimitiveBranch(reviewedBranch,{...reviewedBranch,predicate:{all:[]}},'target',targetScope).ok,false);
+assert.equal(lowerReviewedRecipientPredicate({recipient:{trait:'living',willing:true},negated:true}),undefined);
+assert.deepEqual(lowerReviewedRecipientPredicate({not:{recipient:{trait:'construct'}}}),{not:{fact:'composition:recipient-construct',equals:true}});
+console.log('Translated recipient branch binds exact facts through native predicate selection');
