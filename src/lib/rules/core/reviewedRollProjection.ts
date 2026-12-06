@@ -53,7 +53,7 @@ const unique=(xs:readonly string[])=>xs.every(nonempty)&&new Set(xs).size===xs.l
 function sameSource(a:RuleSource,b:RuleSource){
  return a.id===b.id&&a.origin===b.origin&&a.kind===b.kind&&a.name===b.name&&a.edition===b.edition;
 }
-function validRoot(root:ReviewedStandaloneRoot):string|undefined{
+export function reviewedStandaloneRootIssue(root:ReviewedStandaloneRoot):string|undefined{
  if(!root||!nonempty(root.source?.id)||!nonempty(root.source.origin)||!nonempty(root.source.name)||!nonempty(root.revision)||!hash(root.fingerprint)||
    !nonempty(root.reviewId)||root.source.kind!=='feat'||!isStandaloneFeatSourceId(root.source.id)||
    !Array.isArray(root.inventory)||!Array.isArray(root.rows)||!root.inventory.length||
@@ -120,7 +120,7 @@ export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly S
    const matches=roots.filter(r=>r.source.id===a.documentId&&r.revision===row.revision&&r.fingerprint===row.fingerprint);
    if(matches.length!==1){fail('missing-root-review',a.documentId,'Exact unique reviewed root required');continue;}
    const root=matches[0];
-   const invalid=validRoot(root);
+   const invalid=reviewedStandaloneRootIssue(root);
    if(invalid){fail('invalid-root-review',root.source.id,invalid);continue;}
    for(const entry of root.rows){
      if(entry.disposition==='native-owned'){
