@@ -3,32 +3,9 @@ import { RosterRulesInspector, useRosterRulesInspector } from './RosterRulesInsp
 import { RosterCompanionsPanel, useRosterCompanions } from './RosterCompanionsPanel';
 import { useRosterPathbuilder } from './useRosterPathbuilder';
 import { PathbuilderImportPanel, PathbuilderUpdatePanel } from './RosterPathbuilderPanels';
-import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
-import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier, reviewedInvestmentUsage, setEidolonInvestment } from '../lib/rules/imports/wornItemModifiers';
+
 import React, { useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  BookOpen,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  Download,
-  Edit3,
-  Eye,
-  FileJson,
-  FileText,
-  Hammer,
-  ImagePlus,
-  Link2,
-  RefreshCw,
-  Shield,
-  Sparkles,
-  Swords,
-  Trash2,
-  UserPlus,
-  Wand2,
-} from 'lucide-react';
+import { BookOpen, Check, ChevronDown, ChevronRight, Copy, Download, Edit3, FileJson, FileText, Hammer, ImagePlus, Link2, RefreshCw, Sparkles, Trash2, UserPlus, Wand2 } from 'lucide-react';
 import { CharacterBuilder } from './CharacterBuilder';
 import { resolveRequestedTokenAsset } from '../data/tokenAssets';
 import { CharacterJournal } from './CharacterJournal';
@@ -39,7 +16,7 @@ import {
   CharacterNote,
   StoryChoiceRecord,
 } from '../types/pf2e';
-import { ALL_SKILLS, formatMod, profRankLabel } from '../lib/pf2eRules';
+import { formatMod } from '../lib/pf2eRules';
 import {
   createStarterRoster,
   sliceCharacterFromBlueprint,
@@ -57,11 +34,7 @@ import {
   buildPartyJsonExport,
   downloadTextFile,
 } from '../lib/handoffPacket';
-import {
-  buildCharacterInspect,
-  buildWeaponInspect,
-  useInspect,
-} from './InspectOverlay';
+import { buildCharacterInspect, useInspect } from './InspectOverlay';
 
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
 import type {CharacterBuilderDraft} from '../lib/pf2eBuilderData';
@@ -134,7 +107,6 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [sheetTab, setSheetTab] = useState<'overview' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
   const { longPressProps } = useInspect();
 
-
   // New Character Builder, Iconic Recruiter & Import Drawers
   const [showBuilder, setShowBuilder] = useState<boolean>(false);
   const [pendingRestrictedId,setPendingRestrictedId]=useState<string>();
@@ -154,7 +126,6 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const pathbuilder = useRosterPathbuilder({ selected, targetPartyLevel, freeArchetype, defaultShowImport,
     onCloseDefaultImport, onAddCharacter, onUpdateCharacter, setSelectedId });
   const { showImport, setShowImport, importNotice, setImportNotice, showUpdateMerge, setShowUpdateMerge, setUpdatePbId, setUpdateFighterGroup, setUpdateDoctrine, setUpdateError, setPendingMerge } = pathbuilder;
-
 
   // Bio Inline Editor
   const [editingBio, setEditingBio] = useState(false);
@@ -246,8 +217,6 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setPortraitNote({ tone: 'ok', text: `Linked portrait URL for ${selected.name}.` });
   };
 
-
-
   const handleAutoFillRule = (kind: 'spell' | 'feat', item: SpellEntry | ImportedFeat) => {
     if (!selected) return;
     const updated = queueExternalRule(selected, kind, item);
@@ -287,8 +256,6 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     });
     setEditingBio(false);
   };
-
-
 
   return (
     <div className="max-w-[1440px] mx-auto px-3 md:px-5 py-3 pb-16 md:pb-8 space-y-3.5">
