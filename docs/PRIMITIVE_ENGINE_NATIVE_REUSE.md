@@ -150,3 +150,7 @@ compare the old and new path and reject mismatched encounter clocks.
 
 CI checkpoint 7325315 passed integrated runtime fixtures but lint failed on
 the event selection union and a minimal fixture cast; both are corrected.
+
+## Conditional cost and elapsed frequency
+
+Reviewed cost contributions bind exact owner, acquisition occurrence, action, cost and resource identities; incomplete predicates/activation produce issues. Native exception precedence and resolver payment remain authoritative. The owned-resource payment port now permits fully waived or zero-valued special costs only for acquired declared pools, preserving action debit. A rolling-period adapter delegates to native recordUse and binds the existing session/encounter clock; it deliberately does not equate daily preparation with 24 hours or create persistence. Tests include resolver-paid waived costs and cross-clock frequency boundaries. No new content admission.
