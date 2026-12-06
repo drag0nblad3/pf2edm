@@ -104,7 +104,7 @@ for(const c of cases){
     assert.equal(condition.sourceId,hero.id);
     assert.equal(condition.applicationId,request.id);
    }
-   const remaining=buildCastOptions(caster).find(o=>o.key===option.key)?.remaining??0;
+   const remaining:number=buildCastOptions(caster).find(o=>o.key===option.key)?.remaining??0;
    assert.equal(remaining,option.remaining-1,'Exactly one prepared use spent');
    const receipt=result.snapshot.receipts[0];
    assert.equal(receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
@@ -236,7 +236,7 @@ for(const [i,degree] of degrees.entries()){
 }
 console.log('Independent rank-three Agonizing Despair: four planned degree/damage and Frightened recovery journeys.');
 
-export const publishedPreparedSpellChecks=cases.map(c=>({
+export const publishedPreparedSpellChecks=cases.map<{id:string;sourceFile:string;scope:string;variants:number[];test:string}>(c=>({
  id:c.id,sourceFile:source.find(r=>r.id===c.id)!.file,
  scope:'native-builder-prepared-spell-cast-and-turn-expiration',variants:[Number(c.rank)],
  test:'tests/integration-published-prepared-spells.ts'
