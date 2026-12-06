@@ -8,7 +8,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
-import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
+import { resolveCheck, type CheckInput, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
  tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0):StrikePreflight{
@@ -32,16 +32,19 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  if(checkCreatureLine(attacker,target,tileMap,max,!weapon.isRanged).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};
 }
-/** Explicit RNG. A previously devised natural result consumes no additional
- * die; Sure Strike rolls two only when no devised result is supplied. */
-export function rollStrikeCheck(attacker:Combatant,targetId:string,weapon:WeaponAttack,bonus:number,ac:number,roll:DieRoller){
+/** Preselected check contributions are scoped to this Strike by its action owner.
+ * The resolver does not acquire, persist or remove their sources. */
+export type StrikeCheckContributions=Omit<CheckInput,'baseModifier'|'dc'>;
+export function rollStrikeCheck(attacker:Combatant,targetId:string,weapon:WeaponAttack,bonus:number,ac:number,roll:DieRoller,contributions:StrikeCheckContributions={}){
  const devised=devisedForStrike(attacker,targetId,weapon);
- let nat:number,rollNote:string;
- if(devised!==undefined){nat=checkedDie(()=>devised,20);rollNote='Devised='+nat;}
- else{
-  nat=checkedDie(roll,20);rollNote='d20='+nat;
-  if(hasCondition(attacker,'Sure Strike')){const first=nat,second=checkedDie(roll,20);nat=Math.max(first,second);rollNote='Sure Strike max('+first+','+second+')';}
- }
- const total=nat+bonus;
- return {nat,rollNote,total,degree:evaluateCheckDegree(nat,total,ac)};
+ const result=resolveCheck({
+  ...contributions,baseModifier:bonus,dc:ac,
+  fortune:contributions.fortune??(hasCondition(attacker,'Sure Strike')?'Sure Strike':undefined),
+  substitution:contributions.substitution??(devised===undefined?undefined:{source:'Devised',value:devised,effectType:'fortune'}),
+ },roll);
+ const nat=result.natural;
+ const rollNote=result.selectedSubstitution?result.selectedSubstitution.source+'='+nat:
+  result.mode==='higher'?'Fortune max('+result.dice.join(',')+')':
+  result.mode==='lower'?'Misfortune min('+result.dice.join(',')+')':'d20='+nat;
+ return {...result,nat,rollNote};
 }

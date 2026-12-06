@@ -220,3 +220,14 @@ assert.equal(inactiveHit.state[0].currentHp,10);
 assert.equal(inactiveHit.state[1],inactivePeer);
 const unevenHit=applyCombatDamage([base,{...linked[1],currentHp:8}],input,'hero',noRoll);
 assert.deepEqual(unevenHit.state.map(c=>c.currentHp),[6,6]);
+
+// Production damage transition: only the selected incoming packet bypasses resistance.
+const localDefense={...base,currentHp:30,maxHp:30,tempHp:0,resistances:[{type:'fire',value:8}]};
+const mixedFire=[{type:'fire',amount:3},{type:'fire',amount:10}];
+const localHit=applyCombatDamage([localDefense],{targetId:base.id,rawDamage:13,damageType:'fire',extra:{packets:mixedFire,damageSource:{packetResistanceIgnores:[{packetIndex:1,ignores:[{sourceId:'scoped-fire',defenseType:'fire'}]}]}}},base.id,noRoll);
+assert.equal(localHit.damage,10);
+assert.equal(localHit.state[0].currentHp,20);
+assert.equal(localDefense.currentHp,30);
+const nextHit=applyCombatDamage(localHit.state,{targetId:base.id,rawDamage:13,damageType:'fire',extra:{packets:mixedFire}},base.id,noRoll);
+assert.equal(nextHit.damage,5);
+assert.equal(nextHit.state[0].currentHp,15);

@@ -1,7 +1,8 @@
+import './rules-strike-scoped.cases';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat,WeaponAttack,GridTile} from '../src/types/pf2e';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
-import {collectStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
+import {collectStrikeDamageRiders,settleStrikeDamageRiders,type StrikeDamageRider} from '../src/lib/rules/imports/strikeDamageRiders';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {countAlliesWithMeleeReach} from '../src/lib/rules/integration/meleeReach';
@@ -54,6 +55,33 @@ assert.equal(plan({...sneaky,level:8},agile,false,false).precisionDmg,4);
 assert.equal(plan(sneaky,agile,true,false).precisionDmg,16);
 assert.equal(plan(sneaky,agile,false,true).precisionDmg,12); // ordinary Sneak Attack only
 assert.equal(plan(sneaky,weapon,false,false).precisionDmg,0);
+// A scoped rider's explicit underlying type and critical-inclusion mode
+// survive the native settlement and packet IWR boundary. Synthetic candidates
+// exercise semantics, not permission to activate new imported rules.
+const reviewedRider=collectStrikeDamageRiders(pack,target,weapon,[pack,target,ally1,ally2],{critical:true,offGuard:false,tileMap:tiles}).riders[0];
+assert.ok(reviewedRider);
+const original:StrikeDamageRider={...reviewedRider,count:1,sides:4,doubleOnCritical:undefined};
+const mixed:StrikeDamageRider[]=[
+ {...original,id:'base-precision',type:'slashing',category:'precision',criticalOnly:false},
+ {...original,id:'other-precision',type:'fire',category:'precision',criticalOnly:false,doubleOnCritical:false},
+ {...original,id:'crit-only',type:'cold',category:'ordinary',criticalOnly:true},
+ {...original,id:'persistent',type:'acid',category:'persistent',criticalOnly:false,doubleOnCritical:false},
+];
+const normalRiders=settleStrikeDamageRiders(mixed,false,die,weapon.damageType);
+assert.equal(normalRiders.precision,4);
+assert.deepEqual(normalRiders.packets,[{amount:4,type:'fire',precision:4}]);
+assert.deepEqual(normalRiders.persistent.map(x=>[x.type,x.formula]),[['acid','1d4']]);
+const criticalRiders=settleStrikeDamageRiders(mixed,true,die,weapon.damageType);
+assert.equal(criticalRiders.precision,8);
+assert.deepEqual(criticalRiders.packets,[{amount:4,type:'fire',precision:4},{amount:4,type:'cold'}]);
+assert.deepEqual(criticalRiders.persistent.map(x=>[x.type,x.formula]),[['acid','1d4']]);
+const packets=[{type:'slashing',amount:14+criticalRiders.precision,precision:criticalRiders.precision},...criticalRiders.packets];
+assert.equal(resolveDamagePackets({...target,hasPrecisionImmunity:true},packets).total,18);
+assert.equal(resolveDamagePackets({...target,resistances:[{type:'fire',value:3}]},packets).total,27);
+let invalidDraws=0;
+assert.throws(()=>settleStrikeDamageRiders([mixed[0],mixed[0]],true,()=>{invalidDraws++;return 4},weapon.damageType));
+assert.equal(invalidDraws,0);
+assert.throws(()=>settleStrikeDamageRiders([mixed[0]],true,()=>5,weapon.damageType));
 const hit=plan(pack,weapon,false,false,[pack,target,ally1,ally2]);
 assert.equal(hit.baseDmg,11);
 assert.equal(resolveDamagePackets({...target,hasPrecisionImmunity:true},[{amount:hit.baseDmg,type:weapon.damageType,precision:hit.precisionDmg}]).total,7);
@@ -110,3 +138,96 @@ assert.equal(plan(sneaky,spear,false,true).precisionDmg,0);
 assert.equal(plan(sneaky,spear,false,false).precisionDmg,0);
 assert.equal(plan(sneaky,{...spear,traits:['Thrown 20','Finesse']},false,true).precisionDmg,12);
 console.log('Inherited Strike riders: context, precision, critical-only persistence, source identity and mitigation passed.');
+
+import {resolveWeaponDice,rollWeaponDamage,type WeaponDiceOverride} from '../src/lib/rules/resolution/weaponDamage';
+const baseDice={count:2,faces:8};
+const dieChanges:WeaponDiceOverride[]=[
+ {id:'upgrade-a',priority:10,mode:'upgrade'},
+ {id:'upgrade-b',priority:10,mode:'upgrade'},
+ {id:'crit-count',priority:20,mode:'count',value:3,outcome:'critical'},
+ {id:'crit-faces',priority:20,mode:'faces',value:12,outcome:'critical'},
+];
+assert.deepEqual(resolveWeaponDice(baseDice,false,dieChanges),{count:2,faces:10,appliedIds:['upgrade-a','upgrade-b']});
+assert.deepEqual(resolveWeaponDice(baseDice,true,dieChanges),{count:3,faces:12,appliedIds:['upgrade-a','upgrade-b','crit-count','crit-faces']});
+assert.deepEqual(resolveWeaponDice(baseDice,true,[...dieChanges].reverse()),resolveWeaponDice(baseDice,true,dieChanges));
+assert.equal(resolveWeaponDice(baseDice,false,[...dieChanges,{id:'down',priority:10,mode:'downgrade'}]).faces,8);
+assert.deepEqual(baseDice,{count:2,faces:8});
+assert.equal(resolveWeaponDice({count:1,faces:12},false,dieChanges).faces,12);
+assert.equal(resolveWeaponDice({count:1,faces:4},false,[{id:'down',priority:0,mode:'downgrade'}]).faces,4);
+assert.equal(resolveWeaponDice(baseDice,false,[]).faces,8);
+assert.throws(()=>resolveWeaponDice(baseDice,false,[dieChanges[0],dieChanges[0]]));
+assert.throws(()=>resolveWeaponDice(baseDice,false,[{id:'bad',priority:0,mode:'count',value:11}]));
+const actualRoll=rollWeaponDamage({weaponDice:2,dieSize:8,flat:2,strikingDice:2,critical:true,fatalDie:12,deadlyDie:8,diceOverrides:dieChanges},s=>s);
+assert.deepEqual(actualRoll.baseDice,[12,12,12]);
+assert.deepEqual(actualRoll.deadly,[8]); // still based on two striking dice
+assert.deepEqual(actualRoll.fatal,[12]);
+assert.equal(actualRoll.total,96);
+
+// Critical-hit immunity removes doubling, not the successful critical outcome
+// or critical-only additions. Precision immunity is independent.
+const critImmune={...target,immunities:['critical-hits']};
+const critOnImmune=plan(pack,weapon,true,false,[pack,critImmune,ally1,ally2],critImmune);
+assert.equal(critOnImmune.criticalImmune,true);
+assert.equal(critOnImmune.baseDmg,11);
+assert.equal(critOnImmune.precisionDmg,4);
+assert.equal(plan(pack,weapon,true,false,[pack,target,ally1,ally2]).baseDmg,22);
+assert.equal(resolveDamagePackets({...critImmune,hasPrecisionImmunity:true},[{type:'slashing',amount:critOnImmune.baseDmg,precision:critOnImmune.precisionDmg}]).total,7);
+const fatalWeapon={...weapon,traits:['fatal-d12','deadly-d8']};
+const maxRoll=(s:number)=>s;
+const fatalOnImmune=planStrikeDamage(hero,critImmune,fatalWeapon,[hero,critImmune],1,true,false,false,{tileMap:tiles},maxRoll);
+assert.equal(fatalOnImmune.baseDmg,35); // d12 + 3, fatal d12, deadly d8
+assert.equal(planStrikeDamage(hero,target,fatalWeapon,[hero,target],1,true,false,false,{tileMap:tiles},maxRoll).baseDmg,50);
+assert.deepEqual(plan(lethal,bare,true,false,[lethal,critImmune],critImmune).persistentOnHit.map(p=>[p.type,p.formula]),[['bleed','1d4'],['acid','1d4']]);
+const immuneTyped=settleStrikeDamageRiders(mixed,true,die,weapon.damageType,true);
+assert.equal(immuneTyped.precision,4);
+assert.deepEqual(immuneTyped.packets,[{amount:4,type:'fire',precision:4},{amount:4,type:'cold'}]);
+const extraTypeWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4',type:'fire'}]};
+const immuneTypedStrike=planStrikeDamage(hero,critImmune,extraTypeWeapon,[hero,critImmune],1,true,false,false,{tileMap:tiles},die);
+assert.equal(immuneTypedStrike.baseDmg,7);
+assert.equal(immuneTypedStrike.extraPackets.find(p=>p.type==='fire')?.amount,4);
+
+import {alterDamageDice,type DamageDiceAlteration} from '../src/lib/rules/resolution/damageAlterations';
+const changes:DamageDiceAlteration[]=[
+ {id:'count',targetId:'other-precision',priority:10,property:'dice-number',mode:'add',value:1},
+ {id:'faces',targetId:'other-precision',priority:20,property:'dice-faces',mode:'upgrade',value:null},
+ {id:'type',targetId:'other-precision',priority:30,property:'damage-type',mode:'override',value:'electricity'},
+ {id:'zero',targetId:'base-precision',priority:10,property:'dice-number',mode:'override',value:0},
+];
+const alterationResult=alterDamageDice(mixed,changes);
+assert.deepEqual(alterationResult,alterDamageDice(mixed,[...changes].reverse()));
+assert.equal(mixed[1].type,'fire');
+assert.equal(mixed[1].count,1);
+assert.equal(alterationResult.terms[1].type,'electricity');
+assert.equal(alterationResult.terms[1].count,2);
+assert.equal(alterationResult.terms[1].sides,6);
+const alteredRiders=settleStrikeDamageRiders(mixed,true,maxRoll,weapon.damageType,false,changes);
+assert.equal(alteredRiders.precision,0);
+assert.deepEqual(alteredRiders.packets,[{amount:12,type:'electricity',precision:12},{amount:4,type:'cold'}]);
+assert.equal(alteredRiders.alterationTrace?.length,4);
+assert.equal(resolveDamagePackets({...target,resistances:[{type:'electricity',value:5}]},alteredRiders.packets).total,11);
+assert.throws(()=>alterDamageDice(mixed,[{...changes[0],targetId:'not-present'}]));
+assert.throws(()=>alterDamageDice(mixed,[changes[0],changes[0]]));
+const doubledPersistent=mixed.map(r=>r.id==='persistent'?{...r,doubleOnCritical:true}:r);
+let invalidAlterationDraws=0;
+const forbiddenRoll=()=>{invalidAlterationDraws++;return 4};
+assert.throws(()=>settleStrikeDamageRiders(doubledPersistent,true,forbiddenRoll,weapon.damageType,false,[{id:'huge',targetId:'persistent',priority:0,property:'dice-number',mode:'override',value:99}]),/native formula bounds/);
+assert.throws(()=>settleStrikeDamageRiders(mixed,true,forbiddenRoll,weapon.damageType,false,[{id:'bleed',targetId:'other-precision',priority:0,property:'damage-type',mode:'override',value:'bleed'}]),/persistent damage timing/);
+assert.equal(invalidAlterationDraws,0);
+const actualPackRider=collectStrikeDamageRiders(pack,target,weapon,[pack,target,ally1,ally2],{critical:false,offGuard:false,tileMap:tiles}).riders[0];
+assert.ok(actualPackRider);
+const packState=[pack,target,ally1,ally2];
+const alteredPack=planStrikeDamage(pack,target,weapon,packState,1,false,false,false,{tileMap:tiles,riderAlterations:[
+ {id:'fixture:pack-type',targetId:actualPackRider.id,priority:0,property:'damage-type',mode:'override',value:'fire'},
+]},die);
+assert.equal(alteredPack.baseDmg,7);
+assert.equal(alteredPack.precisionDmg,0);
+assert.deepEqual(alteredPack.extraPackets,[{type:'fire',amount:4,precision:4}]);
+assert.equal(plan(pack,weapon,false,false,packState).precisionDmg,4);
+
+// Exact action-local base dice overrides are consumed by the native Strike planner.
+const scopedDice=planStrikeDamage(hero,target,weapon,[hero,target],1,false,false,false,{tileMap:tiles,diceOverrides:[{id:'fixture:faces',priority:10,mode:'faces',value:12},{id:'fixture:count',priority:10,mode:'count',value:2}]},maxRoll);
+assert.equal(scopedDice.baseDmg,27);
+assert.deepEqual(scopedDice.weaponDiceOverrideIds,['fixture:count','fixture:faces']);
+assert.equal(planStrikeDamage(hero,target,weapon,[hero,target],1,false,false,false,{tileMap:tiles},maxRoll).baseDmg,11);
+assert.equal(weapon.damageDice,1);
+

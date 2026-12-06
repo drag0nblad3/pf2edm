@@ -135,6 +135,15 @@ assert.equal(resolveReviewedMonsterDamage({...shadow,monsterSaveRoot:undefined},
 assert.equal(resolveReviewedMonsterDamage({...shadow,monsterSaveRoot:{...shadow.monsterSaveRoot!,revision:'old'}},one('fire'),magic),undefined);
 assert.equal(resolveReviewedMonsterDamage({...shadow,id:'other'},one('fire'),magic),undefined);
 assert.equal(resolveDamagePackets(shadow,one('fire'),undefined,magic).total,10);
+// The exact reviewed resistance still applies to the non-bypassing packet;
+// neither magical context nor packet-local bypass changes the next attack.
+const bypassedShadow=resolveReviewedMonsterDamage(shadow,[{type:'fire',amount:3},{type:'fire',amount:10}],{
+ ...magic,packetResistanceIgnores:[{packetIndex:1,ignores:[{sourceId:'fixture:local-bypass',defenseType:'all-damage'}]}],
+});
+assert.equal(bypassedShadow?.total,10);
+assert.equal(bypassedShadow?.resistances[0]?.value,3);
+assert.equal(bypassedShadow?.partiallyIgnoredResistances?.length,1);
+assert.equal(resolveDamagePackets(shadow,[{type:'fire',amount:3},{type:'fire',amount:10}],undefined,magic).total,8);
 export const hit=applyCombatDamage([shadow],{targetId:shadow.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic}},undefined,()=>1);
 assert.equal(hit.damage,10);
 assert.equal(hit.state[0].currentHp,shadow.currentHp-10);

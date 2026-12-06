@@ -9,14 +9,17 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(O
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const lit=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
-const commonModes=['add','subtract','upgrade','downgrade','override'];
-// Explicit pinned A contract. This is not a generic Foundry path registry.
+const commonModes=['add','subtract','remove','upgrade','downgrade','override'];
+// Explicit pinned D contract (78f439d8749e86047568460d37540047850c6d3d). This is not a generic Foundry path registry.
 const properties=new Map([
  ['check-penalty',{types:['armor'],modes:commonModes}],
  ['speed-penalty',{types:['armor','shield'],modes:commonModes}],
  ['dex-cap',{types:['armor'],modes:commonModes}],
  ['runes-potency',{types:['weapon'],modes:['upgrade'],min:0,max:3}],
- ['damage-dice',{types:['weapon'],modes:['upgrade'],min:1,max:64}]
+ ['damage-dice',{types:['weapon'],modes:commonModes,min:1,max:64}],
+ ['range-increment',{types:['weapon'],modes:['add','multiply','override','remove','subtract']}],
+ ['strength',{types:['armor'],modes:commonModes,positive:true}],
+ ['damage-dice-faces',{types:['weapon'],modes:['upgrade','downgrade','override'],faces:true}]
 ]);
 const runicId='spell-effects:GnWkI3T3LYRlm3X8';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -36,8 +39,11 @@ function classify(doc,row){
  const p=properties.get(r.property);
  if(!p||!p.types.includes(r.itemType)||!p.modes.includes(r.mode))return {code:'unsupported-item-property-kind-mode'};
  if(r.priority!==undefined&&!Number.isSafeInteger(r.priority)||r.predicate!==undefined&&row.syntax?.predicate?.status!=='syntax-only')return {code:'unsupported-item-priority-or-predicate'};
- if(typeof r.value==='number'){
-  if(!Number.isSafeInteger(r.value)||p.min!==undefined&&(r.value<p.min||r.value>p.max))return {code:'unsupported-item-operand'};
+ if(p.faces){
+  // A step is not a numeric threshold; preserve the explicit null source value.
+  if(r.mode==='override'?![4,6,8,10,12].includes(r.value):r.value!==null)return {code:'unsupported-item-operand'};
+ }else if(typeof r.value==='number'){
+  if(!Number.isSafeInteger(r.value)||p.min!==undefined&&(r.value<p.min||r.value>p.max)||p.positive&&r.value<=0)return {code:'unsupported-item-operand'};
  }else{
   const n=parseContextualNumber(r.value,{reviewConditionals:true});
   if(n.status==='blocked'||n.nativeGrammar==='unsupported-conditional')return {code:'unsupported-item-operand'};
@@ -87,7 +93,7 @@ export function buildItemHandoff(doc,row,entry,binding){
  const p=translatePredicate(row.raw.predicate??[],binding.options,binding.numericFacts??new Map());
  if(p.status!=='candidate')return reject(p.code);
  let value=c.value;
- if(typeof value!=='number'){
+ if(value!==null&&typeof value!=='number'){
   const n=bindContextualNumber(value,binding.contextualFacts);if(n.status!=='native-shape-review')return reject(n.code);
   value=n.expression;
  }

@@ -6,7 +6,8 @@ import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {readPack} from '../scripts/foundry-subclass-resource-review.mjs';
 import {closeComposition} from '../scripts/build-passive-composition.mjs';
 import {analyzePassiveGaps} from '../scripts/foundry-passive-gap-review.mjs';
-const {baseline,gaps,composition:c}=JSON.parse(readFileSync(process.argv[2],'utf8'));
+import {supportsIsolatedShadowMutation} from '../scripts/foundry-passive-derived-policy-review.mjs';
+const {baseline,gaps,derivedPolicy,composition:c}=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),archive=loadArchive(root);
 const raw=new Map(readPack(root,archive,'feats').map(r=>[r.id,r]));
 const canonical=x=>Array.isArray(x)?x.map(canonical):x!==null&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
@@ -68,3 +69,20 @@ assert.ok(closeComposition('a',graph(n('a',['b','c']),n('b',['d']),n('c',['d']),
 assert.ok(closeComposition('a',graph(n('a',['b']),n('b',[],[],[{}]))).blockers.includes('nested-choice-review-required'));
 assert.ok(closeComposition('a',graph(n('a',['b']),n('b',[],['no-structured-rule-evidence']))).blockers.includes('no-structured-rule-evidence'));
 console.log(JSON.stringify({verifiedArchiveRoots:c.records.length,verifiedDocumentInventories:c.nodes.length,additionalOperationShapeCandidates:c.summary.additionalShapeCandidates,readinessPromotion:false}));
+
+assert.ok(supportsIsolatedShadowMutation({slots:['rank:athletics'],mode:'upgrade',sourcePhase:'applyAEs'}));
+assert.ok(supportsIsolatedShadowMutation({slots:['dying:max'],mode:'add',sourcePhase:null}));
+for(const candidate of [
+ {slots:['hp:recovery-multiplier'],mode:'multiply',sourcePhase:null},
+ {slots:['rank:attack:simple'],mode:'upgrade',sourcePhase:'applyAEs'},
+ {slots:['rank:athletics','rank:defense:light'],mode:'upgrade',sourcePhase:null},
+ {slots:['rank:athletics'],mode:'upgrade',sourcePhase:'beforeDerived'},
+ {slots:['dying:max'],mode:'remove',sourcePhase:null},
+])assert.equal(supportsIsolatedShadowMutation(candidate),false);
+for(const policy of [derivedPolicy.isolated,derivedPolicy.rankFloors]){
+ for(const row of policy.records.filter(x=>x.code==='native-shadow-scope-unavailable')){
+  assert.equal(row.status,'blocked');assert.deepEqual(row.readiness,{runtimeBound:false,executable:false,verified:false});
+  const operations=nodes.get(row.id)?.operations.filter(o=>o.kind==='derived')??[];
+  assert.ok(operations.some(o=>!supportsIsolatedShadowMutation(o.candidate)),row.id);
+ }
+}

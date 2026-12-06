@@ -1,5 +1,7 @@
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
-import {mitigateDamage,type DamageDefenses,type DamageComponent,type ValuedDefense} from '../resolution/damage';
+import {mitigateDamage,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
+
+import {indexPacketResistanceIgnores,type PacketResistanceIgnores} from '../resolution/damageResistance';
 
 export const monsterDamageRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 /** Exact reviewed actor attribute rows, not name/trait heuristics. */
@@ -15,7 +17,7 @@ export const reviewedMonsterDamageRows=rows;
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[]}
+export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[];resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
@@ -38,7 +40,8 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
     root.revision!==monsterDamageRevision||!hasReviewedMonsterDamageDefense(root.parentId))return;
  const row=rows[root.parentId];
  if(root.resistanceSuppressed!==undefined&&root.resistanceSuppressed!==true)return;
- const normalized=packets.map(p=>({...p,type:canonical(p.type)})).filter(p=>p.amount>0);
+ const localIgnores=indexPacketResistanceIgnores(packets.length,context?.packetResistanceIgnores);
+ const normalized=packets.map((p,i)=>({...p,type:canonical(p.type),resistanceIgnores:localIgnores.get(i)})).filter(p=>p.amount>0);
  if(!normalized.length||normalized.some(p=>!knownDamage(p.type)||!Number.isSafeInteger(p.amount)||p.precision!==undefined&&(!Number.isSafeInteger(p.precision)||p.precision<0||p.precision>p.amount)))return;
  const materials=context?.materials?.map(canonical);
  if(materials?.some(m=>!materialTokens.has(m)))return;
@@ -60,8 +63,8 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  const components:DamageComponent[]=normalized.flatMap((p,i)=>{
   const precision=p.precision??0;
   const partTags=isPhysical(p.type)?(materials??[]).map(sourceTag):[];
-  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags}]:[]),
-   ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags}]:[])];
+  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags,resistanceIgnores:p.resistanceIgnores}]:[]),
+   ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags,resistanceIgnores:p.resistanceIgnores}]:[])];
  });
  const labels=new Map<string,string>();
  const valued=(kind:string,defs:readonly {type:string;value:number}[]):ValuedDefense[]=>defs.map((d,i)=>{
@@ -78,7 +81,8 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
   resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});
  }
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
- let result=mitigateDamage({components,tags},defenses);
+ const resistanceIgnores=context?.resistanceIgnores;
+ let result=mitigateDamage({components,tags,resistanceIgnores},defenses);
  // A forced weakness must not fabricate the damage type or material for IWR,
  // and the same mortal weakness can trigger only once in a Strike.
  const primary=components.find(c=>c.category!=='precision');
@@ -87,10 +91,11 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
   const forced='thaumaturge:exploit';
   labels.set(forced,exploit.type);
   const tagged=components.map(c=>c===primary?{...c,tags:[...(c.tags??[]),forced]}:c);
-  result=mitigateDamage({components:tagged,tags},{...defenses,weaknesses:[...weaknesses,{id:forced,value:exploit.amount,require:[forced]}]});
+  result=mitigateDamage({components:tagged,tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id:forced,value:exploit.amount,require:[forced]}]});
  }
  return {total:result.total,weaknesses:result.weaknesses.map(x=>({type:labels.get(x.id)!,value:x.amount})),
   resistances:result.resistances.map(x=>({type:labels.get(x.id)!,value:x.amount})),
   immunities:[...new Set(result.immunityTrace.flatMap(x=>x.immune).map(id=>labels.get(id)!))],
-  mitigatedPackets:result.byType.filter(x=>x.final>0).map(x=>({type:x.type,amount:x.final})),conditionalSource:root.parentId};
+  mitigatedPackets:result.byType.filter(x=>x.final>0).map(x=>({type:x.type,amount:x.final})),
+  ...(result.ignoredResistances?{ignoredResistances:result.ignoredResistances,partiallyIgnoredResistances:result.partiallyIgnoredResistances}:{}),conditionalSource:root.parentId};
 }
