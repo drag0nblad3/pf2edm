@@ -77,3 +77,5 @@ const afterCurrent=advanceEffectGroups(groups,end('caster'));
 assert.equal(afterCurrent.cleanup.length,0);
 assert.deepEqual(advanceEffectGroups(afterCurrent.active,end('caster')).cleanup[0].members,members);
 console.log('Reviewed translation duration and native ownership fixtures passed');
+
+import './rules-primitive-interface.cases';
