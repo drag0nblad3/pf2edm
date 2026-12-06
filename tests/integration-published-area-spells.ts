@@ -7,7 +7,7 @@ import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
-import type {CombatEncounterData,DegreeOfSuccess} from '../src/types/pf2e';
+import type {Combatant,CombatEncounterData,DegreeOfSuccess} from '../src/types/pf2e';
 export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePacks>,wolf:ReturnType<typeof searchCreatures>[number],expectedDegree:(die:number,modifier:number,dc:number)=>DegreeOfSuccess){
 // Rank-one Breathe Fire: actual prepared source, directional geometry and one
 // shared damage roll. A forged recipient list must not select away a creature.
@@ -157,7 +157,7 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
    for(const [index,v] of victims.entries()){
     const degree=expectedDegree(index===0?first:second,v.saves.reflex,dc),amount=dice*2;
     const damage=degree==='criticalFailure'?amount*2:degree==='failure'?amount:degree==='success'?Math.floor(amount/2):0;
-    const target=result.snapshot.state.find(a=>a.id===v.id)!;
+    const target:Combatant=result.snapshot.state.find(a=>a.id===v.id)!;
     assert.equal(target.currentHp,v.currentHp-damage);
     const condition=target.conditions.find(k=>k.name==='Persistent Damage'&&k.damageType==='acid');
     if(degree==='criticalFailure')assert.equal(condition?.damageFormula,String(dice));
