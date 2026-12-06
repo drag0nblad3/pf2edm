@@ -82,11 +82,14 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const draft={...recommended,name:'Published batch '+raw.name,attachCompanion:false,
    ...(rank===0?{selectedCantrips:picked(recommended.selectedCantrips)}:rank===1?{selectedRank1Spells:picked(recommended.selectedRank1Spells)}:rank===2?{selectedRank2Spells:picked(recommended.selectedRank2Spells)}:{selectedRank3Spells:picked(recommended.selectedRank3Spells)})};
   const sheet=buildCharacterSheetFromDraft(draft);
+  // Long-range burst cohort: actual reachable aim outside the caster's
+  // own footprint and linked familiar/companion. Retain native guards.
+  const targetX=S2[row.id]&&sys.area?.type==='burst'?7:2;
   const encounter:CombatEncounterData={id:'primitive-batch:'+row.id,title:'Published spell batch',subtitle:'Coverage',description:'Unmodified published creature and prepared spell',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
-   instantiateCreature({compendiumId:wolf.id,id:'batch-target',spawnX:2,spawnY:1}),
-   instantiateCreature({compendiumId:wolf.id,id:'batch-peer',spawnX:3,spawnY:1}),
+   instantiateCreature({compendiumId:wolf.id,id:'batch-target',spawnX:targetX,spawnY:1}),
+   instantiateCreature({compendiumId:wolf.id,id:'batch-peer',spawnX:targetX+1,spawnY:1}),
    instantiateCreature({compendiumId:wolf.id,id:'batch-outside',spawnX:9,spawnY:9})]};
-  const actors=initializeCombatants([sheet],encounter,[]),caster=actors.find(a=>a.side==='pc'),target=actors.find(a=>a.side==='enemy'&&a.x===2);
+  const actors=initializeCombatants([sheet],encounter,[]),caster=actors.find(a=>a.side==='pc'),target=actors.find(a=>a.side==='enemy'&&a.x===targetX);
   if(!caster||!target){add(item,'acquisition','missing-encounter-participant');continue;}
   const option=buildCastOptions(caster).find(o=>o.spell.name===raw.name&&!o.bondedRecall&&(rank===0?o.kind==='cantrip':o.kind==='prepared'&&o.defaultRank===rank));
   if(!option?.usable){add(item,'acquisition','no-native-prepared-cast-option');continue;}
@@ -185,5 +188,5 @@ console.log('S1_BATCH_VERIFICATION '+JSON.stringify({expected:expected.length,pa
 if(missing.length)throw Error('S1 batch did not complete: '+missing.join(', '));
 
 const expectedS2=Object.keys(S2),missingS2=expectedS2.filter(id=>!successful.has(id));
-console.log('S2_BATCH_VERIFICATION '+JSON.stringify({expected:expectedS2.length,passed:expectedS2.length-missingS2.length,missing:missingS2}));
+console.log('S2_BATCH_VERIFICATION '+JSON.stringify({expected:expectedS2.length,passed:expectedS2.length-missingS2.length,missing:missingS2,failures:rows.filter(r=>missingS2.includes(String(r.id))).map(r=>({id:r.id,stage:r.stage,reason:r.reason}))}));
 if(missingS2.length)throw Error('S2 batch did not complete: '+missingS2.join(', '));
