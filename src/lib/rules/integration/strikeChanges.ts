@@ -1,3 +1,4 @@
+import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -112,6 +113,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      next=updateCombatantsWithEnemyIntel(next,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
    return next;
+ }
+ if(change.type==='strike.magic-shield'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const next=actor&&magicShieldHardnessFor(actor)===d.hardness&&consumeMagicShieldBlock(actor);
+   if(!next)throw Error('Magic Shield block unavailable');
+   return state.map(c=>c.id===next.id?next:c);
  }
  if(change.type==='strike.shield'){
    const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);
