@@ -44,12 +44,12 @@ function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
 
 /** Save bonuses are tied to the effect being resisted, never to the
  * creature's static saving throw DC or a damage type inferred from text. */
-export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[]){
+export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
  const scope=saveScope(save,traits);
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,
    activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,
-   ruleIds:saveModifierIds,allowDisplayLabel:true,requireCompendiumId:true,
+   ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,allowDisplayLabel:true,requireCompendiumId:true,
  },0,[],combatFeatCatalog);
  return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
 }
