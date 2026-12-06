@@ -111,6 +111,8 @@ import tokenEarthScampFullbody from '../assets/images/token_earth_scamp_17964845
 import tokenRatSwarmFullbody from '../assets/images/token_rat_swarm_1796587000849.jpg';
 import tokenBastionPhalanxFullbody from '../assets/images/token_bastion_phalanx_1796587002718.jpg';
 import tokenClockworkMageFullbody from '../assets/images/token_clockwork_mage_1796587008123.jpg';
+import tokenCinderDragonFullbody from '../assets/images/token_cinder_dragon_1796591510467.jpg';
+import tokenOsirianSphinxFullbody from '../assets/images/token_osirian_sphinx_1796591511956.jpg';
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
 import tokenBrambleFullbody from '../assets/images/token_bramble_fullbody.jpg';
@@ -261,6 +263,8 @@ export const FULLBODY_TOKEN_ASSETS = {
   ratSwarm: tokenRatSwarmFullbody,
   bastionPhalanx: tokenBastionPhalanxFullbody,
   clockworkMage: tokenClockworkMageFullbody,
+  cinderDragon: tokenCinderDragonFullbody,
+  osirianSphinx: tokenOsirianSphinxFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,

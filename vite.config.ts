@@ -135,6 +135,7 @@ export default defineConfig(() => {
               { name: 'pf2e-creatures', test: /src[\\/]data[\\/]compendium[\\/]creatures\.json/ },
               { name: 'pf2e-feats', test: /src[\\/]data[\\/]compendium[\\/]feats\.json/ },
               { name: 'pf2e-spells', test: /src[\\/]data[\\/]compendium[\\/]spells\.json/ },
+              { name: 'starstone-campaign', test: /src[\\/]data[\\/]campaigns[\\/]starstone[\\/]/ },
             ],
           },
         },
