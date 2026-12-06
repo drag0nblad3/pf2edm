@@ -11876,6 +11876,7 @@
     },
     {
       "id": "spells:sxQZ6yqTn0czJxVd",
+      "primitiveReviewFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc",
       "name": "Fireball",
       "file": "spells/spells/rank-3/fireball.json",
       "publication": {
@@ -12121,6 +12122,7 @@
     },
     {
       "id": "spells:9AAkVUCwF6WVNNY2",
+      "primitiveReviewFingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d",
       "name": "Lightning Bolt",
       "file": "spells/spells/rank-3/lightning-bolt.json",
       "publication": {

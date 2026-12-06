@@ -337,7 +337,7 @@ type ReviewedSpellSavePatch=Pick<SpellEntry,'damageComponents'|'damageFormula'|'
 type ReviewedSpellSaveRecord={
   id:string;name:string;publication:{title:string;remaster:boolean;license:string};baseRank:number;
   saveType:SpellEntry['saveType'];rangeFt:number;area:{t:string;v:number}|null;focus:boolean;basic?:boolean;
-  ranks:Record<string,ReviewedSpellSavePatch>;
+  ranks:Record<string,ReviewedSpellSavePatch>;primitiveReviewFingerprint?:string;
 };
 type ReviewedSpellVariantRecord={
  id:string;name:string;file:string;publication:ReviewedSpellSaveRecord['publication'];baseRank:number;
@@ -347,6 +347,9 @@ type ReviewedSpellVariantRecord={
 const reviewedData=reviewedSpellSaveData as unknown as {records:ReviewedSpellSaveRecord[];variantRecords?:ReviewedSpellVariantRecord[]};
 const reviewedSpellSaveRecords=reviewedData.records;
 const reviewedSpellVariantRecords=reviewedData.variantRecords??[];
+export function hasReviewedPrimitiveSaveProfile(hit:CompendiumSpell){
+ return reviewedSpellSaveRecords.some(r=>r.id===hit.sourceId&&r.name===hit.n&&r.publication.title===hit.src&&!!r.primitiveReviewFingerprint);
+}
 /** Source-gated rank/cost profiles. Match the original compendium shape before
  * projecting any variant; do not infer the runtime mode from spell names. */
 function reviewedVariantEntry(hit:CompendiumSpell,entry:SpellEntry,rank:number):SpellEntry|undefined{
@@ -367,7 +370,7 @@ function reviewedVariantEntry(hit:CompendiumSpell,entry:SpellEntry,rank:number):
  * Catalog stores explicit formulas and outcomes, not executable source expressions. */
 function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|'isFocus'|'isCantrip'>,rank:number):Partial<SpellEntry>{
   const record=reviewedSpellSaveRecords.find(r=>
-    normalizeRulesName(r.name)===normalizeRulesName(hit.n)&&
+    (!r.primitiveReviewFingerprint||r.id===hit.sourceId)&&normalizeRulesName(r.name)===normalizeRulesName(hit.n)&&
     normalizeRulesName(base.name)===normalizeRulesName(hit.n)&&
     r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&
     ['ORC','OGL'].includes(r.publication.license)&&r.baseRank===hit.r&&
