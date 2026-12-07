@@ -1,8 +1,11 @@
 // Exact published NPC weapon -> existing combat dispatcher -> receipt and replay.
  // Diagnostic fixture, not production registration or full creature automation.
-import {createReadStream,writeFileSync} from 'node:fs';
+import {createReadStream,readFileSync,writeFileSync} from 'node:fs';
 import readline from 'node:readline';
-import {packs as bestiaryPacks} from './build-pf2e-bestiary.mjs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {readSourcePacks} from './audit-content-fidelity.mjs';
+import {packs as bestiaryPacks,revision as bestiaryRevision,convert} from './build-pf2e-bestiary.mjs';
 import {lookupCreature,instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -51,6 +54,43 @@ export function verifyStrikeReceipt(before:Parameters<typeof dispatchCombatActio
 export function classifyMissingParent(parentId:string){
  const pack=String(parentId).split(':')[0];
  return {pack,reason:bestiaryPacks.includes(pack)?'selected-pack-parent-missing':'outside-runtime-bestiary-pack-selection'};
+}
+// Reuse the actual importer and its pinned archive reader for the missing
+// parent census. An eligible candidate outside the three supported packs is
+// not an authorization to expand the shipped bestiary.
+const toImportDocument=(r:any):any=>({_id:r.sourceId,name:r.name,type:r.type,system:r.system,items:r.items?.map(toImportDocument)});
+export function classifyArchiveParent(row:any){
+ if(!row)return {reason:'archive-parent-missing',candidateStrikes:0};
+ if(row.type!=='npc')return {reason:'non-npc-source',candidateStrikes:0};
+ if(row.license!=='ORC')return {reason:'outside-current-import-license-policy',candidateStrikes:0};
+ const candidate=convert(toImportDocument(row),row.pack);
+ if(!candidate)return {reason:'existing-importer-rejects-source',candidateStrikes:0};
+ if(!candidate.strikes.length)return {reason:'importer-no-supported-strikes',candidateStrikes:0};
+ return {reason:bestiaryPacks.includes(row.pack)?'selected-pack-importable-parent-missing':'outside-pack-importable-candidate',candidateStrikes:candidate.strikes.length};
+}
+function auditMissingParents(rows:readonly any[]){
+ const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
+ const manifest=JSON.parse(readFileSync(join(archive,'manifest.json'),'utf8'));
+ if(manifest.revision!==bestiaryRevision)throw Error('Bestiary importer/archive revision mismatch');
+ const wanted=new Map<string,Map<string,number>>();
+ for(const row of rows.filter(r=>r.stage==='source-identity'&&['selected-pack-parent-missing','outside-runtime-bestiary-pack-selection'].includes(r.reason))){
+  const pack=String(row.parentId).split(':')[0],ids=wanted.get(pack)??new Map<string,number>();
+  ids.set(row.parentId,(ids.get(row.parentId)??0)+1);wanted.set(pack,ids);
+ }
+ const details:any[]=[],groups=new Map<string,{pack:string;reason:string;parents:number;strikes:number}>();
+ for(const [pack,ids] of wanted){
+  // Only one archive pack is resident at once; the existing reader verifies
+  // the archive bytes and complete root inventory against its manifest.
+  const roots=manifest.packs.some((p:any)=>p.pack===pack)?readSourcePacks(archive,manifest,[pack]):[];
+  const byId=new Map(roots.filter((r:any)=>ids.has(r.id)).map((r:any)=>[r.id,r]));
+  for(const [id,strikes] of ids){
+   const raw=byId.get(id),r=classifyArchiveParent(raw),key=pack+':'+r.reason;
+   const g=groups.get(key)??{pack,reason:r.reason,parents:0,strikes:0};
+   g.parents++;g.strikes+=strikes;groups.set(key,g);
+   details.push({id,pack,license:raw?.license??null,type:raw?.type??null,level:raw?.system?.details?.level?.value??null,strikes,...r});
+  }
+ }
+ return {groups:[...groups.values()].sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)||a.reason.localeCompare(b.reason)),details};
 }
 export async function sweepStrikes(input:string,output:string){
  const rows:any[]=[],stages:Record<string,number>={},batches=new Map<string,{count:number,examples:string[]}>();
@@ -108,9 +148,10 @@ export async function sweepStrikes(input:string,output:string){
    add(row,'gateway-executed',undefined,{weaponId:weapon.id,trials,sourceRiders:row.strikeSource.effects??[],structuredRules:row.structuredRuleReview?.length??0});
   }catch(e){add(row,'exception',String(e instanceof Error?e.message:e).replace(/\s+/g,' ').slice(0,180));}
  }
- const result={schemaVersion:2,missingParentPacks:[...missingPacks.values()].map(p=>({...p,parents:p.parents.size})).sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)),scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+ const sourceAudit=auditMissingParents(rows);
+ const result={schemaVersion:3,sourceAudit,missingParentPacks:[...missingPacks.values()].map(p=>({...p,parents:p.parents.size})).sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)),scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
  if(!rows.length)throw Error('No translated Strike sources');
  writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
- console.log('STRIKE_GAMEPLAY_SWEEP '+JSON.stringify({...result,rows:undefined,batches:result.batches.slice(0,25)}));
+ console.log('STRIKE_GAMEPLAY_SWEEP '+JSON.stringify({...result,sourceAudit:{groups:sourceAudit.groups.slice(0,30),parents:sourceAudit.details.length},rows:undefined,batches:result.batches.slice(0,25)}));
 }
 if(import.meta.main){const [,,input,output]=process.argv;if(!input||!output)throw Error('Expected content.jsonl output.json');await sweepStrikes(input,output);}

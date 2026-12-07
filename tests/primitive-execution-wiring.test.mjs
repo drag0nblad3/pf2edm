@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {classifyReference} from '../scripts/primitive-canonical-reference-wiring.mjs';
-import {exactStrikeWeapon,normalizedStrikePackets,verifyStrikeReceipt,classifyMissingParent} from '../scripts/primitive-strike-gameplay-sweep.ts';
+import {exactStrikeWeapon,normalizedStrikePackets,verifyStrikeReceipt,classifyMissingParent,classifyArchiveParent} from '../scripts/primitive-strike-gameplay-sweep.ts';
 const row={id:'npc:item/item:weapon',parentId:'npc:item',name:'Jaws',sourceFingerprint:'a'.repeat(64),strikeSource:{attack:{bonus:7},packets:[{status:'literal-candidate',formula:'1d6+2',type:'piercing',category:null}]}};
 const w={id:'weapon',name:'Jaws',attackBonus:7,damageComponents:[{formula:'1d6+2',type:'piercing'}]};
 assert.equal(exactStrikeWeapon(row,[w]),w);
@@ -46,3 +46,8 @@ for(const natural of [1,20]){
  assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,geometry,{next:()=>{throw Error('Replay consumed RNG');}}).snapshot,result.snapshot);
 }
 console.log('Published Strike receipt regression passed');
+
+assert.equal(classifyArchiveParent(undefined).reason,'archive-parent-missing');
+assert.equal(classifyArchiveParent({type:'hazard',license:'ORC'}).reason,'non-npc-source');
+assert.equal(classifyArchiveParent({type:'npc',license:'OGL'}).reason,'outside-current-import-license-policy');
+assert.equal(classifyArchiveParent({type:'npc',license:'ORC',pack:'pathfinder-monster-core',system:{}}).reason,'existing-importer-rejects-source');
