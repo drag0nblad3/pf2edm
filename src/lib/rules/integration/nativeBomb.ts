@@ -1,0 +1,53 @@
+import {routeNativePlannedAttack,attackJson} from './nativePlannedAttack';
+import type {Combatant,ConsumableItem} from '../../../types/pf2e';
+import type {ActionRequest,RandomSource} from '../core/contracts';
+import type {RuleSnapshot} from '../core/transactions';
+import {planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,type QuickAlchemyChoice} from './alchemistActions';
+import {planCombatActionDebit} from './combatActionDebit';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {cannotAct,hasCondition} from '../combat/conditionState';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {phaseFamiliarCandidate} from './witchHexEffects';
+import {burnItSpellBonus} from '../../spellEffects';
+import type {StrikeGeometry} from './atomicStrike';
+
+export const THROW_BOMB='basic:throw-bomb', QUICK_BOMBER='feats:xbg1scOIT7RI9Fij';
+export type BombChoice={kind:'held';itemId:string}|{kind:'quick';choice:QuickAlchemyChoice};
+
+const sourceFor=(c:BombChoice)=>c.kind==='held'?{id:THROW_BOMB,kind:'basic' as const,name:'Throw Bomb'}:{id:QUICK_BOMBER,kind:'feat' as const,name:'Quick Bomber'};
+const createdId=(r:ActionRequest)=>'alchemy:'+r.id;
+function itemFor(a:Combatant,c:BombChoice,r:ActionRequest,g:StrikeGeometry):ConsumableItem|undefined{
+ if(c.kind==='held')return a.consumables?.find(i=>i.id===c.itemId&&i.quantity>i.usedThisSession);
+ const made=quickAlchemyItem(a,c.choice,g.round,createdId(r));
+ return 'reason' in made?undefined:made.item;
+}
+function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeometry){
+ const actor=state.find(a=>a.id===r.actorId),target=state.find(a=>a.id===r.targetIds[0]);
+ if(r.actionId!==sourceFor(c).id||r.targetIds.length!==1||!actor||actor.side!=='pc'||actor.id!==g.turnOwnerId||actor.masterCombatantId||!target||target.defeated||actor.side===target.side||cannotAct(actor)||hasCondition(actor,'Grabbed')||hasCondition(actor,'Restrained')||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Invalid bomb actor or target';
+ if(new Set(state.map(a=>a.id)).size!==state.length||!planCombatActionDebit(state,actor.id,1,1)||combatActionRestrictions(actor,{id:'strike',traits:['attack','manipulate']}).length)return 'Bomb action unavailable';
+ if(c.kind==='quick'&&(!actor.feats?.some(f=>f.name.trim().toLowerCase()==='quick bomber')||quickAlchemyProblem(actor,g.turnOwnerId)||actor.consumables?.some(i=>i.id===createdId(r))))return 'Quick Bomber unavailable';
+ const item=itemFor(actor,c,r,g);
+ if(!item||item.category!=='bomb'||!item.damageFormula||item.autoHit)return 'Unsupported bomb item';
+ if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
+ const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+ if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Bomb targeting flat check not migrated';
+ if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Bomb manipulate reaction not migrated';
+ if(state.some(a=>a.regenerationState||a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect or regeneration authority not available';
+ const recipients=state.filter(a=>!a.defeated&&(a.id===target.id||a.id!==actor.id&&combatResearchField(actor)!=='Bomber'&&!!item.splashDamage&&creatureDistanceFt(a,target)<=5));
+ if(recipients.some(a=>phaseFamiliarCandidate(state,a.id)))return 'Bomb damage reaction not migrated';
+}
+function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeometry,random:RandomSource){
+ const reason=issue(state,r,c,g);if(reason)throw Error(reason);
+ const actor=state.find(a=>a.id===r.actorId)!,target=state.find(a=>a.id===r.targetIds[0])!,item=itemFor(actor,c,r,g)!;
+ const selectiveSplash=combatResearchField(actor)==='Bomber';
+ const p=c.kind==='held'?planBombStrike([...state],actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
+  planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r)});
+ if(!p.ok)throw Error((p as {reason:string}).reason);
+ return {state:p.state,label:item.name,check:p.plan,damage:p.plan.damage,condition:p.plan.condition};
+}
+export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource){
+ const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:sourceFor(c).id,choices:{bomb:attackJson(c)}};
+ return routeNativePlannedAttack(snapshot,r,g,{source:sourceFor(c),cost:1,traits:['attack','manipulate'],issue:s=>issue(s,r,c,g),plan:(s,rng)=>run(s,r,c,g,rng)},random);
+}

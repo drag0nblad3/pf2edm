@@ -1,0 +1,589 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "start": 250,
+    "endExclusive": 340,
+    "occurrences": 1648,
+    "lowOccurrences": 483,
+    "definitions": 312,
+    "groupManifestSha256": "f34656c75ebe68c297374b5facabd0e7babe063639d5f7bad98fa12829b32907"
+  },
+  "decisions": [
+    [
+      [
+        250
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint",
+      "Moon Frenzy child duplicates one size larger, +5 reach and +2 jaws damage; moonrise/sunrise lifecycle, compulsory hybrid shape and later fatigue remain parent rules."
+    ],
+    [
+      [
+        251
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Bully invokes Shove then conditional adjacent Stride on success then tentacle Strike using same MAP; preserve subordinate action ordering."
+    ],
+    [
+      [
+        252
+      ],
+      "mechanical-dependency",
+      "composition.attitude",
+      "Vermin Empathy sets normal initial arthropod attitude toward mitflits to Indifferent, with exceptions; supports social interaction, not global attitude condition."
+    ],
+    [
+      [
+        253
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation",
+      "Shillelagh child represents +1 striking selected club/staff and conditional third die; only while held by caster, on home plane against qualifying creature types; toggle not unrestricted."
+    ],
+    [
+      [
+        254
+      ],
+      "corroborating-rule-reference",
+      "effect.aura",
+      "Silence child represents suppressing emitted sound and rank-four ten-foot aura; preserve hearing-only detection and sound passing through aura, not global deafness."
+    ],
+    [
+      [
+        255
+      ],
+      "descriptive-reference",
+      "illustrative-appearance",
+      "Item Facade's Broken appearance is an illusion, not actual broken state or HP change. Preserve false appearance and disbelief rules."
+    ],
+    [
+      [
+        256
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier",
+      "Coerce identifies checks eligible for Bullhorn +1 status; no automatic Coerce action."
+    ],
+    [
+      [
+        257
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier",
+      "Perform identifies auditory Performance checks at a large venue eligible for bonus; not all performance."
+    ],
+    [
+      [
+        258
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Bullhorn child matches +1 status for Coerce and auditory large-venue Perform; amplification and barriers remain source mechanics."
+    ],
+    [
+      [
+        259,
+        279
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Haste Quickened matches translated condition and restricted Strike/Stride extra action; no second grant."
+    ],
+    [
+      [
+        260
+      ],
+      "corroborating-rule-reference",
+      "damage.temporary-hp",
+      "False Vitality child matches ten temporary HP plus three per heightened rank, eight-hour lifetime; not a separate grant."
+    ],
+    [
+      [
+        261
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Guidance child represents +1 chosen eligible roll, consumed on use; one-hour immunity applies whether used or not; amped child predicate not base."
+    ],
+    [
+      [
+        262,
+        269,
+        301,
+        304
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Invisibility variant applies Invisible with hostile-action completion expiry; matching translated operation."
+    ],
+    [
+      [
+        263,
+        270,
+        302,
+        305
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Invisibility variant initially sets undetected relative to other creatures; matching translated observer state."
+    ],
+    [
+      [
+        264,
+        271,
+        303,
+        306
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Invisibility variant successful detection changes state to hidden for observer only; translated event."
+    ],
+    [
+      [
+        265
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Mage Armor/Mystic Armor child matches rank-dependent AC/save item bonuses and Dex cap 5; preserve unarmored proficiency and source duration."
+    ],
+    [
+      [
+        266
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation",
+      "Runic Body child repeats rank-dependent potency and striking upgrades for all unarmed attacks, temporary source lifetime."
+    ],
+    [
+      [
+        267
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Phantom Pain failure applies sickened 1; recovery ends own persistent damage and spell, translated."
+    ],
+    [
+      [
+        268
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Phantom Pain critical failure inherits failure with sickened 2; translated branch."
+    ],
+    [
+      [
+        272
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Diabolic Edict child represents +1 status task-related checks when accepted or -1 all attack/skill checks on refusal; task relevance needs actual predicate, not arbitrary toggle."
+    ],
+    [
+      [
+        273
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Compression modifies successful Squeeze to full-speed traversal and ignores narrow difficult terrain; not free Squeeze."
+    ],
+    [
+      [
+        274
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Minor Elixir of Life child repeats +1 item saves vs disease/poison for ten minutes; preserve minor variant and separate immediate healing."
+    ],
+    [
+      [
+        275
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Figment optionally invokes Create a Diversion on cast or Sustain with +2 circumstance Deception; failure against creature causes disbelief."
+    ],
+    [
+      [
+        276
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Pounce preserves preexisting Hidden until after subordinate Strike; no automatic Hide or universal concealment."
+    ],
+    [
+      [
+        277,
+        278
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Zombie Jaws requires an existing creature grabbed or restrained by zombie; not new condition application."
+    ],
+    [
+      [
+        280
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "See Invisibility identifies invisible subject eligibility for observer-relative perception, not global removal."
+    ],
+    [
+      [
+        281
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Concealed to caster matches translated replacement observer state."
+    ],
+    [
+      [
+        282
+      ],
+      "unresolved-intent",
+      "sense.precise-imprecise / variant",
+      "Legacy See Invisibility has no +2 disbelief bonus, but See the Unseen child adds one; reconcile variant and heightened eight-hour duration."
+    ],
+    [
+      [
+        283,
+        290
+      ],
+      "descriptive-reference",
+      "comparative-reference",
+      "Illusory Creature is a contrast explaining scene elements lack combat abilities/statistics; retain explicit prohibition, do not invoke referenced spell."
+    ],
+    [
+      [
+        284,
+        291
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Mirage explicitly permits nesting scene within another illusion's environment; no environment changes or automatic Mirage cast."
+    ],
+    [
+      [
+        285
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Seek to examine image or touch permits disbelief; only interacted portion on success, entire scene on critical success."
+    ],
+    [
+      [
+        286
+      ],
+      "corroborating-rule-reference",
+      "composition.spawn",
+      "Bind Undead child represents minion trait for eligible mindless undead; source hostile-action termination and command/ownership remain required."
+    ],
+    [
+      [
+        287,
+        289
+      ],
+      "mechanical-dependency",
+      "composition.spawn / detection.observer-state",
+      "Scouting/Prying Eye spawns invisible remote visual sensor rather than making caster invisible; preserve sensor ownership, range and lifecycle."
+    ],
+    [
+      [
+        288
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Baleful Polymorph success applies sickened 1 and minor features; recovery from sickened reverts features."
+    ],
+    [
+      [
+        292,
+        298
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Hypnotize/Hypnotic Pattern applies dazzled while within cloud; independent of repeated Will save."
+    ],
+    [
+      [
+        293
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Seek on cloud triggers Will save unless already fascinated by this source; no automatic Seek."
+    ],
+    [
+      [
+        294,
+        299
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Already fascinated by same cloud excludes creature from subsequent Will saves, not an additional condition application."
+    ],
+    [
+      [
+        295
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Touch of Idiocy failure stupefied 2, translated outcome."
+    ],
+    [
+      [
+        296
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Touch of Idiocy critical failure stupefied 4, translated outcome."
+    ],
+    [
+      [
+        297
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Deafness success deafened one round, translated outcome."
+    ],
+    [
+      [
+        300
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Wall of Wind blocks gases including creatures using Vapor Form; referenced spell identifies eligible blocked gaseous form, not a cast."
+    ],
+    [
+      [
+        307
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Protection child repeats +1 status AC and saves; rank-three ally emanation remains parent scope."
+    ],
+    [
+      [
+        308
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "At-will Faerie Fire prevents affected visible creatures from being concealed; no blanket condition application."
+    ],
+    [
+      [
+        309
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "At-will Faerie Fire uses existing Invisible as branch condition, replaces undetected with concealed while affected."
+    ],
+    [
+      [
+        310
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Undetected is the state replaced by Concealed for affected invisible creatures; not new grant."
+    ],
+    [
+      [
+        311
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Sudden Shift performs Step and makes actor concealed as actual effect; preserve action trigger and source lifetime, not mere description."
+    ],
+    [
+      [
+        312,
+        327
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lesser Elixir of Life child represents +1 item disease/poison saves for ten minutes; source specifies separate 3d6+6 healing and lesser variant."
+    ],
+    [
+      [
+        313,
+        314,
+        315,
+        316
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Drink Blood requires creature in reach that is grabbed, paralyzed, restrained, unconscious or willing; each named condition is alternative eligibility, not a grant."
+    ],
+    [
+      [
+        317
+      ],
+      "mechanical-dependency",
+      "condition.apply / vitality.recovery",
+      "Drink Blood gives victim drained 2, vampire heals 10 with excess temporary HP; already drained victim instead increases drained by 1, no healing, death at drained 5."
+    ],
+    [
+      [
+        318
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Lethargy Poison stage one applies slowed 1 for one-round stage."
+    ],
+    [
+      [
+        319
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Lethargy Poison stage three unconscious for one round, explicitly suppress normal Perception wake check."
+    ],
+    [
+      [
+        320
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Invisible condition normally sets undetected to observers, but starts hidden to those already seeing subject; preserve relational state."
+    ],
+    [
+      [
+        321
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Seek is an observer action that can reveal invisible subject via Perception vs Stealth DC; not an automatic action."
+    ],
+    [
+      [
+        322
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Successful Seek changes invisible subject to hidden for discovering observer until successful Sneak; existing observers initially hidden exception."
+    ],
+    [
+      [
+        323
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Successful Sneak returns invisible subject to undetected relative to observers; not automatic movement."
+    ],
+    [
+      [
+        324
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Invisible precludes Observed absent special abilities/magic; not unconditional prohibition when qualifying detection exists."
+    ],
+    [
+      [
+        325
+      ],
+      "mechanical-dependency",
+      "composition.source-reference",
+      "Wayfinder activation explicitly targets itself with rank-one Light; invoke referenced effect with item target and source lifecycle."
+    ],
+    [
+      [
+        326
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / variant",
+      "Magic Fang selects one unarmed attack; Runic Body child affects all and adds sixth/ninth rank variants; cannot substitute without reconciliation."
+    ],
+    [
+      [
+        328
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Vampire revulsion involuntary entry within ten feet applies fleeing away until ending action beyond threshold; brandish duration and later Will exception remain source-specific."
+    ],
+    [
+      [
+        329
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Stake action works only on unconscious vampire; preserve three-action cost, HP lock and removal/rest lifecycle."
+    ],
+    [
+      [
+        330
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Direct sunlight immediately slows vampire 1, increments each end turn exposed, ends on exit; destruction if loses all actions this way."
+    ],
+    [
+      [
+        331
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Wrestle claw Strike requires target already grabbed by tiger, not a new grab."
+    ],
+    [
+      [
+        332
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Wrestle knocks grabbed target prone on successful claw Strike."
+    ],
+    [
+      [
+        333
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Clinging Ice child matches outcome-dependent -5/-10 circumstance all Speeds until sustained spell ends; choose actual save degree rather than independent choice."
+    ],
+    [
+      [
+        334
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Avernal Fever stage two enfeebled 1 for one day."
+    ],
+    [
+      [
+        335
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Avernal Fever stage three enfeebled 2 for one day."
+    ],
+    [
+      [
+        336,
+        337
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Blood Nourishment requires adjacent restrained or unconscious creature; neither is applied by the action."
+    ],
+    [
+      [
+        338
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Blood Nourishment applies drained 1 to eligible adjacent victim."
+    ],
+    [
+      [
+        339
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Revert Form child repeats +2 status attack/damage/save/skill until next turn start; requires assumed form and transformation before bonus."
+    ]
+  ]
+}
