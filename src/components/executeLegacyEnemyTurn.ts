@@ -563,7 +563,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
               spawnSaveOverlay(pc,deg,saveKey);
               if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
               const base = sharedAbilityDamage;
-              const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
+              const dmg = basicDamage(base,deg);
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
                 persistentVictimIds.push(pc.id);
               }

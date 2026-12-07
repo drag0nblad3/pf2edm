@@ -1,3 +1,5 @@
+import {magicShieldHardnessFor} from './magicShieldBlock';
+import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {applyStrikeChange} from './strikeChanges';
@@ -45,7 +47,7 @@ import { mitigationEventFields } from '../combat/attackVfx';
 import { groupDamage } from '../../damagePackets';
 import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree,applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
-import {recallsTeachings} from './psychicActions';
+import {findPreparedAider,planPreparedAid} from './preparedAid';
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
 import { reconcileReachBoundConditions } from '../combat/conditionState';
@@ -135,6 +137,9 @@ export interface StrikeGeometry {
  nowSeconds?:number;
  /** Only the combined aura encounter owner supplies this validated inventory. */
  reviewedAuras?:ReviewedAuraAuthority;
+ /** Trusted board opt-in for ordinary Strike only; legacy effect lifetime
+  * ownership is unchanged and cannot be mixed with reviewed aura authority. */
+ legacyDynamicStrike?:boolean;
  /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
@@ -163,8 +168,11 @@ export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction
  * critical specializations cannot silently disappear. This is not the
  * live-board ownership switch. */
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false,actionId=STRIKE):string[]{
+ if(geometry.legacyDynamicStrike&&(geometry.reviewedAuras||mode!=='ordinary'||actionId!==STRIKE))return ['Legacy dynamic projection is restricted to ordinary Strike'];
+ if(hasLegacyDynamicEffects(state)&&!geometry.legacyDynamicStrike)return ['Legacy dynamic combat projection requires explicit Strike authority'];
  if(geometry.reviewedAuras&&(mode!=='ordinary'||actionId!==STRIKE||geometry.defensiveWindows||geometry.outcomeWindows))return ['Aura Strike requires uninterrupted ordinary transaction'];
  try{strikeEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
+ if(geometry.legacyDynamicStrike)state=projectCombatReadState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
@@ -187,9 +195,9 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForStrike(a,t.id,w)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
- if(state.some(c=>(c.preparedAidForId===a.id||recallsTeachings(c,a))&&canOfferReaction(c)))return ['Aid window not migrated'];
- if(phaseFamiliarCandidate(state,t.id))return ['Phase Familiar reaction window not migrated'];
- if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(t,'kobold','Cringe')))))return ['Defensive reaction window not migrated'];
+ if(findPreparedAider(state,a)&& (mode!=='ordinary'||actionId!==STRIKE||geometry.reviewedAuras))return ['Aid window not migrated'];
+ if(phaseFamiliarCandidate(state,t.id)&&(!geometry.defensiveWindows||mode!=='ordinary'||actionId!==STRIKE))return ['Phase Familiar reaction window not migrated'];
+ if(t.side==='pc'&&canOfferReaction(t)&&((hasCondition(t,'Magic Shield')&&(!geometry.defensiveWindows||mode!=='ordinary'||actionId!==STRIKE||magicShieldHardnessFor(t)===undefined))||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(t,'kobold','Cringe')))))return ['Defensive reaction window not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive))return ['Companion support effects not migrated'];
  return [];
@@ -200,13 +208,13 @@ function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,d
 }
 /** Trusted effect execution after ordinary action cost was paid; a reaction
  * uses the identical calculation, with its own debit and no MAP. */
-export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan }
+export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
- const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor}};
+ const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,phaseFamiliarResistance:plan.phaseFamiliarResistance,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor}};
  const preview=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
- const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness})}};
+ const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance})}};
  const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;
  const events=[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after),...mitigationEventFields(preview.mitigation)})];
  for(const h of preview.boneArmor?.hits??[]){
@@ -261,9 +269,10 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(mode==='subordinate'&&(instance.parentId===undefined||options.mapOverride===undefined))throw Error('Subordinate Strike requires an authorized activity plan');
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid,instance.actionId);
  if(issues.length)throw Error(issues.join('; '));
- const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+ const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):state;
+ const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  const effectClock=strikeEffectClock(state,geometry);
- const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(state,instance,targetId,weaponId,geometry,options.beforeRoll):[];
+ const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
  if(aim&&(mode!=='ordinary'||!huntersAimAvailable(attacker,targetId,weapon)))throw Error('Hunter\'s Aim requires the feat, current prey and a ranged weapon');
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
@@ -313,11 +322,16 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
      return {status:'continue' as const,changes,events,trace:[],state:working};
    }
  }
+ const aid=mode==='ordinary'&&instance.actionId===STRIKE?planPreparedAid(readState,attacker,()=>roll(20)):undefined;
+ if(aid){
+   append('strike.prepared-aid',aid.aider.id,{helpedId:attacker.id});
+   events.push({...event(instance,'check.after',attacker.id,{kind:'aid',degree:aid.degree,value:aid.value,natural:aid.natural,detail:aid.detail,label:aid.label}),id:instance.id+':prepared-aid',actorId:aid.aider.id,actionId:'basic:aid'});
+ }
  const map=mode==='reaction'?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);
-  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
- const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:defensiveProjected.modifiers});
+  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Prepared Aid',type:'circumstance',value:aid?.value??0},{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
+ const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:defensiveProjected.modifiers});
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};

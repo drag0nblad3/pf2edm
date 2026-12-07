@@ -1,0 +1,1468 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "baselineRun": 47694944092,
+  "authoring": "Direct source interpretation from verified backlog",
+  "entries": [
+    {
+      "id": "illusion-creature-spawn",
+      "raw": "<p>You create an illusory image of a Large or smaller creature. It generates the appropriate sounds, smells, and feels believable to the touch. If you and the image are ever farther than 500 feet apart, the spell ends.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 72,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "illusory-creature-form",
+            "predicate": {
+              "maxSize": "large"
+            }
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "illusory-creature",
+            "formBinding": "preceding-choice",
+            "sensoryChannels": [
+              "visual",
+              "auditory",
+              "olfactory",
+              "tactile"
+            ],
+            "durationBinding": "owning-effect",
+            "behaviorBinding": "owning-illusion-activity-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "origin-or-image-position-changed",
+            "when": {
+              "distanceBetweenOriginAndOwningImageGreaterThanFt": 500
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Image is not a real creature; use separately declared illusory attack and sustain behavior.",
+      "role": "spell-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "illusion-creature-rank",
+      "raw": "<p><strong>Heightened (+1)</strong> The damage of the image's Strikes increases by 1d4, and the maximum size of creature you can create increases by one (to a maximum of Gargantuan).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+1)",
+        "section": null
+      },
+      "baselineOccurrences": 72,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+1)",
+            "changes": [
+              {
+                "statistic": "illusory-strike-damage",
+                "formula": "1d4",
+                "packetBinding": "owning-image-strike"
+              },
+              {
+                "statistic": "max-form-size",
+                "sizeSteps": 1,
+                "cap": "gargantuan",
+                "targetBinding": "owning-illusion-form-choice"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Scale only illusory Strike damage and size eligibility.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "calm-area-save",
+      "raw": "<p>You forcibly calm creatures in the area, soothing them into a nonviolent state; each creature must attempt a Will save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 65,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "creature",
+            "choose": "all",
+            "areaBinding": "owning-area-review"
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "actor": "each-recipient",
+            "kind": "save",
+            "statistic": "will",
+            "dcBinding": "owning-spell-review"
+          }
+        }
+      ],
+      "notes": "Do not impose nonviolence before the save outcome.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "calm-success-modifier",
+      "raw": "<p><strong>Success</strong> Calming urges impose a -1 status penalty to the creature's attack rolls.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 65,
+      "steps": [
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "recipient",
+            "selector": "attack-rolls",
+            "type": "status",
+            "value": -1,
+            "durationBinding": "owning-effect"
+          }
+        }
+      ],
+      "notes": "Passive modifier, not an action restriction.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "injury-poison-activation",
+      "raw": "<p><strong>Activate</strong> <span class=\"action-glyph\">2</span> Interact (Injury)</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Activate"
+      },
+      "baselineOccurrences": 58,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "actions",
+            "actions": 2,
+            "source": "item-activation",
+            "activationMethods": [
+              "interact"
+            ],
+            "costBinding": "owning-item-activation-review"
+          }
+        },
+        {
+          "primitive": "affliction.exposure",
+          "input": {
+            "policy": "declare-injury-delivery",
+            "afflictionBinding": "owning-poison",
+            "deliveryBinding": "native-injury-poison-application-and-hit-review"
+          }
+        }
+      ],
+      "notes": "Activation applies poison through the native injury route; does not immediately expose a creature.",
+      "role": "item-activation",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mental-pain-packets",
+      "raw": "<p>Illusory pain wracks the target, dealing 2d4 mental damage and @Damage[(@item.level)d4[persistent,mental]] damage. The target must attempt a Will save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 44,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "will",
+            "dcBinding": "owning-spell-review",
+            "degreeBinding": "explicit-outcome-block-review"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "type": "mental",
+            "formula": "2d4",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "explicit-outcome-block-review"
+          }
+        },
+        {
+          "primitive": "damage.persistent-apply",
+          "input": {
+            "recipient": "recipient",
+            "type": "mental",
+            "formulaBinding": "item.level d4",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "explicit-outcome-block-review"
+          }
+        }
+      ],
+      "notes": "Bind separate packets to outcomes, not a basic save assumption; reconcile rank-based formula with rank patches.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "duration-area-ten",
+      "raw": "<p><strong>Heightened (4th)</strong> The duration increases to 8 hours. The spell has a range of 20 feet and an area of a 20-foot-emanation, affecting up to 10 creatures of your choice within that area.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 69,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (4th)",
+            "duration": {
+              "value": 8,
+              "unit": "hours"
+            },
+            "rangeFt": 20,
+            "area": {
+              "kind": "emanation",
+              "radiusFt": 20
+            },
+            "targetSelection": {
+              "choose": "up-to",
+              "maxCount": 10,
+              "provider": "eligible-creatures-in-owning-area"
+            }
+          }
+        }
+      ],
+      "notes": "Patch range, area, duration and count; preserve base eligibility and source-specific restrictions.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "affliction-carrier-day",
+      "raw": "<p><strong>Stage 1</strong> carrier with no ill effect (1 day)</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Saving Throw"
+      },
+      "baselineOccurrences": 28,
+      "steps": [
+        {
+          "primitive": "affliction.stage",
+          "input": {
+            "stage": 1,
+            "duration": {
+              "value": 1,
+              "unit": "day"
+            },
+            "carrier": true,
+            "effects": [],
+            "sourceBinding": "owning-affliction-review"
+          }
+        }
+      ],
+      "notes": "No ill effect at this stage, not a cure or immunity to progression.",
+      "role": "affliction-stage",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "enlarge-base",
+      "raw": "<p>Bolstered by magical power, the target grows to size Large. Its equipment grows with it but returns to natural size if removed. The creature is @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}. Its reach increases by 5 feet (or by 10 feet if it started out Tiny), and it gains a +2 status bonus to melee damage. This spell has no effect on a Large or larger creature.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 43,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipientOriginalSizeLessThan": "large"
+            },
+            "then": [
+              {
+                "primitive": "composition.transform",
+                "input": {
+                  "recipient": "recipient",
+                  "policy": "size-only",
+                  "size": "large",
+                  "equipmentPolicy": {
+                    "resizeOwnedEquipment": true,
+                    "revertOnRemoval": true
+                  },
+                  "durationBinding": "owning-effect"
+                }
+              },
+              {
+                "primitive": "condition.apply",
+                "input": {
+                  "recipient": "recipient",
+                  "name": "Clumsy",
+                  "value": 1,
+                  "reference": "Compendium.pf2e.conditionitems.Item.Clumsy",
+                  "durationBinding": "owning-effect"
+                }
+              },
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "recipient",
+                  "statistic": "reach",
+                  "policy": "add",
+                  "unit": "feet",
+                  "valueCases": [
+                    {
+                      "when": {
+                        "originalSize": "tiny"
+                      },
+                      "value": 10
+                    },
+                    {
+                      "otherwise": 5
+                    }
+                  ],
+                  "durationBinding": "owning-effect"
+                }
+              },
+              {
+                "primitive": "effect.check-modifier",
+                "input": {
+                  "recipient": "recipient",
+                  "selector": "melee-damage",
+                  "value": 2,
+                  "type": "status",
+                  "durationBinding": "owning-effect"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Original size controls reach; equipment restoration and modifiers source-owned.",
+      "role": "spell-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "enlarge-huge",
+      "raw": "<p><strong>Heightened (4th)</strong> The creature instead grows to size Huge. The status bonus to melee damage is +4 and the creature's reach increases by 10 feet (or 15 feet if the creature started out Tiny). The spell has no effect on a Huge or larger creature.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 44,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (4th)",
+            "changes": [
+              {
+                "statistic": "maximum-original-size-exclusive",
+                "value": "huge"
+              },
+              {
+                "statistic": "form-size",
+                "value": "huge"
+              },
+              {
+                "statistic": "melee-damage-status-bonus",
+                "value": 4
+              },
+              {
+                "statistic": "reach-increment-ft",
+                "valueCases": [
+                  {
+                    "when": {
+                      "originalSize": "tiny"
+                    },
+                    "value": 15
+                  },
+                  {
+                    "otherwise": 10
+                  }
+                ]
+              }
+            ],
+            "preserve": "base-equipment-and-clumsy-rules"
+          }
+        }
+      ],
+      "notes": "Replace eligibility, size, reach, and damage modifiers, not additive enlargement.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "enlarge-multiple",
+      "raw": "<p><strong>Heightened (6th)</strong> Choose either the 2nd-rank or 4th-rank version of this spell and apply its effects to up to 10 willing creatures.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (6th)",
+        "section": null
+      },
+      "baselineOccurrences": 43,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "source-rank-version",
+            "options": [
+              2,
+              4
+            ],
+            "count": 1
+          }
+        },
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "inherit-selected",
+            "heading": "Heightened (6th)",
+            "sourceRankBinding": "preceding-choice",
+            "sourceBlockBinding": "owning-source-rank-review",
+            "targetSelection": {
+              "maxCount": 10,
+              "predicate": {
+                "willing": true
+              }
+            }
+          }
+        }
+      ],
+      "notes": "Select one version for all targets; no per-target rank choice inferred.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "stench-aura",
+      "raw": "<p>A creature entering the aura or starting its turn in the area must succeed at a Fortitude save or become @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 1} (plus @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} as long as it's sickened on a critical failure). A creature that succeeds at its save or recovers from being sickened is temporarily immune to all stench auras for 1 minute.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Stench"
+      },
+      "baselineOccurrences": 41,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "any": [
+              {
+                "event": "aura-enter"
+              },
+              {
+                "event": "recipient-turn-start",
+                "when": {
+                  "insideOwningAura": true
+                }
+              }
+            ],
+            "when": {
+              "not": {
+                "immuneTo": "all-stench-auras"
+              }
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "event-creature",
+                  "statistic": "fortitude",
+                  "dcBinding": "owning-aura-listed-dc"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "on": "save-degree",
+                  "branches": {
+                    "criticalSuccess": [
+                      {
+                        "primitive": "composition.immunity-window",
+                        "input": {
+                          "recipient": "event-creature",
+                          "scope": "all-stench-auras",
+                          "duration": {
+                            "value": 1,
+                            "unit": "minute"
+                          }
+                        }
+                      }
+                    ],
+                    "success": [
+                      {
+                        "primitive": "composition.immunity-window",
+                        "input": {
+                          "recipient": "event-creature",
+                          "scope": "all-stench-auras",
+                          "duration": {
+                            "value": 1,
+                            "unit": "minute"
+                          }
+                        }
+                      }
+                    ],
+                    "failure": [
+                      {
+                        "primitive": "condition.apply",
+                        "input": {
+                          "recipient": "event-creature",
+                          "name": "Sickened",
+                          "value": 1,
+                          "instanceBinding": "owning-stench-sickened"
+                        }
+                      }
+                    ],
+                    "criticalFailure": [
+                      {
+                        "primitive": "condition.apply",
+                        "input": {
+                          "recipient": "event-creature",
+                          "name": "Sickened",
+                          "value": 1,
+                          "instanceBinding": "owning-stench-sickened"
+                        }
+                      },
+                      {
+                        "primitive": "condition.apply",
+                        "input": {
+                          "recipient": "event-creature",
+                          "name": "Slowed",
+                          "value": 1,
+                          "durationBinding": "while-associated-sickened-active"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "recover-from-associated-sickened",
+            "then": [
+              {
+                "primitive": "composition.immunity-window",
+                "input": {
+                  "recipient": "event-creature",
+                  "scope": "all-stench-auras",
+                  "duration": {
+                    "value": 1,
+                    "unit": "minute"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Aura-triggered save, exact sickness ownership and shared immunity across sources.",
+      "role": "passive-aura",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "item-envision-2",
+      "raw": "<p><strong>Activate</strong> <span class=\"action-glyph\">2</span> envision, Interact</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Activate"
+      },
+      "baselineOccurrences": 89,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "actions",
+            "actions": 2,
+            "activationMethods": [
+              "envision",
+              "interact"
+            ],
+            "source": "owning-item-activation",
+            "costBinding": "native-activation-traits-review"
+          }
+        }
+      ],
+      "notes": "Activation methods and cost only. Effect comes from owning activation block.",
+      "role": "item-activation",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "item-envision-1",
+      "raw": "<p><strong>Activate</strong> <span class=\"action-glyph\">1</span> envision</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Activate"
+      },
+      "baselineOccurrences": 45,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "actions",
+            "actions": 1,
+            "activationMethods": [
+              "envision"
+            ],
+            "source": "owning-item-activation",
+            "costBinding": "native-activation-traits-review"
+          }
+        }
+      ],
+      "notes": "Activation methods and cost only. Effect comes from owning activation block.",
+      "role": "item-activation",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "frequency-three-daily",
+      "raw": "<p><strong>Frequency</strong> three times per day</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Frequency"
+      },
+      "baselineOccurrences": 87,
+      "steps": [
+        {
+          "primitive": "resource.frequency",
+          "input": {
+            "ownerBinding": "owning-ability-or-item-instance-review",
+            "maxUses": 3,
+            "period": "day",
+            "resetBinding": "native-daily-frequency-review"
+          }
+        }
+      ],
+      "notes": "Frequency belongs to specific ability or item; don't create a global daily pool.",
+      "role": "resource-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "acid-packet-heighten",
+      "raw": "<p><strong>Heightened (+2)</strong> The initial damage increases by 2d8, and the persistent acid damage increases by 1d6.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+2)",
+        "section": null
+      },
+      "baselineOccurrences": 95,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+2)",
+            "changes": [
+              {
+                "packetBinding": "owning-initial-packet",
+                "formula": "2d8"
+              },
+              {
+                "packetBinding": "owning-persistent-acid-packet",
+                "formula": "1d6",
+                "type": "acid"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Separate rank scaling, not two additional damage actions.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "augury-secret-memory",
+      "raw": "<p>The GM rolls a secret @Check[flat|dc:6|showDC:all|traits:secret]. On a failure, the result is always \"nothing.\" This makes it impossible to tell whether a \"nothing\" result is accurate. If anyone asks about the same topic as the first casting of <em>augury</em> during an additional casting, the GM uses the secret roll result from the first casting. If circumstances change, though, it's possible to get a different result.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 47,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "sameQuestionTopicAsPreviousCast": true,
+              "circumstancesUnchanged": true
+            },
+            "then": [
+              {
+                "primitive": "composition.value-binding",
+                "input": {
+                  "id": "secret-flat-result",
+                  "sourceBinding": "prior-topic-secret-roll-GM-review"
+                }
+              }
+            ],
+            "else": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "flat",
+                  "dc": 6,
+                  "secret": true,
+                  "rollActor": "GM",
+                  "resultBinding": "secret-flat-result"
+                }
+              },
+              {
+                "primitive": "composition.target-history",
+                "input": {
+                  "event": "divination-topic-secret-roll",
+                  "keyBinding": "question-topic-and-circumstances-GM-review",
+                  "valueBinding": "secret-flat-result",
+                  "visibility": "GM-only"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "secretFlatResult": "failure"
+            },
+            "then": [
+              {
+                "primitive": "composition.knowledge-state",
+                "input": {
+                  "observer": "origin",
+                  "fact": "divination-answer",
+                  "value": "nothing",
+                  "reliabilityDisclosure": false
+                }
+              }
+            ],
+            "else": [
+              {
+                "primitive": "composition.knowledge-state",
+                "input": {
+                  "observer": "origin",
+                  "fact": "divination-answer",
+                  "valueBinding": "GM-source-topic-outcome-review",
+                  "reliabilityDisclosure": false
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Cross-caster topic history is GM-owned; no reroll merely by switching caster.",
+      "role": "spell-information",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "clockwork-winding",
+      "raw": "<p>For a clockwork to act, it must be wound with a unique key by another creature. This takes 1 minute. Once wound, it remains operational for the listed amount of time, usually 24 hours, after which time it becomes unaware of its surroundings and can't act until it's wound again. Some clockworks' abilities require them to spend some of their remaining operational time. They can't spend more than they have and shut down immediately once they have 0 time remaining. If it's unclear when a clockwork was last wound, most clockwork keepers wind all their clockworks at a set time, typically 8 a.m.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 31,
+      "steps": [
+        {
+          "primitive": "composition.time-cost",
+          "input": {
+            "actor": "other-creature",
+            "activity": "wind-clockwork",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            },
+            "predicate": {
+              "hasUniqueKeyForOrigin": true
+            },
+            "then": [
+              {
+                "primitive": "composition.counter",
+                "input": {
+                  "owner": "origin",
+                  "counter": "remaining-operational-time",
+                  "policy": "reset",
+                  "valueBinding": "source-listed-operational-duration-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "authoritative-elapsed-time",
+            "when": {
+              "clockworkOperational": true,
+              "standby": false
+            },
+            "then": [
+              {
+                "primitive": "composition.counter",
+                "input": {
+                  "owner": "origin",
+                  "counter": "remaining-operational-time",
+                  "policy": "decrement",
+                  "amountBinding": "elapsed-time"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "resource": "remaining-operational-time",
+            "policy": "source-ability-debit",
+            "amountBinding": "owning-ability-listed-cost-review",
+            "overdraftAllowed": false
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "origin-activity-and-awareness",
+            "when": {
+              "remainingOperationalTime": 0
+            },
+            "prohibit": [
+              "actions",
+              "awareness"
+            ],
+            "until": "rewound"
+          }
+        }
+      ],
+      "notes": "Typical 24h and 8am are guidance, not universal defaults. Use campaign clock and source-listed duration.",
+      "role": "passive-resource-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "clockwork-standby",
+      "raw": "<p>A clockwork that lists standby in its wind-up entry can enter standby mode as a 3-action activity. Its operational time doesn't decrease in standby, but it can sense its surroundings (with a -2 penalty to Perception). It can't act, with one exception: when it perceives a creature, it can exit standby as a reaction (rolling initiative if appropriate).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 31,
+      "steps": [
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "origin",
+            "kind": "costed-activity",
+            "actionBinding": "enter-standby-review",
+            "cost": 3,
+            "predicate": {
+              "sourceListsStandby": true
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "origin",
+                  "statistic": "standby",
+                  "value": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "target": "operational-time-elapsed-debit",
+            "when": {
+              "standby": true
+            }
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "origin",
+            "selector": "perception",
+            "value": -2,
+            "typeBinding": "untyped-source-penalty-review",
+            "predicate": {
+              "standby": true
+            }
+          }
+        },
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "origin",
+            "policy": "prohibit",
+            "predicate": {
+              "standby": true
+            },
+            "exception": {
+              "reaction": "exit-standby",
+              "trigger": "perceives-creature"
+            }
+          }
+        },
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "origin",
+            "kind": "reaction-permission",
+            "trigger": "perceives-creature",
+            "predicate": {
+              "standby": true
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "origin",
+                  "statistic": "standby",
+                  "value": false
+                }
+              },
+              {
+                "primitive": "composition.predicate",
+                "input": {
+                  "appliesTo": "initiative",
+                  "policy": "roll-if-appropriate-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Standalone activity only for explicit standby entry; reactive exit uses native cost.",
+      "role": "passive-with-activation",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "prone-delay-effects",
+      "raw": "<p><strong>Critical Failure</strong> The target falls @UUID[Compendium.pf2e.conditionitems.Item.Prone] and can't use actions or reactions for 1 round. It then takes the effects of a failure.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 50,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Prone",
+            "reference": "Compendium.pf2e.conditionitems.Item.Prone"
+          }
+        },
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "recipient",
+            "policy": "prohibit",
+            "predicate": {
+              "anyActionCost": [
+                "action",
+                "free",
+                "reaction"
+              ]
+            },
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            },
+            "instanceBinding": "owning-initial-phase"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-initial-phase-ended",
+            "then": [
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "policy": "inherit-outcome",
+                  "sourceDegree": "failure",
+                  "targetDegree": "criticalFailure",
+                  "sourceBlockBinding": "owning-check-outcomes-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Delay failure effects until after first phase, not simultaneous inheritance.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "prone-delay-suffers",
+      "raw": "<p><strong>Critical Failure</strong> The target falls @UUID[Compendium.pf2e.conditionitems.Item.Prone] and can't use actions or reactions for 1 round. It then suffers the failure effects.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 58,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Prone",
+            "reference": "Compendium.pf2e.conditionitems.Item.Prone"
+          }
+        },
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "recipient",
+            "policy": "prohibit",
+            "predicate": {
+              "anyActionCost": [
+                "action",
+                "free",
+                "reaction"
+              ]
+            },
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            },
+            "instanceBinding": "owning-initial-phase"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-initial-phase-ended",
+            "then": [
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "policy": "inherit-outcome",
+                  "sourceDegree": "failure",
+                  "targetDegree": "criticalFailure",
+                  "sourceBlockBinding": "owning-check-outcomes-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Delay failure effects until after first phase, not simultaneous inheritance.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "buck-trigger",
+      "raw": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.actionspf2e.Item.PM5jvValFkbFH3TV]{Mounts} or uses the @UUID[Compendium.pf2e.actionspf2e.Item.q9nbyIF0PEBqMtYe]{Command an Animal} action while riding the monster.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Trigger",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Buck"
+      },
+      "baselineOccurrences": 33,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-reaction",
+            "any": [
+              {
+                "event": "mount-origin"
+              },
+              {
+                "event": "action-use",
+                "action": "command-an-animal",
+                "actorBinding": "current-rider"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Trigger binding only, not automatic forced movement.",
+      "role": "reaction-trigger",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "buck-effect",
+      "raw": "<p><strong>Effect</strong> The triggering creature must succeed at a Reflex saving throw against the listed DC or fall off the creature and land @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}. If the save is a critical failure, the triggering creature also takes @Damage[1d6[bludgeoning]] damage in addition to the normal damage for the fall.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Buck"
+      },
+      "baselineOccurrences": 33,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "triggering-creature",
+            "statistic": "reflex",
+            "dcBinding": "source-listed-dc"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "degreeAny": [
+                "failure",
+                "criticalFailure"
+              ]
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "triggering-creature",
+                  "statistic": "mounted-on",
+                  "policy": "remove-owning-mount-link"
+                }
+              },
+              {
+                "primitive": "movement.fall",
+                "input": {
+                  "recipient": "triggering-creature",
+                  "distanceBinding": "native-mounted-fall-review"
+                }
+              },
+              {
+                "primitive": "condition.apply",
+                "input": {
+                  "recipient": "triggering-creature",
+                  "name": "Prone",
+                  "reference": "Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "degree": "criticalFailure"
+            },
+            "then": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "triggering-creature",
+                  "formula": "1d6",
+                  "type": "bludgeoning"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Extra critical damage is independent of normal fall damage.",
+      "role": "reaction-settlement",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "entangle-zone",
+      "raw": "<p>Plants in the area entangle creatures. The area counts as difficult terrain. Each round that a creature starts its turn in the area, it must attempt a Reflex save. On a failure, it takes a –10-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it is also @UUID[Compendium.pf2e.conditionitems.Item.Immobilized] for 1 round. Creatures can attempt to Escape at entangle's DC to remove these effects.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 38,
+      "steps": [
+        {
+          "primitive": "composition.zone",
+          "input": {
+            "kind": "entangling-plants",
+            "areaBinding": "owning-area-review",
+            "terrain": "difficult",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "recipient-turn-start",
+            "when": {
+              "insideOwningZone": true
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "event-creature",
+                  "statistic": "reflex",
+                  "dcBinding": "owning-spell-review"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "degreeAny": [
+                      "failure",
+                      "criticalFailure"
+                    ]
+                  },
+                  "then": [
+                    {
+                      "primitive": "effect.check-modifier",
+                      "input": {
+                        "recipient": "event-creature",
+                        "selector": "all-speeds",
+                        "type": "circumstance",
+                        "value": -10,
+                        "unit": "feet",
+                        "durationBinding": "while-in-owning-zone",
+                        "instanceBinding": "owning-entangle-penalty"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "degree": "criticalFailure"
+                  },
+                  "then": [
+                    {
+                      "primitive": "condition.apply",
+                      "input": {
+                        "recipient": "event-creature",
+                        "name": "Immobilized",
+                        "reference": "Compendium.pf2e.conditionitems.Item.Immobilized",
+                        "duration": {
+                          "value": 1,
+                          "unit": "round"
+                        },
+                        "instanceBinding": "owning-entangle-immobilized"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "affected-creature",
+            "kind": "action-permission",
+            "action": "escape",
+            "dcBinding": "owning-spell-dc",
+            "targetBinding": "associated-entangle-effects",
+            "costBinding": "native-escape-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "successful-escape",
+            "when": {
+              "targetBinding": "associated-entangle-effects"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-associated-effects",
+                  "targetBinding": "escaping-creature-entangle-effects"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Difficult terrain remains after Escape; subsequent turn saves still apply.",
+      "role": "zone-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "religious-focus-held",
+      "raw": "<p>This piece of wood or silver is emblazoned with an image representing a deity. Some divine spellcasters, such as clerics, can use a religious symbol of their deity as a divine focus to use certain abilities and cast some spells. A religious symbol must be held in one hand to use it.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 45,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-item-divine-focus-use",
+            "actorBinding": "eligible-divine-spellcaster",
+            "deityBinding": "matching-owner-deity-review",
+            "heldHandsRequired": 1,
+            "sourceAbilityEligibilityBinding": "owning-spell-or-ability-focus-requirement"
+          }
+        }
+      ],
+      "notes": "Equipment eligibility, not a spell grant or an independent action.",
+      "role": "item-profile",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "ferocity-trigger",
+      "raw": "<p><strong>Trigger</strong> The monster is reduced to 0 HP.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Trigger",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Ferocity"
+      },
+      "baselineOccurrences": 89,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-reaction",
+            "event": "origin-reduced-to-zero-hp",
+            "timingBinding": "native-knockout-interruption-review"
+          }
+        }
+      ],
+      "notes": "Reaction trigger, not an unconditional HP floor.",
+      "role": "reaction-trigger",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "ferocity-effect",
+      "raw": "<p><strong>Effect</strong> The monster avoids being knocked out and remains at 1 HP, but its @UUID[Compendium.pf2e.conditionitems.Item.Yl48xTdMh3aeQYL2]{Wounded} value increases by 1. When it is Wounded 3, it can no longer use this ability</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Ferocity"
+      },
+      "baselineOccurrences": 89,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-reaction-eligibility",
+            "actor": "origin",
+            "woundedValueLessThan": 3
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "origin",
+            "statistic": "hit-points",
+            "policy": "set",
+            "value": 1,
+            "settlementBinding": "native-zero-hp-interruption-review"
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "target": "triggering-knockout",
+            "policy": "prevent",
+            "scopeBinding": "triggering-damage-event"
+          }
+        },
+        {
+          "primitive": "condition.value",
+          "input": {
+            "recipient": "origin",
+            "condition": "Wounded",
+            "policy": "increase",
+            "amount": 1,
+            "reference": "Compendium.pf2e.conditionitems.Item.Yl48xTdMh3aeQYL2"
+          }
+        }
+      ],
+      "notes": "Preserve native reaction debit and death exceptions; no automatic use at Wounded 3.",
+      "role": "reaction-settlement",
+      "descriptive": [],
+      "status": "candidate"
+    }
+  ]
+}

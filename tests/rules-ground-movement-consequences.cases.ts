@@ -76,3 +76,28 @@ assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
  const long=dispatchCombatAction(start,moveRequest('quick-jump',jumper.id,'quick_jump',4,0),0,{...g,tileMap:buildTileMap([])},{next:()=>0}).snapshot;
  assert.equal(long.state[0].x,2);assert.ok(long.state[0].conditions.some(c=>c.name==='Prone'));assert.equal(long.state[0].actionsRemaining,2);
 }
+
+// Board dispatch cannot re-enter the removed special movement fallback.
+// The actual native success/interruption fixtures above remain the mechanical authority.
+import {executeBoardMovement} from '../src/lib/rules/integration/boardMovementActions';
+import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/integration/groundMovement';
+{
+ const actor={...mover,level:2,actionsRemaining:3,defeated:false,weapons:[],skills:{},skillRanks:{},attacksThisTurn:0};
+ for(const mode of ['tumble','climb','sneak','leap','quick_jump','fly'] as const){
+  assert.equal(allowsLegacyGroundMovement(mode),false);
+  assert.notEqual(planGroundMovement([actor],actor.id,mode,1,0,geometry).route,'legacy');
+  let dispatched=0,cleared=0,logs=0;
+  const forbid=()=>{throw Error('Native-only movement fell through to legacy mutation');};
+  executeBoardMovement({
+   activeCombatant:actor,moveMode:mode,canPay:()=>true,pushLog:()=>{logs++;},
+   setMoveMode:m=>{assert.equal(m,'none');cleared++;},reachableCells:new Map([['1,0',{cost:5,path:['0,0','1,0']}]]),
+   chargeDraft:null,boardStrikeGeometry:()=>geometry,storedCombatants:[actor],setChargeDraft:forbid,
+   reloadMoveChoice:null,dispatchBoardTransaction:forbid,pilotSequence:{current:0},tileMap:geometry.tileMap,
+   dispatchGroundMove:(_a,requested)=>{assert.equal(requested,mode);dispatched++;return false;},
+   combatants:[actor],setCombatants:forbid,spendActions:forbid,applyDamageToCombatant:forbid,
+   triggerUnitSlide:forbid,encounterLevel:1,triggerReactiveStrikes:forbid,
+  },1,0);
+  assert.equal(dispatched,1);assert.equal(cleared,1);assert.equal(logs,1);
+ }
+ for(const mode of ['step','stride','crawl'] as const)assert.equal(allowsLegacyGroundMovement(mode),true);
+}

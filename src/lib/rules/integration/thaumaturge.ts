@@ -1,3 +1,4 @@
+import {roundCooldownReady} from './abilityResources';
 import type { Combatant, DegreeOfSuccess, WeaponAttack, MapLightSource } from '../../../types/pf2e';
 import { weaponHands, weaponAttackHands } from '../../playerRules';
 const canonicalDamageType=(type:string)=>type.trim().toLowerCase().replace(/^positive$/,'vitality').replace(/^negative$/,'void');
@@ -112,8 +113,9 @@ export function exploitMakesStrikeMagical(actor:Partial<Combatant>|undefined,tar
 }
 
 export const wandDamageDice=(level:number)=>3+Math.floor((Math.max(1,level)-1)/2);
+export const WAND_BOOST_RESOURCE='class:fling-magic:boost';
 export function wandBoostAvailable(actor:Partial<Combatant>,round:number):boolean{
- return isThaumaturge(actor)&&actor.thaumaturgeImplement==='wand'&&implementHeld(actor)&&(actor.wandBoostReadyRound??0)<=round;
+ return isThaumaturge(actor)&&actor.thaumaturgeImplement==='wand'&&implementHeld(actor)&&roundCooldownReady(actor,WAND_BOOST_RESOURCE,round,2);
 }
 
 export function acquiredThaumaturgeFeat(actor:Partial<Combatant>,name:string,minLevel:number):boolean{

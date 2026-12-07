@@ -1,55 +1,36 @@
 import type { Combatant,WeaponAttack } from '../../../types/pf2e';
-import type { RuleContext,RuleModifier,RuleIssue } from '../core/contracts';
-import { matchesPredicate,isPredicate } from '../core/predicates';
+import { collectFeatModifiers } from './runtimeModifiers';
 import { stackModifiers } from '../resolution/modifiers';
-import { translateRule } from './foundryTranslation.mjs';
-import { acquiredFeatSource,hasActionGrant } from './actionGrants';
+import { hasActionGrant } from './actionGrants';
+import catalog from '../../../data/compendium/runtime-feat-rules.json';
 
 const bindings={
- 'double-slice-second':{sourceId:'feats:onde0SxLoxLBTnvm',actionId:'activity:double-slice',selector:'melee-strike-attack-roll',option:'double-slice-second',legacyType:'untyped',legacyValue:-2},
- 'nimble-dodge':{sourceId:'feats:dNH8OHEvx3vI9NBQ',actionId:'reaction:nimble-dodge',selector:'ac',option:'nimble-dodge',legacyType:'circumstance',legacyValue:2},
+ 'double-slice-second':{sourceId:'feats:onde0SxLoxLBTnvm',actionId:'activity:double-slice',selector:'attack',sourceSelector:'melee-strike-attack-roll',option:'double-slice-second'},
+ 'nimble-dodge':{sourceId:'feats:dNH8OHEvx3vI9NBQ',actionId:'reaction:nimble-dodge',selector:'ac',sourceSelector:'ac',option:'nimble-dodge'},
 } as const;
 export type ScopedRuleOption=keyof typeof bindings;
-/** Trusted execution adapters call this only at an accepted reaction or
- * actual child attack. Neither an acquired feat nor a request choice
- * alone authorizes a toggle. No options are stored on the actor. */
+/** Called only by an accepted reaction or actual child attack. The window
+ * supplies activation; ownership and the modifier itself come from the same
+ * registry path as other statistics. Never write an option onto actor state. */
 export function resolveScopedModifier(actor:Combatant,scope:ScopedRuleOption,weapon?:WeaponAttack){
- const b=bindings[scope],issues:RuleIssue[]=[],modifiers:RuleModifier[]=[];
+ const b=bindings[scope];
+ if(!hasActionGrant(actor,b.actionId))return {total:0,modifiers:[],issues:[],options:[],provenance:'not-granted' as const};
+ const activation='window:'+b.option;
  const agile=weapon?.traits.some(t=>t.trim().toLowerCase()==='agile')===true;
- if(!hasActionGrant(actor,b.actionId))return {total:0,modifiers,issues,options:[] as string[],provenance:'not-granted' as const};
- const source=acquiredFeatSource(actor,b.sourceId);
- if(!source){
-   // Existing saves may have only capability flags or legacy printings.
-   // Retain their previously implemented behavior, never add both paths.
-   return {total:scope==='double-slice-second'&&agile?0:b.legacyValue,modifiers,issues,options:[] as string[],provenance:'legacy' as const};
- }
- const mapping=new Map([[b.option,'scope:'+b.option],['item:trait:agile','weapon:agile']]);
- const scopedOptions=new Map([[b.option,'scope:'+b.option]]);
- const context={selectors:new Map([[b.selector,b.selector]]),options:mapping,scopedOptions,authorizedSourceIds:new Set([source.id])};
- const activeOptions:string[]=[];
- for(const [index,raw] of source.system.rules.entries()){
-   if(raw.key!=='RollOption')continue;
-   const result=translateRule(source,raw,index,context);
-   if(result.status==='candidate'&&'option' in result&&typeof result.option==='string')activeOptions.push(result.option);
-   else if(result.status!=='disabled')issues.push({code:'unbound-option',ruleId:result.id,message:'Scoped option not translated'});
- }
- if(!activeOptions.includes('scope:'+b.option))issues.push({code:'missing-option',ruleId:source.id,message:'Expected scoped option unavailable'});
- if(agile)activeOptions.push('weapon:agile');
- for(const [index,raw] of source.system.rules.entries()){
-   if(raw.key==='RollOption')continue;
-   const result=translateRule(source,raw,index,context);
-   if(result.status==='disabled')continue;
-   if(result.status!=='candidate'||!('modifier' in result)||!result.modifier){issues.push({code:'unsupported-scope-rule',ruleId:result.id,message:'Scoped modifier not translated'});continue;}
-   const m=result.modifier as RuleModifier;
-   if(m.selector!==b.selector||!Number.isSafeInteger(m.value)||!isPredicate(m.predicate)){issues.push({code:'invalid-scope-rule',ruleId:m.id,message:'Scoped modifier invalid'});continue;}
-   modifiers.push({...m,id:JSON.stringify([actor.id,source.id,index,scope])});
- }
- if(issues.length||!modifiers.length)return {total:0,modifiers,issues,options:activeOptions,provenance:'unsupported' as const};
- const numeric=modifiers.map(m=>{
-   const ctx:RuleContext={actorId:actor.id,targetIds:[],actionId:b.actionId,source:m.source,traits:{},options:activeOptions,facts:{}};
-   return {source:m.id,type:m.type,value:m.value,applicable:matchesPredicate(m.predicate,ctx)};
- });
- return {total:stackModifiers(numeric).total,modifiers,issues,options:activeOptions,provenance:'inherited' as const};
+ const rule0=b.sourceId+'/rule:0',rule1=b.sourceId+'/rule:1';
+ const result=collectFeatModifiers(actor,{
+   selector:b.selector,sourceSelectors:[b.sourceSelector],baseIncludesFeatModifiers:false,
+   requireCompendiumId:true,ruleIds:new Set([rule0,rule1]),
+   scopedRollOptions:new Map([[rule0,{rawOption:b.option,activationOption:activation}]]),
+   options:new Map([['item:trait:agile','weapon:agile']]),
+   activeOptions:[activation,...(agile?['weapon:agile']:[])],
+ },catalog);
+ const total=stackModifiers(result.modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))).total;
+ const issues=[...result.issues];
+ if(!result.options.includes('owned-option:'+b.option))
+   issues.push({code:'missing-option',ruleId:rule0,message:'Expected scoped option unavailable'});
+ return {total:issues.length?0:total,modifiers:result.modifiers,issues,options:result.options,
+   provenance:issues.length?'unsupported' as const:'inherited' as const};
 }
 export function scopedModifierValue(actor:Combatant,scope:ScopedRuleOption,weapon?:WeaponAttack){
  const result=resolveScopedModifier(actor,scope,weapon);

@@ -1,3 +1,5 @@
+import {lastRoundUse} from '../src/lib/rules/integration/abilityResources';
+import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
 import assert from 'node:assert/strict';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -11,10 +13,10 @@ import {exploitRequest} from '../src/lib/rules/integration/thaumaturgeActions';
 import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {wandDamageDice,wandBoostAvailable,diverseLoreQualified,exploitChoices} from '../src/lib/rules/integration/thaumaturge';
+import {wandDamageDice,wandBoostAvailable,WAND_BOOST_RESOURCE,diverseLoreQualified,exploitChoices} from '../src/lib/rules/integration/thaumaturge';
 import {flingMagicRequest,chooseDiverseLore} from '../src/lib/rules/integration/thaumaturgeActions';
 import {canReloadWeapon} from '../src/lib/playerRules';
-import {drinkChaliceRequest,chaliceCanDrain,expireChaliceTempHp} from '../src/lib/rules/integration/thaumaturgeActions';
+import {drinkChaliceRequest,chaliceCanDrain} from '../src/lib/rules/integration/thaumaturgeActions';
 import {thaumaturgeLanternLights,lanternActive} from '../src/lib/rules/integration/thaumaturge';
 import { encounter, speedEncounter, speedTiles, shadow } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 import { stowed, fire } from './integration-early-class-progression.skill-and-class-feat-edges.cases';
@@ -46,7 +48,7 @@ for(const level of [1,2,3]){
  assert.equal(result.route.route,'resolver');
  assert.equal(result.snapshot.state[0].actionsRemaining,2);
  const pending=result.snapshot.state[0];
- assert.equal(pending.exploitRound,1);
+ assert.equal(lastRoundUse(pending,'class:exploit-vulnerability'),1);
  assert.ok(pending.exploitPending?.choices.some(c=>c.mode==='mortal'&&c.amount===5));
  const stored=JSON.parse(JSON.stringify(pending)) as Combatant;
  const mortal=chooseExploit(stored,{mode:'mortal',type:'fire'});
@@ -79,7 +81,7 @@ for(const level of [1,2,3]){
  const denied=previewBasicAction(initialCombatantSnapshot([stowedActor,enemy]),req,geometry);
  assert.ok(denied.route==='resolver'&&!denied.result.allowed);
  const failure=dispatchCombatAction(initial,req,0,geometry,{next:()=>0});
- assert.equal(failure.snapshot.state[0].exploitRound,1);
+ assert.equal(lastRoundUse(failure.snapshot.state[0],'class:exploit-vulnerability'),1);
  assert.equal(failure.snapshot.state[0].exploitedVulnerability,undefined);
  assert.ok(failure.snapshot.state[0].conditions.some(c=>c.name==='Off-Guard'));
 }
@@ -99,7 +101,7 @@ const wandInitial=initialCombatantSnapshot([wandActor,wandEnemy]);
 const boosted=dispatchCombatAction(wandInitial,flingMagicRequest('boosted',wandActor.id,wandEnemy.id,true),0,wandGeometry,{next:()=>0.5});
 assert.equal(boosted.route.route,'resolver');
 assert.equal(boosted.snapshot.state[0].actionsRemaining,1);
-assert.equal(boosted.snapshot.state[0].wandBoostReadyRound,3);
+assert.equal(lastRoundUse(boosted.snapshot.state[0],WAND_BOOST_RESOURCE),1);
 assert.equal(boosted.snapshot.state[0].attacksThisTurn,wandActor.attacksThisTurn);
 // Constant .5 rolls give four d6 results of 4 and a critical failure save.
 assert.equal(boosted.snapshot.state[1].currentHp,68);
@@ -112,7 +114,7 @@ const unavailable=previewBasicAction(coolingSnapshot,flingMagicRequest('too-soon
 assert.ok(unavailable.route==='resolver'&&!unavailable.result.allowed);
 const ordinary=dispatchCombatAction(coolingSnapshot,flingMagicRequest('ordinary',wandActor.id,wandEnemy.id,false),0,wandGeometry,{next:()=>0.5});
 assert.equal(ordinary.snapshot.state[0].actionsRemaining,1);
-assert.equal(ordinary.snapshot.state[0].wandBoostReadyRound,3);
+assert.equal(lastRoundUse(ordinary.snapshot.state[0],WAND_BOOST_RESOURCE),1);
 assert.equal(ordinary.snapshot.state[1].currentHp,76);
 assert.ok(wandSheet.feats.some(f=>f.name==='Diverse Lore'));
 assert.equal(diverseLoreQualified(wandActor,'success',20,19),true);
@@ -154,14 +156,14 @@ for(const level of [1,2,3]){
  assert.equal(sip.snapshot.state[1].currentHp,10);
  const repeat=previewBasicAction(sip.snapshot,drinkChaliceRequest('repeat-sip',actor.id,ally.id,'sip'),geometry);
  assert.ok(repeat.route==='resolver'&&!repeat.result.allowed);
- const afterAlly=expireChaliceTempHp(sip.snapshot.state[1],new Set([ally.id]));
+ const afterAlly=advanceCombatTemporaryHp(sip.snapshot.state[1],new Set([ally.id]),'end');
  assert.equal(afterAlly.tempHp,3);
- const afterFirstEnd=expireChaliceTempHp(afterAlly,new Set([actor.id]));
+ const afterFirstEnd=advanceCombatTemporaryHp(afterAlly,new Set([actor.id]),'end');
  assert.equal(afterFirstEnd.tempHp,3);
- assert.equal(expireChaliceTempHp(afterFirstEnd,new Set([actor.id])).tempHp,0);
+ assert.equal(advanceCombatTemporaryHp(afterFirstEnd,new Set([actor.id]),'end').tempHp,0);
  const drain=dispatchCombatAction(initial,drinkChaliceRequest('drain-'+level,actor.id,ally.id,'drain'),0,geometry,{next:()=>0.5});
  assert.equal(drain.snapshot.state[1].currentHp,10+3*level);
- assert.equal(drain.snapshot.state[0].chaliceDrained,true);
+ assert.equal(lastRoundUse(drain.snapshot.state[0],'class:drink-from-the-chalice:refill'),1);
  const spent=drain.snapshot.state[0];
  assert.equal(chaliceCanDrain(spent,100),false);
  assert.equal(chaliceCanDrain(spent,101),true);

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat,WeaponAttack,GridTile} from '../src/types/pf2e';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {collectStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
-const feat=(name:string,sourceBook?:string):ImportedFeat=>({id:name,name,level:1,category:'Class',summary:'',ruleStatus:'resolved',actions:'passive',...(sourceBook?{sourceBook}:{})});
+import riderCatalog from '../src/data/compendium/runtime-strike-rider-rules.json';
+const feat=(name:string,sourceBook?:string):ImportedFeat=>{
+ const record=riderCatalog.records.find(r=>r.name===name);
+ const level=Number(/\/level-(\d+)\//.exec(record?.file??'')?.[1]??1);
+ return {id:name,name,level,category:'Class',summary:'',ruleStatus:'resolved',actions:'passive',
+   ...(sourceBook?{sourceBook}:{}),...(!sourceBook&&record?{publishedFeatSourceId:record.id}:{})};
+};
 const weapon={id:'knife',name:'Knife',group:'knife',attackBonus:10,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as WeaponAttack;
 const hero={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:6,actionsRemaining:3,currentHp:40,maxHp:40,tempHp:0,conditions:[],weapons:[weapon],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false} as unknown as Combatant;
 const target={...hero,id:'target',side:'enemy' as const,x:1};

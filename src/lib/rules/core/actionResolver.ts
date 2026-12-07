@@ -25,6 +25,14 @@ export class ActionResolver<S> {
     const active = this.ports.contribute?.(state, definition, context, phase) ?? {};
     const elements = this.registry.collect([...(definition.elements ?? []), ...(active.elements ?? [])], context);
     const issues = [...(active.issues ?? []), ...elements.issues];
+    // General action dispatch has not yet adopted degree candidates. Do not
+    // silently accept an action graph whose outcome contributions go unused.
+    for (const adjustment of [...(active.degreeAdjustments ?? []), ...elements.degreeAdjustments])
+      issues.push(issue('unbound-degree-adjustment', adjustment.id, 'Degree candidate requires a native check consumer'));
+    for (const term of [...(active.damageDice ?? []), ...elements.damageDice])
+      issues.push(issue('unbound-damage-dice', term.id, 'Damage term requires a native damage consumer'));
+    for (const defense of [...(active.damageDefenses ?? []), ...elements.damageDefenses])
+      issues.push(issue('unbound-damage-defense', defense.id, 'Damage defense requires a native mitigation consumer'));
     const modifiers = [...(active.modifiers ?? []), ...elements.modifiers];
     const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions, ...extraExceptions];
     const requirements = [...(active.requirements ?? []), ...elements.requirements];
@@ -41,7 +49,7 @@ export class ActionResolver<S> {
         else seen.add(entry.id);
       }
     }
-    return { context, issues, modifiers, exceptions, requirements };
+    return { context: { ...context, options: elements.options }, issues, modifiers, exceptions, requirements };
   }
 
   /** Collect freshly scoped modifiers and exceptions for one trusted mechanical occurrence.

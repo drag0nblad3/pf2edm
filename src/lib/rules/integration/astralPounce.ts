@@ -5,7 +5,7 @@ import type {MutationPort} from '../core/transactions';
 import {ASTRAL_BLINK,astralBlinkDefinition,astralBlinkActorIssue,astralBlinkIssue,createAstralBlinkHandler,ownsAstralBlink} from './astralBlink';
 import {STRIKE,strikePilotIssues} from './atomicStrike';
 import {createStrikeWindows} from './strikeWindows';
-import {planGroundMovement,type GroundGeometry,type GroundPlan} from './groundMovement';
+import {planGroundMovement,projectGroundMove,type GroundGeometry,type GroundPlan} from './groundMovement';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
@@ -39,10 +39,10 @@ function prepareMove(state:readonly Combatant[],actorId:string,mode:Mode,point:P
  const move=planGroundMovement(state,actorId,'stride',point.x,point.y,g);
  return move.route==='resolver'&&move.path.length>=2&&move.zFt===a.zFt?{mode,move}:undefined;
 }
-function projected(state:readonly Combatant[],actorId:string,p:Prepared):Combatant[]{
- const point=p.mode==='blink'?p.point:p.move;
- const zFt=p.mode==='blink'?p.zFt:p.move.zFt;
- return state.map(c=>c.id===actorId?{...c,x:point.x,y:point.y,zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:c);
+function projected(state:readonly Combatant[],actorId:string,p:Prepared,g:GroundGeometry):Combatant[]{
+ if(p.mode==='stride')return projectGroundMove(state,actorId,p.move,g);
+ // Teleportation is not traversal and must not increment diagonal movement.
+ return state.map(c=>c.id===actorId?{...c,...p.point,zFt:p.zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:c);
 }
 function strikeIssue(state:readonly Combatant[],s:PounceSelection,g:GroundGeometry):string|undefined{
  const a=find(state,s.actorId);
@@ -59,7 +59,7 @@ export function astralPounceIssue(state:readonly Combatant[],s:PounceSelection,g
  if(issue)return issue;
  const first=prepareMove(state,a.id,s.firstMode,s.first,g);
  if(!first)return 'First movement unavailable';
- const mid=projected(state,a.id,first);
+ const mid=projected(state,a.id,first,g);
  const strike=strikeIssue(mid,s,g);
  if(strike)return strike;
  if(!prepareMove(mid,a.id,other(s.firstMode),s.second,g))return 'Second movement unavailable';
@@ -131,7 +131,7 @@ export function chooseAstralPounce(a:Combatant,state:readonly Combatant[],target
    if(distance(first)>w.reachFt)continue;
    const move=prepareMove(state,a.id,firstMode,first,g);
    if(!move)continue;
-   const mid=projected(state,a.id,move),actor=find(mid,a.id)!;
+   const mid=projected(state,a.id,move,g),actor=find(mid,a.id)!;
    const secondMode=other(firstMode);
    const points=candidatePoints(mid,actor,secondMode,g).sort((p,q)=>Math.abs(distance(p)-15)-Math.abs(distance(q)-15));
    for(const second of points){

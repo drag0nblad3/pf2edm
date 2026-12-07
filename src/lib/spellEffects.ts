@@ -1,3 +1,4 @@
+import { basicSaveMultiplier, scaleDamage } from './rules/resolution/damage';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
 import { matchesAncestryFeat } from './ancestryFeatSlots';
 /** Sorcerous Potency: class-features:yBvGqA6Edp6ImaR3, class edge i4R73.
@@ -70,10 +71,15 @@ export function panicTheDeadConditions(actor:Pick<Combatant,'id'|'side'|'classNa
  return result;
 }
 export function basicDamage(amount:number,degree:DegreeOfSuccess):number {
- return degree==='criticalSuccess'?0:degree==='success'?Math.floor(amount/2):degree==='criticalFailure'?amount*2:amount;
+ return scaleDamage(amount,basicSaveMultiplier(degree));
+}
+/** Independently scaled packets: callers with a shared mixed damage roll must
+ * supply an explicit rounding policy to resolution/damage.scaleDamageRoll. */
+export function scaleSpellDamagePackets(packets:readonly DamagePacket[],multiplier:0|0.5|1|2):DamagePacket[]{
+ return packets.map(p=>({...p,amount:scaleDamage(p.amount,multiplier),...(p.precision===undefined?{}:{precision:scaleDamage(p.precision,multiplier)})})).filter(p=>p.amount>0);
 }
 export function scaleBasicPackets(packets:readonly DamagePacket[],degree:DegreeOfSuccess):DamagePacket[]{
- return packets.map(p=>({...p,amount:basicDamage(p.amount,degree),...(p.precision===undefined?{}:{precision:basicDamage(p.precision,degree)})})).filter(p=>p.amount>0);
+ return scaleSpellDamagePackets(packets,basicSaveMultiplier(degree));
 }
 export function receivesVoidHealing(c:Pick<Combatant,'traits'|'voidHealing'>):boolean{
  return Boolean(c.voidHealing||c.traits?.includes('undead'));
@@ -102,5 +108,5 @@ export function rollSpellDamagePackets(spell:Pick<SpellEntry,'damageComponents'|
  * supplied separately by the caller, never doubled here. */
 export function scaleSpellAttackPackets(packets:readonly DamagePacket[],degree:DegreeOfSuccess):DamagePacket[]{
  const multiplier=degree==='criticalSuccess'?2:degree==='success'?1:0;
- return packets.map(p=>({...p,amount:p.amount*multiplier,...(p.precision===undefined?{}:{precision:p.precision*multiplier})})).filter(p=>p.amount>0);
+ return scaleSpellDamagePackets(packets,multiplier);
 }

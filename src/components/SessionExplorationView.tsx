@@ -1,76 +1,16 @@
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
 import {formatDuration} from '../lib/restTracking';
 import { EXPLORATION_TIME, hotspotMinutes } from '../lib/campaigns/explorationTime';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  BookOpen,
-  Clock,
-  Coins,
-  Feather,
-  Compass,
-  Copy,
-  Heart,
-  MessageSquare,
-  Moon,
-  Package,
-  RotateCcw,
-  Shield,
-  ShoppingBag,
-  Sparkles,
-  Swords,
-} from 'lucide-react';
-import {
-  CampaignState,
-  CharacterSheet,
-  CompletedSessionRecord,
-  ConsumableItem,
-  CharacterNote,
-  ConversationScene,
-  DebriefScene,
-  DialogueOption,
-  DowntimeScene,
-  ExplorationActivity,
-  ExplorationScene,
-  HubLead,
-  HubScene,
-  PerCharacterSessionDelta,
-  SessionCompletionExtras,
-  SessionModule,
-  SkillKey,
-  StoryChoiceRecord,
-  StoryChoiceSpec,
-  SpellcasterProfile,
-  DailyResources,
-  ConditionInstance,
-} from '../types/pf2e';
-import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
-import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
-import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck } from '../lib/campaignExploration';
-import {
-  applySubtierTemplate,
-  templateForCreature,
-  chooseMedicineTier,
-  creatureXp,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  formatMod,
-  formatSessionLevelLabel,
-  getBestPcForSkill,
-  getLevelDC,
-  rollD20,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
+import { ArrowRight, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import { ExplorationActivity } from '../types/pf2e';
+import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
+import { squeezeEligibility } from '../lib/rules/exploration/squeeze';
+import { explorationLock, resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
+import { formatMod } from '../lib/pf2eRules';
 import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
-import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
-import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
+import { buildCharacterInspect } from './InspectOverlay';
+import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {

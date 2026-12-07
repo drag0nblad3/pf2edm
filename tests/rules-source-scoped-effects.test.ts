@@ -33,7 +33,7 @@ const encounter=refreshScopedEffect([],a,{kind:'encounter',encounterId:'fight'})
 assert.equal(advanceScopedEffects(encounter,{kind:'encounter-end',encounterId:'other'}).active.length,1);
 assert.equal(advanceScopedEffects(encounter,{kind:'encounter-end',encounterId:'fight'}).expired.length,1);
 
-const feat:ImportedFeat={id:'mountain',name:'Mountain Strategy',level:1,category:'Ancestry',summary:'',ruleStatus:'resolved',actions:'passive'};
+const feat:ImportedFeat={id:'mountain',publishedFeatSourceId:'feats:UFn85K7uDsZj5Hep',name:'Mountain Strategy',level:1,category:'Ancestry',summary:'',ruleStatus:'resolved',actions:'passive'};
 const hero={id:'hero',name:'Hero',side:'pc',currentHp:30,maxHp:30,tempHp:3,actionsRemaining:3,reactionAvailable:true,conditions:[],initiative:15,defeated:false,feats:[feat]} as unknown as Combatant;
 const foe={...hero,id:'foe',name:'Foe',side:'enemy' as const,feats:[],traits:['animal']};
 const other={...foe,id:'other'};
@@ -50,7 +50,7 @@ assert.equal(bonus(marked,foe),2);
 assert.equal(bonus(marked,other),0);
 assert.equal(bonus({...marked,id:'different'},foe),0);
 assert.equal(bonus({...marked,feats:[]},foe),0);
-assert.equal(bonus({...marked,feats:[{...feat,sourceBook:'Homebrew'}]},foe),0);
+assert.equal(bonus({...marked,feats:[{...feat,sourceBook:'Homebrew',publishedFeatSourceId:undefined}]},foe),0);
 assert.equal(bonus(marked,{...foe,traits:['giant']}),2); // mark and trait never double
 assert.equal(bonus(hit(hero,false,true),foe),0);
 assert.equal(bonus(hit(hero,true,false),foe),0); // critical save failure is not an attack
@@ -133,3 +133,35 @@ assert.equal(projectScopedOptions([valid],a.ownerId,a.targetId,[unknownBinding])
 assert.equal(projectScopedOptions([],a.ownerId,a.targetId,[unknownBinding]).options.has(a.option),false);
 assert.deepEqual(projectScopedOptions(combined,a.ownerId,a.targetId,[unknownBinding,{sourceId:c.sourceId,option:c.option,sourceActive:true}]).activeOptions,[a.option]);
 assert.equal(projectScopedOptions([valid],a.ownerId,a.targetId,[{...unknownBinding,sourceActive:false}]).options.has(a.option),true);
+
+// Live recipient-owned immunity uses the existing lifetime kernel for two
+// independent sources and casters, with no refresh on repeated exposure.
+import {sourceImmunityChange,applySourceImmunity,sourceImmunityBlocks,GOBLIN_SONG_IMMUNITY,CRINGE_IMMUNITY} from '../src/lib/rules/integration/combatSourceImmunity';
+import {scopedInventoryIssue} from '../src/lib/rules/effects/sourceScopedEffects';
+const ancestryOrigin=(id:string,ancestry:string,heritage:string,name:string,sourceId:string)=>({...hero,
+ id,sourceCharacterId:id,playerAncestry:ancestry,playerHeritage:heritage,level:1,
+ feats:[{id:sourceId,publishedFeatSourceId:sourceId,name,category:'Ancestry',level:1,slot:'Ancestry Feat 1',summary:'',ruleStatus:'resolved'}]}) as Combatant;
+const singer=ancestryOrigin('singer','Goblin','Charhide Goblin','Goblin Song',GOBLIN_SONG_IMMUNITY);
+const kobold=ancestryOrigin('kobold','Kobold','Cavern Kobold','Cringe',CRINGE_IMMUNITY);
+const immunityCases=[{origin:singer,id:GOBLIN_SONG_IMMUNITY,name:'Goblin Song',seconds:3600},
+ {origin:kobold,id:CRINGE_IMMUNITY,name:'Cringe',seconds:86400}];
+for(const row of immunityCases){
+ const clock={encounterId:'fight',nowSeconds:100};
+ const delta=sourceImmunityChange('immune:'+row.id,{id:row.id,kind:'feat',name:row.name},row.origin.id,foe.id,clock);
+ const next=applySourceImmunity([row.origin,foe],delta),protectedActor=next[1];
+ assert.equal(next[0].sourceScopedEffects,undefined);
+ assert.deepEqual(protectedActor.sourceScopedEffects?.[0].duration,{kind:'elapsed',expiresAtSeconds:100+row.seconds});
+ assert.equal(sourceImmunityBlocks(protectedActor,row.id,row.origin.id,{...clock,nowSeconds:99+row.seconds}),true);
+ assert.equal(sourceImmunityBlocks(protectedActor,row.id,row.origin.id,{...clock,nowSeconds:100+row.seconds}),false);
+ assert.equal(sourceImmunityBlocks(protectedActor,row.id,'other',clock),false);
+ assert.equal(sourceImmunityBlocks(protectedActor,'feats:other',row.origin.id,clock),false);
+ assert.deepEqual(applySourceImmunity(next,{...delta,data:{...delta.data,nowSeconds:200}}),next);
+ assert.equal(scopedInventoryIssue(protectedActor.sourceScopedEffects,foe.id),undefined);
+ assert.ok(scopedInventoryIssue(protectedActor.sourceScopedEffects,row.origin.id));
+ assert.ok(scopedInventoryIssue([...protectedActor.sourceScopedEffects!,...protectedActor.sourceScopedEffects!],foe.id));
+ assert.throws(()=>applySourceImmunity([row.origin,foe],{...delta,source:{...delta.source,id:'foreign'}}));
+ const renamed={...row.origin,feats:row.origin.feats!.map(f=>({...f,name:'Renamed'}))};
+ assert.equal(applySourceImmunity([renamed,foe],delta)[1].sourceScopedEffects?.length,1);
+ const nameOnly={...row.origin,feats:row.origin.feats!.map(f=>({...f,id:'unlinked',publishedFeatSourceId:undefined}))};
+ assert.throws(()=>applySourceImmunity([nameOnly,foe],delta));
+}
