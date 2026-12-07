@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18242,
+        18265
+      ]
+    ],
+    "occurrences": 265,
+    "lowOccurrences": 0,
+    "definitions": 30,
+    "groupManifestSha256": "72abfe084a56cf6ee8c32b4e0ca6dd5b3c72ddda4dbbeb356461b6f1e2dd2e3d"
+  },
+  "decisions": [
+    [
+      [
+        18242,
+        18243
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Weird success/failure already translate half/full damage and Frightened 1/2 respectively; no duplicate application."
+    ],
+    [
+      [
+        18244,
+        18245
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Weird critical Will failure requires secondary Fortitude save; success yields double damage and Frightened 2, Fleeing through next turn end unless critically successful, failed secondary save kills. Keep separate save and degree semantics."
+    ],
+    [
+      [
+        18246,
+        18247,
+        18248
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Resurrect success restores life at 1 HP and no resources, applies Clumsy, Drained and Enfeebled 1 for one week with removal/reduction prohibited; distinct from critical success and old body debilities."
+    ],
+    [
+      [
+        18249
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Elemental Form water wave hit permits immediately spending one action for successful Shove effects, push five feet without separate check, not automatic push on hit."
+    ],
+    [
+      [
+        18250
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Elemental Form child ChoiceSet and BattleForm rank brackets corroborate element-specific battle form; preserve air movement exception, water follow-up action, available expansion space and form-specific outcomes separately."
+    ],
+    [
+      [
+        18251,
+        18252,
+        18253
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Successful Raise Dead restores 1 HP/no daily resources and applies Clumsy, Drained and Enfeebled 2 for one week without removal or reduction; old long-term debilities persist."
+    ],
+    [
+      [
+        18254
+      ],
+      "descriptive-reference",
+      "composition.choice",
+      "Geas is a possible negotiated nonmonetary payment in Planar Binding, not a required effect, compulsory ritual or granted spell."
+    ],
+    [
+      [
+        18255
+      ],
+      "unresolved-intent",
+      "composition.derived-mutation / effect.owner",
+      "Fire Shield child cold resistance and shield stat block corroborate parts, but sets raised true and overrides shield state without proving ordinary Raise a Shield action, separate shield HP, water hardness reduction, environmental immunity and block retaliation. Preserve heightening and owner state."
+    ],
+    [
+      [
+        18256
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Overwhelming Presence recipient Fascinated toward caster during tribute obligation and cannot use hostile actions against caster; retain required tribute actions and one-minute immunity."
+    ],
+    [
+      [
+        18257
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sunburst critical failure applies permanent Blinded alongside full damage as stated, not double damage inferred from ordinary basic save."
+    ],
+    [
+      [
+        18258
+      ],
+      "mechanical-dependency",
+      "composition.counteract",
+      "Plant Growth cast within Blight area attempts counteract instead of normal growth effects; not simultaneous growth or new Blight cast."
+    ],
+    [
+      [
+        18259
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Planar Palace shut entrance becomes invisible object/portal, not caster invisibility; designated entrants can reopen at will."
+    ],
+    [
+      [
+        18260
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Planar Palace closed portal prevents cross-boundary effects except Interplanar Teleport for entry and plane-crossing observation; not automatic teleport."
+    ],
+    [
+      [
+        18261
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Planar Palace creates up to 24 servants with Phantasmal Minion-like behavior except visible and caster-chosen appearance; preserve shared mansion scope and no separate spell casts."
+    ],
+    [
+      [
+        18262
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Thoughtful Gift fails for unconscious/unwilling recipient or when object contains a creature; only light/negligible Bulk object and free-hand-or-feet delivery, not unconscious application."
+    ],
+    [
+      [
+        18263
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Impaling Charge horn Strike hit grabs impaled creature until release; no maintenance action and dragon movement carries recipient along."
+    ],
+    [
+      [
+        18264
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Impaled creature can attempt ordinary Escape to release horn Grabbed; no automatic Escape."
+    ]
+  ]
+}

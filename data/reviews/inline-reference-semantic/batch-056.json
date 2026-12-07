@@ -1,0 +1,589 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        11853,
+        11854
+      ],
+      [
+        11929,
+        11930
+      ],
+      [
+        11943,
+        11945
+      ],
+      [
+        12101,
+        12103
+      ],
+      [
+        12305,
+        12306
+      ],
+      [
+        12415,
+        12417
+      ],
+      [
+        12440,
+        12441
+      ],
+      [
+        12712,
+        12714
+      ],
+      [
+        12725,
+        12727
+      ],
+      [
+        12731,
+        12732
+      ],
+      [
+        12888,
+        12893
+      ],
+      [
+        12982,
+        12984
+      ],
+      [
+        12985,
+        12986
+      ],
+      [
+        13041,
+        13043
+      ],
+      [
+        13089,
+        13090
+      ],
+      [
+        13120,
+        13121
+      ],
+      [
+        13125,
+        13126
+      ],
+      [
+        13250,
+        13252
+      ],
+      [
+        13318,
+        13319
+      ],
+      [
+        13436,
+        13439
+      ],
+      [
+        13447,
+        13449
+      ],
+      [
+        13488,
+        13489
+      ],
+      [
+        13509,
+        13511
+      ],
+      [
+        13514,
+        13515
+      ],
+      [
+        13543,
+        13547
+      ],
+      [
+        13560,
+        13562
+      ],
+      [
+        13564,
+        13566
+      ],
+      [
+        13567,
+        13568
+      ],
+      [
+        13649,
+        13651
+      ],
+      [
+        13652,
+        13654
+      ],
+      [
+        13685,
+        13687
+      ],
+      [
+        13696,
+        13697
+      ],
+      [
+        13711,
+        13725
+      ]
+    ],
+    "occurrences": 70,
+    "lowOccurrences": 70,
+    "definitions": 51,
+    "groupManifestSha256": "22e21c42b356105b13fd1a3b3f41a8531362fe19daadfd0aa97e367d53f3b2ed"
+  },
+  "decisions": [
+    [
+      [
+        11853
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Wet environment permits Hide/Sneak without cover or concealment; still perform checks."
+    ],
+    [
+      [
+        11929
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "Adjacent target Off-Guard only against subordinate pistol Strike; owner takes separate 1d4 piercing."
+    ],
+    [
+      [
+        11943
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "+1 circumstance attacks against actual Alchemical Crafting owners; preference separate, not feat grant."
+    ],
+    [
+      [
+        11944,
+        12305
+      ],
+      "mechanical-constraint",
+      "composition.transform / composition.predicate",
+      "Familiar shape during own persistent mental damage grants no Impersonate benefit."
+    ],
+    [
+      [
+        12101,
+        12102
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Glowing Mucus initial non-squid Fortitude DC16 or Sickened 1; all end-turn occupants DC13 for one minute, not repeated additive condition."
+    ],
+    [
+      [
+        12415
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Long Jump waives prior Stride and auto-failure without it."
+    ],
+    [
+      [
+        12416
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Attempt Shove against creature that damaged kangaroo, not automatic push."
+    ],
+    [
+      [
+        12440
+      ],
+      "unresolved-intent",
+      "composition.transform / composition.event-trigger",
+      "Failed Will DC19 misdirects triggering creature back to room/hall start; linked Confused may describe navigational disorientation rather than standard combat Confused. Resolve actual condition intent; preserve successful exit and observer perception."
+    ],
+    [
+      [
+        12712
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Swim twice then snout Strike; +1 circumstance if moved at least 20 feet."
+    ],
+    [
+      [
+        12713
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Hit Large or smaller creature fails Fortitude DC16 Slowed 1 one round."
+    ],
+    [
+      [
+        12725,
+        12726
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Bola hit no damage, failed Reflex DC16 Prone and Immobilized until freed; Escape DC15 by target or adjacent creature releases source-owned restraint. Preserve stated release scope."
+    ],
+    [
+      [
+        12731
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune / effect.owner",
+      "Child RollTwice lower all checks matches failed-save payload; entry save misfortune, exclusions, 24-hour immunity and aura departure removal remain required."
+    ],
+    [
+      [
+        12888,
+        12889
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.owner",
+      "Successful Grab of larger creature attaches grindylow, not separate grab application; follow target movement."
+    ],
+    [
+      [
+        12890
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Only attachment's Immobilized component excluded, preserve independent sources and Grabbed."
+    ],
+    [
+      [
+        12891
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Grindylow Off-Guard while attached, not target; separate Medium-or-smaller Speed penalty."
+    ],
+    [
+      [
+        12892
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Child -5 status all Speeds and size <= Medium matches target modifier; bind to actual attachment and remove on release, owner Off-Guard separate."
+    ],
+    [
+      [
+        12982
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Web hit Immobilized at nearest surface until Escape DC16."
+    ],
+    [
+      [
+        12983
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise",
+      "Imprecise Tremorsense only creatures touching own web."
+    ],
+    [
+      [
+        12985,
+        13120,
+        13125,
+        13318
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Wisp Aid critical failure upgraded to failure, success to critical success; no free Aid."
+    ],
+    [
+      [
+        13041
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.adjust",
+      "Ferocity intercepts knockout at 1 HP and increases own Wounded one."
+    ],
+    [
+      [
+        13042
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Ferocity unavailable at Wounded 3; not new Wounded 3."
+    ],
+    [
+      [
+        13089
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Spear frog not Off-Guard from Balancing; +4 circumstance Reflex against falling, not global immunity."
+    ],
+    [
+      [
+        13250,
+        13251
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Maggot failed Fortitude DC16 Sickened 1/2 critical; recharge requires one hour feeding on corpse."
+    ],
+    [
+      [
+        13436
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Successful Performance vs Will with +5 negates linguistic effect, optional Confused on creature through its next turn end."
+    ],
+    [
+      [
+        13437
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Decipher Writing critical failure upgraded, separate translating language +5 circumstance."
+    ],
+    [
+      [
+        13438
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.owner",
+      "Child all-damage weakness 2 and one-round turn-start expiry lack envoy-allies-only source gate and envoy next-turn end; save disruption separate."
+    ],
+    [
+      [
+        13447
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Message Demoralize using boss Intimidation modifier instead of own."
+    ],
+    [
+      [
+        13448
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.check-adjustment",
+      "Scurry Stride then Hide without cover/concealment at -2 circumstance; actual check required."
+    ],
+    [
+      [
+        13488
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Piton Pin Athletics vs Reflex DC immobilizes on hit until Interact Athletics DC10 removes piton."
+    ],
+    [
+      [
+        13509
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child -2 status Perception and Will one minute matches target payload; actual enemy within 30 feet required."
+    ],
+    [
+      [
+        13510
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Failed Fascinating Speech Fascinated toward upstart one round."
+    ],
+    [
+      [
+        13514
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Coerce against prime minister worsens one degree."
+    ],
+    [
+      [
+        13543,
+        13544
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sow Doubt critical success Stupefied 2 one minute; if already Stupefied 2 Controlled by origin until encounter ends."
+    ],
+    [
+      [
+        13545
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.branch",
+      "Success Stupefied 1 one minute; if already 1 becomes 2."
+    ],
+    [
+      [
+        13546
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Sense Motive against conspiracist worsens one degree; Deception substitution for Make Impression/Request separate."
+    ],
+    [
+      [
+        13560,
+        13561
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / effect.owner",
+      "Lasso Grapple Large-or-smaller within 20 feet while holding end; own grabbed target may Escape or Athletics Force Open DC16 removes lasso."
+    ],
+    [
+      [
+        13564,
+        13565
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / condition.remove",
+      "Hogtie lasts until Escape, Force Open or drover Interact release; no maintained Grapple required."
+    ],
+    [
+      [
+        13567
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Pitch Bale moves hit target up to five feet; Reflex DC13 avoids Prone, critical success also avoids movement."
+    ],
+    [
+      [
+        13649,
+        13650
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Undead Puppet melee Strike sharing target space deals 2d8 void and Frightened 1/2 critical hit."
+    ],
+    [
+      [
+        13652
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.event-trigger",
+      "Strike hit breaks worn armor Hardness <=9; no further damage if broken."
+    ],
+    [
+      [
+        13653
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / effect.owner",
+      "Child item choice/Hardness+1 or damage+1 matches payload but misses metallic filter, one-day work and one-week per-item cooldown; blocked owned-item query."
+    ],
+    [
+      [
+        13685
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.damage-adjustment",
+      "Ignore Frightened attack penalty only and status damage bonus equal to value; not remove condition."
+    ],
+    [
+      [
+        13686
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "After Strike self Frightened +2, separate 3 slashing bypass resistance and physical resistance 3 through next turn start."
+    ],
+    [
+      [
+        13696
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Torch critical hit adds 1 persistent fire, not torch grant or arbitrary weapon."
+    ],
+    [
+      [
+        13711
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Child +1 circumstance one-round choice broad check categories; source successful Hero Point reroll grants allies same actual check type, e.g. Will not all saves; bind actual event and exact selector."
+    ],
+    [
+      [
+        13712
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment / composition.event-trigger",
+      "Once per adventure slotted protege successful Aid before skill check or attack gives +1 circumstance; consume use."
+    ],
+    [
+      [
+        13713
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / effect.duration",
+      "Child +2 status AC/saves one-round turn-start differs from Hero Points avert-death through own next turn end; bind trigger and clock."
+    ],
+    [
+      [
+        13714
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.requirement",
+      "Attach boon to one owned Wayfinder; free action available only while that item invested and possessed."
+    ],
+    [
+      [
+        13715,
+        13716
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Access one of Relentless Stalker or Wilderness Spotter; selection consumes alternative, not automatic grants."
+    ],
+    [
+      [
+        13717,
+        13718,
+        13719
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Poisoner Training grants access to listed feats, not acquired feat or activation."
+    ],
+    [
+      [
+        13720
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.acquisition",
+      "Child +1 matching tradition spell DC assumes Level Bump +1; parent also highest slot additional preparation/cast, lower level eligible PC and two-mentor cap. Bind actual mentor tradition."
+    ],
+    [
+      [
+        13721
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Child +1 Perception assumes existing Level Bump +1; explicit initiative increase and lower-level eligibility/two-mentor cap not encoded, target prose says increases by 2 rather than to 2."
+    ],
+    [
+      [
+        13722,
+        13723,
+        13724
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.requirement",
+      "Choose one possessed Wayfinder for Adamant boon; reaction only while specific item invested and possessed, no item grant."
+    ]
+  ]
+}

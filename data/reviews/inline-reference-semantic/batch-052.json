@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        2397,
+        2401
+      ],
+      [
+        2402,
+        2416
+      ],
+      [
+        2417,
+        2428
+      ],
+      [
+        2430,
+        2447
+      ],
+      [
+        2448,
+        2453
+      ],
+      [
+        2455,
+        2463
+      ],
+      [
+        2464,
+        2465
+      ],
+      [
+        2466,
+        2481
+      ]
+    ],
+    "occurrences": 75,
+    "lowOccurrences": 75,
+    "definitions": 56,
+    "groupManifestSha256": "ec09c261ced3b365ee3c58eb1ec57be77dca551eaea04284a3e124b35ee14769"
+  },
+  "decisions": [
+    [
+      [
+        2397
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Abadar boon upgrades Earn Income critical failure to failure, not all skill checks or automatic income."
+    ],
+    [
+      [
+        2398
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Pharasma major curse permanently Doomed 2 alongside separate procreation prohibition."
+    ],
+    [
+      [
+        2399,
+        2400
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Alseta curse opening even unlocked door costs three Interacts; each Pick a Lock attempt takes two rounds instead of two actions. Not automatic actions."
+    ],
+    [
+      [
+        2402
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Nethys curse permanently Stupefied 1."
+    ],
+    [
+      [
+        2403,
+        2404
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Wasp familiar remains while in grace and always has Burrower and Flier; grant to familiar not owner, no additional selection cost assumed."
+    ],
+    [
+      [
+        2405
+      ],
+      "unresolved-intent",
+      "sense.illumination / effect.owner",
+      "Shizuru child TokenLight bright 60 and one-minute expiry match light payload; must originate from successful Strike weapon, not unconditional actor light, and counteract rank half level rounded up is absent."
+    ],
+    [
+      [
+        2406
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "+4 status Request only in attempt to satisfy Milani edict, no automatic Request."
+    ],
+    [
+      [
+        2407,
+        2408
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Once-daily battle cry in 30-foot emanation grants Unfettered Movement to creatures and Knock effects to bindings used to restrain or imprison; distinct target filters and one shared activation, not two casts."
+    ],
+    [
+      [
+        2409
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.event-trigger",
+      "Shizuru curse next attack breaks weapon or armor; choose actual eligible item under curse, not actor Broken or repeated on every attack."
+    ],
+    [
+      [
+        2410
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Kazutal grants divine innate Rope Trick once daily, not automatic cast."
+    ],
+    [
+      [
+        2411,
+        2412
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Combat onset applies Fatigued and Slowed 1 until out of combat; no independent fatigue recovery during curse."
+    ],
+    [
+      [
+        2413
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Gorum curse increments its Slowed value each own turn end; ends only on leaving combat."
+    ],
+    [
+      [
+        2414,
+        2415
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Attempting Hide or Sneak Stealth triggers rank-two Invisibility and Fleet Step, renewed by continued activity; end at next turn end or ceasing activity, not automatic Hide/Sneak."
+    ],
+    [
+      [
+        2417
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.owner",
+      "Fleet Step inherited movement benefits follow qualifying Hide/Sneak trigger and shortened conditional lifetime, not independent cast or normal spell clock."
+    ],
+    [
+      [
+        2418
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Kazutal curse Enfeebled 2 and separate carrying restriction beyond worn/used gear."
+    ],
+    [
+      [
+        2419
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Milani grants Shield Warden ignoring prerequisites; if already owned instead add half shield Hardness piercing retaliation when shield damaged by melee Strike defending ally."
+    ],
+    [
+      [
+        2420
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.owner",
+      "Abadar curse continuously imposes Ring of Truth critical failure effect only, not new cast or repeated save; bargain restriction separate."
+    ],
+    [
+      [
+        2421
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Rovagug curse permanent Confused with +18 unarmed/weapon Strike damage, not temporary condition."
+    ],
+    [
+      [
+        2422,
+        2423
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Kurgess curse permanent Drained 2 and Enfeebled 4, distinct conditions."
+    ],
+    [
+      [
+        2424
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.suppression",
+      "Groetus recovery DC 12 + Dying and cannot benefit from reductions; Toughness is illustrative existing reduction, not feat removal or loss of its HP benefit."
+    ],
+    [
+      [
+        2425
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Aid checks to/from blessed owner may choose automatic success or roll; rolled success becomes critical success granting +4 circumstance regardless of proficiency. No automatic Aid action."
+    ],
+    [
+      [
+        2426
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Sarenrae curse attempted lies instead compulsively reveal truth; withholding or omission remains allowed, not automatic Lie action."
+    ],
+    [
+      [
+        2427
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Permanent Clumsy 1 from sunburn curse."
+    ],
+    [
+      [
+        2430
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Norgorber reduces Earn Income earnings to task two levels lower, not check DC or skill modifier reduction."
+    ],
+    [
+      [
+        2431
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Once daily one-minute monster birth leaves owner Drained 3; actual GM-selected monster up to owner's level independent, no automatic controlled summon."
+    ],
+    [
+      [
+        2432
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Kurgess boon permits normal exploration tactics despite Fatigued; retain other condition consequences."
+    ],
+    [
+      [
+        2433
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Permanent Slowed 1 plus -10 circumstance all Speeds."
+    ],
+    [
+      [
+        2434,
+        2435,
+        2436
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.event-trigger",
+      "At own turn end free choice to end one effect causing Immobilized including Grabbed or Restrained source; remove owning effect rather than blanket clear all conditions."
+    ],
+    [
+      [
+        2437
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Damage other than first curse part triggers 1d6 mental ignoring mental resistance and Sickened 1; avoid recursive self-trigger from same curse damage."
+    ],
+    [
+      [
+        2438
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Rovagug grants Quaking Stomp feat, not automatic use."
+    ],
+    [
+      [
+        2439
+      ],
+      "descriptive-reference",
+      "composition.check-adjustment",
+      "Interplanar Teleport illustrates imprecise teleportation; single-use exact arrival applies to any qualifying teleportation magic, not a spell grant."
+    ],
+    [
+      [
+        2440
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.event-trigger",
+      "Rovagug curse worn armor automatically Broken, other items occasionally break under GM timing; not actor condition or invented periodic interval."
+    ],
+    [
+      [
+        2441,
+        2442,
+        2443
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / composition.suppression",
+      "Incoming Grabbed, Immobilized or Restrained triggers DC10 flat check; success ignores effect and redirects corresponding condition to originator, not unconditional immunity or new target-side application."
+    ],
+    [
+      [
+        2444
+      ],
+      "mechanical-constraint",
+      "action.subordinate / composition.predicate",
+      "Originator redirected into grabbing itself can usually Escape as free action; other immobilization methods may prevent it, no guaranteed escape or extra paid action."
+    ],
+    [
+      [
+        2445
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / effect.owner",
+      "Held longswords gain Holy and Major Striking while wielded; honor rune capacity and daily choice when exceeded, not permanent inventory rune grant."
+    ],
+    [
+      [
+        2446
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Request success becomes critical success, not automatic Request."
+    ],
+    [
+      [
+        2448
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / effect.owner",
+      "Torag child doubles selected owned armor/shield/weapon Hardness for one minute; parent permits other held/worn items, restores all HP once and may prevent destruction. Bind actual item and one-use restoration, not child alone."
+    ],
+    [
+      [
+        2449
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.damage-adjustment",
+      "Grant Sneak Attack 3d6 precision or increase existing feature by 3d6, not duplicate independent damage component or automatic Strike."
+    ],
+    [
+      [
+        2450,
+        2451
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Incurable wasting disease applies Clumsy 2 and Enfeebled 2; preserve own nonfatal progression and separately stated transmission."
+    ],
+    [
+      [
+        2452
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / movement.footprint",
+      "Disease permits movement only by Crawl; not automatic movement or Prone application."
+    ],
+    [
+      [
+        2455
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Once upgrade Recall Knowledge failure to critical success, remove secret trait for that check; consume one use, not automatic check."
+    ],
+    [
+      [
+        2456
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Failed significant Request triggers optional once-only Suggestion on same target/course of action; not extra Request."
+    ],
+    [
+      [
+        2457
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Optional divine innate Suggestion after qualifying failed Request, same course and target, consume one use."
+    ],
+    [
+      [
+        2458
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Once downgrade successful malicious Lie to critical failure only when directed exclusively to owner, not all deception."
+    ],
+    [
+      [
+        2459
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Fear save success becomes critical success; additionally if owner has Bravery critical failure becomes failure. No Bravery grant or all-save upgrade."
+    ],
+    [
+      [
+        2460
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Once reroll failed Recall Knowledge, must use second even worse; no automatic check or best-of-two fortune."
+    ],
+    [
+      [
+        2461
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "-2 status Deception Impersonate checks to impersonate another; not all Deception."
+    ],
+    [
+      [
+        2462
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Wild Subsist critical failure becomes failure, not automatic Subsist."
+    ],
+    [
+      [
+        2464
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Disable a Device is one qualifying engineering task triggering DC15 flat check and failure explosion 1d6 per item/device level basic Reflex DC40; preserve other alchemy/construct triggers and actual task, not automatic Disable."
+    ],
+    [
+      [
+        2466,
+        2467
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "On boat +2 status Balance and Climb checks plus initiative; dynamic aboard-boat gate, no automatic movement."
+    ],
+    [
+      [
+        2468
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Grant Irongut Goblin heritage benefits regardless ancestry; existing heritage instead raises circumstance bonus to +4, not ancestry replacement."
+    ],
+    [
+      [
+        2469
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Daily Sickened 1 from remorse curse, not an unstated permanent floor."
+    ],
+    [
+      [
+        2470
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Once-daily rank-eight occult innate Sacred Form with unremarkable appearance override, not automatic transformation."
+    ],
+    [
+      [
+        2471
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Shelyn child +3 status saves/skill checks matches payload but lacks mutual visibility and ally eligibility; separate attitude rule and exclusions remain. Do not globally grant unlimited bonus."
+    ],
+    [
+      [
+        2472
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Zon-Kuthon permanent Encumbered plus noisy armor effects from spectral chains, not physical equipment grant."
+    ],
+    [
+      [
+        2473
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Groetus permanent Stupefied 2."
+    ],
+    [
+      [
+        2474
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Abadar Earn Income outcome worsens one degree, not task-level reduction or auto action."
+    ],
+    [
+      [
+        2475
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Erastil grants divine innate Speak with Plants, no unstated casting frequency or automatic cast."
+    ],
+    [
+      [
+        2476
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Commune ritual may be performed without secondary casters/checks; other requirements retained, not automatic ritual."
+    ],
+    [
+      [
+        2477
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Make an Impression outcome one degree worse; sufficiently long conversation without check suffers critical failure effects, not extra action."
+    ],
+    [
+      [
+        2478
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.check-adjustment",
+      "Inventor feat granted ignoring prerequisites; Crafting checks specifically for feat improve one degree, not all crafting."
+    ],
+    [
+      [
+        2479
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.knowledge-state",
+      "Wronged person receives desired information about owner with critical success Commune effects, not automatic ritual cast by owner."
+    ],
+    [
+      [
+        2480
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Once-daily divine innate Knock access, no automatic spell cast."
+    ]
+  ]
+}

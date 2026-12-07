@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1466,
+        1467
+      ],
+      [
+        1703,
+        1704
+      ],
+      [
+        1732,
+        1733
+      ],
+      [
+        1744,
+        1748
+      ],
+      [
+        1808,
+        1810
+      ],
+      [
+        1836,
+        1841
+      ],
+      [
+        1874,
+        1875
+      ],
+      [
+        1903,
+        1905
+      ],
+      [
+        1908,
+        1909
+      ],
+      [
+        1916,
+        1917
+      ],
+      [
+        1924,
+        1925
+      ],
+      [
+        2107,
+        2113
+      ],
+      [
+        2115,
+        2116
+      ],
+      [
+        2119,
+        2123
+      ],
+      [
+        2124,
+        2127
+      ],
+      [
+        2144,
+        2145
+      ],
+      [
+        2147,
+        2151
+      ],
+      [
+        2211,
+        2212
+      ],
+      [
+        2223,
+        2224
+      ],
+      [
+        2225,
+        2228
+      ],
+      [
+        2233,
+        2238
+      ],
+      [
+        2252,
+        2253
+      ],
+      [
+        2292,
+        2294
+      ],
+      [
+        2307,
+        2308
+      ],
+      [
+        2327,
+        2332
+      ]
+    ],
+    "occurrences": 59,
+    "lowOccurrences": 58,
+    "definitions": 43,
+    "groupManifestSha256": "411cf2b53b3215d21303e9abfbec7e2492d35a7c5e5adc53c808de9b4674d28e"
+  },
+  "decisions": [
+    [
+      [
+        1466
+      ],
+      "unresolved-intent",
+      "damage.temporary-hp / composition.event-trigger",
+      "Moderate Juggernaut child +2 item Fortitude, -2 Will/Perception/initiative, TempHP10 and ten-minute duration match base payload but omit replenishment after a full minute at maximum HP. Bind timer and item consumption, avoid duplicate TempHP grant."
+    ],
+    [
+      [
+        1703
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Boss Skrawng +2 status damage against creature that previously damaged or tormented him only while not Frightened; no new condition."
+    ],
+    [
+      [
+        1732
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Warbal Goblin Scuttle reaction Steps, preserve actual trigger and reaction cost."
+    ],
+    [
+      [
+        1744
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Terrifying Stare targets creatures seeing hellcrown and affected by its bleeding nail; failed Will DC16 Frightened 1, ten-minute immunity after save attempt."
+    ],
+    [
+      [
+        1745
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Critical failure adds Fleeing while Frightened, not fixed duration or independent condition recovery."
+    ],
+    [
+      [
+        1746,
+        1747
+      ],
+      "mechanical-dependency",
+      "condition.adjust / effect.owner",
+      "Bleeding Nail hit failed Fortitude DC16 embeds nail with Enfeebled 1 minute and bleed, critical Enfeebled 2 and 1d4 bleed; additional nails increase Enfeebled up to 4 and bleed by one. Track each nail and Interact removal; last removes own penalties and bleed."
+    ],
+    [
+      [
+        1808
+      ],
+      "mechanical-constraint",
+      "composition.requirement / effect.owner",
+      "Broken shell disables Shell Game and its AC/Shell Block benefits; end on movement or non-shell-spike attack, not new Broken."
+    ],
+    [
+      [
+        1809
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Quickened until owner turn end extra action Stride/Strike; cannot speak and critical failure on Stealth during frenzy."
+    ],
+    [
+      [
+        1836
+      ],
+      "mechanical-constraint",
+      "composition.suppression / effect.owner",
+      "Attach after hit on larger target excludes owner's Off-Guard from attachment and follows target instead of holding still; no global immunity."
+    ],
+    [
+      [
+        1837,
+        1838
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Attached pickled punk gains +2 circumstance AC only if not also Grabbed or Restrained; automatic jaws damage per turn separate."
+    ],
+    [
+      [
+        1839,
+        1840
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Suffocating Fumes failed save Sickened 1, critical failure also Enfeebled 1 for one minute; preserve separate condition clocks."
+    ],
+    [
+      [
+        1874
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Living creature slain by own horn Strike becomes Petrified in addition to dying, no save; not every hit."
+    ],
+    [
+      [
+        1903,
+        1904
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.check-adjustment",
+      "Raise Dead, Reincarnate or similar resurrection primary caster outcome one degree better for samsaran subject; always return samsaran, not automatic spell cast."
+    ],
+    [
+      [
+        1908
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.target-eligibility",
+      "Intact owned Head Gem can substitute for body when restoring owner to life; actual gem lifecycle and regrowth separate, no grant of new gem by link."
+    ],
+    [
+      [
+        1916
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Kitsune gains Change Shape ability; preserve ancestry-specific form and activation, not automatic transformation."
+    ],
+    [
+      [
+        1924
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Lost or destroyed bonded item Drained 1 until 24-hour ritual creates replacement; not ordinary drained removal."
+    ],
+    [
+      [
+        2107,
+        2120
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Lantern status saving-throw bonus matches magnitude but predicate crushing-despair differs from linked Wave of Despair. Resolve actual alias or source spell identity, not all saves; damage bonus separate."
+    ],
+    [
+      [
+        2108
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Existing -1 skill-check modifier predicate action:recall-knowledge corroborates penalty; no automatic Recall Knowledge, other riders separate."
+    ],
+    [
+      [
+        2109
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment / composition.event-trigger",
+      "Affected Recall Knowledge uses Dubious Knowledge benefits; localized failure Note is presentation-only, must supply actual mixed information rule, not permanent feat grant."
+    ],
+    [
+      [
+        2110
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Each qualifying Recall Knowledge applies Stupefied 1 and mental weakness 4 for rolled 1d4 rounds; Note alone does not execute."
+    ],
+    [
+      [
+        2111,
+        2115
+      ],
+      "mechanical-dependency",
+      "damage.temporary-hp / composition.event-trigger",
+      "Actual Demoralize success grants origin rolled 1d6 temp HP or 2d6 on critical for one minute; existing badge needs exact roll and trigger, no automatic Demoralize."
+    ],
+    [
+      [
+        2112
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.owner",
+      "Existing in-memory GrantItem Stupefied corroborates the condition payload and separate weakness4; actual Recall Knowledge trigger and rolled duration (child fixed four rounds) require binding."
+    ],
+    [
+      [
+        2119
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Granted by Kanya's Courageous Anthem identifies parent; no reverse cast or learned spell from child. Preserve variant's existing +2 attack/damage/fear-save modifiers."
+    ],
+    [
+      [
+        2121
+      ],
+      "unresolved-intent",
+      "condition.apply / composition.event-trigger",
+      "First qualifying critical failure against elegecide each round triggers Stunned1 but pronoun 'it' ambiguous; Note not execution; resolve recipient."
+    ],
+    [
+      [
+        2122
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / composition.transform",
+      "Child GrantItem Knockdown and jaws-attack Note corroborate wolf jaws access; actual form and attack binding, revocation on reversion required."
+    ],
+    [
+      [
+        2124,
+        2125
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Existing -2 circumstance saving-throw modifier predicate disease or poison respectively OR action:retch matches scoped recovery subrule. Preserve aura origin and lifetime; no new Sickened."
+    ],
+    [
+      [
+        2126
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Child -1 status Perception action:sense-motive does not encode Perception DC penalty against Ezio or exact origin-relative eligibility; preserve both scoped effects."
+    ],
+    [
+      [
+        2144
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.zone",
+      "Child -1 circumstance Perception and concentrate skill checks match cloud payload; bind failed Fortitude DC16 on entry/start turn, fixed burst lifetime one minute and departure."
+    ],
+    [
+      [
+        2147,
+        2148
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Zombie Jaws requires existing creature Grabbed or Restrained by owner; no new condition."
+    ],
+    [
+      [
+        2149
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Goblin zombie permanently Slowed1 and cannot use reactions."
+    ],
+    [
+      [
+        2150
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Only rolled rupture option four produces smoke five-foot emanation one round with inside occupants Concealed and outside targets concealed to them; not all options."
+    ],
+    [
+      [
+        2211
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Living creature failed basic Fortitude DC14 Sickened1 alongside void damage; recharge requires Death Feast."
+    ],
+    [
+      [
+        2223
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Door hazard critical Reflex failure Restrained by door until Escape DC17, separate bludgeoning."
+    ],
+    [
+      [
+        2225
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Swarm critical Reflex failure Immobilized until Escape DC17 or two Interacts scraping bones by any creature."
+    ],
+    [
+      [
+        2226
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Chug held ale consumed by Interact grants Clumsy1 one minute alongside item bonuses."
+    ],
+    [
+      [
+        2227
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child +2 item Athletics, damage and fear saving throws one minute matches modifier payload; require actual flagon consumption and separate Clumsy1."
+    ],
+    [
+      [
+        2233
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.duration",
+      "Water Breathing potion consumption grants rank-two spell effects one hour, not learned spell or ordinary duration."
+    ],
+    [
+      [
+        2234
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.target-eligibility",
+      "Net Grapple Medium or smaller within 30 feet; preserve one-minute refold requirement and stated release."
+    ],
+    [
+      [
+        2235,
+        2236
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Net success Grabbed, critical Restrained instead until Escape DC16 or adjacent Interact removes net; not both independently."
+    ],
+    [
+      [
+        2237
+      ],
+      "mechanical-constraint",
+      "check.fortune-misfortune / composition.predicate",
+      "Attack against existing Immobilized target rolls twice better; no new Immobilized."
+    ],
+    [
+      [
+        2252
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / vitality.recovery",
+      "Feast requires adjacent helpless/Unconscious or corpse dead within hour; heal owner1 and living target takes jaws damage, not new Unconscious."
+    ],
+    [
+      [
+        2292
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Invisible spirits describe haunt manifestation, not grant creature Invisible or summon combatants."
+    ],
+    [
+      [
+        2293
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sudden Chill critical Fortitude failure adds Clumsy1; no invented duration."
+    ],
+    [
+      [
+        2307
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.owner",
+      "Set Defense grants Attack of Opportunity reaction with selected reach weapon only until move/attack action or destruction."
+    ],
+    [
+      [
+        2327
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.suppression",
+      "Death Gasp immunity Paralyzed and covered effects while breath held; suspend existing effects rather than remove, resume on breathing."
+    ],
+    [
+      [
+        2328
+      ],
+      "unresolved-intent",
+      "composition.transform / effect.owner",
+      "Child undead trait and immunities match payload but unlimited duration and no suspension/resumption do not implement breath-holding maximum eight rounds; bind actual lifecycle."
+    ],
+    [
+      [
+        2329
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Anointed Ground illustrates sacred ground vulnerability, not required spell or automatic cast."
+    ],
+    [
+      [
+        2330
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Shadern Slowed1 while in non-evil worship place or sacred ground; dynamic location gate."
+    ],
+    [
+      [
+        2331
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Exhale ten-foot burst smoke lasts 1d4 rounds, bidirectional relative concealment inside/outside, ends Death Gasp; not global concealment."
+    ]
+  ]
+}
