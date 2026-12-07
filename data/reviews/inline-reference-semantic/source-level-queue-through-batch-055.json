@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "throughBatch": 55,
+  "policy": {
+    "sourceLevel": "Integer priorityLevel, falling back to level; unknown last. Includes inherited creature/source owner level; not target reference level.",
+    "order": "Lowest effective source level first. Exact groups prioritized by minimum known level among members; retain existing baseline ordinals, full memberships and hashes. Within same level review by ordinal or coherent family; subtract every subsequently committed batch.",
+    "reproduce": "Use pinned validator collect() for stable exact-context order, scan content.jsonl for each member sourceId and effective source level, subtract union of all batch selections. Separately compare canonical pending edge occurrence IDs with adapter membership for outside-path cases. Do not resort validator inventory."
+  },
+  "levelMinus1": {
+    "baselineOccurrences": 414,
+    "reviewedOccurrences": 414,
+    "pendingOccurrences": 0,
+    "baselineGroups": 359,
+    "outsideAdapter": 0
+  },
+  "level0": {
+    "baselineDescriptionOccurrences": 759,
+    "reviewedDescriptionOccurrences": 568,
+    "pendingDescriptionOccurrences": 191,
+    "pendingDescriptionGroups": 191,
+    "ranges": [
+      [
+        11853,
+        11854
+      ],
+      [
+        11929,
+        11930
+      ],
+      [
+        11943,
+        11945
+      ],
+      [
+        12101,
+        12103
+      ],
+      [
+        12305,
+        12306
+      ],
+      [
+        12415,
+        12417
+      ],
+      [
+        12440,
+        12441
+      ],
+      [
+        12712,
+        12714
+      ],
+      [
+        12725,
+        12727
+      ],
+      [
+        12731,
+        12732
+      ],
+      [
+        12888,
+        12893
+      ],
+      [
+        12982,
+        12984
+      ],
+      [
+        12985,
+        12986
+      ],
+      [
+        13041,
+        13043
+      ],
+      [
+        13089,
+        13090
+      ],
+      [
+        13120,
+        13121
+      ],
+      [
+        13125,
+        13126
+      ],
+      [
+        13250,
+        13252
+      ],
+      [
+        13318,
+        13319
+      ],
+      [
+        13436,
+        13439
+      ],
+      [
+        13447,
+        13449
+      ],
+      [
+        13488,
+        13489
+      ],
+      [
+        13509,
+        13511
+      ],
+      [
+        13514,
+        13515
+      ],
+      [
+        13543,
+        13547
+      ],
+      [
+        13560,
+        13562
+      ],
+      [
+        13564,
+        13566
+      ],
+      [
+        13567,
+        13568
+      ],
+      [
+        13649,
+        13651
+      ],
+      [
+        13652,
+        13654
+      ],
+      [
+        13685,
+        13687
+      ],
+      [
+        13696,
+        13697
+      ],
+      [
+        13711,
+        13725
+      ],
+      [
+        13726,
+        13758
+      ],
+      [
+        13759,
+        13760
+      ],
+      [
+        13761,
+        13782
+      ],
+      [
+        13783,
+        13786
+      ],
+      [
+        13787,
+        13800
+      ],
+      [
+        13816,
+        13817
+      ],
+      [
+        13823,
+        13824
+      ],
+      [
+        13928,
+        13929
+      ],
+      [
+        13989,
+        13992
+      ],
+      [
+        14008,
+        14009
+      ],
+      [
+        14052,
+        14055
+      ],
+      [
+        14203,
+        14204
+      ],
+      [
+        14250,
+        14251
+      ],
+      [
+        14266,
+        14267
+      ],
+      [
+        14324,
+        14325
+      ],
+      [
+        14533,
+        14536
+      ],
+      [
+        14749,
+        14750
+      ],
+      [
+        14782,
+        14783
+      ],
+      [
+        14835,
+        14836
+      ],
+      [
+        15053,
+        15054
+      ],
+      [
+        15122,
+        15123
+      ],
+      [
+        15235,
+        15237
+      ],
+      [
+        15307,
+        15308
+      ],
+      [
+        15376,
+        15377
+      ],
+      [
+        15448,
+        15449
+      ],
+      [
+        15511,
+        15513
+      ],
+      [
+        15533,
+        15535
+      ],
+      [
+        15607,
+        15608
+      ],
+      [
+        15666,
+        15668
+      ],
+      [
+        15770,
+        15772
+      ],
+      [
+        15776,
+        15782
+      ],
+      [
+        15948,
+        15950
+      ],
+      [
+        15959,
+        15960
+      ],
+      [
+        16050,
+        16051
+      ],
+      [
+        16134,
+        16135
+      ],
+      [
+        17715,
+        17717
+      ],
+      [
+        17739,
+        17740
+      ],
+      [
+        18029,
+        18030
+      ]
+    ],
+    "baselineOutsideAdapter": 1,
+    "pendingOutsideAdapter": 1
+  },
+  "outsideAdapterHandoff": [
+    {
+      "sourceLevel": 0,
+      "name": "Muscle Slicer",
+      "sourceId": "quest-for-the-frozen-flame-bestiary:koxcnymhEMtf0Uye/item:sRwTyFJSOBNlYBMe",
+      "sourceFingerprint": "144777ac5ac2d0c50e22c52bca36139a00087b55500814f144d2ba76ba53107a",
+      "occurrenceId": "3cfa98a1274d4c5429f63795f2d0e4d4edfe9b7d169124e1423bc2eea42cbb5b",
+      "path": [
+        "system",
+        "rules",
+        0,
+        "text",
+        48
+      ],
+      "reference": "Compendium.pf2e.conditionitems.Item.Off-Guard",
+      "targetId": "conditions:AJh5ex99aV6VTggg",
+      "targetFingerprint": "839f6564f3ed2e3042f568fc90607306776a32867661b6591edb7b34648b7866",
+      "anchorSpan": [
+        48,
+        100
+      ],
+      "raw": "A target critically hit by a hunter's Strike is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the end of its next turn.",
+      "candidateDisposition": "corroborating-rule-reference",
+      "rationale": "Note is a presentation-only criticalSuccess attack roll note duplicating the identical description rule reviewed in batch 051, group 15625. Do not create a second application. Underlying critical Strike target Off-Guard through its next turn end remains a mechanical dependency. Exact rule-note anchor and target fingerprint checked; not counted as reviewed until non-description adapter can validate and expand it.",
+      "status": "pending-adapter-validation"
+    }
+  ],
+  "nextLevel": 0
+}

@@ -1,3 +1,4 @@
+import {assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {FORCED_STEP_EFFECT} from './bosunPike';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import {applySpecialMovementChange} from './specialMovementChecks';
@@ -34,6 +35,7 @@ import { ABILITY_SPEND_EFFECT, applyAbilitySpendChange } from './abilityResource
 import { DOCKHAND_SWIG, ownsSwig } from './dockhandSwig';
 import { applyWispGoDarkChange, WISP_FEED, ownsFeed, hasReviewedWispGlow } from './wispAbilities';
 import { afterWispMove } from './wispVisibility';
+import type {RegenerationDamageAuthority} from './combatDamage';
 import { applyStrikeChange } from './atomicStrike';
 import { planCombatActionDebit } from './combatActionDebit';
 import { canStandInFootprint } from '../../combatEngine';
@@ -59,8 +61,10 @@ export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot 
 
 /** All existing board combatant writes advance the same revision. Pending
  * resolver transactions may not be bypassed. No legacy action is authorized here. */
-export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[]): CombatantSnapshot {
-  if (snapshot.pending) return snapshot;
+export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[],regeneration?:RegenerationDamageAuthority): CombatantSnapshot {
+  // Do not invoke an unjournaled callback at all in an independently bound
+  // encounter, including before the first suppression or start stamp.
+  if (snapshot.pending||regeneration?.grants.length||snapshot.state.some(a=>a.regenerationState)) return snapshot;
   const updated = update(snapshot.state);
   if(updated===snapshot.state)return snapshot;
   const state=reconcileCombatMutation(snapshot.state,updated);
@@ -123,8 +127,10 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp);
 }
-export function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
-  return reconcileCombatMutation(state,mutateRaw(state,change));
+export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority): Combatant[] {
+  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration));
+  assertRegenerationMutation(state,next,change,regeneration);
+  return next;
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
 export function reviewedReadinessWeapon(actor:Combatant,id:string){
@@ -138,22 +144,22 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
  (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
-function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority): Combatant[] {
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
-  if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change);
-  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change);
+  if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
+  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
     (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):publishedReloadIssue(actor,id,clock));
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
-  if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change);
+  if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change,regeneration);
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
   if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
   if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
@@ -163,8 +169,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
        id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
-  if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change);
-  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change);
+  if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration);
+  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;

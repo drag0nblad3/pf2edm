@@ -10,8 +10,8 @@ const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure',
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
-const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
+const supportedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const valuedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutcomeCondition{
@@ -118,17 +118,17 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
 }
 /** Spell-specific compatibility mapping belongs here; generic grants own
  * immunity, stacking, vitality and source-owned pool consequences. */
-export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant):Combatant{
+export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false):Combatant{
  if(!conditions.length)return target;
  const grants=conditions.filter(condition=>condition.name!=='Evil Eye'||!explicitConditionImmunity(target,{name:'Sickened',value:1})).map(condition=>{
    // Existing sustained effects are refreshed in the caster's explicit sustain slot.
    // Ordinary casts own independent applications, even when the caster is the same.
    return origin&&condition.hexSustainRemaining===undefined&&!condition.sustainPatronTrigger?{...condition,sourceId:condition.sourceId??origin.sourceId,applicationId:condition.applicationId??origin.applicationId}:condition;
  });
- return applyCombatConditionGrants(target,grants,undefined,peer);
+ return applyCombatConditionGrants(target,grants,undefined,peer,regenerating);
 }
-export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin):Combatant[]{
- return settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer));
+export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false):Combatant[]{
+ return settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer,regenerating));
 }
 
 /** Amped Daze explicitly applies its weakness before initial damage. Keep this

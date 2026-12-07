@@ -1,15 +1,17 @@
 import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
-import type {RuleSnapshot} from '../core/transactions';
+import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange,ReactionDecision} from '../core/contracts';
+import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
+import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {reconcileCombatMutation} from './basicCombatState';
 import {planBoneArmor} from './ruggedTravel';
-import {phaseFamiliarCandidate} from './witchHexEffects';
-import {hasCondition} from '../combat/conditionState';
+import {damageReactionCandidate} from './damageReactionEligibility';
+import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {deduceBaseTargetFromRoll,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import type {StrikeGeometry} from './atomicStrike';
 
@@ -27,17 +29,19 @@ export interface PlannedAttackOutcome {
  * Not a caller-provided packet RPC. Existing check and cost planners remain
  * the owners of those rules. */
 export interface NativeAttackBinding {
- source:RuleSource;cost:1|2|3;traits:readonly string[];
+ source:RuleSource;cost:1|2|3;traits:readonly string[];damageWindows?:boolean;
  issue(state:readonly Combatant[]):string|undefined;
  plan(state:readonly Combatant[],random:RandomSource):PlannedAttackOutcome;
 }
 export function attackDamageReactionIssue(state:readonly Combatant[],target:Combatant,magical:boolean){
- return phaseFamiliarCandidate(state,target.id)||magical&&target.side==='pc'&&target.reactionAvailable&&hasCondition(target,'Magic Shield')?'Damage reaction not migrated':undefined;
+ return damageReactionCandidate(state,target.id,magical)?'Damage reaction not migrated':undefined;
 }
-function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:NativeAttackBinding,random:RandomSource){
- const reason=b.issue(state);if(reason)throw Error(reason);
+function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:NativeAttackBinding,random:RandomSource,decisions:readonly DamageDecision[]=[]){
+ const windows=createDamageWindows(r,decisions);
+ const reason=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??b.issue(state);if(reason)throw Error(reason);
  const actor=state.find(a=>a.id===r.actorId)!,target=state.find(a=>a.id===r.targetIds[0])!;
  const plan=b.plan(state,random),roll=dieRollerFromRandom(random);
+ assertRegenerationMutation(state,plan.state,undefined,g.regeneration);
  let working=plan.state;
  const events:RuleEvent[]=[];
  const event=(type:RuleEvent['type'],data:RuleEvent['data'],targetId:string,actorId=actor.id,actionId=r.actionId)=>events.push({id:r.id+':attack:'+events.length,transactionId:r.id,actorId,actionId,targetIds:[targetId],type,data});
@@ -52,47 +56,64 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
  for(const d of plan.damage){
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
-   if(attackDamageReactionIssue(working,victim,!!d.magical))throw Error('Damage reaction became eligible');
-   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...(d.type==='bludgeoning'&&d.amount>0?{boneArmor:planBoneArmor(victim,working,g.tileMap)}:{})}},g.turnOwnerId,roll);
+   if(!b.damageWindows&&damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
+   const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll);
+   assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);
+   working=protectedDamage.state;
+   const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
+   const boneArmor=d.type==='bludgeoning'&&d.amount>0?planBoneArmor(victim,working,g.tileMap):undefined;
+   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},d.targetId);
    for(const hit of result.boneArmor?.hits??[])event('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'},hit.targetId,d.targetId,'creature:bone-armor');
  }
  if(plan.condition){
    const row=plan.condition;
-   working=settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id});
+   const next=settleRegenerationConditionOutcome(working,row.targetId,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
+   working=next;
    event('condition.apply',{condition:row.condition.name},row.targetId);
  }
- return {state:reconcileCombatMutation(state,working),events};
+ windows.finish();
+ const final=reconcileCombatMutation(state,working);
+ assertRegenerationMutation(working,final,undefined,g.regeneration);
+ return {state:final,events};
 }
 /** One ActionResolver adapter for native attack activities. Preview is pure;
  * execution and replay use the same trusted plan and exact random tape. */
-export function routeNativePlannedAttack(snapshot:RuleSnapshot<Combatant[]>,r:ActionRequest,g:StrikeGeometry,b:NativeAttackBinding,random:RandomSource){
+export function routeNativePlannedAttack(snapshot:RuleSnapshot<Combatant[]>,r:ActionRequest,g:StrikeGeometry,b:NativeAttackBinding,random:RandomSource,decision?:ReactionDecision){
+ const phaseKind=regenerationPhaseKind('planned-attack-v1',g.regeneration);
  const registry=new RuleRegistry(),source=b.source;
  const def:ActionDefinition={id:source.id,source,automation:'automated',traits:{action:b.traits.map(id=>({id}))},costs:[{id:source.id+':actions',resource:'actions',amount:b.cost}],target:{min:1,max:1,kind:'creature'},effects:[{id:source.id+':attack',type:'attack.planned',data:{}}]};
  registry.registerAction(def);
- const issues=(state:readonly Combatant[])=>{const message=b.issue(state);return message?[{code:'attack-unavailable',ruleId:r.actionId,message}]:[];};
+ const issues=(state:readonly Combatant[])=>{const message=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??b.issue(state);return message?[{code:'attack-unavailable',ruleId:r.actionId,message}]:[];};
+ const run=(state:readonly Combatant[],rng:RandomSource,decisions:readonly DamageDecision[])=>{
+   const result=settle(state,r,g,b,rng,decisions);
+   const change:StateChange={id:r.id+':attack',entityId:r.actorId,type:'attack.planned',source,data:{}};
+   return {changes:[change],events:result.events,trace:[]};
+ };
  const ports:ResolverPorts<Combatant[]>={
   context:(_s,d,q)=>({actorId:q.actorId,targetIds:q.targetIds,source:d.source,actionId:d.id,traits:d.traits,options:[],facts:{}}),
   validate:state=>issues(state),effectSupport:state=>issues(state),
   // The trusted planner owns payment once, together with its outcome.
   pay:(_state,a)=>{if(a.costs.length!==1||a.costs[0].amount!==b.cost)throw Error('Unsupported activity cost');return [];},
   onStart:()=>({status:'continue',changes:[],events:[],trace:[]}),
-  resolve(state,_action,rng){
-   const tape:number[]=[];
-   const result=settle(state,r,g,b,{next:()=>{const v=rng.next();tape.push(v);return v;}});
-   const change:StateChange={id:r.id+':attack',entityId:r.actorId,type:'attack.planned',source,data:{tape}};
-   return {changes:[change],events:result.events,trace:[]};
-  },
+  resolve(){throw Error('Planned attack requires phased resolution');},
+  resolvePhased:(state,_action,rng)=>damagePhase(phaseKind,rng,(tape,decisions)=>run(state,tape,decisions)),
+  resumeResolution:(state,_action,value,choice,rng,history)=>resumeDamagePhase(phaseKind,rng,value,choice,history,(tape,decisions)=>run(state,tape,decisions)),
   mutate(state,change){
    if(change.type!=='attack.planned'||change.id!==r.id+':attack'||change.entityId!==r.actorId)throw Error('Invalid attack receipt');
    const tape=[...(change.data.tape as readonly number[])];
-   const result=settle(state,r,g,b,{next:()=>{const v=tape.shift();if(v===undefined)throw Error('Attack dice missing');return v;}});
+   const result=settle(state,r,g,b,{next:()=>{const v=tape.shift();if(v===undefined)throw Error('Attack dice missing');return v;}},change.data.decisions as unknown as readonly DamageDecision[]);
    if(tape.length)throw Error('Unused attack dice');
    return result.state;
   }
  };
- const native=new ActionResolver(registry,ports);
+ const native=new ActionResolver(registry,ports,COMBAT_RULESET_VERSION);
+ if(decision){
+   const original=snapshot.pending?.request??snapshot.receipts.find(x=>x.request.id===decision.transactionId)?.request;
+   if(!original||!sameRequest(original,r))return {kind:'unsupported' as const,reason:'Native attack request changed'};
+   return {kind:'native' as const,result:native.resume(snapshot,decision,snapshot.revision,random)};
+ }
  // Never fall back to a second execution for an existing transaction ID or pending action.
  if(snapshot.pending||snapshot.receipts.some(receipt=>receipt.request.id===r.id))return {kind:'native' as const,result:native.execute(snapshot,r,snapshot.revision,random)};
  const preview=native.availability(snapshot,r);

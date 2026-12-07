@@ -1,3 +1,4 @@
+import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import { projectCombatReadState } from './combatReadProjection';
 import {createBoardMovementHandler} from './boardMovementHandler';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
@@ -41,9 +42,10 @@ import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
-import { actorFor, payment, actionIssues, mutate, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
+import { actorFor, payment, actionIssues, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration);
 const localEffects=new EffectRegistry<Combatant[]>();
  localEffects.register({type:'shield.agile-grip',validate:(state,invocation)=>{
    const a=actorFor(state,invocation.action.context.actorId);
@@ -252,6 +254,9 @@ const ports: ResolverPorts<Combatant[]> = {
   validate: (state, action) => {
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    const regen=geometry?.strike?.regeneration;
+    const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
+    if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
     if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
     if (actor && action.definition.id!=='basic:release-grip' && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;

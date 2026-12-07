@@ -220,16 +220,18 @@ export interface RecallResolutionResult {
   settledDegree?: DegreeOfSuccess;
 }
 
+/** Optional deterministic ports for encounter-start exploration replay. */
+export interface RecallRandomPorts {roll:()=>number;next:()=>number;factId:(index:number)=>string}
 export function resolveOrganizedPlayRecallKnowledge(
   actor: Combatant,
   target: Combatant,
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  fortune=false
+  fortune=false, random?:RecallRandomPorts
 ): RecallResolutionResult {
   const gm: { detail?: string; degree?: DegreeOfSuccess } = {};
-  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune);
+  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune,random);
   return { ...res, gmDetail: gm.detail, settledDegree: gm.degree };
 }
 
@@ -240,7 +242,7 @@ function resolveRecallKnowledgeInner(
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
   gm: { detail?: string; degree?: DegreeOfSuccess },
-  fortune:boolean
+  fortune:boolean,random?:RecallRandomPorts
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -273,14 +275,15 @@ function resolveRecallKnowledgeInner(
   if(!current){gm.detail='No roll: invalid or stale Recall Knowledge selection.';return {logText:'No eligible Recall Knowledge skill selected.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
   const effectiveDC = baseDC + esc.adjustment + current.dcAdjustment;
   const fixed=current.fixedTotal;
-  const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune):undefined;
+  const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
   const degree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;
 
-  const nowId = () => `rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  let factIndex=0;
+  const nowId = () => random?random.factId(factIndex++):`rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
   if (degree === 'criticalSuccess') {
     const primaryRes = buildTrueAnswer(target, primaryQuestion, true);
@@ -381,7 +384,7 @@ function resolveRecallKnowledgeInner(
       const trueRes = buildTrueAnswer(target, primaryQuestion, false);
       const falseText = buildFalseAnswer(target, primaryQuestion);
       const pair =
-        Math.random() < 0.5
+        (random?.next()??Math.random()) < 0.5
           ? `${trueRes.text} Alternatively, you half-remember: ${falseText}`
           : `${falseText} Alternatively, you half-remember: ${trueRes.text}`;
       const entry: RecalledFactEntry = {

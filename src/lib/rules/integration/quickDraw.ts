@@ -29,7 +29,7 @@ export function quickDrawIssues(state:readonly Combatant[],actorId:string,target
  // Validate the actual weapon and target on a pure hypothetical draw. No
  // reaction, roll, resource or mutation is committed during preview.
  const drawn=applyEquipmentChange(state,{id:'preview:draw',entityId:actorId,type:'equipment.change',source:drawDefinition.source,data:{actionId:'basic:draw',kind:'weapon',weaponId}});
- return strikePilotIssues(drawn,actorId,targetId,weaponId,geometry.strike,'subordinate',0);
+ return strikePilotIssues(drawn,actorId,targetId,weaponId,geometry.strike,'subordinate',0,false,STRIKE,true);
 }
 type ActivityState=ReturnType<typeof createActivity>;
 type Saved={kind:'quick-draw-v1';activity:ActivityState;actorId:string;targetId:string;weaponId:string;child?:{id:string;continuation:Json}};
@@ -52,7 +52,7 @@ export function createQuickDrawHandler(geometry:GroundGeometry|undefined,mutate:
      mutate,
      prepare(working,_saved,index){
        const actor=working.find(c=>c.id===saved.actorId);
-       return !actor||actor.finisherUsed||(index===0?planEquipmentAction(working,saved.actorId,'basic:draw',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver':strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,strikeGeometry,'subordinate',0).length>0)?'interrupt':'ready';
+       return !actor||actor.finisherUsed||(index===0?planEquipmentAction(working,saved.actorId,'basic:draw',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver':strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,strikeGeometry,'subordinate',0,false,STRIKE,true).length>0)?'interrupt':'ready';
      },
      begin(working,_saved,index,id,rng){
        if(index===0)return equipment.begin(working,drawInvocation(working,id),rng);

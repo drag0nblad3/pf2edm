@@ -1,3 +1,4 @@
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice} from '../core/contracts';
@@ -29,6 +30,8 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   });
 };
 return createMovementWindowHandler<Combatant[]>({
+  authorityKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration),
+  validateResume:state=>{const issue=nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration);if(issue)throw Error(issue);},
   path:(_state,invocation)=>{
     const f=invocation.action.context.facts,raw=f['movement.path'],cost=f['movement.cost'];
     if(!geometry||f['movement.route']!=='resolver'||!Array.isArray(raw)||typeof cost!=='number')return null;
@@ -80,13 +83,13 @@ return createMovementWindowHandler<Combatant[]>({
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random),
   finish:(state,invocation,path,_status,random)=>finishSpecialMovement(state,invocation,path,geometry,random),
-  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random):{status:'continue',changes:[],events:[],trace:[]},
+  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration):{status:'continue',changes:[],events:[],trace:[]},
   candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
     if(event.type!=='movement.leave'){
       if(!geometry?.strike)throw Error('Defensive geometry unavailable');
-      return applyDefensiveReaction(state,choice,event,geometry.strike);
+      return applyDefensiveReaction(state,choice,event,geometry.strike,random);
     }
     const selected=candidatesFor(state,action.context.actorId,event).find(x=>x.choice.id===choice.id);
     const parent=action.context.instance;
@@ -99,6 +102,6 @@ return createMovementWindowHandler<Combatant[]>({
     if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
     return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
   },
-  mutate,
+  mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration),
 });
 }

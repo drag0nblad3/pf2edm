@@ -182,7 +182,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
     const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
-      if(result.status!=='completed'&&result.status!=='disrupted'){
+      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
       }
       pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
@@ -196,6 +196,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive||selection?.weaponId||selection?.targetIds){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;
       }
+      if(geometry.regeneration?.grants.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Compiled spell replay is not bound to regeneration.'});return;}
       const request=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
       const expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
@@ -214,6 +215,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(castPlan?.ok&&bloodMagicSelection&&bloodMagicEligible(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex})){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Automatic Blood Magic is not yet supported for this casting route. Select manual Blood Magic before casting.'});return;
     }
+    if(boardStrikeGeometry().strike?.regeneration?.grants.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Legacy spell settlement is disabled in a native regeneration encounter.'});return;}
     const castOrigin={sourceId:activeCombatant.id,applicationId:'legacy:spell:'+(++pilotSequence.current)};
     // Clear targeting mode once validated
     setPendingSpellCast(null);

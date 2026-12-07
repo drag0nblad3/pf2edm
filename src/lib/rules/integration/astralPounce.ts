@@ -1,3 +1,4 @@
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -67,7 +68,7 @@ export function astralPounceIssue(state:readonly Combatant[],s:PounceSelection,g
 export function astralPounceRequest(id:string,s:PounceSelection):ActionRequest{
  return {id,actorId:s.actorId,actionId:ASTRAL_POUNCE,targetIds:[s.targetId],choices:{firstMode:s.firstMode,firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,weaponId:s.weaponId}};
 }
-type Saved={kind:'astral-pounce-v1';activity:ReturnType<typeof createActivity>;selection:PounceSelection;move?:Prepared;child?:{id:string;continuation:Json}};
+type Saved={kind:'astral-pounce-v1';regenerationKey?:string;activity:ReturnType<typeof createActivity>;selection:PounceSelection;move?:Prepared;child?:{id:string;continuation:Json}};
 export function createAstralPounceHandler(g:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,stride:ActionDefinition):EffectHandler<Combatant[]>{
  const windows=g?.strike?createStrikeWindows(g.strike):undefined,blink=g?.strike?createTeleportHandler(g.strike):undefined;
  const selection=(i:EffectInvocation):PounceSelection=>{
@@ -106,10 +107,10 @@ export function createAstralPounceHandler(g:GroundGeometry|undefined,mutate:Muta
  return {type:ASTRAL_POUNCE,validate,begin(state,i,random){
   if(validate(state,i).length)throw Error('Astral Pounce unavailable');
   const s=selection(i),plan=buildBaselineActivityPlan('astral-pounce',(action:string)=>action==='stride'?stride.id:action==='blink'?ASTRAL_BLINK:STRIKE,{movement:s.firstMode});
-  return run(state,i,{kind:'astral-pounce-v1',activity:createActivity(plan,i.action.context.instance!.id),selection:s},random);
+  return run(state,i,{kind:'astral-pounce-v1',activity:createActivity(plan,i.action.context.instance!.id),selection:s,regenerationKey:staticRegenerationAuthorityKey(g?.strike?.regeneration)},random);
  },resume(state,i,value:Json,decision,random){
   const saved=structuredClone(value) as unknown as Saved;
-  if(saved?.kind!=='astral-pounce-v1')throw Error('Invalid Astral Pounce continuation');
+  if(nativeRegenerationIssue(state,g?.encounter.id,g?.strike?.regeneration)||saved?.regenerationKey!==staticRegenerationAuthorityKey(g?.strike?.regeneration)||saved?.kind!=='astral-pounce-v1')throw Error('Invalid Astral Pounce continuation');
   return run(state,i,saved,random,decision);
  }};
 }

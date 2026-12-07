@@ -25,7 +25,7 @@ function strikeIssues(state:readonly Combatant[],s:ChargeSelection,geometry:Grou
  if(!s.strike)return [];
  const a=state.find(c=>c.id===s.actorId),w=a?.weapons.find(w=>w.id===s.strike!.weaponId);
  if(!a||a.finisherUsed||!w||w.isRanged||!geometry.strike)return ['Melee Strike unavailable'];
- return strikePilotIssues(state,s.actorId,s.strike.targetId,w.id,geometry.strike,'subordinate',0);
+ return strikePilotIssues(state,s.actorId,s.strike.targetId,w.id,geometry.strike,'subordinate',0,false,STRIKE,true);
 }
 export function planSuddenCharge(state:readonly Combatant[],s:ChargeSelection,geometry?:GroundGeometry):Plan{
  const a=state.find(c=>c.id===s.actorId);
