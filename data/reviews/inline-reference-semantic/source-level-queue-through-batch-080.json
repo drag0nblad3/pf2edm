@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "throughBatch": 80,
+  "policy": {
+    "sourceLevel": "Integer priorityLevel, falling back to level; unknown last. Includes inherited creature/source owner level; not target reference level.",
+    "order": "Lowest effective source level first. Exact groups prioritized by minimum known level among members; retain existing baseline ordinals, full memberships and hashes. Within same level review by ordinal or coherent family; subtract every subsequently committed batch.",
+    "reproduce": "Use pinned validator collect() for stable exact-context order, scan content.jsonl for each member sourceId and effective source level, subtract union of all batch selections. Separately compare canonical pending edge occurrence IDs with adapter membership for outside-path cases. Do not resort validator inventory."
+  },
+  "levelMinus1": {
+    "baselineOccurrences": 414,
+    "reviewedOccurrences": 414,
+    "pendingOccurrences": 0,
+    "baselineGroups": 359,
+    "outsideAdapter": 0
+  },
+  "level0": {
+    "baselineDescriptionOccurrences": 759,
+    "reviewedDescriptionOccurrences": 759,
+    "pendingDescriptionOccurrences": 0,
+    "pendingDescriptionGroups": 0,
+    "ranges": [],
+    "baselineOutsideAdapter": 1,
+    "pendingOutsideAdapter": 0,
+    "reviewedOutsideAdapter": 1,
+    "reviewedOccurrences": 760,
+    "baselineOccurrences": 760,
+    "pendingOccurrences": 0
+  },
+  "outsideAdapterHandoff": [
+    {
+      "sourceLevel": 0,
+      "name": "Muscle Slicer",
+      "sourceId": "quest-for-the-frozen-flame-bestiary:koxcnymhEMtf0Uye/item:sRwTyFJSOBNlYBMe",
+      "sourceFingerprint": "144777ac5ac2d0c50e22c52bca36139a00087b55500814f144d2ba76ba53107a",
+      "occurrenceId": "3cfa98a1274d4c5429f63795f2d0e4d4edfe9b7d169124e1423bc2eea42cbb5b",
+      "path": [
+        "system",
+        "rules",
+        0,
+        "text",
+        48
+      ],
+      "reference": "Compendium.pf2e.conditionitems.Item.Off-Guard",
+      "targetId": "conditions:AJh5ex99aV6VTggg",
+      "targetFingerprint": "839f6564f3ed2e3042f568fc90607306776a32867661b6591edb7b34648b7866",
+      "anchorSpan": [
+        48,
+        100
+      ],
+      "raw": "A target critically hit by a hunter's Strike is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the end of its next turn.",
+      "candidateDisposition": "corroborating-rule-reference",
+      "rationale": "Note is a presentation-only criticalSuccess attack roll note duplicating the identical description rule reviewed in batch 051, group 15625. Do not create a second application. Underlying critical Strike target Off-Guard through its next turn end remains a mechanical dependency. Exact rule-note anchor and target fingerprint checked; not counted as reviewed until non-description adapter can validate and expand it.",
+      "status": "validated-separate-note-adapter",
+      "decisionFile": "note-path-001.json",
+      "validator": "scripts/validate-inline-reference-note.py"
+    }
+  ],
+  "nextLevel": 2,
+  "level1": {
+    "baselineDescriptionOccurrences": 6158,
+    "baselineDescriptionGroups": 5658,
+    "baselineOutsideAdapter": 65,
+    "latestReviewedLevel1Occurrences": 65,
+    "latestSharedHigherLevelOccurrences": 0,
+    "checkedOrdinalEndExclusive": 20000,
+    "priorReviewCensus": "Complete: all 6158 description occurrences plus all 65 alternate paths, exact pinned membership; no remaining level-1 occurrences.",
+    "outsideAdapter": "65/65 reviewed in level-one-alternate-paths-001.json; 60 ItemAlteration description entries and 3 roll notes are corroborating presentation evidence, 2 GM description references are scoped mechanical dependencies.",
+    "reviewedSinceLevel0Completion": 3031,
+    "reviewedDescriptionOccurrences": 6158,
+    "pendingDescriptionOccurrences": 0,
+    "reviewedDescriptionGroups": 5658,
+    "pendingDescriptionGroups": 0,
+    "pendingOutsideAdapter": 0,
+    "reviewedOccurrences": 6223,
+    "baselineOccurrences": 6223,
+    "pendingOccurrences": 0,
+    "reviewedOutsideAdapter": 65,
+    "alternatePacket": "level-one-alternate-paths-001.json",
+    "alternateValidator": "scripts/validate-inline-reference-level-one-alternates.py"
+  },
+  "level2": {
+    "baselineDescriptionOccurrences": 2924,
+    "baselineDescriptionGroups": 2241,
+    "reviewedDescriptionOccurrences": 2403,
+    "reviewedDescriptionGroups": 1720,
+    "pendingDescriptionOccurrences": 521,
+    "pendingDescriptionGroups": 521,
+    "latestReviewedLevel2Occurrences": 193,
+    "checkedOrdinalEndExclusive": 13000,
+    "nextCandidateSearchStart": 13000,
+    "baselineOutsideAdapter": 17,
+    "priorReviewCensus": "Reconciled description membership against all 74 prior selections and batches 075–076. Outside-adapter census recovered directly from pinned artifact, 17 exact occurrences: 7 ItemAlteration description fragments, 8 Notes, 2 GM-description references.",
+    "pendingOutsideAdapter": 17,
+    "reviewedOutsideAdapter": 0,
+    "baselineOccurrences": 2941,
+    "reviewedOccurrences": 2403,
+    "pendingOccurrences": 538
+  }
+}
