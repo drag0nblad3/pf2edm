@@ -1,0 +1,1403 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "baselineRun": 47683501712,
+  "authoring": "Direct interpretation of exact source passages with component roles; review-only",
+  "entries": [
+    {
+      "id": "resist-energy-rank-4",
+      "raw": "<p><strong>Heightened (4th)</strong> The resistance increases to 10, and you can target up to two creatures.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 132,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (4th)",
+            "changes": [
+              {
+                "statistic": "selected-energy-resistance",
+                "value": 10,
+                "targetBinding": "owning-iwr-grant-review"
+              },
+              {
+                "statistic": "target-count-maximum",
+                "value": 2,
+                "targetBinding": "owning-target-eligibility-review"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Set resistance and target cap; preserve gear coverage and selected damage type.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "resist-energy-rank-7",
+      "raw": "<p><strong>Heightened (7th)</strong> The resistance increases to 15, and you can target up to five creatures.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (7th)",
+        "section": null
+      },
+      "baselineOccurrences": 132,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (7th)",
+            "changes": [
+              {
+                "statistic": "selected-energy-resistance",
+                "value": 15,
+                "targetBinding": "owning-iwr-grant-review"
+              },
+              {
+                "statistic": "target-count-maximum",
+                "value": 5,
+                "targetBinding": "owning-target-eligibility-review"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Set resistance and target cap; preserve gear coverage and selected damage type.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "planar-key-requirement",
+      "raw": "<p><strong>Requirements</strong> You have a planar key for the destination plane, used as a locus</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Requirements"
+      },
+      "baselineOccurrences": 131,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-cast-eligibility",
+            "actor": "origin",
+            "ownedItem": {
+              "kind": "planar-key",
+              "planeBinding": "selected-destination-plane",
+              "use": "locus"
+            }
+          }
+        }
+      ],
+      "notes": "Locus is an eligibility requirement, not automatically consumed.",
+      "role": "spell-requirement",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "planar-teleport-target",
+      "raw": "<p>You and your allies traverse the barriers between planes of existence. The targets move to another plane, such as the Plane of Fire, the Netherworld, or the Outer Rifts. You must know the destination plane exists and use a magic planar key created from material from that plane as a locus for the spell. While the planar keys for most prominent planes are uncommon, just like the spell <em>interplanar teleport</em>, more obscure planes and demiplanes often have rare or possibly even unique planar keys.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 131,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "destination-plane",
+            "provider": "known-existing-planes-review",
+            "predicate": {
+              "knowledgeOfExistence": true,
+              "requiresKey": {
+                "kind": "magic-planar-key",
+                "materialOrigin": "selected-plane",
+                "use": "locus"
+              }
+            }
+          }
+        },
+        {
+          "primitive": "composition.teleport",
+          "input": {
+            "recipientsBinding": "owning-selected-targets-review",
+            "planeBinding": "preceding-choice",
+            "locationBinding": "owning-imprecise-arrival-review"
+          }
+        }
+      ],
+      "notes": "Rarity statements guide acquisition, not invented numerical chances. Destination is resolved by separate paragraph.",
+      "role": "spell-travel",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "planar-teleport-imprecision",
+      "raw": "<p>The spell is highly imprecise, and you appear 1d20×25 miles from the last place one of the targets (of your choice) was located the last time that target traveled to the plane. If it's the first time traveling to a particular plane for all targets, you appear at a random location on the plane. <em>Interplanar teleport</em> doesn't provide a means of return travel, though casting <em>interplanar teleport</em> again allows you to return to your previous plane unless there are extenuating circumstances.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 131,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "prior-visit-anchor",
+            "provider": "selected-targets-prior-visits-to-destination-review",
+            "optionalWhenEmpty": true
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "eligiblePriorVisitExists": true
+            },
+            "then": [
+              {
+                "primitive": "composition.value-binding",
+                "input": {
+                  "id": "arrival-offset",
+                  "formula": "1d20 * 25",
+                  "unit": "miles"
+                }
+              },
+              {
+                "primitive": "composition.teleport",
+                "input": {
+                  "policy": "destination-location-binding",
+                  "anchorBinding": "selected-target-last-location-on-plane",
+                  "distanceBinding": "arrival-offset",
+                  "directionBinding": "GM-imprecise-arrival-review"
+                }
+              }
+            ],
+            "else": [
+              {
+                "primitive": "composition.teleport",
+                "input": {
+                  "policy": "destination-location-binding",
+                  "locationBinding": "random-location-on-selected-plane-GM-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-cast-travel",
+            "returnTravelGranted": false,
+            "returnRequiresSeparateCast": true,
+            "exceptionBinding": "GM-circumstances-review"
+          }
+        }
+      ],
+      "notes": "Location binding only; do not execute an additional teleport. No guaranteed return portal.",
+      "role": "spell-travel-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "guidance-optional-next-check",
+      "raw": "<p>You ask for the guidance of supernatural entities, granting the target a +1 status bonus to one attack roll, Perception check, saving throw, or skill check the target attempts before the duration ends. The target chooses which roll to use the bonus on before rolling. If the target uses the bonus, the spell ends. Either way, the target is then temporarily immune for 1 hour.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 129,
+      "steps": [
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "recipient",
+            "value": 1,
+            "type": "status",
+            "selectorsAny": [
+              "attack-roll",
+              "perception-check",
+              "saving-throw",
+              "skill-check"
+            ],
+            "activationBinding": "recipient-elects-before-eligible-roll",
+            "uses": 1,
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-modifier-selected-and-check-settled",
+            "actor": "recipient",
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-effect-ended",
+            "then": [
+              {
+                "primitive": "composition.immunity-window",
+                "input": {
+                  "recipient": "recipient",
+                  "sourceBinding": "owning-spell-family-review",
+                  "duration": {
+                    "value": 1,
+                    "unit": "hour"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Optional pre-roll selection, not automatic bonus on first check; immunity after effect ends even when unused.",
+      "role": "passive-effect-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mythic-point-cost",
+      "raw": "<p><strong>Cost</strong> 1 Mythic Point</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 127,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "resource",
+            "resource": "mythic-point",
+            "amount": 1,
+            "sourceBinding": "owning-activation-review",
+            "costBinding": "native-mythic-resource-review"
+          }
+        }
+      ],
+      "notes": "Declare cost only for owning eligible activation, not a universal resource deduction.",
+      "role": "resource-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "dancing-lights",
+      "raw": "<p>You create up to four floating lights, no two of which are more than 10 feet apart. Each sheds light like a torch. When you Sustain the Spell, you can move any number of lights up to 60 feet. Each light must remain within 120 feet of you and within 10 feet of all others, or it winks out.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 126,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "light-positions",
+            "maxCount": 4,
+            "predicate": {
+              "allPairwiseDistancesAtMostFt": 10,
+              "rangeBinding": "owning-spell-range-review"
+            }
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "floating-lights",
+            "countBinding": "selected-positions",
+            "positionsBinding": "preceding-choice",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "sense.illumination",
+          "input": {
+            "source": "each-owned-light",
+            "profileBinding": "native-torch-illumination-review"
+          }
+        },
+        {
+          "primitive": "effect.compiled-sustain",
+          "input": {
+            "actor": "origin",
+            "sourceBinding": "owning-spell",
+            "then": [
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "kind": "light-movement",
+                  "choose": "any-owned-lights",
+                  "maxDistanceFt": 60
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "light-or-origin-position-changed",
+            "then": [
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "when": {
+                    "any": [
+                      {
+                        "lightDistanceFromOriginGreaterThanFt": 120
+                      },
+                      {
+                        "distanceFromAnyOtherOwnedLightGreaterThanFt": 10
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "primitive": "effect.duration",
+                      "input": {
+                        "policy": "end-associated-light",
+                        "targetBinding": "violating-light-review"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Pairwise distance, not mere chain connectivity. Each light is an owned instance; native movement/event timing remains bound.",
+      "role": "spell-sustain",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "lifesense-profile",
+      "raw": "<p>Lifesense allows a monster to sense the vital essence of living and undead creatures within the listed range. The sense can distinguish between the vitality energy animating living creatures and the void energy animating undead creatures, much as sight distinguishes colors.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Lifesense"
+      },
+      "baselineOccurrences": 125,
+      "steps": [
+        {
+          "primitive": "sense.precise-imprecise",
+          "input": {
+            "recipient": "origin",
+            "sense": "lifesense",
+            "rangeBinding": "source-listed-range",
+            "precisionBinding": "source-listed-sense-precision-review",
+            "detectsAny": [
+              "living",
+              "undead"
+            ],
+            "distinguishes": [
+              "vitality-animated",
+              "void-animated"
+            ]
+          }
+        }
+      ],
+      "notes": "Passive sense, not a separate Seek action or automatic full creature identification.",
+      "role": "sense-profile",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "divine-sickened-slowed",
+      "raw": "<p><strong>Critical Failure</strong> The creature takes full damage and is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2}; while it's sickened, it's also @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1}.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 122,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "damageBinding": "owning-source-packet-review",
+            "multiplier": 1
+          }
+        },
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Sickened",
+            "value": 2,
+            "reference": "Compendium.pf2e.conditionitems.Item.Sickened",
+            "instanceBinding": "owning-sickened"
+          }
+        },
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Slowed",
+            "value": 1,
+            "reference": "Compendium.pf2e.conditionitems.Item.Slowed",
+            "durationBinding": "while-associated-sickened-active"
+          }
+        }
+      ],
+      "notes": "Full damage, not double. Dependent Slowed lifecycle tied to associated Sickened; confirm source association.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "divine-spirit-area",
+      "raw": "<p>You channel the fury of divinity against your foes. You deal 4d10 spirit damage to enemies in the area, depending on their Fortitude save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 122,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "creature",
+            "choose": "all",
+            "predicate": {
+              "relationship": "enemy"
+            },
+            "areaBinding": "owning-area-review"
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "actor": "each-recipient",
+            "kind": "save",
+            "statistic": "fortitude",
+            "dcBinding": "owning-spell-review",
+            "degreeBinding": "explicit-outcome-block-review"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "each-recipient",
+            "formula": "4d10",
+            "type": "spirit",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "explicit-outcome-block-review"
+          }
+        }
+      ],
+      "notes": "Do not assume basic save: explicit outcomes decide damage.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "telekinetic-projectile-legacy",
+      "raw": "<p>You hurl a loose, unattended object that is within range and that has 1 Bulk or less at the target. Make a spell attack roll against the target. If you hit, you deal bludgeoning, piercing, or slashing damage-as appropriate for the object you hurled-equal to 1d6 plus your spellcasting ability modifier. No specific traits or magic properties of the hurled item affect the attack or the damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 119,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "projectile-object",
+            "provider": "objects-in-owning-range",
+            "predicate": {
+              "loose": true,
+              "unattended": true,
+              "maxBulk": 1
+            }
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "actor": "origin",
+            "recipient": "recipient",
+            "dcBinding": "target-ac",
+            "ignoreProjectileProperties": true
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "degreeAtLeast": "success"
+            },
+            "then": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "recipient",
+                  "formula": "1d6 + spellcastingAbilityModifier",
+                  "typeBinding": "selected-object-appropriate-physical-type-GM-review",
+                  "allowedTypes": [
+                    "bludgeoning",
+                    "piercing",
+                    "slashing"
+                  ],
+                  "ignoreProjectileProperties": true,
+                  "multiplierBinding": "native-attack-degree-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Legacy damage formula differs from remaster; preserve native critical settlement.",
+      "role": "spell-composition",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "dragon-three-strikes",
+      "raw": "<p>The dragon makes two claw Strikes and one tail Strike in any order.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 117,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "subordinate-strike-order",
+            "multiset": [
+              {
+                "strikeBinding": "owning-actor-claw-profile-review",
+                "count": 2
+              },
+              {
+                "strikeBinding": "owning-actor-tail-profile-review",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "action.subordinate",
+          "input": {
+            "actor": "origin",
+            "action": "strike",
+            "sequenceBinding": "preceding-choice",
+            "targetBinding": "per-strike-native-selection-review",
+            "costBinding": "owning-activity-cost",
+            "mapBinding": "native-sequential-map-unless-source-exception"
+          }
+        }
+      ],
+      "notes": "Use existing attack profiles and per-strike resolution, not three extra action costs.",
+      "role": "costed-activity",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sure-strike-fortune",
+      "raw": "<p>A glimpse into the future ensures your next blow strikes true. The next time you make an attack roll before the end of your turn, roll the attack twice and use the better result. The attack ignores circumstance penalties to the attack roll and any flat check required due to the target being @UUID[Compendium.pf2e.conditionitems.Item.Concealed] or @UUID[Compendium.pf2e.conditionitems.Item.Hidden].</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 115,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "next-attack-roll",
+            "actor": "origin",
+            "occurrence": "once",
+            "expiry": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "current"
+            },
+            "then": [
+              {
+                "primitive": "check.fortune-misfortune",
+                "input": {
+                  "checkBinding": "triggering-attack",
+                  "policy": "roll-twice-keep-better",
+                  "kind": "fortune"
+                }
+              },
+              {
+                "primitive": "composition.suppression",
+                "input": {
+                  "target": "attack-roll-modifier",
+                  "predicate": {
+                    "modifierType": "circumstance",
+                    "sign": "penalty"
+                  },
+                  "scopeBinding": "triggering-attack-only"
+                }
+              },
+              {
+                "primitive": "composition.suppression",
+                "input": {
+                  "target": "flat-check",
+                  "predicate": {
+                    "reasonAny": [
+                      "target-concealed",
+                      "target-hidden"
+                    ]
+                  },
+                  "scopeBinding": "triggering-attack-only"
+                }
+              },
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "consume-owning-effect-after-triggering-roll"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Only one attack, and only stated penalties and detection checks; other flat checks remain.",
+      "role": "passive-effect-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "harm-two-action-legacy",
+      "raw": "<p><span class=\"action-glyph\">2</span> <strong>(verbal, somatic)</strong> The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 115,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "actions": 2,
+            "rangeFt": 30,
+            "components": [
+              "verbal",
+              "somatic"
+            ],
+            "modeBinding": "owning-source-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "all": [
+                {
+                  "castActions": 2
+                },
+                {
+                  "recipient": {
+                    "classification": "undead"
+                  }
+                },
+                {
+                  "operation": "healing"
+                }
+              ]
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "statistic": "healing-packet-amount",
+                  "policy": "add",
+                  "value": 8,
+                  "packetBinding": "owning-healing-packet-review",
+                  "heighteningBinding": "owning-healing-bonus-scaling-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Only undead healing branch; retain source-specific components/traits.",
+      "role": "spell-action-mode",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "harm-two-action-remaster",
+      "raw": "<p><span class=\"action-glyph\">2</span> (concentrate) The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 112,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "actions": 2,
+            "rangeFt": 30,
+            "traits": [
+              "concentrate"
+            ],
+            "modeBinding": "owning-source-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "all": [
+                {
+                  "castActions": 2
+                },
+                {
+                  "recipient": {
+                    "classification": "undead"
+                  }
+                },
+                {
+                  "operation": "healing"
+                }
+              ]
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "statistic": "healing-packet-amount",
+                  "policy": "add",
+                  "value": 8,
+                  "packetBinding": "owning-healing-packet-review",
+                  "heighteningBinding": "owning-healing-bonus-scaling-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Only undead healing branch; retain source-specific components/traits.",
+      "role": "spell-action-mode",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "harm-three-action-legacy",
+      "raw": "<p><span class=\"action-glyph\">3</span> <strong>(material, verbal, somatic)</strong> You disperse void energy in a 30-foot emanation. This targets all living and undead creatures in the area.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 115,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "actions": 3,
+            "area": {
+              "kind": "emanation",
+              "radiusFt": 30
+            },
+            "components": [
+              "material",
+              "verbal",
+              "somatic"
+            ],
+            "modeBinding": "owning-source-review"
+          }
+        },
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "creature",
+            "choose": "all",
+            "predicate": {
+              "any": [
+                {
+                  "classification": "living"
+                },
+                {
+                  "classification": "undead"
+                }
+              ]
+            },
+            "areaBinding": "owning-emanation-review",
+            "originInclusionBinding": "native-emanation-rule-review"
+          }
+        }
+      ],
+      "notes": "All eligible creatures in area; base willing-healing predicate remains distinct.",
+      "role": "spell-action-mode",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "harm-three-action-remaster",
+      "raw": "<p><span class=\"action-glyph\">3</span> (concentrate) You disperse void energy in a @Template[emanation|distance:30]. This targets all living and undead creatures in the area.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 112,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "actions": 3,
+            "area": {
+              "kind": "emanation",
+              "radiusFt": 30
+            },
+            "traits": [
+              "concentrate"
+            ],
+            "modeBinding": "owning-source-review"
+          }
+        },
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "creature",
+            "choose": "all",
+            "predicate": {
+              "any": [
+                {
+                  "classification": "living"
+                },
+                {
+                  "classification": "undead"
+                }
+              ]
+            },
+            "areaBinding": "owning-emanation-review",
+            "originInclusionBinding": "native-emanation-rule-review"
+          }
+        }
+      ],
+      "notes": "All eligible creatures in area; base willing-healing predicate remains distinct.",
+      "role": "spell-action-mode",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mirror-image-selection",
+      "raw": "<p>Three illusory images of you swirl about your space, potentially causing those who attack you to hit one of the images instead of you. Any attack that would hit you has a random chance of hitting one of your images instead of you. If all three images remain, there is a 1 in 4 chance of hitting you (1 on [[/r 1d4 #Mirror Image]]). With two images remaining, there is a 1 in 3 chance of hitting you (1–2 on [[/r 1d6 #Mirror Image]]). With only one image, the chances are 1 in 2 (1–3 on [[/r 1d6 #Mirror Image]]).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 113,
+      "steps": [
+        {
+          "primitive": "composition.counter",
+          "input": {
+            "owner": "origin",
+            "counter": "owning-image-count",
+            "initial": 3,
+            "scopeBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "attack-would-hit-origin",
+            "when": {
+              "owningImagesActive": true
+            },
+            "then": [
+              {
+                "primitive": "composition.value-binding",
+                "input": {
+                  "id": "image-selection",
+                  "randomChoice": {
+                    "cases": [
+                      {
+                        "remaining": 3,
+                        "die": "1d4",
+                        "originResults": [
+                          1
+                        ]
+                      },
+                      {
+                        "remaining": 2,
+                        "die": "1d6",
+                        "originResults": [
+                          1,
+                          2
+                        ]
+                      },
+                      {
+                        "remaining": 1,
+                        "die": "1d6",
+                        "originResults": [
+                          1,
+                          2,
+                          3
+                        ]
+                      }
+                    ],
+                    "otherwise": "image"
+                  },
+                  "resultBinding": "owning-attack-resolution-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Select image or origin only for attacks that would hit. Separate failure and critical-success resolution already authored.",
+      "role": "reactive-passive-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "see-invisibility-observer",
+      "raw": "<p>Your gaze pierces through illusions and finds @UUID[Compendium.pf2e.conditionitems.Item.Invisible] creatures and spirits. You can see invisible creatures as though they weren't invisible, although their features are blurred, making them @UUID[Compendium.pf2e.conditionitems.Item.Concealed] and difficult to identify. You can also see incorporeal creatures, like ghosts, phased through an object from within 10 feet of an object's surface as blurry shapes seen through those objects. Subtler clues also grant you a +2 status bonus to checks you make to disbelieve illusions.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 113,
+      "steps": [
+        {
+          "primitive": "detection.observer-state",
+          "input": {
+            "observer": "origin",
+            "subject": "invisible-creatures",
+            "policy": "ignore-invisibility-for-visual-detection",
+            "state": {
+              "name": "Concealed"
+            },
+            "scopeBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "sense.consequences",
+          "input": {
+            "observer": "origin",
+            "policy": "see-incorporeal-through-object",
+            "predicate": {
+              "creatureIncorporeal": true,
+              "surfaceDistanceFtAtMost": 10
+            },
+            "precision": "blurry-shape",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "origin",
+            "selector": "illusion-disbelief-check",
+            "value": 2,
+            "type": "status",
+            "durationBinding": "owning-effect"
+          }
+        }
+      ],
+      "notes": "Observer-specific visibility, not removal of Invisible or global concealment.",
+      "role": "passive-sensory-effect",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "eight-hour-rank-five",
+      "raw": "<p><strong>Heightened (5th)</strong> This spell has a duration of 8 hours.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 113,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "duration": {
+              "value": 8,
+              "unit": "hours"
+            },
+            "targetBinding": "owning-source-duration-review"
+          }
+        }
+      ],
+      "notes": "Replace duration only.",
+      "role": "spell-rank-patch",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "composite-shortbow-eligibility",
+      "raw": "<p>This shortbow is made from horn, wood, and sinew laminated together to increase the power of its pull and the force of its projectile. Its compact size and power make it a favorite of mounted archers. Any time an ability is specifically restricted to a shortbow, it also applies to composite shortbows unless otherwise stated.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 111,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "shortbow-specific-eligibility",
+            "policy": "include-owning-composite-shortbow",
+            "exceptionBinding": "explicit-source-exclusions-review"
+          }
+        }
+      ],
+      "notes": "Descriptive construction is not an extra damage or mounted modifier.",
+      "role": "item-profile",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "lightning-bolt-packet",
+      "raw": "<p>A bolt of lightning strikes outward from your hand, dealing 4d12 electricity damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 111,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "source-selected-recipients-review",
+            "formula": "4d12",
+            "type": "electricity",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "owning-source-save-and-outcome-review"
+          }
+        }
+      ],
+      "notes": "Do not assume an immediate unconditional packet; check structured save/area fields.",
+      "role": "spell-damage-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "crossbow-construction-description",
+      "raw": "<p>This ranged weapon has a bow-like assembly mounted on a handled frame called a tiller. The tiller has a mechanism to lock the bowstring in place, attached to a trigger mechanism that releases the tension and launches a bolt.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 111,
+      "steps": [],
+      "notes": "Physical description only; native reload, ammunition and range fields remain authoritative.",
+      "role": "description",
+      "descriptive": [],
+      "status": "descriptive"
+    },
+    {
+      "id": "sigil-lifecycle",
+      "raw": "<p>You harmlessly place your unique magical sigil, which is about 1 square inch in size, on the targeted creature or object. The mark can be visible or invisible, and you can change it from one state to another by using an Interact action to touch the target. The mark can be scrubbed or scraped off with 5 minutes of work. If it's on a creature, it fades naturally over the course of a week. The time before the mark fades increases depending on your heightened level.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 111,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "sigil-visibility",
+            "options": [
+              "visible",
+              "invisible"
+            ]
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "selected-creature-or-object",
+            "statistic": "magical-mark",
+            "policy": "add-source-owned",
+            "value": {
+              "identityBinding": "origin-unique-sigil",
+              "areaSquareInches": 1,
+              "visibilityBinding": "preceding-choice",
+              "harmless": true
+            },
+            "durationBinding": "source-rank-and-target-kind-review"
+          }
+        },
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "origin",
+            "kind": "action-permission",
+            "action": "interact",
+            "predicate": {
+              "touchingMarkedTarget": true
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "owning-mark",
+                  "statistic": "visibility",
+                  "policy": "toggle"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.time-cost",
+          "input": {
+            "activity": "scrub-or-scrape-mark",
+            "duration": {
+              "value": 5,
+              "unit": "minutes"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-associated-mark"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-sigil-expiry",
+            "targetKind": "creature",
+            "duration": {
+              "value": 1,
+              "unit": "week"
+            },
+            "heighteningBinding": "owning-rank-patch-review"
+          }
+        }
+      ],
+      "notes": "Mark is state, not attack; creature fade differs from unspecified object fade.",
+      "role": "spell-effect-policy",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "earthbind-failure",
+      "raw": "<p><strong>Failure</strong> The target falls safely up to 120 feet. If it hits the ground, it can't Fly, levitate, or otherwise leave the ground for 1 round.</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 110,
+      "steps": [
+        {
+          "primitive": "movement.fall",
+          "input": {
+            "recipient": "recipient",
+            "maxDistanceFt": 120,
+            "safe": true,
+            "groundContactBinding": "fall-settlement-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipientReachedGround": true
+            },
+            "then": [
+              {
+                "primitive": "composition.action-restriction",
+                "input": {
+                  "actor": "recipient",
+                  "policy": "prohibit",
+                  "predicate": {
+                    "movementAny": [
+                      "fly",
+                      "levitate",
+                      "otherwise-leave-ground"
+                    ]
+                  },
+                  "duration": {
+                    "value": 1,
+                    "unit": "round"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Only prohibit leaving ground if target actually reaches it; reuse native safe descent.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "earthbind-criticalFailure",
+      "raw": "<p><strong>Critical Failure</strong> The target falls safely up to 120 feet. If it hits the ground, it can't Fly, levitate, or otherwise leave the ground for 1 minute.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 110,
+      "steps": [
+        {
+          "primitive": "movement.fall",
+          "input": {
+            "recipient": "recipient",
+            "maxDistanceFt": 120,
+            "safe": true,
+            "groundContactBinding": "fall-settlement-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipientReachedGround": true
+            },
+            "then": [
+              {
+                "primitive": "composition.action-restriction",
+                "input": {
+                  "actor": "recipient",
+                  "policy": "prohibit",
+                  "predicate": {
+                    "movementAny": [
+                      "fly",
+                      "levitate",
+                      "otherwise-leave-ground"
+                    ]
+                  },
+                  "duration": {
+                    "value": 1,
+                    "unit": "minute"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Only prohibit leaving ground if target actually reaches it; reuse native safe descent.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "earthbind-success",
+      "raw": "<p><strong>Success</strong> The target falls safely up to 120 feet.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 110,
+      "steps": [
+        {
+          "primitive": "movement.fall",
+          "input": {
+            "recipient": "recipient",
+            "maxDistanceFt": 120,
+            "safe": true,
+            "groundContactBinding": "fall-settlement-review"
+          }
+        }
+      ],
+      "notes": "Only prohibit leaving ground if target actually reaches it; reuse native safe descent.",
+      "role": "spell-outcome",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "earthbind-save",
+      "raw": "<p>Using the weight of earth, you hamper a target's flight, with effects based on its Fortitude save. If the creature reaches the ground safely, it doesn't take falling damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 110,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "fortitude",
+            "dcBinding": "owning-spell-review"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-fall-settlement",
+            "when": {
+              "recipientReachedGroundSafely": true
+            },
+            "fallDamagePolicy": "none"
+          }
+        }
+      ],
+      "notes": "The effect is outcome-bound, not a global immunity to falling.",
+      "role": "spell-cast-declaration",
+      "descriptive": [],
+      "status": "candidate"
+    }
+  ]
+}

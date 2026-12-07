@@ -2,128 +2,17 @@ import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview'
 import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
-import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
-import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
-import { SUDDEN_CHARGE, planSuddenCharge, suddenChargeStrikeChoices } from '../lib/rules/integration/suddenCharge';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
-import {
-  CharacterSheet,
-  Combatant,
-  CombatEncounterData,
-  CombatLogEntry,
-  ConditionInstance,
-  SkillKey,
-  ConditionName,
-  DarknessZone,
-  DegreeOfSuccess,
-  FloatingText,
-  ImportedFeat,
-  MapLightSource,
-  PendingHeroReroll,
-  CombatObjective,
-  PendingReaction,
-  RecallQuestionKey,
-  SaveKey,
-  SpellEntry,
-  SpellcasterProfile,
-  DailyResources,
-  WeaponAttack,
-} from '../types/pf2e';
-import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
-  hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
-} from '../lib/combatEngine';
-import {
-  dcBoundToModBound,
-  deduceBaseTargetFromRoll,
-  deduceSaveModFromHiddenSave,
-  formatEnemyAcLabel,
-  formatEnemyHpStatus,
-  formatNumericBound,
-  getEnemyKnowledge,
-  getEnemyWoundStatus,
-  getRecallEscalationInfo,
-  mergeBound,
-  RecallSkillOption,
-  resolveOrganizedPlayRecallKnowledge,
-  updateCombatantsWithEnemyIntel,
-} from '../lib/enemyIntel';
+import { RotateCcw, Shield, X } from 'lucide-react';
+import { SkillKey } from '../types/pf2e';
+import { tileKey } from '../lib/combatEngine';
+import { getEnemyWoundStatus } from '../lib/enemyIntel';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
-import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
-import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
-import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
-import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
-  vfxColorForDamageType,
-} from './CombatVfxLayer';
+import { OVERTURE_COMBAT_SKILLS } from '../lib/rules/integration/bardComposition';
+import { spellTargetCount, resolveSpellTargetSelection } from '../lib/rules/integration/spellTargetSelection';
+import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
+import { runicWeaponEligible } from '../lib/playerRules';
+import { planCastExecution } from '../lib/rules/integration/spellCastResources';
+import { CombatResultOverlay, SpellTargetPromptIcon } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMapOverlays({context,effectAreas}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[]}) {

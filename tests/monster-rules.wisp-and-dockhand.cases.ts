@@ -162,3 +162,24 @@ assert.deepEqual(dispatchCombatAction(hefted.snapshot,crateReq,0,crateGeometry,{
 const forgedCrateReceipt={...hefted.snapshot.receipts[0],changes:hefted.snapshot.receipts[0].changes.map(c=>c.type===CRATE_TERRAIN_CHANGE?{...c,data:{...c.data,cells:['7,7']}}:c)};
 assert.throws(()=>projectBattlefieldTiles(crateEncounter,[forgedCrateReceipt],crateRestored.state),/crate terrain/);
 console.log('Heft Crate source, friendly fire, native damage, terrain journal, stale geometry and restore passed.');
+
+
+// Both live action definitions compose the same scoped-resource primitive;
+// the source-specific benefits are no longer the ledger mutation owner.
+import {ABILITY_SPEND_EFFECT} from '../src/lib/rules/integration/abilityResources';
+import {dockhandSwigDefinition} from '../src/lib/rules/integration/dockhandSwig';
+import {wispFeedDefinition} from '../src/lib/rules/integration/wispAbilities';
+for(const definition of [dockhandSwigDefinition,wispFeedDefinition]){
+ assert.equal(definition.effects.filter(e=>e.type===ABILITY_SPEND_EFFECT).length,1);
+ assert.equal(definition.effects.at(-1)?.type,ABILITY_SPEND_EFFECT);
+}
+assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type===ABILITY_SPEND_EFFECT).length,1);
+
+assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type==='primitive.native-healing').length,1);
+const nativeFeedHeal=fearReignite.snapshot.receipts[0].changes.find(c=>c.type==='primitive.native-healing')!;
+assert.equal(nativeFeedHeal.data.amount,2);
+assert.deepEqual(nativeFeedHeal.data.dice,[{sides:4,value:1},{sides:4,value:1}]);
+
+import {CONDITION_TRANSITION} from '../src/lib/rules/integration/conditionTransitions';
+assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type===CONDITION_TRANSITION).length,1);
+for(const d of [dockhandSwigDefinition,wispFeedDefinition])assert.equal(d.effects[0].type,CONDITION_TRANSITION);

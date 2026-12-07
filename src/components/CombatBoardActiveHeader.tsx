@@ -1,121 +1,29 @@
+import {lastRoundUse} from '../lib/rules/integration/abilityResources';
 import {CombatBoardActionPips} from './CombatBoardActionPips';
 import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
-import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
-import {liveQuickenedActions} from '../lib/rules/combat/conditionState';
+import { canDragonbloodBreath, dragonbloodBreathSpec } from '../lib/rules/integration/dragonbloodBreath';
 import {combatActionRestrictions} from '../lib/rules/integration/combatConditionProjection';
-import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
-import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
+import { chooseExploit, implementHeld, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
+import { flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
-import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,planCompiledCackle,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
+import { planFreeWitchHex, planCompiledCackle } from '../lib/rules/integration/witchHexEffects';
+import { recordedDragonRageType, elementalRageChoices, canSecondWind } from '../lib/playerRules';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
-import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
-  hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
-} from '../lib/combatEngine';
-import {
-  computeMAP,
-  degreeColorClass,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  extractCritTraitDie,
-  formatMod,
-  getLevelDC,
-  rollD20,
-  rollDie,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
-import {canPsiBurst,planPsiBurst,type PsiBurstMode} from '../lib/rules/integration/psychicFeats';
-import {ownedPsycheAction,canUsePsycheAction,planPsycheAction,restoreMindEligible,type PsycheAction} from '../lib/rules/integration/psychicActions';
-import {canUnleashPsyche,unleashPsyche,recordPsychicCast,psycheDamageBonus} from '../lib/rules/integration/psychicPsyche';
-import {planSustainSummon,summonSustainReady,sustainConditionChoices,planSustainCondition,dismissSustainChoices,planNativeEffectLifecycle,compiledSustainChoices,planLiveCompiledSustain,eligibleAuraSustain} from '../lib/rules/integration/combatSustain';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
+import { Gavel, Wind } from 'lucide-react';
+import { addOrUpdateCondition, cannotAct, getTargetVisibilityState, hasCondition, removeCondition, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { rollD20 } from '../lib/pf2eRules';
+import { canPsiBurst } from '../lib/rules/integration/psychicFeats';
+import { ownedPsycheAction, canUsePsycheAction, restoreMindEligible } from '../lib/rules/integration/psychicActions';
+import { canUnleashPsyche, unleashPsyche } from '../lib/rules/integration/psychicPsyche';
+import { summonSustainReady, sustainConditionChoices, planSustainCondition, dismissSustainChoices, planNativeEffectLifecycle, compiledSustainChoices, planLiveCompiledSustain, eligibleAuraSustain } from '../lib/rules/integration/combatSustain';
+import { medicineChoices, knownKineticElements, blastElements } from '../lib/playerRules';
+import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
-import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
-  vfxColorForDamageType,
-} from './CombatVfxLayer';
-import {
-  buildCombatantInspect,
-  buildConsumableInspect,
-  buildFeatInspect,
-  buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
-} from './InspectOverlay';
-import { CombatAvatarThumb, CombatantStandeeToken } from './CombatBoardTokens';
+import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
+import { buildCombatantInspect } from './InspectOverlay';
+import { CombatAvatarThumb } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
-
 export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewContext}) {
   const { encounter, inspect, longPressProps, restored, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, rageChoice, setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, lightSources, darknessZones, centerCameraOn, pendingSpellCast, pendingReaction, pendingHeroReroll, showAdjudicate, setShowAdjudicate, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, activeActionsRemaining, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spendActions, sustainAura, canSustainAura, cackleAura, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, castElementalBlast, startRage, handleClassFeat, canRetch, retch, handleEndTurn } = context;
   if(!activeCombatant)return null;
@@ -125,9 +33,9 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                 const activeSummary = getCombatantConditionSummary(activeCombatant, false);
                 const heroLp = longPressProps(() => buildCombatantInspect(activeCombatant, false));
                 return (
-                  <div className="px-2.5 py-1.5 border-b border-white/10 shrink-0 space-y-1 bg-[#161B26]">
-                    <div className="flex items-center justify-between gap-2">
-                      <button
+        <div className="px-2.5 py-1.5 border-b border-white/10 shrink-0 space-y-1 bg-[#161B26]">
+        <div className="flex items-center justify-between gap-2">
+        <button
                         type="button"
                         {...heroLp}
                         onClick={() => centerCameraOn(activeCombatant.x, activeCombatant.y)}
@@ -140,21 +48,20 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                           color={activeCombatant.tokenColor}
                           className="w-7 h-7 ring-1 ring-[#E5B85C]/80 shrink-0"
                         />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 min-w-0">
+        <div className="min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
                             <span className="font-display text-sm font-bold text-[#F3F4F6] truncate">
-                              {activeCombatant.name}
+        {activeCombatant.name}
                             </span>
                             <CombatBoardActionPips context={context}/>
                           </div>
-                          <div className="text-[10px] text-[#9CA3AF] font-mono tabular-nums truncate">
+        <div className="text-[10px] text-[#9CA3AF] font-mono tabular-nums truncate">
                             HP {activeCombatant.currentHp}/{activeCombatant.maxHp} · AC {activeCombatant.ac}
                             {!activeCombatant.masterCombatantId && ` · HPt ${activeCombatant.heroPoints}`}
                           </div>
                         </div>
                       </button>
-
-                      <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => setShowAdjudicate((v) => !v)}
@@ -176,7 +83,6 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                         </button>
                       </div>
                     </div>
-
                     {(activeCombatant.hasReactiveStrike||activeCombatant.preparedAidForId||activeCombatant.conditions.some(c=>c.name==='Uplifting Overture'))&&<div className="flex flex-wrap items-center gap-1 text-xs">{activeCombatant.hasReactiveStrike&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveReactiveStrike:!c.reserveReactiveStrike}:c))}>Reactive Strike: {activeCombatant.reserveReactiveStrike?'reserved':'automatic'}</button>}{(activeCombatant.preparedAidForId||activeCombatant.conditions.some(c=>c.name==='Uplifting Overture'))&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveAid:!c.reserveAid}:c))}>Aid: {activeCombatant.reserveAid?'reserved':'automatic'}</button>}</div>}
                     {activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-40" disabled={!canRetch(activeCombatant)} onClick={()=>retch(activeCombatant)}>Retch (1◆)</button>}
                     {activeCombatant.className?.toLowerCase()==='psychic'&&<div className="flex items-center gap-2 text-xs"><span>Psyche: {activeCombatant.psychicPsyche?.activeTurns?('unleashed ('+activeCombatant.psychicPsyche.activeTurns+' turns)'):activeCombatant.psychicPsyche?.recoveryTurns?('recovering ('+activeCombatant.psychicPsyche.recoveryTurns+' turns)'):'calm'}</span>{canUnleashPsyche(activeCombatant)&&<button type="button" className="border rounded px-2 py-1 text-[#E5B85C]" disabled={checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id} onClick={()=>{if(pilotBusyRef.current||!canUnleashPsyche(activeCombatant))return;setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?unleashPsyche(c):c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Unleash Psyche',detail:'Psychic damage bonus active for two rounds.'});}}>Unleash Psyche (free)</button>}</div>}
@@ -191,7 +97,7 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                     {activeCombatant.stratagemMode==='pending'&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">Stratagem d20: {activeCombatant.devisedRoll}. Choose {(['attack','skill'] as const).map(mode=><button key={mode} type="button" className="px-2 py-1 border rounded" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stratagemMode:mode}:c))}>{mode==='attack'?'Attack Stratagem':'Skill Stratagem'}</button>)}</div>}
                     {activeCombatant.stratagemMode==='attack'&&activeCombatant.devisedRoll!=null&&<button type="button" className="px-2 py-1 rounded border text-xs" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stratagemUseInt:c.stratagemUseInt===false}:c))}>Stratagem {activeCombatant.devisedRoll} · {activeCombatant.stratagemUseInt===false?'normal attribute':'INT if eligible'} (toggle)</button>}
                     {activeCombatant.thaumaturgeImplement==='lantern'&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-40" disabled={!implementHeld(activeCombatant)||cannotAct(activeCombatant)||!!resolverPending||combatActionRestrictions(activeCombatant,{id:'class:lantern-toggle',traits:['concentrate']}).length>0||['Confused','Fleeing','Controlled','Raging'].some(n=>activeCombatant.conditions.some(c=>c.name===n))} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,lanternLit:!c.lanternLit}:c))}>{activeCombatant.lanternLit?'Extinguish':'Light'} lantern (free)</button>}
-                    {activeCombatant.thaumaturgeImplement==='chalice'&&<div className="flex flex-wrap gap-1 text-xs"><span>Chalice · {chaliceCanDrain(activeCombatant,round)?'full':'refilling'} · {selectedTarget?.side==='pc'?selectedTarget.name:'self'}</span>{(['sip','drain'] as const).map(mode=><button key={mode} type="button" className="border rounded px-2 py-1 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!implementHeld(activeCombatant)||activeCombatant.chaliceUsedRound===round||mode==='drain'&&!chaliceCanDrain(activeCombatant,round)||selectedTarget?.side==='pc'&&creatureDistanceFt(activeCombatant,selectedTarget)>5} onClick={()=>dispatchBoardTransaction(drinkChaliceRequest('board:chalice:'+(++pilotSequence.current),activeCombatant.id,selectedTarget?.side==='pc'?selectedTarget.id:activeCombatant.id,mode),boardStrikeGeometry())}>{mode==='sip'?'Sip':'Drain'} (1◆)</button>)}</div>}
+                    {activeCombatant.thaumaturgeImplement==='chalice'&&<div className="flex flex-wrap gap-1 text-xs"><span>Chalice · {chaliceCanDrain(activeCombatant,round)?'full':'refilling'} · {selectedTarget?.side==='pc'?selectedTarget.name:'self'}</span>{(['sip','drain'] as const).map(mode=><button key={mode} type="button" className="border rounded px-2 py-1 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!implementHeld(activeCombatant)||lastRoundUse(activeCombatant,DRINK_CHALICE)===round||mode==='drain'&&!chaliceCanDrain(activeCombatant,round)||selectedTarget?.side==='pc'&&creatureDistanceFt(activeCombatant,selectedTarget)>5} onClick={()=>dispatchBoardTransaction(drinkChaliceRequest('board:chalice:'+(++pilotSequence.current),activeCombatant.id,selectedTarget?.side==='pc'?selectedTarget.id:activeCombatant.id,mode),boardStrikeGeometry())}>{mode==='sip'?'Sip':'Drain'} (1◆)</button>)}</div>}
                     {activeCombatant.thaumaturgeImplement==='wand'&&<div className="flex flex-wrap gap-1 text-xs"><span>Wand · {activeCombatant.thaumaturgeWandType??'attunement required'}</span>{[false,true].map(boost=><button key={String(boost)} type="button" className="border rounded px-2 py-1 disabled:opacity-40" disabled={!selectedTarget||selectedTarget.side!=='enemy'||!canPay(activeCombatant,2)||!implementHeld(activeCombatant)||!activeCombatant.thaumaturgeWandType||boost&&!wandBoostAvailable(activeCombatant,round)} onClick={()=>selectedTarget&&dispatchBoardTransaction(flingMagicRequest('board:wand:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,boost),boardStrikeGeometry())}>{boost?'Boosted':'Fling Magic'} (2◆)</button>)}</div>}
                     {activeCombatant.diverseLorePending&&<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Diverse Lore — free fact: {RECALL_QUESTIONS.map(q=><button key={q.key} type="button" className="px-2 py-1 rounded border" onClick={()=>setCombatants(prev=>chooseDiverseLore(prev,activeCombatant.id,q.key))}>{q.label}</button>)}</div>}
                     {activeCombatant.exploitPending&&<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Exploit Vulnerability: {activeCombatant.exploitPending.choices.map(choice=><button key={choice.mode+choice.type} type="button" className="px-2 py-1 rounded border" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?chooseExploit(c,choice):c))}>{choice.mode==='personal'?'Personal Antithesis':'Mortal Weakness: '+choice.type} {choice.amount}</button>)}</div>}

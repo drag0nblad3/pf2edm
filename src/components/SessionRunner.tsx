@@ -1,10 +1,11 @@
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
+import { readSessionProgressRaw } from '../lib/campaigns/storageKeys';
 import { useSessionTrialClock } from './useSessionTrialClock';
 import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/campaigns/sessionPresentation';
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
 import { buildCompletedSessionRecord, buildSessionReflectionNotes } from '../lib/campaigns/sessionDebrief';
-import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
+import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -202,8 +203,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
     const hasCandidate=party.some(p=>p.spellcasters.some(hasRestrictedSpellCandidate));
     if(!saved&&hasCandidate){
       try {
-        const existing=localStorage.getItem(sessionProgressKey(campaign.id,session.id))!==null||
-          (campaign.id==='camp-starstone-echoes'&&localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${session.id}`)!==null);
+        const existing=readSessionProgressRaw(localStorage,campaign.id,session.id)!==null;
         if(existing)return {ok:false as const,reason:'unreadable-restricted-session-progress'};
       } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
     }

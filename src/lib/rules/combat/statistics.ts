@@ -6,10 +6,9 @@ import { stanceAcModifiers, stanceFortitudeBonus } from '../../earlyClassFeature
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {pointBlankActive} from '../integration/fighterStances';
-import { wellVersedModifiers } from '../integration/bardFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
-import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, dreadStrikerOffGuard, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
+import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
@@ -31,7 +30,7 @@ import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatC
 import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
 import { effectiveConditions,conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
-import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic,type NativeInitiativeObservation } from '../imports/runtimeModifiers';
+import { ownedCombatFlatModifiers,resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic,type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import {
   CharacterSheet,
   Combatant,
@@ -49,7 +48,7 @@ import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, tem
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct, conditionWithinSourceReach } from './conditionState';
-import { dedicationRageAcModifier, hasHuntPrey, hasSurpriseAttack } from '../integration/dedicationCombatEffects';
+import { hasHuntPrey, hasSurpriseAttack } from '../integration/dedicationCombatEffects';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 
 type PenaltyTag=CombatPenaltyTag;
@@ -191,9 +190,11 @@ export function getEffectiveAC(
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true;
+  const owned=ownedCombatFlatModifiers(target,'ac',{raging:hasCondition(target,'Raging')});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
+    ...owned.candidates,
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
@@ -202,7 +203,6 @@ export function getEffectiveAC(
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
     {source:'Magic Hide',type:'status',value:hasCondition(target,'Magic Hide')?1:0},
-    dedicationRageAcModifier(target),
     {source:'Familiar of Balanced Luck',type:'status',value:hasCondition(target,'Familiar Luck Bonus')?1:0},
     {source:'Familiar of Balanced Luck penalty',type:'status',value:hasCondition(target,'Familiar Luck Penalty')?-1:0},
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
@@ -243,7 +243,7 @@ export function getEffectiveAC(
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
   const breakdown=[`Base ${target.ac}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace};
+  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
@@ -277,7 +277,9 @@ export function getEffectiveAttackBonus(
   const base=alternate?.total??weapon.attackBonus;
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
+  const owned=ownedCombatFlatModifiers(attacker,'attack');
   const candidates:NumericModifier[]=[
+    ...owned.candidates,
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},
@@ -315,7 +317,7 @@ export function getEffectiveAttackBonus(
   }
   const resolved=stackModifiers(candidates,[...circumstancePenaltyAdjustments(opts?.ignoreCircumstancePenalties),...(opts?.modifierAdjustments??[])]);
   const breakdown=[`Base +${base}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {bonus:base+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,baseStatisticSource:alternate?.sourceId};
+  return {bonus:base+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,baseStatisticSource:alternate?.sourceId,featIssues:owned.issues};
 }
 
 /** Song of Strength applies only to Athletics checks and defenses against Athletics actions. */
@@ -329,14 +331,16 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
  return 10+resolveEffectiveSave(c,save,[...heritageManeuverDefense(c,action),...songOfStrengthModifiers(c)]).total;
 }
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', context?:{trap?:boolean}): number {
-  return resolveEffectiveSave(c,save,trapFinderModifiers(c,context?.trap)).total;
+  return resolveEffectiveSave(c,save,[],context?.trap===true?['trap']:undefined).total;
 }
 
 /** The base save already includes sheet/item/proficiency statistics; add only
  * current encounter effects and explicitly provided situational candidates. */
 export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[]){
  const worn=wornSaveModifiers(c,save,effectTraits);
+ const owned=effectTraits===undefined?{candidates:[],issues:[]}:inheritedEffectSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
+   ...owned.candidates,
    ...worn.candidates,
    ...combatConditionCandidates(c,save),
    ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
@@ -349,16 +353,15 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...oracleCurseSaveModifiers(c,save),
    ...extra,
  ],adjustments);
- return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues};
+ return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues,featIssues:owned.issues};
 }
 
 /** Only actual saves against a known effect receive effect-specific feat
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],effectClock?:CompiledEffectClockContext){
- const inherited=inheritedEffectSaveModifiers(c,save,traits);
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits,adjustments);
- return {...result,issues:[...inherited.issues,...result.wornIssues]};
+ const result=resolveEffectiveSave(c,save,[...extra,...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments);
+ return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 
 

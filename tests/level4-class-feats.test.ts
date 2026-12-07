@@ -53,7 +53,7 @@ assert.equal(strikeRangeIncrement({ ...ranger, feats: [] }, bow), 100);
 assert.equal(strikeRangeIncrement(ranger, sword), undefined, 'melee weapons have no increment');
 
 // ---- Dread Striker: frightened targets are off-guard to your attacks only.
-const rogue = { ...hero, className: 'Rogue', feats: [feat('Dread Striker')] } as Combatant;
+const rogue = { ...hero, className: 'Rogue', feats: [classifyImportedFeat('Dread Striker','Class',4)] } as Combatant;
 const scared = { ...enemy, x: 3, conditions: [{ name: 'Frightened', value: 1 }] } as Combatant;
 assert.equal(isOffGuardAgainst(scared, rogue, [rogue, scared]).offGuard, true);
 assert.equal(isOffGuardAgainst({ ...scared, conditions: [] }, rogue, [rogue, scared]).offGuard, false);

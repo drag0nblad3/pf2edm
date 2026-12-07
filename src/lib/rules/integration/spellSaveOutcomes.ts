@@ -2,8 +2,7 @@ import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatCond
 import {settleLinkedVitality} from './dyingState';
 import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
 import {explicitConditionImmunity} from './creatureImmunity';
-import {scaleBasicPackets} from '../../spellEffects';
-import {scaleDamage} from '../resolution/damage';
+import {scaleBasicPackets,scaleSpellDamagePackets} from '../../spellEffects';
 import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
 import {startTurnSustainClock} from '../effects/durations';
 
@@ -59,10 +58,6 @@ function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:
  return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
-function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
- const scale=(v:number)=>scaleDamage(v,multiplier);
- return packets.map(p=>({...p,amount:scale(p.amount),...(p.precision===undefined?{}:{precision:scale(p.precision)})})).filter(p=>p.amount>0);
-}
 /** Shared bounded table contract. A missing scale rank is allowed for
  * non-spell activities only when no branch uses rank-dependent values.
  * Validate every branch before payment, not merely the rolled degree. */
@@ -78,7 +73,7 @@ export function resolveExplicitSaveOutcome(table:unknown,degree:DegreeOfSuccess,
  if(issue)throw Error(issue);
  if(!degrees.includes(degree)||!context.originId||!context.targetId)throw Error('Invalid outcome context');
  const outcome=(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[degree];
- return {explicit:true,packets:scalePackets(basePackets,outcome.damageMultiplier),
+ return {explicit:true,packets:scaleSpellDamagePackets(basePackets,outcome.damageMultiplier),
    conditions:outcome.conditions.map(c=>materializeCondition(c,context.rank??1,{casterId:context.originId,targetId:context.targetId})),
    persistent:(outcome.persistent??[]).map(p=>({...p})),...(outcome.forcedMovement?{forcedMovement:{...outcome.forcedMovement}}:{})};
 }

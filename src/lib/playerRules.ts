@@ -3,6 +3,7 @@ import {weaponHands,weaponAttackHands,weaponReady} from './playerEquipmentRules'
 export * from './playerEquipmentRules';
 export * from './playerBarbarianRules';
 import {combatReactionEligible} from './rules/integration/combatReactionDebit';
+import { ownedAttackTargetOffGuard } from './rules/imports/runtimeModifiers';
 import { inheritedResistance } from './rules/imports/inheritedResistance';
 import { exploitChoices, personalAntithesisAmount } from './rules/integration/thaumaturge';
 
@@ -68,7 +69,10 @@ function ownsFeat(actor:Pick<Combatant,'side'|'level'|'feats'>,name:string):bool
 }
 /** Dread Striker, feats:9SYnbjFgyucjhN5e (rogue 4): frightened creatures are off-guard to your attacks. */
 export function dreadStrikerOffGuard(attacker:Pick<Combatant,'side'|'level'|'feats'>,targetFrightened:boolean):boolean{
- return targetFrightened&&ownsFeat(attacker,'dread striker');
+ // Compatibility for existing callers; the source occurrence, not this
+ // helper, owns the predicate and off-guard contribution.
+ return attacker.side==='pc'&&ownedAttackTargetOffGuard({...attacker,id:'compat:attacker'},'compat:target',
+   new Set(targetFrightened?['frightened']:[]),new Set(['feats:9SYnbjFgyucjhN5e/rule:0']));
 }
 export function canDualWield(w:WeaponAttack):boolean{
  return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
@@ -367,7 +371,7 @@ type DruidFeatOwner=Partial<Pick<Combatant,'side'|'className'|'level'|'feats'|'p
 export function druidPoisonResistance(actor:DruidFeatOwner):number {
  const level=actor.level??0;
  if(actor.side!=='pc'||actor.className?.toLowerCase()!=='druid'||!Number.isSafeInteger(level)||level<2)return 0;
- return actor.feats?.some(f=>f.name.trim().toLowerCase()==='poison resistance'&&f.category==='Class'&&f.level>=2&&f.level<=level)?inheritedResistance(actor,'feats:0lieFKdwgNVXep7u'):0;
+ return inheritedResistance(actor,'feats:0lieFKdwgNVXep7u');
 }
 export function druidPersistentRecoveryDC(actor:DruidFeatOwner|undefined,type:string):number{
  if(type!=='fire'||actor?.side!=='pc'||actor.className?.toLowerCase()!=='druid')return 15;

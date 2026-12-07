@@ -30,6 +30,8 @@ export interface FeatSourceLink {
 }
 export interface ImportedFeat {
   sourceLink?: FeatSourceLink;
+  /** Pinned published identity captured when the feat is acquired from the compact compendium. */
+  publishedFeatSourceId?: string;
   id: string;
   name: string;
   category: 'Class' | 'Ancestry' | 'Skill' | 'General' | 'Archetype' | 'Feature';

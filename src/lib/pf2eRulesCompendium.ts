@@ -229,6 +229,7 @@ export function featFromCompendium(
   const isActive = actions !== 'passive';
   return {
     ...base,
+    ...(hit.sourceId?{publishedFeatSourceId:hit.sourceId}:{}),
     actions,
     summary,
     rulesText: hit.d,

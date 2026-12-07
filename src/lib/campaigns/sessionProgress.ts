@@ -42,7 +42,8 @@ export const buildInitialConvLog = (node: ConversationScene): ConvLogEntry[] => 
   return entries;
 };
 
-export const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
+export { SESSION_PROGRESS_PREFIX, sessionProgressKey } from './storageKeys';
+import { sessionProgressKey, legacySessionProgressKey, readSessionProgressRaw, combatProgressPrefix, combatProgressKey, matchingStorageKeys } from './storageKeys';
 
 export interface SavedSessionProgress {
   schemaVersion?: number;
@@ -92,18 +93,9 @@ export interface SavedSessionProgress {
   downtimeProgress?: DowntimeProgress;
 }
 
-export function sessionProgressKey(campaignId: string, sessionId: string): string {
-  return `${SESSION_PROGRESS_PREFIX}${campaignId}:${sessionId}`;
-}
-
 export function loadSessionProgress(campaignId: string, session: SessionModule): SavedSessionProgress | null {
   try {
-    const scopedRaw = localStorage.getItem(sessionProgressKey(campaignId, session.id));
-    const raw =
-      scopedRaw ??
-      (campaignId === 'camp-starstone-echoes'
-        ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${session.id}`)
-        : null);
+    const raw = readSessionProgressRaw(localStorage, campaignId, session.id);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedSessionProgress;
     if (
@@ -124,18 +116,11 @@ export function clearSessionProgress(campaignId: string, sessionId: string) {
   try {
     const scopedKey = sessionProgressKey(campaignId, sessionId);
     localStorage.removeItem(scopedKey);
-    if (campaignId === 'camp-starstone-echoes') {
-      localStorage.removeItem(`${SESSION_PROGRESS_PREFIX}${sessionId}`);
-    }
+    const legacyKey = legacySessionProgressKey(campaignId, sessionId);
+    if (legacyKey !== null) localStorage.removeItem(legacyKey);
     const subPrefix = `${scopedKey}:`;
-    const legacyPrefix = campaignId === 'camp-starstone-echoes' ? `${SESSION_PROGRESS_PREFIX}${sessionId}:` : null;
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith(subPrefix) || (legacyPrefix && k.startsWith(legacyPrefix)))) {
-        keysToRemove.push(k);
-      }
-    }
+    const legacyPrefix = legacyKey === null ? null : `${legacyKey}:`;
+    const keysToRemove = matchingStorageKeys(localStorage, key => key.startsWith(subPrefix) || (legacyPrefix !== null && key.startsWith(legacyPrefix)));
     keysToRemove.forEach((k) => localStorage.removeItem(k));
   } catch {
     // ignore storage errors
@@ -145,12 +130,9 @@ export function clearSessionProgress(campaignId: string, sessionId: string) {
 export function saveSessionProgress(campaignId: string, session: SessionModule, payload: SavedSessionProgress): void {
   localStorage.setItem(sessionProgressKey(campaignId, session.id), JSON.stringify(payload));
   // Only prune obsolete combat checkpoints after the parent save succeeds.
-  const combatPrefix = sessionProgressKey(campaignId, session.id) + ':combat:';
-  const currentKey = combatPrefix + encodeURIComponent(payload.currentNodeId) + ':v' + (session.schemaVersion ?? 0);
-  const obsolete: string[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith(combatPrefix) && key !== currentKey) obsolete.push(key);
-  }
+  const parentKey = sessionProgressKey(campaignId, session.id);
+  const combatPrefix = combatProgressPrefix(parentKey);
+  const currentKey = combatProgressKey(parentKey, payload.currentNodeId, session.schemaVersion);
+  const obsolete = matchingStorageKeys(localStorage, key => key.startsWith(combatPrefix) && key !== currentKey);
   for (const key of obsolete) localStorage.removeItem(key);
 }

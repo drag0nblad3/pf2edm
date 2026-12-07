@@ -1,5 +1,5 @@
 import type { Combatant,WeaponAttack } from '../../../types/pf2e';
-import { resolveInheritedStatistic,type FeatRuleCatalog } from './runtimeModifiers';
+import { resolveInheritedStatistic,sourceRecords,type FeatRuleCatalog } from './runtimeModifiers';
 import { projectScopedOptions,refreshScopedEffect } from '../effects/sourceScopedEffects';
 import raw from '../../../data/compendium/runtime-strike-feat-rules.json';
 
@@ -17,7 +17,7 @@ const mountainOption='target:mark:mountain-strategy';
 const mountainScope=(ownerId:string,targetId:string)=>({ownerId,targetId,sourceId:mountainSource,option:mountainOption});
 function ownsMountainStrategy(owner:Combatant){
  const r=catalog.records.find(r=>r.id===mountainSource);
- return !!r&&r.type==='feat'&&!r.parentId&&r.system.actionType.value==='passive'&&['ORC','OGL'].includes(r.publication.license)&&!!owner.feats?.some(f=>norm(f.name)===norm(r.name)&&(!f.sourceBook||f.sourceBook===r.publication.title)&&(f.actions===undefined||f.actions==='passive'));
+ return !!r&&r.type==='feat'&&!r.parentId&&r.system.actionType.value==='passive'&&['ORC','OGL'].includes(r.publication.license)&&!!owner.feats?.some(f=>(owner.level===undefined||f.level<=owner.level)&&(f.actions===undefined||f.actions==='passive')&&sourceRecords(f,catalog,{requireCompendiumId:true}).some(record=>record.id===r.id));
 }
 /** Trigger only from a settled critical attack with positive mitigated damage.
  * The victim owns the mark and counts ten starts of their own turn. */
@@ -73,7 +73,7 @@ export function inheritedStrikeDamage(attacker:Combatant,target:Combatant,weapon
  const result=resolveInheritedStatistic(attacker,{
    selector:'damage',baseIncludesFeatModifiers:false,options,activeOptions,
    sourceSelectors:['damage','strike-damage',unarmed?'unarmed-damage':'weapon-damage'],
-   ruleIds:ids,
+   ruleIds:ids,requireCompendiumId:true,
  },0,[],{...catalog,records});
  return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
 }

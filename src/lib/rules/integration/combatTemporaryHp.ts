@@ -1,24 +1,27 @@
 import type {Combatant} from '../../../types/pf2e';
 import {grantTemporaryHp,expireTemporaryHp,type Vitality} from '../effects/vitality';
-import {advanceDuration} from '../effects/durations';
-type Pool=Pick<Combatant,'tempHp'|'temporaryHpSource'|'temporaryHpExpiresWith'|'temporaryHpExpiresAtStartOf'|'rageTempHp'|'chaliceTempHp'|'hymnTempHpSourceId'>;
+import {advanceDuration,isValidEffectDuration,type Boundary,type EffectDuration} from '../effects/durations';
+type TurnDuration=Extract<EffectDuration,{kind:'turns'}>;
+type Pool=Pick<Combatant,'tempHp'|'temporaryHpSource'|'temporaryHpExpiresWith'|'temporaryHpTurnDuration'|'rageTempHp'|'hymnTempHpSourceId'>;
 function vitality(actor:Pool):Vitality{
  return {hp:0,maxHp:0,temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:0,wounded:0,doomed:0,drained:0,dead:false};
 }
 /** Exactly one pool, with a stable grant ID. Displaced grants never return. */
-export function grantCombatTemporaryHp<T extends Pool>(actor:T,amount:number,source:string,replace=amount>actor.tempHp,expiresWith?:Combatant['temporaryHpExpiresWith'],expiresAtStartOf?:string):T{
+export function grantCombatTemporaryHp<T extends Pool>(actor:T,amount:number,source:string,replace=amount>actor.tempHp,expiresWith?:Combatant['temporaryHpExpiresWith'],expiresAtStartOf?:string,duration?:TurnDuration):T{
+ const clock:TurnDuration|undefined=expiresAtStartOf?{kind:'turns',actorId:expiresAtStartOf,boundary:'start',remaining:1}:duration;
+ if(expiresAtStartOf&&duration||clock&&!isValidEffectDuration(clock))throw Error('Invalid temporary HP duration');
  const next=grantTemporaryHp(vitality(actor),amount,source,replace);
  if(!replace)return actor;
- return {...actor,tempHp:next.temporaryHp,temporaryHpSource:amount>0?source:undefined,temporaryHpExpiresWith:amount>0?expiresWith:undefined,temporaryHpExpiresAtStartOf:amount>0?expiresAtStartOf:undefined,rageTempHp:false,chaliceTempHp:undefined,hymnTempHpSourceId:undefined};
+ return {...actor,tempHp:next.temporaryHp,temporaryHpSource:amount>0?source:undefined,temporaryHpExpiresWith:amount>0?expiresWith:undefined,temporaryHpTurnDuration:amount>0&&clock?{...clock}:undefined,rageTempHp:false,hymnTempHpSourceId:undefined};
 }
 export function expireCombatTemporaryHp<T extends Pool>(actor:T,source:string):T{
  if(actor.temporaryHpSource!==source)return actor;
  const next=expireTemporaryHp(vitality(actor),source);
- return {...actor,tempHp:next.temporaryHp,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpExpiresAtStartOf:undefined,rageTempHp:false,chaliceTempHp:undefined,hymnTempHpSourceId:undefined};
+ return {...actor,tempHp:next.temporaryHp,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpTurnDuration:undefined,rageTempHp:false,hymnTempHpSourceId:undefined};
 }
 /** Damage consumes the selected pool; its identity survives partial absorption. */
 export function settleCombatTemporaryHp<T extends Pool>(actor:T,remaining:number):T{
- return remaining>0?{...actor,tempHp:remaining}:{...actor,tempHp:0,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpExpiresAtStartOf:undefined,rageTempHp:false,chaliceTempHp:undefined,hymnTempHpSourceId:undefined};
+ return remaining>0?{...actor,tempHp:remaining}:{...actor,tempHp:0,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpTurnDuration:undefined,rageTempHp:false,hymnTempHpSourceId:undefined};
 }
 
 /** One generic condition-bound expiration, used at live condition boundaries. */
@@ -29,8 +32,16 @@ export function reconcileCombatTemporaryHp<T extends Pool & Pick<Combatant,'cond
 }
 
 /** Expiry is owned by the selected pool, not a specific spell. */
+export function advanceCombatTemporaryHp<T extends Pool>(actor:T,ownerIds:ReadonlySet<string>,boundary:Boundary):T{
+ const clock=actor.temporaryHpTurnDuration;
+ if(!clock)return actor;
+ if(actor.tempHp<=0||!actor.temporaryHpSource)return {...actor,temporaryHpTurnDuration:undefined};
+ if(!ownerIds.has(clock.actorId)||clock.boundary!==boundary)return actor;
+ const next=advanceDuration(clock,{kind:'turn',actorId:clock.actorId,boundary});
+ return next?.kind==='turns'?{...actor,temporaryHpTurnDuration:next}:expireCombatTemporaryHp(actor,actor.temporaryHpSource);
+}
 export function expireCombatTemporaryHpAtStart<T extends Pool>(actor:T,ownerIds:readonly string[]):T{
- return actor.temporaryHpSource&&actor.temporaryHpExpiresAtStartOf&&ownerIds.includes(actor.temporaryHpExpiresAtStartOf)?expireCombatTemporaryHp(actor,actor.temporaryHpSource):actor;
+ return advanceCombatTemporaryHp(actor,new Set(ownerIds),'start');
 }
 /** A recorded pool selection is bound to the current recipient pool. A stale
  * selection must not silently overwrite a different source or remaining HP.
@@ -58,17 +69,3 @@ export function grantSustainedTemporaryHp(actor:Combatant,condition:import('../.
  return grantCombatTemporaryHp(actor,amount,source,amount>=actor.tempHp,expiresWith,owner);
 }
 
-/** Legacy chalice grants already carry their exact owner and turn-end clock.
- * Advance that clock at the shared condition boundary, including skipped
- * initiative slots. The selected pool is the only pool that can expire. */
-export const CHALICE_TEMP_HP_SOURCE='class:drink-from-the-chalice';
-export function expireChaliceTempHp<T extends Pool>(actor:T,endingIds:ReadonlySet<string>):T{
- const grant=actor.chaliceTempHp;
- if(!grant)return actor;
- const source=CHALICE_TEMP_HP_SOURCE+':'+grant.sourceId;
- if(actor.tempHp<=0||actor.temporaryHpSource!==source)return {...actor,chaliceTempHp:undefined};
- if(!endingIds.has(grant.sourceId))return actor;
- const remaining=advanceDuration({kind:'turns',actorId:grant.sourceId,boundary:'end',remaining:grant.turnEndsRemaining},
-  {kind:'turn',actorId:grant.sourceId,boundary:'end'});
- return remaining?.kind==='turns'&&remaining.remaining===1?{...actor,chaliceTempHp:{...grant,turnEndsRemaining:1}}:expireCombatTemporaryHp(actor,source);
-}

@@ -86,7 +86,7 @@ export function getCritSpecDescription(group: WeaponGroup): CritSpecEffect {
  * Classifies ALL official PF2e Remastered & splatbook feats into executable combat metadata
  * while guaranteeing every single imported feat is preserved.
  */
-export function classifyImportedFeat(
+function classifyFeatDisplay(
   name: string,
   category: ImportedFeat['category'],
   level: number,
@@ -263,4 +263,12 @@ export function classifyImportedFeat(
     summary: `Imported ${category} option (Lvl ${level})${extra ? ` · ${extra}` : ''}. Use external rule requests or manual adjudication.`,
     ruleStatus: 'custom',
   };
+}
+
+/** Link at acquisition, never by recovering a runtime display name. The
+ * compact lookup exposes only explicit or uniquely verified source IDs. */
+export function classifyImportedFeat(name:string,category:ImportedFeat['category'],level:number,extra?:string):ImportedFeat {
+ const feat=classifyFeatDisplay(name,category,level,extra);
+ const sourceId=lookupCompendiumFeat(name)?.sourceId;
+ return sourceId?{...feat,publishedFeatSourceId:sourceId}:feat;
 }

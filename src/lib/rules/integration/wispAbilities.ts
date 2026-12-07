@@ -2,16 +2,15 @@ import {thaumaturgeLanternLights} from './thaumaturge';
 import type {Combatant,GridTile,MapLightSource,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
+import {conditionTransition} from './conditionTransitionDefinitions';
 import {hasReviewedWispImmunity,wispRootId} from './wispSpellImmunity';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
+import {abilityResourceIssue,abilitySpendEffect,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
-import {dieRollerFromRandom} from '../resolution/checks';
-import {applyCombatHealing} from './combatHealing';
 import type {StrikeGeometry} from './atomicStrike';
-import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark,clearWispDark} from './wispVisibility';
+import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark} from './wispVisibility';
 
 export const WISP_FEED='creature:wisp-feed-on-fear';
 const source={id:WISP_FEED,kind:'creature' as const,name:'Feed on Fear'};
@@ -19,7 +18,7 @@ const frequency:AbilityFrequency={kind:'scope',scope:'round',limit:1};
 const feedKey=wispRootId+'/item:F8xpT7h5a5ZviXU5';
 const feedText="Published rule (manual unless separately automated): Frequency once per round\n\nRequirements An enemy within 15 feet is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying]\n\n\nEffect The will-o'-wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.";
 const glowText="Published rule (manual unless separately automated): 20 feet.\n\nA will-o'-wisp is itself naturally invisible, but glows with a colored light, casting bright light in the aura and making it visible.";
-function ownsFeed(actor:Combatant):boolean{
+export function ownsFeed(actor:Combatant):boolean{
  return hasReviewedWispImmunity(actor)&&!actor.defeated&&actor.currentHp>0&&
   actor.abilities?.filter(a=>a.name==='Feed on Fear'&&a.actions===1&&a.description===feedText&&a.traits?.length===1&&a.traits[0]==='concentrate').length===1;
 }
@@ -61,29 +60,8 @@ export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:A
   !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed frightened or dying opponent within 15 feet';
  return abilityResourceIssue(actor.abilityResources,actor.id,feedKey,frequency,clock);
 }
-export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:WISP_FEED+':effect',type:WISP_FEED,data:{}}]};
+export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[conditionTransition(WISP_FEED+':effect',{operation:'remove',names:['Wisp Go Dark']}),{id:WISP_FEED+':heal',type:'primitive.native-healing',data:{recipient:'origin',formula:'2d4',magical:false}},abilitySpendEffect(WISP_FEED+':frequency',feedKey,frequency)]};
 export function wispFeedRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:WISP_FEED,targetIds:[]};}
-export function createWispFeedHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
- const clock={encounterId:geometry.encounter.id,round:geometry.round};
- const check=(state:readonly Combatant[],actorId:string)=>{
-  const actor=state.find(c=>c.id===actorId);
-  return !actor||geometry.turnOwnerId!==actorId?'Not the acting Wisp':wispFeedIssue(actor,state,clock,geometry.tileMap);
- };
- return {type:WISP_FEED,validate(state,i):RuleIssue[]{const issue=check(state,i.action.context.actorId);return issue?[{code:'feed-unavailable',ruleId:WISP_FEED,message:issue,source}]:[];},
-  begin(state,i,random){
-   const actorId=i.action.context.actorId,issue=check(state,actorId);
-   if(issue)throw Error(issue);
-   const roll=dieRollerFromRandom(random),amount=roll(4)+roll(4);
-   return {status:'continue',changes:[{id:i.occurrenceId,type:'wisp.feed',entityId:actorId,source,data:{...clock,amount}}],events:[],trace:[{phase:'effect',ruleId:WISP_FEED,outcome:'applied',detail:'Feed on Fear: '+amount+' healing',source}]};
-  }};
-}
-export function applyWispFeedChange(state:readonly Combatant[],change:StateChange):Combatant[]{
- const actor=state.find(c=>c.id===change.entityId),d=change.data;
- if(change.type!=='wisp.feed'||!actor||!ownsFeed(actor)||!hasReviewedWispGlow(actor)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<2||d.amount>8)throw Error('Invalid Feed on Fear mutation');
- const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,feedKey,frequency,{encounterId:d.encounterId,round:d.round});
- return applyCombatHealing(state.map(c=>c.id===actor.id?{...c,abilityResources,conditions:clearWispDark(c.conditions)}:c),actor.id,d.amount).state;
-}
-
 const darkSource={id:WISP_DARK,kind:'creature' as const,name:'Go Dark'};
 export function wispGoDarkIssue(actor:Combatant):string|undefined{
  if(!ownsWispGoDark(actor)||!hasReviewedWispGlow(actor))return 'Exact Go Dark and Glow source unavailable';

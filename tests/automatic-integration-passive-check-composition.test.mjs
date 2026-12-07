@@ -23,7 +23,7 @@ for(const n of c.nodes){
  const r=raw.get(n.id),owner='fixture:'+n.id;
  const source={id:n.id,kind:'feat',name:n.name,origin:'foundryvtt/pf2e@'+c.revision+':'+r.file,edition:r.publication.remaster?'remaster':'legacy'};
  const acquisition={ownerId:owner,documentId:n.id,instanceId:'fixture',kind:'intrinsic',activation:'active'};
- const feat={id:'feat-fixture',name:n.name,sourceBook:r.publication.title,level:n.level,actions:'passive'};
+ const feat={id:'feat-fixture',publishedFeatSourceId:n.id,name:n.name,sourceBook:r.publication.title,level:n.level,actions:'passive'};
  const actor={id:owner,feats:[feat]};
  const ops=n.operations.filter(o=>o.scope==='effect-save'||o.scope==='action-degree');
  for(const o of ops){

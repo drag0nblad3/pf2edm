@@ -96,3 +96,34 @@ test('direct authored data is exact-source and revision gated',()=>{
  assert.equal(descriptive.status,'descriptive');
  assert.equal(descriptive.steps.length,0);
 });
+
+test('direct role-aware declarations preserve source intent and ownership',()=>{
+ const context={...ctx,sourceRevision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'};
+ const heal='<p>You gain temporary Hit Points.</p>';
+ const passive=translateProse(heal,context)[0];
+ assert.equal(passive.directTranslation.role,'passive-effect');
+ assert.equal(passive.steps[0].input.policy,'declaration-not-second-application');
+ const shield="<p><strong>Trigger</strong> The monster has its shield raised and takes damage from a physical attack.</p>";
+ const localized=translateProse(shield,{...context,directSourceScope:{sourceLayer:'localization',localizationKey:'PF2E.NPC.Abilities.Glossary.ShieldBlock'}})[0];
+ assert.equal(localized.directTranslation.role,'reaction-trigger');
+ assert.equal(localized.steps[0].primitive,'composition.predicate');
+ assert.notEqual(translateProse(shield,context)[0].directTranslation?.id,'shield-block-trigger-native');
+ const heightening=translateProse('<p><strong>Heightened (6th)</strong> The status bonus increases to +2.</p>',context)[0];
+ assert.equal(heightening.directTranslation.role,'spell-rank-patch');
+ assert.equal(heightening.steps[0].input.kind,'patch');
+});
+
+test('authored list options retain exact position and explicit branch intent',()=>{
+ const context={...ctx,sourceRevision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'};
+ const cook='<li><strong>Cook</strong> Cool, warm, or flavor 1 pound of nonliving material.</li>';
+ const lift='<li><strong>Lift</strong> Slowly lift an unattended object of light Bulk or less 1 foot off the ground.</li>';
+ const rows=translateProse('<ul>'+cook+lift+'</ul>',context).filter(r=>r.status!=='structural');
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows.map(r=>r.directTranslation.role),['list-option','list-option']);
+ assert.equal(rows[0].steps[0].input.option,'cook');
+ assert.equal(rows[1].steps[0].input.option,'lift');
+ assert.equal(rows[0].steps[0].input.exclusiveGroupBinding,rows[1].steps[0].input.exclusiveGroupBinding);
+ const reordered=translateProse('<ul>'+lift+cook+'</ul>',context).filter(r=>r.status!=='structural');
+ assert.ok(reordered.every(r=>r.family!=='direct-authored'));
+ assert.ok(translateProse('<ul>'+cook+lift+'</ul>',{...context,sourceRevision:'changed'}).every(r=>r.family!=='direct-authored'));
+});

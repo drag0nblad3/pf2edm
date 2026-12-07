@@ -81,7 +81,8 @@ assert.equal(planCriticalSpecialization({...swordExpert,className:'Barbarian'},l
 const clubExpert={...swordExpert,weapons:[{...criticalSword,group:'club' as const}]};
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([clubExpert,largeEnemy]),request,0,geometry,new SeededRandom(42)).snapshot.revision,0);
 
-export const grant=(name:string)=>({name}) as NonNullable<Combatant['feats']>[number];
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+export const grant=(name:string)=>name==='Double Slice'?classifyImportedFeat(name,'Class',1):({name}) as NonNullable<Combatant['feats']>[number];
 export const firstWeapon={...sword,group:'sword' as const,hands:1,traits:['agile'],damageBonus:10};
 export const secondWeapon={...firstWeapon,id:'other',name:'Other sword',traits:[]};
 export const dual={...hero,feats:[grant('Double Slice'),grant('Twin Takedown')],weapons:[firstWeapon,secondWeapon],heldWeaponHands:{sword:1,other:1},shieldHeld:false,huntedPreyId:'enemy',attacksThisTurn:1};

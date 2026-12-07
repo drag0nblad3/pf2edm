@@ -1,5 +1,5 @@
 import { hasActionGrant } from '../imports/actionGrants';
-import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from './bosunPike';
+import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange } from '../core/contracts';
@@ -100,7 +100,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(saved.id==='pike-and-strike'&&saved.weapons.length===1&&saved.pikeHit&&r.status!=='disrupted'){
        const actor=find(working,saved.actorId),target=find(working,saved.targetId);
        const dest=actor&&target?bosunPikeShift(actor,target,working,geometry.encounter,geometry.tileMap):undefined;
-       if(dest&&target)append({changes:[{id:parent.id+':pike-shift',type:'strike.pike-shift',entityId:target.id,source:invocation.action.definition.source,data:{...dest,originX:target.x,originY:target.y,originZ:target.zFt,actorId:saved.actorId}}]});
+       if(dest&&target)append({changes:[{id:parent.id+':pike-shift',type:FORCED_STEP_EFFECT,entityId:target.id,source:invocation.action.definition.source,data:{...dest,originX:target.x,originY:target.y,originZ:target.zFt,actorId:saved.actorId}}]});
      }
    };
    if(response){

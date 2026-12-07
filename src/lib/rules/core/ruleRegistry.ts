@@ -1,11 +1,123 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDamageDefense, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
-import { validateActionDefinition, validElement } from './definitionValidation';
+import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
+import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
+
+/** Production stat elements return ordinary typed candidates; the owning
+ * statistic still decides its base, stacking and applicability. No state writes. */
+const invalid = (element: RuleElement, message: string) => ({
+  issues: [{ code: 'invalid-element-data', ruleId: element.id, source: element.source, message }],
+});
+const flatModifier: RuleElementHandler = {
+  type: 'FlatModifier',
+  collect(element) {
+    const { selector, type, value } = element.data;
+    const candidate = { id: element.id, source: element.source, selector, type, value };
+    if (Object.keys(element.data).some(k => !['selector', 'type', 'value'].includes(k)) ||
+        !validModifier(candidate) || !Number.isSafeInteger(value))
+      return invalid(element, 'Expected one literal typed statistic modifier');
+    return { modifiers: [candidate as RuleModifier] };
+  },
+};
+const ephemeralOffGuard: RuleElementHandler = {
+  type: 'EphemeralEffect',
+  collect(element, context) {
+    // Only this bounded target-local condition is supported. It is a
+    // check-time contribution, not a persistent condition or an actor mutation.
+    if (element.data.condition !== 'off-guard' || element.data.selector !== 'ac' ||
+        Object.keys(element.data).length !== 2 || context.targetIds.length !== 1 ||
+        context.targetIds[0] === context.actorId)
+      return invalid(element, 'Expected a target-local off-guard AC contribution');
+    return { modifiers: [{ id: element.id, source: element.source, selector: 'ac',
+      type: 'circumstance', value: -2 }] };
+  },
+};
+
+const degreeImprovement: RuleElementHandler = {
+  type: 'AdjustDegreeOfSuccess',
+  collect(element, context) {
+    const { selector, from } = element.data;
+    if (Object.keys(element.data).length !== 2 || typeof selector !== 'string' ||
+        !context.roll || context.roll.selector !== selector ||
+        !['attack', 'skill', 'save'].includes(context.roll.kind) ||
+        context.roll.subjectId !== context.actorId || !Array.isArray(from) || !from.length ||
+        new Set(from).size !== from.length ||
+        from.some(d => !['criticalFailure', 'failure', 'success', 'criticalSuccess'].includes(d)))
+      return invalid(element, 'Expected an exact scoped one-step degree improvement');
+    return { degreeAdjustments: [{ id: element.id, source: element.source,
+      from: from as RuleDegreeAdjustment['from'], shift: 1 }] };
+  },
+};
+
+const damageTypes = new Set(['acid','bleed','poison','bludgeoning','piercing','slashing','cold',
+  'electricity','fire','force','mental','sonic','spirit','vitality','void']);
+const damageDice: RuleElementHandler = {
+  type: 'DamageDice',
+  collect(element, context) {
+    const { selector, count, sides, type, category, criticalOnly, doubleOnCritical } = element.data;
+    if (Object.keys(element.data).some(k => !['selector','count','sides','type','category','criticalOnly','doubleOnCritical'].includes(k)) ||
+        !context.roll || context.roll.kind !== 'damage' || context.roll.selector !== selector ||
+        context.roll.subjectId !== context.actorId || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > 10 ||
+        typeof sides !== 'number' || ![4,6,8,10,12].includes(sides) ||
+        typeof type !== 'string' || !damageTypes.has(type) ||
+        (category !== 'ordinary' && category !== 'precision' && category !== 'persistent') ||
+        (type === 'bleed' && category !== 'persistent') || typeof criticalOnly !== 'boolean' ||
+        (doubleOnCritical !== undefined && typeof doubleOnCritical !== 'boolean') ||
+        (criticalOnly && doubleOnCritical === true))
+      return invalid(element, 'Expected a scoped bounded damage dice term');
+    return { damageDice: [{ id: element.id, source: element.source, count, sides, type, category,
+      criticalOnly, ...(doubleOnCritical === undefined ? {} : { doubleOnCritical }) }] };
+  },
+};
+
+function damageDefense(kind: RuleDamageDefense['kind']): RuleElementHandler {
+  return {
+    type: kind === 'resistance' ? 'Resistance' : 'Weakness',
+    collect(element, context) {
+      const { type, value } = element.data;
+      if (Object.keys(element.data).length !== 2 ||
+          context.roll?.kind !== 'damage' || context.roll.selector !== 'damage-mitigation' ||
+          context.roll.subjectId !== context.actorId ||
+          typeof type !== 'string' || (!damageTypes.has(type) && !['physical','all-damage','precision','all'].includes(type)) ||
+          typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+        return invalid(element, 'Expected one bound literal damage defense');
+      return { damageDefenses: [{ id: element.id, source: element.source, kind,
+        require: [type === 'all' ? 'all-damage' : type], value }] };
+    },
+  };
+}
+
+// The derived namespace is reserved for registry output, never for raw
+// activation facts. Derived dependencies use the shared scheduler.
+const ownedOptionPrefix = 'owned-option:';
+const derivedDependencies=(p:Predicate|undefined)=>rollOptionDependencies(p).filter(o=>o.startsWith(ownedOptionPrefix));
+const rollOption: RuleElementHandler = {
+  type: 'RollOption',
+  collect(element, context) {
+    const { option, selector } = element.data;
+    if (Object.keys(element.data).length !== 2 || typeof option !== 'string' ||
+        !/^owned-option:[a-z0-9][a-z0-9:_-]*$/.test(option) ||
+        typeof selector !== 'string' || !context.roll ||
+        context.roll.selector !== selector || context.roll.subjectId !== context.actorId)
+      return invalid(element, 'Expected a scoped literal option');
+    return { rollOptions: [{ id: element.id, source: element.source, option }] };
+  },
+};
 
 /** Construct per ruleset/version; duplicate registrations are configuration errors. */
 export class RuleRegistry {
   private readonly actions = new Map<string, ActionDefinition>();
   private readonly handlers = new Map<string, RuleElementHandler>();
+
+  constructor() {
+    this.registerElement(flatModifier);
+    this.registerElement(ephemeralOffGuard);
+    this.registerElement(degreeImprovement);
+    this.registerElement(rollOption);
+    this.registerElement(damageDice);
+    this.registerElement(damageDefense('resistance'));
+    this.registerElement(damageDefense('weakness'));
+  }
 
   registerAction(action: ActionDefinition): void {
     this.registerActions([action]);
@@ -30,11 +142,18 @@ export class RuleRegistry {
     if (!handler.type || this.handlers.has(handler.type)) throw new Error('Invalid or duplicate rule element handler: ' + handler.type);
     this.handlers.set(handler.type, handler);
   }
-  collect(elements: readonly RuleElement[], context: RuleContext): {
-    modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
+  collect(elements: readonly RuleElement[], context: RuleContext, knownDerivedOptions: readonly string[] = []): {
+    damageDice: readonly RuleDamageDice[]; damageDefenses: readonly RuleDamageDefense[];
+    rollOptions: readonly RuleRollOption[]; options: readonly string[];
+    degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
-    const seen = new Set<string>();
+    const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
+    const damageDefenses: RuleDamageDefense[] = [];
+    const seen = new Set<string>(), valid: RuleElement[] = [];
+    const rollOptions: RuleRollOption[] = [];
+    // Strip any preinjected derived values. Every invocation recomputes them.
+    const base = { ...context, options: context.options.filter(o => !o.startsWith(ownedOptionPrefix)) };
     for (const element of elements) {
       if (!validElement(element)) {
         issues.push({ code: 'invalid-element', ruleId: element?.id ?? 'unknown-element', message: 'Malformed rule element' });
@@ -50,13 +169,55 @@ export class RuleRegistry {
         issues.push({ code: 'unsupported-element', ruleId: element.id, message: 'No handler for ' + element.type, source: element.source });
         continue;
       }
-      if (!matchesPredicate(element.predicate, context)) continue;
-      const result = handler.collect(element, context);
+      valid.push(element);
+    }
+    // Bound registry elements share the existing dependency scheduler.
+    // Inventory includes known absent producers (e.g. an unowned feat).
+    type BoundProducer={element:RuleElement;output:RuleRollOption};
+    const groups=new Map<string,BoundProducer[]>();
+    for(const option of knownDerivedOptions){
+      if(!/^owned-option:[a-z0-9][a-z0-9:_-]*$/.test(option)){
+        issues.push({code:'invalid-option-inventory',ruleId:context.actionId,message:'Invalid derived option inventory'});continue;
+      }
+      groups.set(option,[]);
+    }
+    for(const element of valid.filter(e=>e.type==='RollOption')){
+      const result=rollOption.collect(element,base);
+      issues.push(...(result.issues??[]));
+      for(const output of result.rollOptions??[]){
+        if(!groups.has(output.option))groups.set(output.option,[]);
+        groups.get(output.option)!.push({element,output});
+      }
+    }
+    const options=new Set(base.options),known=new Set(base.options);
+    const optionIssues:RuleIssue[]=[];
+    if(groups.size>1024||valid.length>4096)optionIssues.push({code:'invalid-option-inventory',ruleId:context.actionId,message:'Option inventory exceeds bounds'});
+    if(issues.length&&groups.size)optionIssues.push({code:'invalid-option-producer',ruleId:context.actionId,message:'Producer inventory contains invalid elements'});
+    settleRollOptionDependencies(groups,({element})=>derivedDependencies(element.predicate),({element,output})=>{
+      if(derivedDependencies(element.predicate).some(o=>!known.has(o))){
+        optionIssues.push({code:'unknown-option-predicate',ruleId:element.id,message:'Derived option inventory incomplete'});return new Set<string>();
+      }
+      if(!matchesPredicate(element.predicate,{...base,options:[...options]}))return new Set<string>();
+      rollOptions.push(output);return new Set([output.option]);
+    },options,known,optionIssues);
+    issues.push(...optionIssues);
+    if(optionIssues.length){rollOptions.length=0;options.clear();for(const o of base.options)options.add(o);}
+    const effective={...base,options:[...options]};
+    for(const element of valid.filter(e=>e.type!=='RollOption')){
+      const deps=derivedDependencies(element.predicate);
+      if(deps.length&&(optionIssues.length||deps.some(o=>!known.has(o)))){
+        issues.push({code:'unknown-option-predicate',ruleId:element.id,message:'Derived option context incomplete'});continue;
+      }
+      if (!matchesPredicate(element.predicate, effective)) continue;
+      const result = this.handlers.get(element.type)!.collect(element, effective);
       modifiers.push(...(result.modifiers ?? []));
+      degreeAdjustments.push(...(result.degreeAdjustments ?? []));
+      dice.push(...(result.damageDice ?? []));
+      damageDefenses.push(...(result.damageDefenses ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, exceptions, requirements, issues };
+    return { modifiers, degreeAdjustments, damageDice: dice, damageDefenses, exceptions, requirements, issues, rollOptions, options: effective.options };
   }
 }

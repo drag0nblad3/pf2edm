@@ -1,3 +1,4 @@
+import {sourceImmunityBlocks,GOBLIN_SONG_IMMUNITY,CRINGE_IMMUNITY} from '../src/lib/rules/integration/combatSourceImmunity';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, WeaponAttack } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
@@ -307,13 +308,11 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const frightenedA = { ...afterA, conditions: [...afterA.conditions, { name: 'Frightened' as const, value: 2 }] };
   assert.equal(resolveEffectiveSave(frightenedA, 'will').total, 3);
 
-  // Critical success -> 10 rounds; Critical failure -> target added to goblinSongImmuneByActorId.
   const critRes = dispatchCombatAction(snap0, goblinSongRequest('gs-crit', goblin.id, ['e1']), 0, geometryFor(tiles, goblin.id), seqRandom([d20Roll(20)]));
   assert.equal(critRes.snapshot.state.find((c) => c.id === 'e1')?.conditions.find((c) => c.name === 'Goblin Song')?.durationRounds, 10);
 
   const cfRes = dispatchCombatAction(snap0, goblinSongRequest('gs-cf', goblin.id, ['e2']), 0, geometryFor(tiles, goblin.id), seqRandom([d20Roll(1)]));
-  assert.ok(cfRes.snapshot.state.find((c) => c.id === goblin.id)?.goblinSongImmuneByActorId?.includes('e2'));
-  // Re-targeting immune creature is rejected.
+  assert.ok(sourceImmunityBlocks(cfRes.snapshot.state.find(c=>c.id==='e2')!,GOBLIN_SONG_IMMUNITY,goblin.id));
   const retry = dispatchCombatAction(cfRes.snapshot, goblinSongRequest('gs-retry', goblin.id, ['e2']), cfRes.snapshot.revision, geometryFor(tiles, goblin.id), seqRandom([d20Roll(15)]));
   assert.equal(retry.route.route === 'resolver' ? retry.route.result.status : 'legacy', 'rejected');
 
@@ -401,11 +400,9 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
     heldWeaponHands: { 'rs-sword': 1 },
   });
   const cells = scamperReachableCells(kobold, encounter, tiles, [kobold, foeAdj]);
-  // With +5 ft status Speed (30 ft = 6 squares), (8,2) wouldn't work because enemy is at (3,2); going left to (0,2) is 10 ft, or (2,8) is 30 ft!
   assert.ok(cells.has('2,8'), 'Scamper +5 ft status Speed reaches 30 ft away');
   assert.ok(!cells.has('3,3'), 'Scamper forbids ending adjacent to an enemy');
 
-  // Dispatch Scamper from (2,2) to (2,8) — leaving (2,2) triggers enemy Reactive Strike!
   // Reactive Strike attackBonus 9 + nat 10 = 19: beats base AC 18, MISSES Scamper AC 20 (+2 circumstance)!
   const snap0 = initialCombatantSnapshot([kobold, foeAdj]);
   const started = dispatchCombatAction(snap0, scamperRequest('sc-1', kobold.id, 2, 8), 0, geometryFor(tiles, kobold.id), seqRandom([d20Roll(10)]));
@@ -413,7 +410,6 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.equal(started.route.result.status, 'pending');
   const pending = started.route.result.status === 'pending' ? started.route.result.pending : undefined;
   assert.ok(pending?.choices.some((c) => c.actionId === 'reaction:reactive-strike'));
-  // While pending inside Scamper, kobold's workingState has Scamper condition (+2 circumstance AC vs Reactive Strike).
   const midKobold = pending!.workingState.find((c) => c.id === kobold.id)!;
   assert.equal(getEffectiveAC(midKobold, foeAdj, pending!.workingState, tiles).ac, 20);
 
@@ -432,6 +428,9 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.equal(finalKobold.y, 8);
   assert.equal(finalKobold.currentHp, 24, 'Reactive Strike roll 19 missed AC 20 thanks to Scamper +2 circumstance AC');
   assert.ok(!finalKobold.conditions.some((c) => c.name === 'Scamper'), 'Scamper condition cleared after movement finishes');
+  const scamperChanges=finished.snapshot.receipts.at(-1)!.changes;
+  assert.equal(scamperChanges.filter(c=>c.type==='ancestry.scamper-start').length,1);
+  assert.equal(scamperChanges.filter(c=>c.type==='ancestry.scamper-end').length,1);
 }
 
 // 6. Cringe defensive reaction window: reduces critical Strike damage by level + 2 after doubling & sets immunity
@@ -469,9 +468,9 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const afterKobold = settled.snapshot.state.find((c) => c.id === kobold.id)!;
   assert.equal(afterKobold.currentHp, 25, 'Cringe reduced doubled 20 crit damage by 5 to 15');
   assert.equal(afterKobold.reactionAvailable, false);
-  assert.ok(afterKobold.cringeImmuneByActorId?.includes(attacker.id));
+  assert.ok(sourceImmunityBlocks(settled.snapshot.state.find(c=>c.id===attacker.id)!,CRINGE_IMMUNITY,kobold.id));
 
-  // Second crit from the same attacker (even with refreshed reaction) cannot trigger Cringe due to 24h immunity.
+  // Second crit cannot reopen Cringe.
   const refreshed = initialCombatantSnapshot(settled.snapshot.state.map((c) => (c.id === kobold.id ? { ...c, reactionAvailable: true } : { ...c, actionsRemaining: 3, attacksThisTurn: 0 })));
   const second = dispatchCombatAction(refreshed, strikeRequest('cr-2', attacker.id, kobold.id, 'axe'), 0, geometryFor(tiles, attacker.id, true), seqRandom([d20Roll(20), dRoll(8, 6)]));
   assert.equal(second.route.route, 'resolver');

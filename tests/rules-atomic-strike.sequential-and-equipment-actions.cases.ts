@@ -1,4 +1,5 @@
 import { suddenChargeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import {planGroundMovement,projectGroundMove} from '../src/lib/rules/integration/groundMovement';
 import { planSuddenCharge, suddenChargeStrikeChoices } from '../src/lib/rules/integration/suddenCharge';
 import { runningReloadRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { planRunningReload } from '../src/lib/rules/integration/runningReload';
@@ -87,6 +88,17 @@ const chargeTarget={...enemy,x:7,currentHp:100,maxHp:100};
 const chargeSelect={actorId:'hero',first:{x:3,y:0},second:{x:6,y:0},strike:{targetId:'enemy',weaponId:'sword'}};
 const chargeInit=initialCombatantSnapshot([charger,chargeTarget]);
 const chargeReq=suddenChargeRequest('charge',chargeSelect);
+const previewWalker={...charger,conditions:[{name:'Taking Cover' as const}],diagonalStepsThisTurn:1};
+const previewPlan=planGroundMovement([previewWalker,chargeTarget],'hero','stride',1,1,equipmentGeometry);
+assert.equal(previewPlan.route,'resolver');
+if(previewPlan.route==='resolver'){
+ const preview=projectGroundMove([previewWalker,chargeTarget],'hero',previewPlan,equipmentGeometry)[0];
+ assert.equal(preview.x,1);assert.equal(preview.y,1);
+ assert.equal(preview.diagonalStepsThisTurn,2);
+ assert.equal(preview.actionsRemaining,previewWalker.actionsRemaining);
+ assert.ok(!preview.conditions.some(c=>c.name==='Taking Cover'));
+ assert.equal(previewWalker.diagonalStepsThisTurn,1);
+}
 const chargeDone=dispatchCombatAction(chargeInit,chargeReq,0,equipmentGeometry,new SeededRandom(42)).snapshot;
 assert.equal(chargeDone.receipts[0].status,'completed');
 assert.equal(chargeDone.state[0].x,6);
