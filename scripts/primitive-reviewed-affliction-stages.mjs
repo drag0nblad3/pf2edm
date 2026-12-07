@@ -34,7 +34,8 @@ export function materializeReviewedAffliction(source,approval,identity,condition
    description.push('<p><strong>Onset</strong> '+onset.value+' '+onset.unit+'</p>');
   }else throw Error('Unsupported onset review');
  }
- description.push('<hr />');
+ if(approval.separator!==undefined&&approval.separator!==false||approval.trailingPeriod!==undefined&&approval.trailingPeriod!==true)throw Error('Unsupported source presentation review');
+ if(approval.separator!==false)description.push('<hr />');
  for(const [i,stage] of approval.stages.entries()){
   const duration=lowerReviewedDuration(stage.duration);
   if(!duration.ok||duration.template.kind!=='elapsed')throw Error('Unbound stage interval');
@@ -47,7 +48,7 @@ export function materializeReviewedAffliction(source,approval,identity,condition
   }
   // Match this deliberately bounded complete source format, not a regex
   // guess about omitted qualifiers, conditions with recovery or other effects.
-  description.push('<p><strong>Stage '+(i+1)+'</strong> '+(labels.length?labels.join(' and '):'carrier with no ill effect')+' ('+stage.duration.value+' '+stage.duration.unit+')</p>');
+  description.push('<p><strong>Stage '+(i+1)+'</strong> '+(labels.length?labels.join(' and '):'carrier with no ill effect')+' ('+stage.duration.value+' '+stage.duration.unit+')'+(approval.trailingPeriod&&i===approval.stages.length-1?'.':'')+'</p>');
   grants.push(members);
   stages.push({intervalSeconds:duration.template.seconds,effectIds:stageEffectIds(source.id,i+1,members)});
  }

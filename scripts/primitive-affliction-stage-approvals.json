@@ -123,5 +123,225 @@
         ]
       }
     ]
+  },
+  {
+    "archiveFile": "pathfinder-bestiary-001.jsonl",
+    "name": "Avernal Fever",
+    "sources": [
+      {
+        "id": "pathfinder-bestiary:FIoRPHaHdYUPVKdT/item:GZ55vWFhwaHyhnfM",
+        "fingerprint": "e61cbff350a962e100445143170cb4f9c81cc5f4838ed7a2260808d7d4285c55"
+      }
+    ],
+    "kind": "disease",
+    "save": {
+      "statistic": "fortitude",
+      "dc": 23
+    },
+    "stages": [
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": []
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "archiveFile": "pathfinder-monster-core-2-001.jsonl",
+    "name": "Cocytan Filth",
+    "sources": [
+      {
+        "id": "pathfinder-monster-core-2:IE0EM4KDUbI5ZJz0/item:MhPq4EOlBLppwQeu",
+        "fingerprint": "ee696c371729a0e50b4f223762f5a03f1bab9624b5db3626db28e80bec5742dd"
+      }
+    ],
+    "kind": "disease",
+    "virulent": true,
+    "save": {
+      "statistic": "fortitude",
+      "dc": 18
+    },
+    "onset": {
+      "kind": "single-die",
+      "dieSides": 4,
+      "unit": "days"
+    },
+    "stages": [
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "archiveFile": "pathfinder-bestiary-2-001.jsonl",
+    "name": "Tick Fever",
+    "sources": [
+      {
+        "id": "pathfinder-bestiary-2:jgMFqFDNUWsrnnBH/item:PQ87JPdxzlCptXn6",
+        "fingerprint": "e0a5426ea23ef40ff5df9595febf811c5ba683cd5bd5c912efc5b424c79b278c"
+      }
+    ],
+    "kind": "disease",
+    "save": {
+      "statistic": "fortitude",
+      "dc": 27
+    },
+    "onset": {
+      "kind": "fixed",
+      "value": 1,
+      "unit": "day"
+    },
+    "separator": false,
+    "trailingPeriod": true,
+    "stages": [
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "archiveFile": "pathfinder-bestiary-2-001.jsonl",
+    "name": "Tick Fever",
+    "sources": [
+      {
+        "id": "pathfinder-bestiary-2:le7VaOJyQQnl37Wa/item:mzdRGmCygfrC7SXm",
+        "fingerprint": "d94b5250b84d2716eabe7b6f29d5d19b236992f7e413e7e6847450b117189835"
+      }
+    ],
+    "kind": "disease",
+    "save": {
+      "statistic": "fortitude",
+      "dc": 17
+    },
+    "onset": {
+      "kind": "fixed",
+      "value": 1,
+      "unit": "day"
+    },
+    "separator": false,
+    "stages": [
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 2
+          }
+        ]
+      }
+    ]
   }
 ]
