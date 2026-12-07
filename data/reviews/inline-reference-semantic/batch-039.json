@@ -1,0 +1,538 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1431,
+        1445
+      ],
+      [
+        1446,
+        1448
+      ],
+      [
+        1449,
+        1466
+      ],
+      [
+        1467,
+        1469
+      ],
+      [
+        1472,
+        1480
+      ],
+      [
+        18865,
+        18867
+      ],
+      [
+        18868,
+        18893
+      ],
+      [
+        18894,
+        18901
+      ]
+    ],
+    "occurrences": 188,
+    "lowOccurrences": 43,
+    "definitions": 69,
+    "groupManifestSha256": "21894d36a6b86553aabfa570d3811e80553a5ce736c35f26943ce588367a7a2d"
+  },
+  "decisions": [
+    [
+      [
+        1431
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Unseen Custodians inherits Phantasmal Minion servant behavior but binds entities to fixed location and ritual lifetime; not a separate spell cast."
+    ],
+    [
+      [
+        1432
+      ],
+      "mechanical-dependency",
+      "composition.spawn / action.subordinate",
+      "Critical ritual failure creates six hostile servants capable of fist Strikes with attack bonus equal to primary skill modifier and 1d6 force, targeting ritualist, allies and their objects."
+    ],
+    [
+      [
+        1433,
+        1434
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Existing Blinding Beauty translation applies Dazzled on success and Blinded on failure until start of recipient's next turn; not duplicate applications."
+    ],
+    [
+      [
+        1435,
+        1436
+      ],
+      "mechanical-dependency",
+      "composition.attitude / composition.action-restriction",
+      "Charming Touch failure changes prior Friendly to Helpful, otherwise Friendly toward caster; prevents target hostile actions, ends if caster acts hostile or dismisses, and postspell awareness is conditional."
+    ],
+    [
+      [
+        1437
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moderate Mistform Elixir grants Concealed for one minute, subject to separately stated Hide/Sneak restriction."
+    ],
+    [
+      [
+        1438,
+        1439
+      ],
+      "mechanical-constraint",
+      "composition.predicate",
+      "Mistform concealment cannot qualify actor for Hide or Sneak because position remains obvious; preserve other qualifying concealment or cover, no automatic action."
+    ],
+    [
+      [
+        1440
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Iron Cube activation melee hit dealing damage permits optional Athletics Trip on struck creature; two-handed melee weapon waives free-hand requirement, both attacks count but MAP increments after both."
+    ],
+    [
+      [
+        1441
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Iron Cube adds 2d6 bludgeoning when subordinate Trip knocks target Prone; do not apply additional Prone or damage on merely hitting with initial Strike."
+    ],
+    [
+      [
+        1442
+      ],
+      "mechanical-constraint",
+      "composition.predicate / composition.damage-adjustment",
+      "Owned Slam Down feat waives normal Trip size restriction and replaces d6 damage die with weapon die if higher; no feat grant or separate Slam Down action."
+    ],
+    [
+      [
+        1443
+      ],
+      "mechanical-dependency",
+      "spell.cast / effect.owner",
+      "Masquerade Scarf casts rank-one Illusory Disguise on wearer, ends on removal; optional visible appearance change does not prevent tactile detection."
+    ],
+    [
+      [
+        1444
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Moderate Cognitive Mutagen grants +2 item bonus on listed skills and all Recall Knowledge checks, and upgrades critical failure to failure on Recall Knowledge; no automatic check."
+    ],
+    [
+      [
+        1446
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Crisis of Faith failure full damage and one-round Stupefied 1 only if target can cast divine spells."
+    ],
+    [
+      [
+        1447
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Critical failure double damage, Stupefied 1 one round, and prohibition of divine spellcasting for one round; no reliance on Stupefied alone to prohibit cast."
+    ],
+    [
+      [
+        1449,
+        1450,
+        1451
+      ],
+      "corroborating-rule-reference",
+      "composition.choice / composition.action-restriction",
+      "Existing Command translation encodes choice to flee as if Fleeing or drop Prone, among other commands, plus Will save and no Delay/reaction until obeyed or effect ends. Preserve animals-only target and actual degree/action execution; not generic condition application."
+    ],
+    [
+      [
+        1452
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Summer Bound applies Sickened 1 floor and no reactions during winter months, not global permanent sickness."
+    ],
+    [
+      [
+        1453
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Hibernate after one-minute setup applies Unconscious with suspended needs/aging, ordinary rousing triggers Will DC25 and delayed wake by outcome, preset timed wake uses separate no-save delay."
+    ],
+    [
+      [
+        1454,
+        1455
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Signal Skyrocket existing failure/critical failure translates full/double damage with one-round Dazzled/Blinded respectively."
+    ],
+    [
+      [
+        1456,
+        1457
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / vitality.recovery",
+      "Undeath's Blessing treats recipient as undead only for Harm and Heal, and +2 status to Harm HP restoration, with unwilling Will outcome adjustment; no general undead trait or spell grant."
+    ],
+    [
+      [
+        1458
+      ],
+      "descriptive-reference",
+      "detection.observer-state",
+      "Invisibility is illustrative lower-rank illusion for Detect Metal, not an invocation or required specific spell."
+    ],
+    [
+      [
+        1459,
+        1460,
+        1461
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Sweet hag adds Charm, Honeyed Words and Outcast's Curse to coven access; no automatic cast or individual innate grants."
+    ],
+    [
+      [
+        1462
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "End the Charade reverts shape and allows Strike; if triggering creature unaware of disguise, Off-Guard only against that attack."
+    ],
+    [
+      [
+        1463
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Bard Composition Spells grants learned Counter Performance composition spell; preserve normal focus spell access and cost, not automatic casting."
+    ],
+    [
+      [
+        1464
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Bard gains Courageous Anthem as additional composition cantrip, no Focus Point cost, not an ordinary replaceable occult cantrip except feat retraining."
+    ],
+    [
+      [
+        1465
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Reactive Shield immediately performs Raise a Shield and applies circumstance AC bonus to triggering attack outcome, not merely later attacks."
+    ],
+    [
+      [
+        1467
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Waking Nightmare checks Unconscious at cast and wakes before save; extra Fleeing on failure only for that previously unconscious target, not new Unconscious."
+    ],
+    [
+      [
+        1468
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Waking Nightmare previously unconscious target failing save after waking also gains Fleeing one round in addition to normal effects."
+    ],
+    [
+      [
+        1472,
+        1473
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Divine Font grants additional prepared Heal or Harm according to deity, chosen persistently except ethical shift/divine intervention, not both or free casts."
+    ],
+    [
+      [
+        1474
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.event-trigger",
+      "Weretiger Pounce retains existing Hidden through subordinate Strike if began Hidden; no new Hide or unconditional hidden state."
+    ],
+    [
+      [
+        1475
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Charitable Urge success Stunned 1."
+    ],
+    [
+      [
+        1476
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.action-restriction",
+      "Charitable Urge failure requires first next-turn activity presenting owned item to nearest creature, including needed retrieval/movement and mandatory handoff Interact. Preserve alternate one-round Stunned option if only defensive item."
+    ],
+    [
+      [
+        1477,
+        1478,
+        1479
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Agonizing Despair existing success/failure/critical failure translates Frightened 1/2/3 and half/full/double damage respectively."
+    ],
+    [
+      [
+        18865
+      ],
+      "mechanical-constraint",
+      "composition.knowledge-state / composition.counteract",
+      "Oubliette permits powerful magic such as Wish to reveal location but not free prisoner; only rank-ten Freedom can release. No automatic ritual."
+    ],
+    [
+      [
+        18866
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Extract Brain ritual accepts willing or Restrained creature or corpse, with optional available brain cylinder; no automatic restraint or object creation."
+    ],
+    [
+      [
+        18868
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Crushing Despair success one-round reaction ban and start-turn retry, failure of retry causes Slowed 1 for that turn."
+    ],
+    [
+      [
+        18869
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Crushing Despair critical failure inherits failure and adds automatic Slowed 1 one minute."
+    ],
+    [
+      [
+        18870
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / movement.footprint",
+      "Reel In pulls all creatures currently Grabbed by originating drakauthix 15 feet closer, no new Grab or other source's grabbed recipients."
+    ],
+    [
+      [
+        18871
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.transform",
+      "Ethereal Jaunt heartstone variant makes Material Plane Concealed to caster within 60 feet and caster unseen from Material Plane; preserve half speeds, plane-specific interactions and return hazards."
+    ],
+    [
+      [
+        18872,
+        18873
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.counteract",
+      "Magic Aura allows disbelief only through equal/higher rank Detect Magic or Read Aura; cannot mask rank-nine-plus spells or level-19-plus items. No granted or automatic cast."
+    ],
+    [
+      [
+        18874
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Translated rank-four Darkness patch grants Concealed to targets viewed through owning zone by observers with darkvision but not greater darkvision; no universal Concealed or override at base rank."
+    ],
+    [
+      [
+        18875
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Earthquake collapse success half collapse damage and Prone; distinguish from fissure branch and critical success."
+    ],
+    [
+      [
+        18876
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Malleability Squeezes as Small at full Speed, through Tiny spaces only at standard Squeeze speed. No free move or unconditional Tiny footprint."
+    ],
+    [
+      [
+        18877
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Drain Life living creature damaged by spirit tendril Strike failing Fortitude DC36 gains Drained 2."
+    ],
+    [
+      [
+        18878,
+        18879
+      ],
+      "mechanical-dependency",
+      "composition.choice / spell.cast",
+      "Corrupt Speech critical success can optionally cast Paranoia or Suggestion on same target, after substituted speaker illusion; choose one, not both or automatic cast."
+    ],
+    [
+      [
+        18880
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Action brandishing food at morrowkin applies Sickened 1 or increments by one capped at six, cannot retch to reduce. Apply to morrowkin, not acting creature."
+    ],
+    [
+      [
+        18881,
+        18882
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Burn Alive requires creature currently Grabbed or Restrained by statue, then deals fire and persistent fire; no new conditions or arbitrary restrained target."
+    ],
+    [
+      [
+        18883
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "At-will Tangling Creepers Sustain once per round vine melee spell attack from chosen zone square on success pulls and Immobilizes one round or until Escape vs spell DC; separate terrain Speed penalty."
+    ],
+    [
+      [
+        18884
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Prophetic Wings ten-minute concentration by dragon or ally casts rank-six Augury with one-month prediction horizon and cryptic dragon speech, not ordinary Augury horizon or learned spell."
+    ],
+    [
+      [
+        18885
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Demand requires rune giant's innate Sending cast to trigger optional linked Suggestion on same target, no independent extra Sending cast."
+    ],
+    [
+      [
+        18886
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Demand permits optional Suggestion cast on same target alongside innate Sending; preserve target binding, no automatic cast."
+    ],
+    [
+      [
+        18887,
+        18888
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Passionate Kiss requires target Grabbed or Restrained by succubus; no new grab or restraint from eligibility clause."
+    ],
+    [
+      [
+        18889
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Passionate Kiss sets Drained 1 or increments by one capped at four, alongside void damage and origin healing equal to damage dealt."
+    ],
+    [
+      [
+        18890
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Failed Will DC26 imposes Suggestion behavior with fixed command to continue ability rather than Escape, not ordinary separately cast spell or unrelated arbitrary command."
+    ],
+    [
+      [
+        18891
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Escape is the action disfavored by fixed Suggestion command; no automatic Escape or unconditional global action prohibition."
+    ],
+    [
+      [
+        18892
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Creature causing specified rejection mental damage can for one hour deal 2d6 mental damage on successful Demoralize incorporating rejection; no automatic Demoralize."
+    ],
+    [
+      [
+        18894
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Rest Eternal critical ritual failure Doomed 1 for one week on all casters."
+    ],
+    [
+      [
+        18895
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Touch of Death success Stunned 1 and rank-times-five damage, spell ends and target immune for 24 hours."
+    ],
+    [
+      [
+        18896
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Touch of Death failure Stunned 3 and rank-times-ten damage, spell continues but target immune to its kill effect for 24 hours."
+    ],
+    [
+      [
+        18897
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Spout critical save failure Off-Guard until end of caster's next turn."
+    ],
+    [
+      [
+        18898,
+        18899,
+        18900
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Noxious Metals success/failure/critical failure applies Sickened 1/2/3 tied to its persistent poison instance, respectively 1/1d4/1d8; no fixed clock or unrelated poison extension."
+    ]
+  ]
+}

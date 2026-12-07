@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1330,
+        1331
+      ],
+      [
+        1333,
+        1334
+      ],
+      [
+        1336,
+        1337
+      ],
+      [
+        1345,
+        1346
+      ],
+      [
+        1349,
+        1353
+      ],
+      [
+        1355,
+        1356
+      ],
+      [
+        1359,
+        1360
+      ],
+      [
+        1365,
+        1367
+      ],
+      [
+        1379,
+        1380
+      ],
+      [
+        1382,
+        1383
+      ],
+      [
+        1384,
+        1385
+      ],
+      [
+        1389,
+        1390
+      ],
+      [
+        1408,
+        1409
+      ],
+      [
+        18818,
+        18820
+      ],
+      [
+        18849,
+        18850
+      ],
+      [
+        18851,
+        18852
+      ],
+      [
+        18856,
+        18857
+      ],
+      [
+        18861,
+        18862
+      ]
+    ],
+    "occurrences": 74,
+    "lowOccurrences": 17,
+    "definitions": 34,
+    "groupManifestSha256": "8a7747bab64c91006f8748c6dcfc1fc96b5e12d0e2c76e66e5e5234ff4649fc3"
+  },
+  "decisions": [
+    [
+      [
+        1330
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Child +4 status Impersonate undead and actor-level proficiency support only physically intact undead version of self, not arbitrary undead disguise. Parent also requires lifesense perception checks and living-detection counteract; child lacks those and untrained-only proficiency gate. Bind partial modifiers without replacing parent."
+    ],
+    [
+      [
+        1333
+      ],
+      "unresolved-intent",
+      "composition.derived-mutation / effect.duration",
+      "Child ignores difficult terrain and suppresses circumstance/status land-speed penalties, but lasts one round while parent restricts them to the subordinate Stride. Immediate rank-gated magical restraint release absent. Do not extend movement benefits to other actions."
+    ],
+    [
+      [
+        1336
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child +10 status all-speeds for one round matches Triple Time modifier; preserve caster and allied area membership and originating signature, not extra bonus."
+    ],
+    [
+      [
+        1345
+      ],
+      "corroborating-rule-reference",
+      "composition.derived-mutation / effect.owner",
+      "Shield child raised magical shield, AC 1, Hardness 5 times ceiling(rank/2) and next-turn-start expiry match parent shield state; no duplicate AC. Native grant of reaction, magic missile exception, no-hand requirement, end on block and ten-minute lockout remain distinct."
+    ],
+    [
+      [
+        1349
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise",
+      "One-hour darkvision child matches ordinary sense grant; bind correct rank and recipient, not both darkvision children."
+    ],
+    [
+      [
+        1350
+      ],
+      "unresolved-intent",
+      "effect.duration / variant",
+      "24-hour darkvision child grants correct sense but heightened parent ends at next daily preparations, not elapsed 24 hours. Bind preparation event and willing touched target rather than fixed clock."
+    ],
+    [
+      [
+        1351
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Faerie Dust failure child -2 status Perception and Will for one round matches modifier payload; retain no-reactions rule and save/action-scaled area separately."
+    ],
+    [
+      [
+        1352
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / effect.duration",
+      "Critical failure child -1 status Perception/Will for one minute matches additional longer layer; preserve inherited failure -2 and reaction ban and typed stacking, not additive -3."
+    ],
+    [
+      [
+        1355
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Athletic Rush child +10 status land Speed and +2 status Athletics match parent; grant before subordinate chosen Stride/Leap/Climb/Swim during casting, keep one-round ownership."
+    ],
+    [
+      [
+        1359
+      ],
+      "unresolved-intent",
+      "vitality.healing / composition.event-trigger",
+      "Hymn of Healing child FastHealing and TempHP both rank times two, but TempHP is a recurring grant on cast and first Sustain each round with one-round lifetime; child alone does not enforce per-round trigger or temp HP expiry distinct from sustained four-round effect."
+    ],
+    [
+      [
+        1365
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint / composition.choice",
+      "Dragon Turtle Scale child ordinary origin selects half land Speed rounded down, greater selects full, for one minute. Bind ordinary item identity, trained Athletics activation and actual recipient; do not freely choose greater."
+    ],
+    [
+      [
+        1366
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise",
+      "Moderate Darkvision Elixir child darkvision for one hour matches consumed tier; retain item consumption and activation."
+    ],
+    [
+      [
+        1379
+      ],
+      "unresolved-intent",
+      "composition.damage-adjustment / variant",
+      "Legacy Weapon Surge requires next chosen weapon Strike, +1 status attack and additional weapon die or striking-rune increment capped at three extra dice; child instead adds rank-scaled spirit d6 and sanctified trait from different variant. Also lacks first-Strike consumption and possession-loss termination."
+    ],
+    [
+      [
+        1382
+      ],
+      "corroborating-rule-reference",
+      "composition.transform / composition.grant",
+      "Wolf Shape child land Speed 40 and granted Knockdown with jaws-attack note corroborate wolf branch only; bind selected form and jaws attack, revoke on changing form, preserve distinct goblinoid/true form rules."
+    ],
+    [
+      [
+        1384
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Pain Frenzy child +2 status attack/damage and turn-end clock match bonus; parent critical-hit damage trigger and no reactions through next turn end must still be enforced."
+    ],
+    [
+      [
+        1389
+      ],
+      "unresolved-intent",
+      "damage.temporary-hp / composition.event-trigger",
+      "Glutton's Jaws child TempHP badge and one-round duration need actual rank-scaled d6 roll on damaging jaws hit, not arbitrary badge or grant on cast. Parent also changes jaws unarmed attack; no replacement by temp HP child."
+    ],
+    [
+      [
+        1408
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.derived-mutation",
+      "Mystic Armor child rank-scaled AC and saves, Dex cap five match Mage Armor payload, but parent uses unarmored proficiency; no explicit proficiency override in child. Preserve original spell variant and full lifetime semantics, no double armor bonuses."
+    ],
+    [
+      [
+        18818
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.duration",
+      "Exalted Retributive Strike child resistance 14 all damage lasts one round rather than triggering damage only. Bind ally and exact damage packet, not general round resistance; separate reach-based champion strike and allied optional reaction strikes."
+    ],
+    [
+      [
+        18819
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Will Not Falter child +2 status attack and fear saves matches modifier; bind only allies in aura after subordinate melee Strike hits and expire at champion next turn start, not recipient clock."
+    ],
+    [
+      [
+        18849
+      ],
+      "unresolved-intent",
+      "composition.transform / composition.choice",
+      "Elemental Form child includes six selectable elemental forms but source variant is water-only. Restrict choice to water, preserve rank-bracket statistics, immediate paid wave push, own-stat comparison and Dismiss rather than granting alternate forms."
+    ],
+    [
+      [
+        18851
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / effect.owner",
+      "Acid Grip child -10 status all Speeds matches penalty but predicates any acid persistent damage and encounter duration, not specific originating spell persistent damage. Bind actual failed-save persistent damage instance and end when it ceases; preserve forced movement separately."
+    ],
+    [
+      [
+        18856
+      ],
+      "corroborating-rule-reference",
+      "composition.transform / composition.choice",
+      "Nature Incarnate child ChoiceSet, Green Man and Kaiju BattleForm values and green-caress aura geometry corroborate form payload; preserve 30-foot kaiju footprint, Strength attack basis, own-stat comparisons, aura save outcomes, terrain bypass, Trample and Dismiss separately. No activation promotion."
+    ],
+    [
+      [
+        18861
+      ],
+      "unresolved-intent",
+      "damage.iwr / composition.event-trigger",
+      "Vitrifying Blast child weakness sonic/bludgeoning 3 times badge supports magnitude only; needs success-only one-round weakness, or failure/critical failure tied to actual source-owned Slowed value and recurring incapacitation save with zero ending. Unlimited generic badge not equivalent."
+    ]
+  ]
+}

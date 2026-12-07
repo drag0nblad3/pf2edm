@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18903,
+        18905
+      ],
+      [
+        18906,
+        18920
+      ],
+      [
+        18921,
+        18924
+      ],
+      [
+        18925,
+        18934
+      ],
+      [
+        18936,
+        18942
+      ],
+      [
+        18944,
+        18953
+      ],
+      [
+        18955,
+        18972
+      ],
+      [
+        18973,
+        18976
+      ],
+      [
+        18978,
+        18980
+      ],
+      [
+        18982,
+        18991
+      ]
+    ],
+    "occurrences": 164,
+    "lowOccurrences": 0,
+    "definitions": 52,
+    "groupManifestSha256": "818cd553414e44618f6746b57f3e53dfc73e27c5c5d3642210d454ee83265904"
+  },
+  "decisions": [
+    [
+      [
+        18903
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Blazing Fissure failure full damage and Prone."
+    ],
+    [
+      [
+        18904
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Shadow Escape zero HP returns physical Unconscious upon reaching coffin or two hours; damage immunity only while shadow at zero HP."
+    ],
+    [
+      [
+        18906
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Successful Rite of Red Star portal traversal by caster triggers Fortitude DC36 or Drained 1."
+    ],
+    [
+      [
+        18907,
+        18908
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "Snip Thread death bars resurrection except Miracle, Wish, similarly powerful magic or divine intervention; no automatic casts."
+    ],
+    [
+      [
+        18909
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.acquisition",
+      "Triumvirate inherits Coven behavior only for exactly three norns, revoke when membership changes."
+    ],
+    [
+      [
+        18910
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Triumvirate grants Alter Reality once daily while active; not independent learned spell."
+    ],
+    [
+      [
+        18911,
+        18912,
+        18913,
+        18914
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Triumvirate grants listed Cataclysm, Pinpoint, Foresight and Revival through valid three-norn membership; no automatic casting."
+    ],
+    [
+      [
+        18915
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / vitality.recovery",
+      "Spellwrack triggers own persistent force on duration spell application; each damage tick reduces active spell durations one round; only successful Arcana vs spell DC assists own persistent recovery, both end at one minute."
+    ],
+    [
+      [
+        18916
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.source-reference",
+      "Disappearance invisibility applies to all precise senses, not just vision; observer can still Seek via indirect signs."
+    ],
+    [
+      [
+        18917
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Storm rain/wind mode conceals everything seen within or through area, not globally; difficult terrain and lightning mode distinct."
+    ],
+    [
+      [
+        18918
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Thunderclap failed Fortitude Deafened ten minutes; successful save immunity to this spell thunderclaps one hour."
+    ],
+    [
+      [
+        18919
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Moonset or sunrise ends frenzy returning humanoid and Fatigued rolled 2d4 hours."
+    ],
+    [
+      [
+        18921
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "Devour Soul trapped soul bars resurrection except powerful magic such as Wish; release on destruction or counteract; not auto cast."
+    ],
+    [
+      [
+        18922
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Freed resurrected creature Drained 1 per five charges expended; consumed soul has separate powerful-magic-only resurrection gate."
+    ],
+    [
+      [
+        18923
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Damaging bite failed Fortitude DC27 Clumsy 1, subsequent failed saves increment up to four, reduce one each 24 hours."
+    ],
+    [
+      [
+        18925
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Specter month without qualifying damage Quickened only for vile touch Strikes vs humanoids; end on own turn dealing void to living humanoid, lost thralls remain free."
+    ],
+    [
+      [
+        18926,
+        18927
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Specter sunlight Clumsy 2 and Slowed 2 while exposed."
+    ],
+    [
+      [
+        18928
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Call the Blood if target takes damage living origin without void healing Sickened 2."
+    ],
+    [
+      [
+        18929
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "On damage undead or void-healing caster chooses half actual damage temp HP and one-round Quickened, or no temp HP and one-minute Quickened; extra action Step/Stride/Strike, temp HP expire minute."
+    ],
+    [
+      [
+        18930,
+        18931
+      ],
+      "mechanical-dependency",
+      "condition.apply / vitality.recovery",
+      "Drain Blood selected mode failure Drained 1 and origin heals 10, critical failure Drained 2 and heals 20."
+    ],
+    [
+      [
+        18932,
+        18933
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Drain Vitality selected mode failure Enfeebled 1 one hour, critical failure 2 one hour."
+    ],
+    [
+      [
+        18936,
+        18937
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment / effect.duration",
+      "Stygian Guardian grants Standard Cover +2 AC against triggering attack, Greater Cover +4 if already granting lesser cover; packet scoped."
+    ],
+    [
+      [
+        18938,
+        18939,
+        18940,
+        18941
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.suppression",
+      "Witchflame success prevents concealment except Invisible targets become Concealed rather than Undetected; preserve one-round fire weakness and actual observer relation."
+    ],
+    [
+      [
+        18944
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Summon Entity inherits Summon Animal except common aberration level five or lower."
+    ],
+    [
+      [
+        18945,
+        18946,
+        18947,
+        18948
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Witchfire adds listed Nightmare, Phantasmal Killer, Phantasmal Calamity, Summon Entity to coven access, not individual innate casts."
+    ],
+    [
+      [
+        18949
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.action-restriction",
+      "Translated constant Haste grants Quickened with Strike/Stride permission and owning-effect duration; preserve constant binding and source arbitration."
+    ],
+    [
+      [
+        18950,
+        18951
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.target-eligibility",
+      "Ectoplasmic Expulsion counteracts one emotion/possession or Controlled/Fascinated-causing effect; failed counteract grants +2 status Will to escape that same effect one hour."
+    ],
+    [
+      [
+        18952
+      ],
+      "descriptive-reference",
+      "composition.check-adjustment",
+      "Possession is example of qualifying effect's escape save, not another cast or restricted exclusive target."
+    ],
+    [
+      [
+        18955,
+        18956,
+        18957
+      ],
+      "mechanical-dependency",
+      "composition.knowledge-state",
+      "Painsight automatically knows Doomed, Dying and Wounded values of seen creature; no application or removal."
+    ],
+    [
+      [
+        18958,
+        18959,
+        18960,
+        18961,
+        18962,
+        18963,
+        18964,
+        18965,
+        18966,
+        18967,
+        18968
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Major staff of fire spell access at explicitly listed cantrip and rank one through five, preserve item activation/preparation/charges, not learned spells or auto casts."
+    ],
+    [
+      [
+        18969
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Nightmare failure awakens target Fatigued."
+    ],
+    [
+      [
+        18970
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Critical failure awakens Fatigued with Drained 2 until fatigue ends."
+    ],
+    [
+      [
+        18971
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Dream Haunting only on failed save against originating wendigo's Nightmare, no extra Nightmare cast."
+    ],
+    [
+      [
+        18973
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.owner",
+      "Translated Phantom Pain failure applies initial/persistent damage and Sickened 1; preserve recovery ending owning persistent damage and spell."
+    ],
+    [
+      [
+        18974
+      ],
+      "corroborating-rule-reference",
+      "composition.branch / condition.apply",
+      "Translated critical failure inherits failure replacing Sickened with 2; preserve recovery semantics."
+    ],
+    [
+      [
+        18975
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Worn Winged Boots automatically cast Gentle Landing on wearer when falling, ten-minute internal cooldown."
+    ],
+    [
+      [
+        18978
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Flawed Orb of Gold Dragonkind success dragon Stunned 3; preserve activation target."
+    ],
+    [
+      [
+        18979
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Angelic Wings expiry while flying uses Gentle Landing descent, not separate spell cast; preserve actual expiry, light and fly Speed."
+    ],
+    [
+      [
+        18982
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Enthrall failure Fascinated toward origin; disagreeable actions/speech allow retry, successful retry immunity one hour, hostile act or successful Diplomacy/Intimidation ends fascination."
+    ],
+    [
+      [
+        18983
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Dread Gaze success Frightened 1."
+    ],
+    [
+      [
+        18984
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Dread Gaze failure Slowed 1 one round and Frightened 1."
+    ],
+    [
+      [
+        18985
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Dread Gaze tests prior Dying, no new Dying application; if prior dying, remain unconscious day and Fortitude DC37 or die."
+    ],
+    [
+      [
+        18986
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Dread Gaze prior dying failed save remains Unconscious day, then Fortitude DC37 or die; not all failed recipients."
+    ],
+    [
+      [
+        18987
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Dread Gaze critical failure Frightened 2 and Slowed 1 minute, retain prior-dying delayed death branch."
+    ],
+    [
+      [
+        18988
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Translated Confusion success Stunned 1."
+    ],
+    [
+      [
+        18989
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "Translated failure Confused one minute and optional end-turn save ending owning confusion on success."
+    ],
+    [
+      [
+        18990
+      ],
+      "descriptive-reference",
+      "composition.target-eligibility",
+      "Binding Circle illustrates summoning rituals; sahkil counts two levels lower and can attack/leave unless primary critical success, not ritual grant."
+    ]
+  ]
+}

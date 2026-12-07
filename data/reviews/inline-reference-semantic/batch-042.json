@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1480,
+        1482
+      ],
+      [
+        1499,
+        1501
+      ],
+      [
+        1506,
+        1507
+      ],
+      [
+        1510,
+        1511
+      ],
+      [
+        1512,
+        1513
+      ],
+      [
+        1520,
+        1521
+      ],
+      [
+        1523,
+        1524
+      ],
+      [
+        1531,
+        1533
+      ],
+      [
+        1551,
+        1552
+      ],
+      [
+        1557,
+        1558
+      ],
+      [
+        1564,
+        1565
+      ],
+      [
+        1573,
+        1574
+      ],
+      [
+        1582,
+        1583
+      ],
+      [
+        1585,
+        1588
+      ],
+      [
+        18905,
+        18906
+      ],
+      [
+        18920,
+        18921
+      ],
+      [
+        18924,
+        18925
+      ],
+      [
+        18942,
+        18944
+      ],
+      [
+        18954,
+        18955
+      ],
+      [
+        18972,
+        18973
+      ],
+      [
+        18976,
+        18978
+      ],
+      [
+        18980,
+        18981
+      ]
+    ],
+    "occurrences": 52,
+    "lowOccurrences": 19,
+    "definitions": 34,
+    "groupManifestSha256": "90ca74cac28ff1730dd6d946fb2124c586d386d80e65bab4f2cbf82e671f9239"
+  },
+  "decisions": [
+    [
+      [
+        1480
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Antiplague child origin-selected moderate upgrade +3 item Fortitude vs disease for 24 hours corroborates bonus; bind consumed tier and daily progression saves."
+    ],
+    [
+      [
+        1481,
+        18972
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Antidote child origin-selected moderate +3 or greater +4 item Fortitude vs poison for six hours corroborates source tier; do not choose arbitrary tier."
+    ],
+    [
+      [
+        1499
+      ],
+      "unresolved-intent",
+      "composition.transform / composition.suppression",
+      "Death Gasp child adds undead and covered immunities but also sleep not listed in parent, has unlimited default, and does not suspend existing effects until breathing resumes. Bind actual breath-holding lifetime."
+    ],
+    [
+      [
+        1500
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.crafting",
+      "Alchemical Formulas lists moderate Bottled Lightning as formula access, not a grant of bomb inventory, a Strike or automatic activation."
+    ],
+    [
+      [
+        1506,
+        1532
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lesser Elixir of Life child +1 item saves vs disease or poison ten minutes corroborates modifier; actual lesser origin, infused variant where applicable and immediate 3d6+6 healing separate."
+    ],
+    [
+      [
+        1510
+      ],
+      "unresolved-intent",
+      "composition.event-trigger / effect.owner",
+      "Mirror Image wand child only duration operation in this artifact; parent requires three-image count, attack redirection probabilities, failure destroys image, critical downgrade and zero-image expiration."
+    ],
+    [
+      [
+        1512
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Motivating Assault child +1 status attacks, damage and fear saves one round matches modifier; bind allies within 30 feet on successful axe Strike and once-per-round activation."
+    ],
+    [
+      [
+        1520
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.duration",
+      "Countermeasure child rank resistance and Arcane Cascade conditional increments match amount but one-round expiry lacks extension until stance ends; prevent double counting Cascade resistance and bind actual stance/specialization."
+    ],
+    [
+      [
+        1523
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Enraging Whistle child +1 status attacks/damage for one round corroborates payload; apply only allied animals within 60 feet at activation."
+    ],
+    [
+      [
+        1531
+      ],
+      "unresolved-intent",
+      "effect.duration / effect.owner",
+      "No Quarter child +1 status attacks/damage but one-round turn-start clock does not match captain next-turn end; bind equal/lower-level allies within 20 feet and origin clock."
+    ],
+    [
+      [
+        1551
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Instinctual Tinker child +1 circumstance attacks for one minute matches critical success rider; retain Crafting vs Fortitude, construct/hazard and level gate and separate healing."
+    ],
+    [
+      [
+        1557,
+        1573
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / vitality.recovery",
+      "Infernal Wound child upgrades bleed recovery DC to 20 but lacks assisted DC15, First Aid +5, healing counteract DC21 and exact originating bleed ownership; unlimited child needs release when wound ends."
+    ],
+    [
+      [
+        1564
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / composition.check-adjustment",
+      "Impaling Chain child grants Grabbed and downgrades successful bleed recovery checks to failure, corroborating restraint and recovery ban; bind critical chain hit, Escape DC25 and cascade removal, not extra persistent bleed application."
+    ],
+    [
+      [
+        1582
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / condition.apply",
+      "Tangle Vine child -10 circumstance all Speeds and critical-success Immobilized choice match Tanglefoot; bind actual attack degree, heightened duration and Escape vs spell DC ending both, avoid duplicate condition."
+    ],
+    [
+      [
+        1585,
+        18920
+      ],
+      "unresolved-intent",
+      "composition.transform / effect.owner",
+      "Moon Frenzy child size +1, reach +5 and selected natural damage +2 match form payload but unlimited duration lacks full-moon forced hybrid, lockout, moonset/sunrise termination and 2d4-hour Fatigued. Bind exact natural attack and source-specific size."
+    ],
+    [
+      [
+        1586,
+        1587
+      ],
+      "unresolved-intent",
+      "composition.transform / composition.choice",
+      "Claim Corpse fleshy/skeletal children set Medium size and slashing/bludgeoning weakness respectively; parent allows Small or Medium corpse, requires wisp form, adjacent eligible corpse and 24-hour claim ledger. Bind actual corpse type/size, healing and lifecycle rather than grant both."
+    ],
+    [
+      [
+        18905
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Ancestral Memories child signature-gated rank bonus/penalty and removeAfterRoll match next roll payload but requires explicit either self spell attack or selected enemy within 60 feet, actual spell origin and one-use removal before turn end."
+    ],
+    [
+      [
+        18924
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / effect.owner",
+      "Rope Snare child -10 circumstance land Speed matches partial modifier; unlimited duration needs Escape DC26, detached rope length by target size and exact source ownership."
+    ],
+    [
+      [
+        18942
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Witchflame success child fire weakness 5 one round matches weakness rider; concealment/invisibility override remains independent and bind Will save after void damage."
+    ],
+    [
+      [
+        18943
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.choice",
+      "Witchflame failure child unlimited weakness 5 or 10 selected by failure/critical failure matches weakness rider; bind actual degree and removal, retain concealment override and immunity on critical success."
+    ],
+    [
+      [
+        18954
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Constant Mind Blank child +4 status mental saves matches modifier but one-day default not constant; divination counteract at rank+1 and target/possessions selective concealment absent."
+    ],
+    [
+      [
+        18976
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint",
+      "Winged Sandals child fly Speed 30 ten minutes matches legacy Winged Boots active benefit; once-daily command/Interact and separate falling Gentle Landing cooldown remain independent."
+    ],
+    [
+      [
+        18977
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Constant Fire Shield source has cold resistance and touch/melee fire retaliation, child finite one-minute duration and additional shield state/AC from legacy variant. Bind actual constant resistance and rank-scaled retaliation without obsolete shield mechanics."
+    ],
+    [
+      [
+        18980
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint / sense.illumination",
+      "Angelic Wings child dynamic land-based fly Speed and bright light 30 feet corroborate these subrules; preserve blocked dynamic speed/light binding, rank-five duration and expiry Gentle Landing separately."
+    ]
+  ]
+}

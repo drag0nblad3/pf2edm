@@ -1,0 +1,581 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1704,
+        1727
+      ],
+      [
+        1899,
+        1903
+      ],
+      [
+        1905,
+        1908
+      ],
+      [
+        1909,
+        1916
+      ],
+      [
+        1917,
+        1924
+      ],
+      [
+        2183,
+        2184
+      ],
+      [
+        2270,
+        2271
+      ],
+      [
+        2284,
+        2285
+      ],
+      [
+        2298,
+        2299
+      ],
+      [
+        2305,
+        2306
+      ],
+      [
+        2366,
+        2397
+      ]
+    ],
+    "occurrences": 80,
+    "lowOccurrences": 80,
+    "definitions": 51,
+    "groupManifestSha256": "a583957f5e5c5628c722d91465b7521c150b56f90fe50d60bf74b0e2955cbe7c"
+  },
+  "decisions": [
+    [
+      [
+        1704
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Flickering Figure grants self Concealed for ten minutes, not Invisible or automatic Hidden."
+    ],
+    [
+      [
+        1705
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Flickering Figure concealment explicitly qualifies for Hide; still requires normal Hide action/check and actual observer state."
+    ],
+    [
+      [
+        1706
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Grudge success Frightened 1."
+    ],
+    [
+      [
+        1707,
+        1708,
+        1709
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Grudge failure Frightened 2, Prone and Fleeing for as long as recipient remains frightened; tie fleeing to fear lifetime, not fixed rounds or ordinary flee action."
+    ],
+    [
+      [
+        1710
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Grudge critical failure causes Unconscious from fainting; on waking apply Frightened 2 and Fleeing while frightened, not simultaneous fear phase or damage-induced Dying."
+    ],
+    [
+      [
+        1711
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Chilling Paralysis success Slowed 1 until end of recipient next turn."
+    ],
+    [
+      [
+        1712
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Critical failure Paralyzed one minute with end-turn save retries, cumulative DC reduction one per attempt; on recovery Slowed 1 one round, not automatic repeated paralysis or fixed DC."
+    ],
+    [
+      [
+        1713
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Spite success one-minute recurring obligation to spend action scratching; if not spent, Off-Guard until recipient next turn start, track turn-specific action not automatic permanent Off-Guard."
+    ],
+    [
+      [
+        1714,
+        1715,
+        1716
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Spite failure Enfeebled 2, Clumsy 2 and Drained 2 for 24 hours; preserve individual conditions and critical failure rider."
+    ],
+    [
+      [
+        1717
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Spite critical failure inherits failure and adds Slowed 1 for same 24-hour lifetime."
+    ],
+    [
+      [
+        1718
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Duty success Frightened 1 on target."
+    ],
+    [
+      [
+        1719,
+        1720,
+        1721
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.choice",
+      "Delusion grants once-daily shared choice of rank-five innate occult Illusory Creature, Illusory Object or Illusory Scene; one total cast, not three daily casts or automatic spell invocation."
+    ],
+    [
+      [
+        1722
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Obsession grants rank-five innate occult Telekinetic Projectile at will as cantrip; not automatic attack or ordinary learned spell."
+    ],
+    [
+      [
+        1723,
+        1724,
+        1725
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.choice",
+      "Obsession once-daily shared choice of rank-five innate occult Animated Assault, Charitable Urge or Telekinetic Haul; preserve one pool rather than individual charges."
+    ],
+    [
+      [
+        1726
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Passion grants Reactive Scorch reaction only during one-minute flame state; linked action when creature Strikes owner deals triggering creature 2d6 fire basic Reflex vs class/spell DC. Bind reaction ownership and actual trigger, not automatic retaliation or hit-only condition."
+    ],
+    [
+      [
+        1899
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Aquatic Adaptation grants Breath Control as bonus general feat, not automatic breath-related action or normal feat-slot consumption."
+    ],
+    [
+      [
+        1900,
+        1901,
+        1902
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Constructed Poppet +1 circumstance saves against effects that would inflict Drained, Paralyzed or Sickened, plus death/disease/poison; no condition application or blanket immunities, preserve living vitality/void behavior."
+    ],
+    [
+      [
+        1905,
+        1923
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Dehydrated child -1 status Fortitude matches 24-hour-outside-water penalty but one-day expiry alone does not implement hydration reset, continuing penalty or suffocation after 48 hours until water return. Bind actual aquatic/submersion rule and tracked time, not grant on character creation."
+    ],
+    [
+      [
+        1906
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Constructed Body two-hour recuperating standby is sleep-like without Unconscious penalties and with awareness; no global immunity to Unconscious or automatic sleep condition."
+    ],
+    [
+      [
+        1907
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Constructed Body inadequate standby causes Fatigued, recovery only after two-hour standby; no arbitrary food/drink/sleep requirement or generic removal."
+    ],
+    [
+      [
+        1909
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.check-adjustment",
+      "Innate Venom grants Envenom action with minor vishkanyan venom save DC max(class DC, spell DC), not auto-poison or independent fixed DC."
+    ],
+    [
+      [
+        1910
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Empathic Sense +2 circumstance Perception Sense Motive against non-mindless creatures within 15-foot imprecise empathic sense; emotional bond touch detail distinct, no automatic check or precise location."
+    ],
+    [
+      [
+        1911
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.target-eligibility",
+      "Basic Undead Benefits uses knocked-out and Dying at zero HP instead of immediate destruction, but ordinary restoration such as Stabilize does not benefit undead; preserve target eligibility and destruction on actual death, no automatic cast."
+    ],
+    [
+      [
+        1912
+      ],
+      "descriptive-reference",
+      "composition.immunity",
+      "Phantasmal Killer illustrates partial immunity to death effects: other components such as mental damage/fear remain; not specific spell grant or complete immunity."
+    ],
+    [
+      [
+        1913
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Advanced Undead Benefits +1 circumstance saving throws or other defenses against effects that would Paralyze or have sleep trait, not condition application or absolute immunity."
+    ],
+    [
+      [
+        1914
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Direct sunlight immediately Slowed 1 and increments source-owned value at each end turn in sunlight; destroyed if all actions lost this way, preserve sunlight origin and no shadow/reflection."
+    ],
+    [
+      [
+        1915
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Involuntary proximity within ten feet of brandished object of revulsion applies Fleeing away until action ends beyond ten feet; separate voluntary movement ban, one-action Will DC25 after round exposure suppresses revulsion by degree and rolled duration."
+    ],
+    [
+      [
+        1917,
+        1918,
+        1919
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Wings adds five feet horizontal Leap; High/Long Jump do not auto-fail for missing ten-foot Stride; Long Jump distance up to ten feet beyond Athletics result capped by Speed. Preserve fall-damage immunity separately, no automatic jump."
+    ],
+    [
+      [
+        1920
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.event-trigger",
+      "Land on Your Feet halves fall damage and prevents Prone from landing only; not general Prone immunity."
+    ],
+    [
+      [
+        1921
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Emotionally Unaware -1 circumstance Diplomacy/Performance and Perception Sense Motive only; not global Perception penalty."
+    ],
+    [
+      [
+        1922
+      ],
+      "descriptive-reference",
+      "sense.precise-imprecise",
+      "Rank-four Darkness illustrates magical darkness blocking ordinary darkvision; greater darkvision sees through such forms, not automatic Darkness cast or exclusive rank-four exception."
+    ],
+    [
+      [
+        2183
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Necromunculus damaging claw Strike failed Will DC15 Stupefied 1 one round."
+    ],
+    [
+      [
+        2270
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.event-trigger",
+      "Mummified cat Pounce preserves preexisting Hidden through subordinate Strike; no new Hide or global Hidden."
+    ],
+    [
+      [
+        2284
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Seep Blood creates difficult terrain one hour; creatures in/moving through area failed Reflex DC16 Immobilized until Escape DC16, not arbitrary Escape or duration tied only to movement."
+    ],
+    [
+      [
+        2298
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Whisper haunt basic Will DC19 mental damage failure adds Frightened 1; preserve explicit failure semantics, do not invent extra condition magnitude."
+    ],
+    [
+      [
+        2305
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Zombie snake permanently Slowed 1 and cannot use reactions; no finite duration or duplicate condition."
+    ],
+    [
+      [
+        2366
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Besmara moderate curse Sickened 2 while seeing sea or on boat at sea; cannot reduce until qualifying sea/boat exposure ends, food/water survival exception."
+    ],
+    [
+      [
+        2367,
+        2368
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Ghlaunder one-use minor boon insect cloud one minute; adjacent creatures at any point gain Drained 1, Sickened 1 and illness exposure. Bind actual zone entry/exposure, no repeated additive conditions every tick."
+    ],
+    [
+      [
+        2369
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.event-trigger",
+      "Groetus major curse carried/worn items Broken after ten minutes exposure, destroyed after further hour, exclude artifacts/similar power; track per-item exposure, not actor condition."
+    ],
+    [
+      [
+        2370
+      ],
+      "descriptive-reference",
+      "composition.check-adjustment",
+      "Augury illustrates divinations involving cursed owner always predicting woe; separate once-daily GM natural-1 override, not automatic Augury cast or exclusive divination."
+    ],
+    [
+      [
+        2371,
+        2372
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Rovagug minor curse when restrained or otherwise imprisoned applies Clumsy 2 and Stupefied 2; bind to imprisonment predicate, not automatic restraint."
+    ],
+    [
+      [
+        2373
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Norgorber minor boon one-use upgrade failed Deception Lie to critical success; consume on chosen qualifying failure, not auto Lie or all Deception."
+    ],
+    [
+      [
+        2374
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / composition.source-reference",
+      "Casandalee death triggers consciousness into new artificial body with Resurrect critical-success effects; similar body default, requested alternative possible, not ordinary ritual cast or cost."
+    ],
+    [
+      [
+        2375
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Casandalee daily offered uncomfortable insight; declining applies Confused ten minutes, embracing no effect; not unconditional timed confusion."
+    ],
+    [
+      [
+        2376
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / composition.event-trigger",
+      "Rovagug Destruction child adds deadly-d12 to selected attack for one round; parent changes one failed/successful attack into critical hit and replaces existing deadly trait only for that attack. Need one-use event and replacement, not round-wide additive trait."
+    ],
+    [
+      [
+        2377
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Lamashtu minor curse treats everything as Concealed relative to cursed observer, not applying global Concealed to every other creature."
+    ],
+    [
+      [
+        2378
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.event-trigger",
+      "Torag minor curse when used item takes damage becomes Broken; actual item damage trigger, not actor condition or every inventory item."
+    ],
+    [
+      [
+        2379
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.adjust",
+      "Gorum major boon intercept reduction to zero HP, heal to half owner max HP instead, apply Doomed 1 or increase existing value by one. Preserve replacement event before ordinary knockout, not generic healing."
+    ],
+    [
+      [
+        2380,
+        2381
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.owner",
+      "Nivi moderate curse constant Faerie Fire and Earthbind effects on cursed owner; no separate cast cost, preserve actual anti-flight/detection mechanics, no assumed finite spell clock."
+    ],
+    [
+      [
+        2382
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Nivi moderate curse effects granting Invisibility fail on cursed owner; not general concealment immunity or Invisibility application."
+    ],
+    [
+      [
+        2383
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Nocticula moderate boon grants darkvision, or if already had darkvision grants once-daily divine innate Darkness instead; no automatic spell cast or both branches without eligibility."
+    ],
+    [
+      [
+        2384
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Gruhastha major boon Recall Knowledge fortune roll twice use better; separate allied Will aura within 60 feet, no automatic check."
+    ],
+    [
+      [
+        2385
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Torag major boon watch/guard at least six hours daily counts as rest preventing Fatigued due to lack of rest only, not other fatigue sources."
+    ],
+    [
+      [
+        2386
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Torag major boon holding shield during exploration continuously Defends without half travel Speed and allows another exploration activity; not automatic combat Raise a Shield outside specified context."
+    ],
+    [
+      [
+        2387
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Sivanah moderate boon grants at-will innate divine Illusory Disguise; no automatic disguise application or ordinary learned spell."
+    ],
+    [
+      [
+        2388
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Gozreh curse makes swimming currents oppose owner and risks drowning whenever must Swim; preserve swimming hazard and GM/adjudication details, not automatic Swim or invented DC."
+    ],
+    [
+      [
+        2389
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Shizuru moderate curse grants Light Blindness glossary ability to owner, not ordinary Blinded or all-light immunity."
+    ],
+    [
+      [
+        2390
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Alseta moderate curse crossing door, gateway or portal applies Sickened 2, distinct magical travel rider."
+    ],
+    [
+      [
+        2391
+      ],
+      "descriptive-reference",
+      "composition.event-trigger",
+      "Interplanar Teleport illustrates magical travel triggering separate Fatigued rider, not specific cast or exclusive travel mechanism."
+    ],
+    [
+      [
+        2392
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Alseta curse after magical travel Fatigued until full night's rest; not all ordinary threshold crossings."
+    ],
+    [
+      [
+        2393
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.event-trigger",
+      "Groetus minor boon once on Confused permits normal control of combat actions without penalty for duration, retains strange speech/behavior and underlying condition; do not remove all confusion effects or reuse indefinitely."
+    ],
+    [
+      [
+        2394,
+        2395
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Heal/Harm example illustrates same-rank substitute spell reversing benefit/harm target groups under Nethys curse, not unconditional cast of either or fixed swap for every spell."
+    ],
+    [
+      [
+        2396
+      ],
+      "descriptive-reference",
+      "composition.check-adjustment",
+      "Lie illustrates choosing highest-modifier yet inappropriate method under Irori curse; general misfortune roll twice lower when more appropriate method exists, GM/context eligibility, not blanket Lie penalty."
+    ]
+  ]
+}
