@@ -8,6 +8,7 @@ import type {GroundGeometry} from '../lib/rules/integration/groundMovement';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
 import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from '../lib/rules/integration/nativeBomb';
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
+import {DRAGONBLOOD_BREATH_KEY} from '../lib/rules/integration/ancestryAuthority';
 import {isAlchemistInfusion} from '../lib/rules/integration/boardConsumableActions';
 interface Ports {
  activeCombatant:Combatant|null|undefined;turnOwner:Combatant|undefined;
@@ -86,6 +87,12 @@ export function resumeNativeAttackRoute(snapshot:RuleSnapshot<Combatant[]>,decis
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===DRAGONBLOOD_BREATH_KEY){
+   if(typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid pending breath aim');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'breath',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
+ }else if(actionId==='feats:ryBj7phZqASQSEjV'){
+   if(choices?.damageMode!=='mental'&&choices?.damageMode!=='bludgeoning')throw Error('Invalid pending Psi Burst mode');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'psi',mode:choices.damageMode,targetId},g,random,decision);
  }else return;
  const actor=snapshot.state.find(a=>a.id===actorId),item=actor?.consumables?.find(i=>i.id===itemId);
  return {route,consumed:route.kind==='native'&&route.result.status==='completed'&&actor?.sourceCharacterId&&item&&!isAlchemistInfusion(item)?{pc:actor.sourceCharacterId,name:item.name}:undefined};
