@@ -148,7 +148,7 @@ assert.equal(produced.rollOptions[0].source.id,source.id);
 assert.equal(registry.collect([consumer,producer],{...scope,options:['owned-option:test']}).modifiers.length,0);
 const cycle=registry.collect([consumer,{...producer,predicate:{not:{option:'owned-option:test'}}}],scope);
 assert.equal(cycle.modifiers.length,0);
-assert.equal(cycle.issues[0].code,'invalid-element-data');
+assert.equal(cycle.issues[0].code,'option-cycle');
 assert.equal(registry.collect([consumer,producer],{...scope,roll:{...scope.roll,subjectId:'other'},options:['window:accepted']}).modifiers.length,0);
 
 
@@ -217,3 +217,14 @@ const mentalFeat=classifyImportedFeat('Mental Buffer','Class',1);
 const mentalActor={...fireActor,className:'Psychic',feats:[mentalFeat],psychicPsyche:{activeTurns:1,castThisTurn:false,window:false,recoveryTurns:0}};
 assert.equal(inheritedResistance(mentalActor,'feats:UtRW3hYBTFG8HQLh'),4);
 assert.equal(inheritedResistance({...mentalActor,feats:[{...mentalFeat,publishedFeatSourceId:'feats:wrong'}]},'feats:UtRW3hYBTFG8HQLh'),0);
+
+
+// Registry and owned-runtime projection share dependency ordering. A chain
+// can settle in any input order; absent/unknown negated options differ.
+const chained={...producer,id:'test:chain',predicate:{option:'owned-option:test'},
+ data:{selector:'will',option:'owned-option:chain'}};
+const chainedConsumer={...consumer,predicate:{option:'owned-option:chain'}};
+assert.equal(registry.collect([chainedConsumer,chained,producer],{...scope,options:['window:accepted']}).modifiers.length,1);
+const negated={...consumer,predicate:{not:{option:'owned-option:absent'}}};
+assert.equal(registry.collect([negated],scope).modifiers.length,0);
+assert.equal(registry.collect([negated],scope,['owned-option:absent']).modifiers.length,1);

@@ -1,5 +1,6 @@
 import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDamageDefense, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
+import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
 
 /** Production stat elements return ordinary typed candidates; the owning
@@ -87,15 +88,9 @@ function damageDefense(kind: RuleDamageDefense['kind']): RuleElementHandler {
 }
 
 // The derived namespace is reserved for registry output, never for raw
-// activation facts. Producers may only depend on the authoritative base.
+// activation facts. Derived dependencies use the shared scheduler.
 const ownedOptionPrefix = 'owned-option:';
-function usesDerivedOption(p: Predicate | undefined): boolean {
-  if (!p) return false;
-  if ('option' in p) return p.option.startsWith(ownedOptionPrefix);
-  if ('all' in p) return p.all.some(usesDerivedOption);
-  if ('any' in p) return p.any.some(usesDerivedOption);
-  return 'not' in p && usesDerivedOption(p.not);
-}
+const derivedDependencies=(p:Predicate|undefined)=>rollOptionDependencies(p).filter(o=>o.startsWith(ownedOptionPrefix));
 const rollOption: RuleElementHandler = {
   type: 'RollOption',
   collect(element, context) {
@@ -103,9 +98,8 @@ const rollOption: RuleElementHandler = {
     if (Object.keys(element.data).length !== 2 || typeof option !== 'string' ||
         !/^owned-option:[a-z0-9][a-z0-9:_-]*$/.test(option) ||
         typeof selector !== 'string' || !context.roll ||
-        context.roll.selector !== selector || context.roll.subjectId !== context.actorId ||
-        usesDerivedOption(element.predicate))
-      return invalid(element, 'Expected a scoped literal option from base context');
+        context.roll.selector !== selector || context.roll.subjectId !== context.actorId)
+      return invalid(element, 'Expected a scoped literal option');
     return { rollOptions: [{ id: element.id, source: element.source, option }] };
   },
 };
@@ -148,7 +142,7 @@ export class RuleRegistry {
     if (!handler.type || this.handlers.has(handler.type)) throw new Error('Invalid or duplicate rule element handler: ' + handler.type);
     this.handlers.set(handler.type, handler);
   }
-  collect(elements: readonly RuleElement[], context: RuleContext): {
+  collect(elements: readonly RuleElement[], context: RuleContext, knownDerivedOptions: readonly string[] = []): {
     damageDice: readonly RuleDamageDice[]; damageDefenses: readonly RuleDamageDefense[];
     rollOptions: readonly RuleRollOption[]; options: readonly string[];
     degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
@@ -177,22 +171,43 @@ export class RuleRegistry {
       }
       valid.push(element);
     }
-    // Option producers precede every consumer irrespective of catalog order.
-    // Reject chains/cycles (including negated dependencies) in this slice.
-    let invalidProducer = false;
-    for (const element of valid.filter(e => e.type === 'RollOption')) {
-      const result = rollOption.collect(element, base);
-      if (result.issues?.length) {
-        issues.push(...result.issues);
-        invalidProducer = true;
-        continue;
+    // Bound registry elements share the existing dependency scheduler.
+    // Inventory includes known absent producers (e.g. an unowned feat).
+    type BoundProducer={element:RuleElement;output:RuleRollOption};
+    const groups=new Map<string,BoundProducer[]>();
+    for(const option of knownDerivedOptions){
+      if(!/^owned-option:[a-z0-9][a-z0-9:_-]*$/.test(option)){
+        issues.push({code:'invalid-option-inventory',ruleId:context.actionId,message:'Invalid derived option inventory'});continue;
       }
-      if (matchesPredicate(element.predicate, base)) rollOptions.push(...(result.rollOptions ?? []));
+      groups.set(option,[]);
     }
-    const options = [...new Set([...base.options, ...rollOptions.map(o => o.option)])];
-    const effective = { ...base, options };
-    for (const element of valid.filter(e => e.type !== 'RollOption')) {
-      if ((invalidProducer || issues.length > 0) && usesDerivedOption(element.predicate)) continue;
+    for(const element of valid.filter(e=>e.type==='RollOption')){
+      const result=rollOption.collect(element,base);
+      issues.push(...(result.issues??[]));
+      for(const output of result.rollOptions??[]){
+        if(!groups.has(output.option))groups.set(output.option,[]);
+        groups.get(output.option)!.push({element,output});
+      }
+    }
+    const options=new Set(base.options),known=new Set(base.options);
+    const optionIssues:RuleIssue[]=[];
+    if(groups.size>1024||valid.length>4096)optionIssues.push({code:'invalid-option-inventory',ruleId:context.actionId,message:'Option inventory exceeds bounds'});
+    if(issues.length&&groups.size)optionIssues.push({code:'invalid-option-producer',ruleId:context.actionId,message:'Producer inventory contains invalid elements'});
+    settleRollOptionDependencies(groups,({element})=>derivedDependencies(element.predicate),({element,output})=>{
+      if(derivedDependencies(element.predicate).some(o=>!known.has(o))){
+        optionIssues.push({code:'unknown-option-predicate',ruleId:element.id,message:'Derived option inventory incomplete'});return new Set<string>();
+      }
+      if(!matchesPredicate(element.predicate,{...base,options:[...options]}))return new Set<string>();
+      rollOptions.push(output);return new Set([output.option]);
+    },options,known,optionIssues);
+    issues.push(...optionIssues);
+    if(optionIssues.length){rollOptions.length=0;options.clear();for(const o of base.options)options.add(o);}
+    const effective={...base,options:[...options]};
+    for(const element of valid.filter(e=>e.type!=='RollOption')){
+      const deps=derivedDependencies(element.predicate);
+      if(deps.length&&(optionIssues.length||deps.some(o=>!known.has(o)))){
+        issues.push({code:'unknown-option-predicate',ruleId:element.id,message:'Derived option context incomplete'});continue;
+      }
       if (!matchesPredicate(element.predicate, effective)) continue;
       const result = this.handlers.get(element.type)!.collect(element, effective);
       modifiers.push(...(result.modifiers ?? []));
@@ -203,6 +218,6 @@ export class RuleRegistry {
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, degreeAdjustments, damageDice: dice, damageDefenses, exceptions, requirements, issues, rollOptions, options };
+    return { modifiers, degreeAdjustments, damageDice: dice, damageDefenses, exceptions, requirements, issues, rollOptions, options: effective.options };
   }
 }
