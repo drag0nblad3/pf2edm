@@ -1,0 +1,912 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        340,
+        353
+      ],
+      [
+        354,
+        369
+      ],
+      [
+        371,
+        381
+      ],
+      [
+        382,
+        399
+      ],
+      [
+        400,
+        401
+      ],
+      [
+        405,
+        406
+      ],
+      [
+        411,
+        424
+      ],
+      [
+        427,
+        432
+      ],
+      [
+        437,
+        444
+      ],
+      [
+        445,
+        451
+      ],
+      [
+        453,
+        460
+      ],
+      [
+        463,
+        478
+      ],
+      [
+        480,
+        500
+      ]
+    ],
+    "occurrences": 2476,
+    "lowOccurrences": 502,
+    "definitions": 400,
+    "groupManifestSha256": "0f222dd044d0bf9da3eb4e46cf6389b0a75c6b2230474ab9325a26543bbc9c5d"
+  },
+  "decisions": [
+    [
+      [
+        340,
+        341,
+        342
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Sure Footing base condition list limits choice of an imposing effect to counteract. Preserve rank-minus-two fallback suppression and paused duration; not condition application."
+    ],
+    [
+      [
+        343,
+        344,
+        345
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Fourth-rank Sure Footing adds these conditions to eligible counteract effects, preserving base alternatives and fallback."
+    ],
+    [
+      [
+        346,
+        347
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Sure Footing's sixth/eighth-rank additions extend the eligible list; apply only at specified rank, not as conditions."
+    ],
+    [
+      [
+        348
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Oaken Resilience child matches rank-scaled resistance 2 bludgeoning/piercing and weakness 3 fire per two ranks. Preserve self-only targeting, post-fire optional dismissal and no retroactive damage reduction."
+    ],
+    [
+      [
+        349
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Goblin Scuttle reaction actually performs Step; use ordinary Step restrictions and movement settlement."
+    ],
+    [
+      [
+        350
+      ],
+      "mechanical-dependency",
+      "composition.source-reference",
+      "Leshy Change Shape borrows One with Plants effects except transforms into a Small plant; retain transformation state, not independent spell cast."
+    ],
+    [
+      [
+        351
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Shadow Evade uses as-if Hidden for triggering attack only, requiring DC 11 flat check. Do not change general observer state."
+    ],
+    [
+      [
+        352
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Vampire explicitly gains at-will divine innate Dominate with visual staring requirement, level-appropriate DC and per-vampire 24-hour immunity on successful save."
+    ],
+    [
+      [
+        354,
+        355
+      ],
+      "mechanical-dependency",
+      "action.subordinate / condition.apply",
+      "Right This Way uses Reposition Athletics check; success gives Clumsy 1, critical success Clumsy 2; recipient Interact removes this specific clothing/gear effect."
+    ],
+    [
+      [
+        356
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Nightmare failure causes target to awaken Fatigued after experiencing nightmares; source clause lacks translated application."
+    ],
+    [
+      [
+        357
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Nightmare critical failure applies Drained 2 until recipient is no longer Fatigued; preserve dependent lifetime rather than fixed duration."
+    ],
+    [
+      [
+        358,
+        429
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Charm failed save sets recipient Friendly toward caster unless already Friendly; translated pre-effect attitude branch, not global condition."
+    ],
+    [
+      [
+        359,
+        430
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Charm failed save makes an already Friendly recipient Helpful toward caster; translated branch retains relative actor and prior attitude."
+    ],
+    [
+      [
+        360,
+        395
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Crisis of Faith failure applies Stupefied 1 for one round only if recipient can cast divine spells, alongside full damage."
+    ],
+    [
+      [
+        361,
+        396
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Crisis of Faith critical failure applies Stupefied 1 and prohibits divine spellcasting for one round, alongside double damage."
+    ],
+    [
+      [
+        362,
+        476
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Heroism child FlatModifier repeats status bonus to attacks, Perception, saves and skills, +1/+2/+3 at ranks 3/6/9. Avoid duplicate bonus."
+    ],
+    [
+      [
+        363
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Enthrall failure fascinates recipient toward caster; disagreement permits another Will save, success grants one-hour immunity, hostile act or successful social check ends fascination."
+    ],
+    [
+      [
+        364,
+        365,
+        366,
+        367
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Constant Unfettered Movement modifies an attempted Escape from an existing Immobilized/Grabbed/Restrained effect to automatic success unless higher-rank magic; not an automatic Escape or blanket immunity."
+    ],
+    [
+      [
+        368
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Constant Unfettered Movement links a ten-minute child suppressing land-speed circumstance penalties only; source is constant and includes Escape eligibility and all relevant Speed penalties. Reconcile lifetime and scope."
+    ],
+    [
+      [
+        371,
+        453
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Fear critical failure applies Frightened 3 as represented by sequence; retain independent duration attachment review."
+    ],
+    [
+      [
+        372,
+        454
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Fear critical failure additionally applies Fleeing for one round; translated sequence has unresolved duration attachment; bind to fleeing, not frightened."
+    ],
+    [
+      [
+        373,
+        374,
+        375
+      ],
+      "mechanical-constraint",
+      "composition.choice / condition.adjust",
+      "Restoration permits reducing one listed condition by 2 or two by 1 each; condition references are eligible existing effects, not grants."
+    ],
+    [
+      [
+        376
+      ],
+      "mechanical-constraint",
+      "composition.choice / condition.adjust",
+      "Fourth-rank Restoration adds Drained to eligible reduction list; preserve choice and amount."
+    ],
+    [
+      [
+        377
+      ],
+      "mechanical-constraint",
+      "composition.choice / condition.adjust",
+      "Fourth-rank Restoration separately permits reducing Doomed by 1 except permanent Doomed; no application."
+    ],
+    [
+      [
+        378
+      ],
+      "mechanical-dependency",
+      "composition.spawn / detection.observer-state",
+      "Phantasmal Minion can be chosen invisible instead of ephemeral appearance; applies to summoned magical minion, not caster."
+    ],
+    [
+      [
+        379
+      ],
+      "mechanical-dependency",
+      "composition.zone / composition.source-reference",
+      "Stinking Cloud inherits Mist visibility and zone mechanics except adds end-turn poison sickness; compose source zone with inherited relational concealment, not another cast."
+    ],
+    [
+      [
+        380
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Stinking Cloud explicitly excludes concealment from poison effect classification; poison immunity does not negate fog concealment."
+    ],
+    [
+      [
+        382
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Stinking Cloud failed save applies Sickened 1; preserve accompanying Slowed 1 while in cloud, do not assume sickness ends at exit."
+    ],
+    [
+      [
+        383
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Stinking Cloud failed save applies Slowed 1 while in cloud; source-specific area membership."
+    ],
+    [
+      [
+        384
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Stinking Cloud critical failure applies Sickened 2; distinguish from Slowed 1 until exit."
+    ],
+    [
+      [
+        385
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Stinking Cloud critical failure applies Slowed 1 until leaving cloud; not an independent sickness grant."
+    ],
+    [
+      [
+        386
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise",
+      "Darkvision child provides stated darkvision for base one-hour duration; retain rank-three changed target and fifth-rank alternative."
+    ],
+    [
+      [
+        387
+      ],
+      "unresolved-intent",
+      "effect.duration / variant",
+      "Fifth-rank Darkvision expires at next daily preparations but linked 24-hour child has fixed elapsed duration. Preserve actual event rather than assuming equivalent."
+    ],
+    [
+      [
+        388
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Mariner's Curse success applies Sickened 1, reducing value to zero ends owning curse."
+    ],
+    [
+      [
+        389
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Mariner's Curse explicitly permits fourth-rank Cleanse Affliction or similar magic to lift curse, not an automatic cast."
+    ],
+    [
+      [
+        390
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Mariner's Curse imposes Slowed 1 whenever cursed recipient is sickened and on water at least one mile from shore. Reevaluate scoped predicate."
+    ],
+    [
+      [
+        391
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Mariner's Curse critical failure inherits failure with Sickened 2 instead of 1; preserve minimum value and conditional slowed."
+    ],
+    [
+      [
+        392,
+        393
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Sure Strike next attack ignores flat check due to named target visibility state, without removing condition or other flat checks."
+    ],
+    [
+      [
+        394
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune",
+      "Sure Strike child roll twice keep higher and suppress circumstance attack penalties repeat source next-attack effect. Preserve one-use consumption, visibility flat-check bypass and source expiry."
+    ],
+    [
+      [
+        397
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Call of the Grave critical attack success gives Sickened 2; Slowed 1 is separately conditional on remaining sickened."
+    ],
+    [
+      [
+        398
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Call of the Grave critical attack success gives Slowed 1 as long as target is Sickened; bind dependent state, not fixed duration."
+    ],
+    [
+      [
+        400
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-binding",
+      "Instrument of Faith permits cleric of warden's deity to cast Heal through visible warden within 60 feet, choosing targets/area as if standing in warden's space; no automatic healing."
+    ],
+    [
+      [
+        405
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Poltergeist naturally Invisible until Frighten; source-owned passive state and its reveal event, not a paid cast."
+    ],
+    [
+      [
+        411
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise",
+      "Lesser Darkvision Elixir child repeats ten-minute darkvision after consumption; preserve item activation and expiry."
+    ],
+    [
+      [
+        412
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "At-will Entangle start-turn Reflex critical failure immobilizes for one round in addition to speed penalty; Escape removes owned effects, not global conditions."
+    ],
+    [
+      [
+        413
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.duration",
+      "Phase Familiar source resistance and precision immunity apply only to triggering damage, while child grants one-round resistance and immunity; do not extend reaction protection."
+    ],
+    [
+      [
+        414
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Inspired Feast child repeats +1 status attacks and +2 status damage for one hour; parent requires biloko feeding on human corpse at least one minute."
+    ],
+    [
+      [
+        415
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Tempest Surge failed basic Reflex save additionally gives Clumsy 2 for one round and persistent electricity damage; preserve separate damage."
+    ],
+    [
+      [
+        416
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moon Frenzy ends on moonset or sunrise, returns humanoid and applies Fatigued for rolled 2d4 hours."
+    ],
+    [
+      [
+        417
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint / effect.check-modifier",
+      "Moon Frenzy child corroborates size increase, +5 reach and +2 jaws or similar Strike damage; preserve forced hybrid form and moonset/sunrise lifetime, separate fatigue."
+    ],
+    [
+      [
+        418
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.check-adjustment",
+      "Easy to Call treats sahkil level as two lower when conjured by Binding Circle and potentially other GM-approved rituals; does not cast ritual or remove freedom to attack/leave except on critical success."
+    ],
+    [
+      [
+        419
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Third-rank Jump lets recipient use spell-defined jump whenever taking Leap for one minute; modify eligible action, no free repeated leaps."
+    ],
+    [
+      [
+        420
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lesser Antidote child represents source +2 item Fortitude saves versus poison for six hours; choose lesser by actual parent origin, not arbitrary higher tier."
+    ],
+    [
+      [
+        421
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Horizon Thunder Sphere critical spell-attack success applies Dazzled one round in addition to double damage; preserve action-count variants."
+    ],
+    [
+      [
+        422,
+        423
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Morlock Leap Attack Strides up to twice Speed, chooses High Jump or Long Jump during movement and may make melee Strike along path; preserve movement ordering and choice."
+    ],
+    [
+      [
+        427
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Command Confusion replaces random target selection of a currently Confused creature with seugathi's choice for that round; not new Confused application."
+    ],
+    [
+      [
+        428
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Lesser Smoke Ball creates 5-foot burst smoke centered on corner of user's space, inside creatures concealed and outside concealed to them for one minute or until strong wind; relational concealment."
+    ],
+    [
+      [
+        431,
+        447
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Smoke/Mist Vision ignores concealment caused by specified smoke or mist/fog only, not all concealed targets or global condition removal."
+    ],
+    [
+      [
+        437
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Ghoul hit on living non-elf requires Fortitude DC15 or Paralyzed; recipient repeats end-turn save at cumulatively decreasing DC."
+    ],
+    [
+      [
+        438,
+        439
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Heart Ripper non-peryton witnesses save Will DC21 after adjacent recent corpse consumed; failure Frightened 1, critical failure 2; separate self-heal."
+    ],
+    [
+      [
+        440
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Splatter Strike hit Dazzles target one round or until Interact removes paint."
+    ],
+    [
+      [
+        441
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Fireball illustrates one way to destroy occupied flat surface; actual rule is any surface destruction, deals 2d6 damage and shunts or destroys graffiti. No Fireball dependency."
+    ],
+    [
+      [
+        442
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Swarming Slither basic Reflex critical failure also Sickened 1; preserve targets in creature's space and acid damage."
+    ],
+    [
+      [
+        443
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Pounce preserves existing Hidden until after subordinate Strike only if actor began hidden; no new Hide."
+    ],
+    [
+      [
+        445
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.check-adjustment",
+      "Tooth Tug child repeats -1 status Charisma-based skill checks and adds non-subtle spell warning. Actual flat check DC5 and early termination require parent logic; child only corroborates shared penalty, not full source execution."
+    ],
+    [
+      [
+        446
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Accord Essence permanently destroys wisp; restoration restricted to Wish or similarly powerful effect. No automatic Wish cast; effect fails if destruction prevented."
+    ],
+    [
+      [
+        448
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / damage.iwr",
+      "Rallying Anthem child matches +1 status AC/saves and physical resistance floor(rank/2); preserve ally area and lifetime."
+    ],
+    [
+      [
+        449
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Terrifying Croak affects non-boggards within 30-foot emanation with Frightened 1 unless successful Will save."
+    ],
+    [
+      [
+        450
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.action-restriction",
+      "Distort Form grants Concealed but cannot use it to Hide or Sneak; lasts one minute or ends upon damage."
+    ],
+    [
+      [
+        455,
+        456
+      ],
+      "unresolved-intent",
+      "condition.apply / effect.duration",
+      "Droning Distraction failure sequence contains both Confused and Stupefied 1 with trailing one-round duration whose attachment is unresolved. Preserve both, determine shared duration from source intent before accepting the translated sequence."
+    ],
+    [
+      [
+        457
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Droning Distraction critical failure Stupefied 2 for one minute; Confused lasts one round, not shared duration."
+    ],
+    [
+      [
+        458
+      ],
+      "mechanical-dependency",
+      "composition.source-reference",
+      "Skip Between borrows Ethereal Jaunt effects with unlimited duration and Dismiss; preserve plane transition in either direction and overrides."
+    ],
+    [
+      [
+        459
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Limited Angled Entry casts fourth-rank Translocate with destination visible and adjacent to 90-degree or sharper environmental angle; preserve source-specific limitations and no unrestricted teleport."
+    ],
+    [
+      [
+        463,
+        464
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / condition.apply",
+      "Lizard Frill creates one-use first sharp-edge hit before next-turn-start trigger; Will DC14 failure Frightened 1, critical failure 2."
+    ],
+    [
+      [
+        465
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Confusion success Stunned 1 already represented by matching condition application."
+    ],
+    [
+      [
+        466
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "Confusion failure Confused one minute and optional end-turn repeated save to end owned condition already represented; keep actual save binding."
+    ],
+    [
+      [
+        467
+      ],
+      "corroborating-rule-reference",
+      "movement.ground-plan",
+      "Fly child BaseSpeed grants fly speed max(20, land speed), matching stated effect; preserve chosen target and owning duration."
+    ],
+    [
+      [
+        468
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Vapor Form child represents physical resistance 8, precision immunity, 10-foot fly speed and item AC suppression; preserve other armor, unarmored proficiency, action prohibitions, cracks and dismissal from parent."
+    ],
+    [
+      [
+        469
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Shape Stone failure falls Prone atop stone; keep actual affected creature and check branch."
+    ],
+    [
+      [
+        470
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Safe Passage specifically does not remove precipitation concealment or difficult terrain and excludes creatures as hazards; not a condition grant."
+    ],
+    [
+      [
+        471
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / damage.iwr",
+      "Safe Passage child repeats +2 status AC/saves and rank 5/10/15 resistance behind manual toggle; source requires actual terrain/environment/hazard damage and area membership rather than unconditional benefit."
+    ],
+    [
+      [
+        472
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Cursed Metamorphosis success causes Sickened 1 and minor animal features; recovery reverts features."
+    ],
+    [
+      [
+        473,
+        474
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Disguise Magic permits caster using higher-rank Detect Magic or Read Aura to disbelieve using appropriate tradition skill; not automatic cast or disbelieve."
+    ],
+    [
+      [
+        475
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Calm Emotions child -1 status attacks represents success only; failure emotion suppression and hostile-action ban and critical-failure hostility exception remain separate source mechanics."
+    ],
+    [
+      [
+        477
+      ],
+      "corroborating-rule-reference",
+      "sense.illumination",
+      "Everlight child corroborates 20-foot bright and next 20-foot dim illumination; parent gemstone, chosen color and broken-item expiry must be preserved, not fixed default color."
+    ],
+    [
+      [
+        480
+      ],
+      "mechanical-dependency",
+      "composition.transform / action.impersonate",
+      "Illusory Disguise counts as disguise setup for Impersonate, ignores dissimilar disguise circumstance penalties, +4 status and level even untrained on resisting discovery; not automatic action."
+    ],
+    [
+      [
+        481
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Illusory Disguise child corroborates +4 status and level for Impersonate; preserve disguise-specific limits, Dismiss and heightened appearance/targets."
+    ],
+    [
+      [
+        482
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / variant",
+      "Legacy Protection requires chosen alignment, +1 AC/saves against qualifying creatures/effects and +3 for specified control/summoned attacks; linked remaster Protection child lacks that alignment scope and escalation."
+    ],
+    [
+      [
+        483
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Touch image or Seek to examine it permits disbelief attempt; not automatic Seek."
+    ],
+    [
+      [
+        484
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.item-mutation",
+      "Infuse Vitality child repeats rank-scaled vitality dice to Strikes and holy-origin trait addition. Preserve optional holy choice and action-count target selection."
+    ],
+    [
+      [
+        485
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Spout basic Reflex critical failure applies Off-Guard until end of caster's next turn; preserve exact boundary and area."
+    ],
+    [
+      [
+        486,
+        487
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Blistering Invective failure gives Frightened 1, critical failure 2, alongside full/double persistent fire damage respectively; untranslated compound outcomes."
+    ],
+    [
+      [
+        488
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Raise Dead is an example of corpse-death-time-limited spell whose eligibility clock excludes Peaceful Rest duration; rule applies generally, not automatic Raise Dead."
+    ],
+    [
+      [
+        489
+      ],
+      "corroborating-rule-reference",
+      "movement.ground-plan",
+      "Gecko Grip child grants climb speed equal to land speed; source rank-five duration extension overrides default ten minutes."
+    ],
+    [
+      [
+        490
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Mystic Armor child matches item AC/save rank table and Dex cap +5; preserve unarmored proficiency and actual source lifetime."
+    ],
+    [
+      [
+        491
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Invisibility Sphere applies mutual-exception invisibility among targets while in area, permanent loss for leaver and whole spell ends after hostile action; no global condition without observer/owner gates."
+    ],
+    [
+      [
+        492,
+        493,
+        494
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Agonizing Despair translated success/failure/critical failure applies Frightened 1/2/3 alongside half/full/double damage; no duplicate condition."
+    ],
+    [
+      [
+        495
+      ],
+      "mechanical-dependency",
+      "composition.source-reference",
+      "Invisibility Potion upon drinking explicitly gains rank-two Invisibility effects; use consumable activation, recipient and source lifecycle."
+    ],
+    [
+      [
+        496
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Knock specifically counteracts Lock, not an automatic Lock cast; retain counteract resolution."
+    ],
+    [
+      [
+        497
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Curse of Lost Time on object prevents Repair until curse ends and counteracts HP-restoring spells; preserve failed bearer save or unattended predicate."
+    ],
+    [
+      [
+        498
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.target-eligibility",
+      "Cleanse Affliction may target item afflicted by Curse of Lost Time; exception to target eligibility, not automatic removal."
+    ],
+    [
+      [
+        499
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Curse of Lost Time construct failed Fortitude save imposes Clumsy 1 for one hour or unlimited on critical failure alongside Enfeebled, damage and repair restriction."
+    ]
+  ]
+}

@@ -1,0 +1,106 @@
+import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
+import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
+import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
+import {equalJson,isJson} from '../core/predicates';
+import type {StrikeGeometry} from './atomicStrike';
+import {MONSTER_GRAB,monsterGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers} from './monsterGrab';
+import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
+import {STRIKE_FOLLOWUP,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
+import {getTargetVisibilityState} from '../combat/visibility';
+import {getEffectiveSkill,getEffectiveSave} from '../combat/statistics';
+import {addOrUpdateCondition} from '../combat/conditionState';
+import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
+import {explicitConditionImmunity} from './creatureImmunity';
+import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {applyCombatDamage} from './combatDamage';
+
+type Plan={a:Combatant;t:Combatant;w:WeaponAttack;existing?:ConditionInstance};
+type Binding={definition:ActionDefinition;policy:FollowupPolicy;weapon:(a:Combatant,w:WeaponAttack)=>boolean;
+ plan:(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry)=>Plan|undefined};
+const binding=new Map<string,Binding>([
+ [MONSTER_GRAB,{definition:monsterGrabDefinition,policy:holdPolicy,weapon:reviewedGrabWeapon,plan:readGrab}],
+ [WOLF_KNOCKDOWN,{definition:wolfKnockdownDefinition,policy:pronePolicy,weapon:reviewedWolfJaws,plan(state,actorId,targetId,g){
+   if(wolfKnockdownIssue(state,actorId,targetId,g))return;
+   const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId);
+   return a&&t&&w?{a,t,w}:undefined;
+ }}],
+]);
+const degrees=new Set(['criticalSuccess','success','failure','criticalFailure','flatFailure']);
+const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
+function deal(state:readonly Combatant[],a:Combatant,t:Combatant,amount:number,roll:DieRoller){
+ return applyCombatDamage([...state],{targetId:t.id,rawDamage:amount,damageType:'bludgeoning',isCrit:false,
+  extra:{attackerId:a.id,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},a.id,roll);
+}
+/** One shared settlement for registered subordinate maneuvers. Admission still
+ * checks the exact source and weapon occurrence; replay consumes that hit once.
+ * Holds retain their existing origin-owned clock and reach reconciliation. */
+export function applyStrikeFollowup(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const d=change.data,b=binding.get(change.source.id),a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons.find(v=>v.id===d.weaponId);
+ if(change.type!==STRIKE_FOLLOWUP||!b||!equal(change.source,b.definition.source)||!a||!t||!w||!b.weapon(a,w)||
+    Object.keys(d).length!==6||!degrees.has(String(d.degree))||typeof d.renew!=='boolean'||
+    typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice)||
+    a.defeated||a.currentHp<=0||t.defeated||t.currentHp<=0||t.side==='enemy'||a.zFt!==t.zFt||
+    a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||
+    state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon')||
+    creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||!withinCreatureReach(a,t,meleeReachFt(a,w)))throw Error('Invalid strike followup receipt');
+ const p=b.policy,holds=t.conditions.filter(c=>c.name==='Grabbed'||c.name==='Restrained'),old=holds.find(c=>c.sourceId===a.id);
+ if(d.renew?(!p.renewHold||!old||holds.length!==1||d.degree!=='success'||old.expiresOnId!==a.id||old.expiresAt!=='end'||![1,2].includes(old.durationRounds??0)):
+    a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit?.weaponId!==w.id||p.renewHold&&holds.length>0)throw Error('Stale strike followup');
+ if(p.renewHold&&(state.some(c=>c.id!==t.id&&c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===a.id))||
+    explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))||
+    !p.renewHold&&explicitConditionImmunity(t,{name:'Prone'}))throw Error('Ineligible strike followup target');
+ const damageRequired=d.degree==='criticalSuccess'&&p.criticalDamageDie>0;
+ if(damageRequired?(d.amount<1||d.amount>p.criticalDamageDie):d.amount!==0)throw Error('Invalid strike followup damage');
+ const outcome=d.degree==='criticalSuccess'?p.criticalSuccess:d.degree==='success'?p.success:'none';
+ const next=state.map(c=>{
+  if(c.id===a.id)return {...c,lastStrikeHit:undefined,conditions:d.degree==='criticalFailure'&&p.criticalFailureSelf==='Prone'&&!explicitConditionImmunity(c,{name:'Prone'})?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
+  if(c.id!==t.id||outcome==='none')return c;
+  if(p.renewHold){
+   const name=old?.name??outcome;
+   if(name!=='Grabbed'&&name!=='Restrained')throw Error('Invalid hold outcome');
+   const grants=old?validatedHoldModifiers(a,t,old):[];
+   if(!grants)throw Error('Invalid renewed hold grants');
+   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
+   return {...c,conditions:[...c.conditions.filter(v=>v!==old),condition]};
+  }
+  return {...c,conditions:addOrUpdateCondition(c.conditions,{name:outcome})};
+ });
+ const tape=[...d.recoveryDice];
+ if(!d.amount){if(tape.length)throw Error('Unexpected followup recovery dice');return next;}
+ const result=deal(next,a,t,d.amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid followup recovery die');return n;});
+ if(tape.length)throw Error('Unused followup recovery dice');
+ return result.state;
+}
+export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+ function read(state:readonly Combatant[],i:EffectInvocation){
+  const b=binding.get(i.action.definition.id),ctx=i.action.context;
+  if(!b||!equal(i.action.definition,b.definition)||!equal(i.effect,b.definition.effects[0])||ctx.targetIds.length!==1||
+     !ctx.instance||ctx.instance.mode!=='ordinary'||i.targetId!==undefined)return;
+  const plan=b.plan(state,ctx.actorId,ctx.targetIds[0],g);
+  return plan&&{...plan,b};
+ }
+ return {type:STRIKE_FOLLOWUP,validate(state,i){
+  return read(state,i)?[]:[{code:'strike-followup-unavailable',ruleId:i.effect.id,message:'Requires exact reviewed Strike followup and legal target',source:i.action.definition.source}];
+ },begin(state,i,random){
+  const plan=read(state,i);if(!plan)throw Error('Strike followup unavailable');
+  const {a,t,w,existing,b}=plan,p=b.policy,source=b.definition.source,roll=dieRollerFromRandom(random);
+  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix,type,transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:b.definition.id,targetIds:[t.id],data});
+  const events:RuleEvent[]=[];
+  let degree:string='success';
+  if(!existing){
+   const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
+   const natural=flat&&!flat.success?0:roll(20),dc=10+getEffectiveSave(t,p.save),total=natural+getEffectiveSkill(a,'athletics');
+   degree=natural?evaluateCheckDegree(natural,total,dc):'flatFailure';
+   events.push(natural?event('check','check.degree',{degree,natural,total,dc}):event('flat','check.after',{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}));
+  }
+  const amount=degree==='criticalSuccess'&&p.criticalDamageDie?roll(p.criticalDamageDie):0,recoveryDice:number[]=[];
+  if(amount){
+   const result=deal(state,a,t,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
+   events.push(event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage}));
+  }
+  return {status:'continue',changes:[{id:i.occurrenceId+':result',type:STRIKE_FOLLOWUP,entityId:a.id,source,data:{targetId:t.id,weaponId:w.id,degree,renew:!!existing,amount,recoveryDice}}],events,
+   trace:[{phase:'effect',ruleId:source.id,outcome:'applied',detail:existing?'Renewed existing hold without a check':source.name+' '+degree+'; no MAP applied or increased',source}]};
+ }};
+}

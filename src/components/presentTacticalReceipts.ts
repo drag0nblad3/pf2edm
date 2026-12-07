@@ -1,3 +1,6 @@
+import {presentDamageActivityEvent} from './presentDamageActivityEvent';
+import {presentPlayerAbilityReceipt} from './presentPlayerAbilityReceipt';
+import {STRIKE_FOLLOWUP} from '../lib/rules/integration/strikeFollowupDefinitions';
 import {movementMotions} from '../lib/rules/integration/movementPresentation';
 import { presentSpellReceipt } from './presentSpellReceipt';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from '../lib/rules/integration/thaumaturgeActions';
@@ -10,7 +13,7 @@ import { ACTIVATE_DEFENSES } from '../lib/rules/integration/clockworkSoldier';
 import { PACK_SEEK } from '../lib/rules/integration/packAnimalSeek';
 import { MIST_CONSTRICT, WOLF_WORRY } from '../lib/rules/integration/monsterConstrict';
 import { MORAY_PHARYNGEAL_JAWS } from '../lib/rules/integration/morayJaws';
-import { MONSTER_GRAB, pharyngealJawsBonus } from '../lib/rules/integration/monsterGrab';
+import { MONSTER_GRAB, heldStatisticModifier } from '../lib/rules/integration/monsterGrab';
 import { WOLF_KNOCKDOWN } from '../lib/rules/integration/packAnimals';
 import { ASTRAL_POUNCE } from '../lib/rules/integration/astralPounce';
 import { ASTRAL_BLINK } from '../lib/rules/integration/astralBlink';
@@ -64,6 +67,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
+        presentDamageActivityEvent(event,a,t,pushLog,spawnFloat);
         if(event.actionId==='basic:aid'&&event.data.kind==='aid'&&a){pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess});}
         if(event.data.kind==='movement-skill'&&a){const degree=event.data.degree as DegreeOfSuccess;pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.total)+' vs DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});}
         if(event.data.kind==='movement-secret'&&a){pushLog({actorName:a.name,side:a.side,action:'Sneak (Secret)',detail:'Moves carefully, hoping to stay unseen.',isSecret:true,gmDetail:JSON.stringify(event.data.rows)});}
@@ -110,6 +114,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
           showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:strikeImmune?t.name+' Immune':'Hit '+t.name,highlightValue:strikeImmune?'IMMUNE':'-'+amount+' HP',detail:strikeImmune?t.name+' is immune to the damage.':t.name+' takes '+amount+' damage.',tone:strikeImmune?'info':'hit'});
         }
       }
+      if(presentPlayerAbilityReceipt(receipt,actor,combatantSnapshot.state,pushLog,spawnFloat))continue;
       if(receipt.request.actionId===DRINK_CHALICE){
         const change=receipt.changes.find(c=>c.type==='thaumaturge.chalice');
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
@@ -171,7 +176,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
       }
       else if(receipt.request.actionId===MONSTER_GRAB){
-        const result=receipt.changes.find(c=>c.type==='monster.grab');
+        const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
         const outcome=String(result?.data.degree??'unresolved'),renew=result?.data.renew===true;
         const success=outcome==='success'||outcome==='criticalSuccess';
@@ -186,7 +191,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const amount=Number(receipt.events.find(e=>e.type==='damage.after')?.data.amount??0);
         const save=receipt.events.find(e=>e.type==='check.degree')?.data.degree;
         if(target){const col=vfxColorForDamageType(damageType);spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType,affectedCells:cellsForCombatant(target),diceCount:1},760);spawnFloat(target.x,target.y,'-'+amount,amount?'hit':'miss');}
-        pushLog({actorName:actor.name,side:actor.side,action,detail:(target?.name??'Creature')+' takes '+amount+' '+damageType+' damage.'+(save?' Fortitude: '+String(save)+'.':'')+(moray&&target&&pharyngealJawsBonus(actor,target)?' Escape DC increases by 2 while held.':'')});
+        pushLog({actorName:actor.name,side:actor.side,action,detail:(target?.name??'Creature')+' takes '+amount+' '+damageType+' damage.'+(save?' Fortitude: '+String(save)+'.':'')+(moray&&target&&heldStatisticModifier(actor,target,'escape-dc')?' Escape DC increases by 2 while held.':'')});
       }
       else if(receipt.request.actionId===ACTIVATE_DEFENSES){
         const target=combatantSnapshot.state.find(c=>c.id===(receipt.request.targetIds[0]??actor.id));
@@ -194,7 +199,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         pushLog({actorName:actor.name,side:actor.side,action:'Activate Defenses (1◆)',detail:(target?.name??actor.name)+' gains +2 circumstance AC until the source’s next turn or separation.'});
       }
       else if(receipt.request.actionId===WOLF_KNOCKDOWN){
-        const result=receipt.changes.find(c=>c.type==='wolf.knockdown');
+        const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);
         pushLog({actorName:actor.name,side:actor.side,action:'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
       }
       else if(receipt.request.actionId===ASTRAL_POUNCE){

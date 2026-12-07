@@ -1,0 +1,1018 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        500,
+        501
+      ],
+      [
+        504,
+        512
+      ],
+      [
+        513,
+        522
+      ],
+      [
+        524,
+        525
+      ],
+      [
+        527,
+        532
+      ],
+      [
+        533,
+        539
+      ],
+      [
+        543,
+        549
+      ],
+      [
+        551,
+        552
+      ],
+      [
+        559,
+        560
+      ],
+      [
+        565,
+        568
+      ],
+      [
+        571,
+        574
+      ],
+      [
+        576,
+        583
+      ],
+      [
+        587,
+        588
+      ],
+      [
+        589,
+        590
+      ],
+      [
+        591,
+        592
+      ],
+      [
+        593,
+        603
+      ],
+      [
+        604,
+        610
+      ],
+      [
+        614,
+        624
+      ],
+      [
+        625,
+        629
+      ],
+      [
+        631,
+        632
+      ],
+      [
+        633,
+        655
+      ],
+      [
+        656,
+        659
+      ],
+      [
+        660,
+        665
+      ],
+      [
+        666,
+        667
+      ],
+      [
+        668,
+        670
+      ],
+      [
+        675,
+        676
+      ],
+      [
+        677,
+        681
+      ],
+      [
+        682,
+        685
+      ],
+      [
+        688,
+        690
+      ],
+      [
+        692,
+        701
+      ],
+      [
+        704,
+        707
+      ],
+      [
+        710,
+        716
+      ],
+      [
+        717,
+        720
+      ]
+    ],
+    "occurrences": 918,
+    "lowOccurrences": 387,
+    "definitions": 200,
+    "groupManifestSha256": "4a718dd553b63d2f126662738809a5effb8e067dc1145fb2203c1097e5b1e287"
+  },
+  "decisions": [
+    [
+      [
+        500
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Failed construct save imposes Enfeebled 1 for one hour; critical failure unlimited; preserve other curse clauses."
+    ],
+    [
+      [
+        504
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.counteract",
+      "Rank-seven Consecrate inherits Planar Seal except worshippers' teleportation, with increased material cost; not separate cast."
+    ],
+    [
+      [
+        505,
+        511
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Vomit Swarm failed basic Reflex save additionally imposes Sickened 1, independent of piercing damage."
+    ],
+    [
+      [
+        506,
+        507,
+        508,
+        509
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Telekinetic Maneuver chooses one maneuver, using spell attack instead of Athletics; retain target and maneuver outcomes."
+    ],
+    [
+      [
+        510
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Timber critical failure applies Dazzled through end of recipient's next turn."
+    ],
+    [
+      [
+        513,
+        514
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Sleep suppresses normal unconscious-entry prone and held-item drop consequences; only spell-caused unconsciousness, normal wake checks remain."
+    ],
+    [
+      [
+        515
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Haunting Hymn critical failure also Deafens for one minute."
+    ],
+    [
+      [
+        516,
+        517,
+        518
+      ],
+      "mechanical-dependency",
+      "composition.knowledge-state",
+      "Painsight reveals presence and values of named conditions on seen creatures, never applies them."
+    ],
+    [
+      [
+        519
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Thunderous Strike critical Fortitude failure knocks cone recipient prone; retain Strike-target-in-cone gate."
+    ],
+    [
+      [
+        520,
+        521
+      ],
+      "descriptive-reference",
+      "damage.iwr",
+      "Light is illustrative source of magical illumination qualifying attacks as magical; rule is broader than this spell."
+    ],
+    [
+      [
+        524,
+        533
+      ],
+      "descriptive-reference",
+      "composition.predicate",
+      "Sneak is a nonexclusive example of GM-adjudicated encouragement interference, not a required action or blanket prohibition."
+    ],
+    [
+      [
+        527
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Shroud failure makes others concealed to recipient unless greater darkvision, and treats bright light as dim."
+    ],
+    [
+      [
+        528,
+        529,
+        530
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Green hag adds each listed spell to coven spell access, not an immediate cast."
+    ],
+    [
+      [
+        531
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Sulfur zombie permanent Slowed 1 plus independent reaction prohibition."
+    ],
+    [
+      [
+        534,
+        601,
+        616
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Pounce preserves already-hidden attacker until after its subordinate Strike, not new Hidden on use."
+    ],
+    [
+      [
+        535,
+        679,
+        700
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Snow vision ignores concealment specifically from snowfall, not every cause."
+    ],
+    [
+      [
+        536,
+        537
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Nathatel casting named focus spell recharges Spellstrike; preserve ordinary separate recharge action."
+    ],
+    [
+      [
+        538
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Ranged Spellstrike capability permits Force Fang target within first range increment; not a Spellstrike invocation."
+    ],
+    [
+      [
+        543
+      ],
+      "mechanical-dependency",
+      "composition.acquisition",
+      "Successful DC20 Crafting salvage on destroyed dig-widget grants thieves' tools; failure destroys tools."
+    ],
+    [
+      [
+        544
+      ],
+      "mechanical-constraint",
+      "composition.transform / composition.source-reference",
+      "Fastening Leap borrows grabbing analogy but explicitly moves with victim instead of immobilizing; preserve custom attachment, not ordinary Grab."
+    ],
+    [
+      [
+        545
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Successful Shove can detach attached dig-widget; not an automatic Shove on attachment."
+    ],
+    [
+      [
+        546,
+        661,
+        692
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Invisibility clause has explicit condition.apply on recipient with owning duration; keep hostile-action termination."
+    ],
+    [
+      [
+        547,
+        662,
+        693
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Invisibility translated observer-state operation sets Undetected to other creatures; retain detection-specific exceptions."
+    ],
+    [
+      [
+        548,
+        663,
+        694
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state / composition.event-trigger",
+      "Invisibility translated finding transition changes to Hidden for the finding observer; not global Hidden application."
+    ],
+    [
+      [
+        551
+      ],
+      "mechanical-constraint",
+      "composition.immunity",
+      "Unseen Servant immunity list prohibits unconsciousness, not an application."
+    ],
+    [
+      [
+        559
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.spawn",
+      "Wight spawn is Clumsy 2 while controlled spawn; preserve transformation to autonomous normal wight."
+    ],
+    [
+      [
+        565
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Shrieking Frenzy Quickened through end of turn, extra action only Stride or Strike."
+    ],
+    [
+      [
+        566,
+        567
+      ],
+      "mechanical-constraint",
+      "composition.suppression / vitality.recovery",
+      "Filth Fever conditions do not improve on their own until disease cured; not immunity or fresh application."
+    ],
+    [
+      [
+        571
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Light Blindness first exposure applies linked Blinded until end of next turn with stated additional terrain and attack constraints; respect one-hour immunity."
+    ],
+    [
+      [
+        572
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Ferocity reaction at zero HP leaves one HP and increments Wounded; prohibited at Wounded 3."
+    ],
+    [
+      [
+        573
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Running Reload chooses Stride, Step or Sneak then Interact to reload; linked Sneak is real alternative."
+    ],
+    [
+      [
+        576
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Tinker explicitly can be performed while hiding; no automatic Hide."
+    ],
+    [
+      [
+        577
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Tongue Strike hit applies custom Grabbed without Immobilized, tethered to tongue reach and severable."
+    ],
+    [
+      [
+        578
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Tongue Grab explicitly excludes Immobilized component; retain separate reach tether."
+    ],
+    [
+      [
+        579
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sulfur zombie fist hit save failure Blinded one round or critical failure one minute."
+    ],
+    [
+      [
+        580
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Bloodseeker Off-Guard while attached, ends on detachment; retain bleed clause separately."
+    ],
+    [
+      [
+        581
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Ghast hit living creature failed save Paralyzed, new save each turn end with cumulatively reduced DC."
+    ],
+    [
+      [
+        582
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Void zombie taking salt-water weakness damage becomes Slowed 1 until end of next turn."
+    ],
+    [
+      [
+        587
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Funereal Dirge critical failure Frightened 2 and distinct drain-life save penalty."
+    ],
+    [
+      [
+        589
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Camouflaged Step grants Cover Tracks benefit in specified terrain without half Speed; not an extra action cost."
+    ],
+    [
+      [
+        591
+      ],
+      "mechanical-constraint",
+      "composition.acquisition",
+      "Halfling Weapon Familiarity ownership qualifies frying-pan training; not a grant of feat."
+    ],
+    [
+      [
+        593
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Suck Blood grants self Quickened one minute; extra action only Strike or Stride."
+    ],
+    [
+      [
+        594
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Chupacabra drained victim gains Drained 1 until any healing."
+    ],
+    [
+      [
+        595,
+        631
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Air scamp fog/mist or animated flame smoke vision ignores Concealed only from named cause."
+    ],
+    [
+      [
+        596,
+        597,
+        598,
+        599
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Drink Blood requires in-reach creature satisfying one listed condition or willingness; no condition application."
+    ],
+    [
+      [
+        600
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Vampire victim Drained 1 or increments already-drained value; healing and excess temporary HP only if not already drained, death at 5."
+    ],
+    [
+      [
+        602
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Maul two claw Strikes require grabbed target; shared delayed MAP."
+    ],
+    [
+      [
+        604
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Frighten failure Frightened 2 within 30 feet; success immunity remains."
+    ],
+    [
+      [
+        605
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Frighten critical failure additionally Fleeing while frightened, not fixed duration."
+    ],
+    [
+      [
+        606,
+        607
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Soul Attach successful sucker Strike applies Off-Guard to both host and soulrider while attached; source-specific Escape DC retained."
+    ],
+    [
+      [
+        608
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Shadow Blending changes targeting flat check from 5 to 7 only when concealed by dim light."
+    ],
+    [
+      [
+        609
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier",
+      "Trackless increases DC of attempts to Track hodag by 10, not a Track action grant."
+    ],
+    [
+      [
+        614,
+        684
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.predicate",
+      "Blur has translated Concealed application and explicit prohibition on Hide or Sneak via this concealment."
+    ],
+    [
+      [
+        615
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.immunity",
+      "Veil of Privacy or other divination shielding makes subject undetectable to entropy sense specifically."
+    ],
+    [
+      [
+        617
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Guts hit Off-Guard until recipient spends removal action."
+    ],
+    [
+      [
+        618
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Guts critical hit Immobilized until successful Escape."
+    ],
+    [
+      [
+        619
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Escape is specific release route for critical guts immobilization; not auto-executed."
+    ],
+    [
+      [
+        620,
+        621
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Quick Rummage performs Interact to draw then Strike with weapon or activate single-action item."
+    ],
+    [
+      [
+        622,
+        623
+      ],
+      "descriptive-reference",
+      "composition.counteract",
+      "Rune Trap and Sigil illustrate magical writing susceptible to Smear Text's counteract check, not exhaustive spell targets."
+    ],
+    [
+      [
+        625
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Two-action Kinetic Ram critical failure also knocks target Prone and deals bludgeoning damage."
+    ],
+    [
+      [
+        626,
+        627,
+        628
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Take Root +1 circumstance to Fortitude DC against Shove or Reflex DC against Disarm/Trip, plus held-item-removal saves."
+    ],
+    [
+      [
+        633,
+        634
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Construct critical hit causes Clumsy 1 until repaired; subsequent critical hits increment capped at 4."
+    ],
+    [
+      [
+        635,
+        636
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Proof of Undeath Will failure Frightened 1 or critical failure 3; proof triggers, recovery resets belief and critical-success immunity remain."
+    ],
+    [
+      [
+        637
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Cursed Metamorphosis success Sickened 1; minor animal features revert when sickness recovered."
+    ],
+    [
+      [
+        638
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Aqueous Orb engulfed creature can Escape against spell DC or Swim DC10 to exit and breathe."
+    ],
+    [
+      [
+        639
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Impaling Spike failure Immobilized only if on solid ground; full damage and recurring cold-iron weakness independent."
+    ],
+    [
+      [
+        640
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Impaled target can Escape vs originating spell DC to release; no automatic check."
+    ],
+    [
+      [
+        641
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Impaling Spike critical failure adds Off-Guard for impalement lifetime, inherits failure."
+    ],
+    [
+      [
+        642
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.check-adjustment",
+      "Spellwrack persistent damage assistance restricted to successful Arcana vs spell DC; curse and damage end after one minute on success branch."
+    ],
+    [
+      [
+        643,
+        644,
+        645
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Sure Footing base condition list limits choice of imposing effect to counteract; rank-minus-two fallback suppression pauses duration."
+    ],
+    [
+      [
+        646,
+        647,
+        648
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Rank-four Sure Footing adds three eligible conditions, not application."
+    ],
+    [
+      [
+        649,
+        650
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Rank-six and rank-eight additions extend eligible condition list at their respective ranks."
+    ],
+    [
+      [
+        651
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "Phantom Pain failure sequence represents Sickened 1 with recovery ending spell and persistent damage."
+    ],
+    [
+      [
+        652
+      ],
+      "corroborating-rule-reference",
+      "composition.branch / condition.apply",
+      "Phantom Pain critical failure translated inheritance patches Sickened to 2 rather than stacking."
+    ],
+    [
+      [
+        653
+      ],
+      "descriptive-reference",
+      "detection.observer-state",
+      "Invisibility Potion is illustrative example of nondeceptive illusion aura; normal detection exception is general."
+    ],
+    [
+      [
+        654
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Gust of Wind failure knocks grounded creature Prone; flying target uses critical failure instead."
+    ],
+    [
+      [
+        656
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Calm or similar effect suppresses monkey mischief for Mad Monkeys duration, not a free Calm cast."
+    ],
+    [
+      [
+        657
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Flagrant Burglary monkeys Steal one item with Thievery modifier spell DC minus 10; victim knows attempt and outcome."
+    ],
+    [
+      [
+        658
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Retrieval of monkey-held item requires Steal or Disarm against spell DC; no automatic Disarm."
+    ],
+    [
+      [
+        660
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Ki Rush grants Concealed during movement until start of next turn."
+    ],
+    [
+      [
+        664
+      ],
+      "mechanical-dependency",
+      "composition.counteract",
+      "Knock specifically counteracts Lock, not independent cast."
+    ],
+    [
+      [
+        666
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.predicate",
+      "Ant Haul adjusts encumbrance threshold by 3 Bulk and maximum by 6; not Encumbered application."
+    ],
+    [
+      [
+        668
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Paranoia translated relative Unfriendly attitude toward non-hostile creatures and no allies, success one round."
+    ],
+    [
+      [
+        669
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation",
+      "Mending translated repair branch removes Broken only when HP passes threshold, not unconditional removal."
+    ],
+    [
+      [
+        675
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Entangle start-turn critical failure adds Immobilized one round; Escape can remove effects."
+    ],
+    [
+      [
+        677,
+        678
+      ],
+      "corroborating-rule-reference",
+      "composition.suppression",
+      "Sleep translated suppression of prone and held-item drop on spell-caused unconscious entry, preserves native perception wake check."
+    ],
+    [
+      [
+        680
+      ],
+      "corroborating-rule-reference",
+      "action.subordinate / composition.event-trigger",
+      "Figment translated optional Create a Diversion at Cast or Sustain, +2 circumstance Deception and failed-target disbelief."
+    ],
+    [
+      [
+        682
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Noise Blast failure translated full damage plus Deafened one round."
+    ],
+    [
+      [
+        683
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Noise Blast critical failure translated double damage, Deafened one minute and Stunned 1."
+    ],
+    [
+      [
+        688
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Vampire gains at-will divine innate Dominate; visual stare, level DC, success grants 24-hour per-vampire immunity."
+    ],
+    [
+      [
+        689
+      ],
+      "mechanical-dependency",
+      "condition.apply / vitality.recovery",
+      "Overstuff success applies Sickened 1 but recipient action to end succeeds automatically."
+    ],
+    [
+      [
+        695
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation",
+      "Dismantle applies Broken to disassembled object, restoring original HP on reassembly."
+    ],
+    [
+      [
+        696
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / detection.observer-state",
+      "Dismantle makes components small enough to be hidden under normal clothing; does not set global Hidden without concealment action."
+    ],
+    [
+      [
+        697
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / action.subordinate",
+      "Dismantle grants Dismiss as spell ending option; reassembly on end."
+    ],
+    [
+      [
+        698
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.event-trigger",
+      "Original Cast a Spell event is HP snapshot time; no new cast when reassembling."
+    ],
+    [
+      [
+        699
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Shape Ice failure falls prone atop ice, critical failure falls off and is prone."
+    ],
+    [
+      [
+        704,
+        705
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.rank-mode",
+      "Daemonic Pact critical failure applies caster Drained 1, or 2 at rank five or higher; no daemon summoned."
+    ],
+    [
+      [
+        706
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state / composition.rank-mode",
+      "Darkness rank-four translated observer Concealed for darkvision but not greater darkvision."
+    ],
+    [
+      [
+        710
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Magnetic Repulsion applies Slowed 1 while wearing metal armor; separate additional Interact before metal use."
+    ],
+    [
+      [
+        711,
+        712,
+        713,
+        714,
+        715
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.transform",
+      "Wild Morph feat ownership gates the corresponding claw, jaws, resistance, vine reach or two-action wings option; not a grant of feat."
+    ],
+    [
+      [
+        717
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Intimidating Glare changes Demoralize auditory to visual and removes language penalty when used as glare."
+    ],
+    [
+      [
+        718
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Personal Blizzard failure mutual Concealed relation between target and others, with cold packets and spell lifetime."
+    ],
+    [
+      [
+        719
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Mandragora beginning turn in magical darkness Slowed 1 for that turn."
+    ]
+  ]
+}

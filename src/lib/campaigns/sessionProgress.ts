@@ -94,9 +94,10 @@ export interface SavedSessionProgress {
   downtimeProgress?: DowntimeProgress;
 }
 
-export function loadSessionProgress(campaignId: string, session: SessionModule): SavedSessionProgress | null {
+type SessionStorage=Pick<Storage,'length'|'key'|'getItem'|'setItem'|'removeItem'>;
+export function loadSessionProgress(campaignId: string, session: SessionModule, storage:SessionStorage=campaignStorage): SavedSessionProgress | null {
   try {
-    const raw = readSessionProgressRaw(campaignStorage, campaignId, session.id);
+    const raw = readSessionProgressRaw(storage, campaignId, session.id);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedSessionProgress;
     if (
@@ -113,27 +114,27 @@ export function loadSessionProgress(campaignId: string, session: SessionModule):
   return null;
 }
 
-export function clearSessionProgress(campaignId: string, sessionId: string) {
+export function clearSessionProgress(campaignId: string, sessionId: string, storage:SessionStorage=campaignStorage) {
   try {
     const scopedKey = sessionProgressKey(campaignId, sessionId);
-    campaignStorage.removeItem(scopedKey);
+    storage.removeItem(scopedKey);
     const legacyKey = legacySessionProgressKey(campaignId, sessionId);
-    if (legacyKey !== null) campaignStorage.removeItem(legacyKey);
+    if (legacyKey !== null) storage.removeItem(legacyKey);
     const subPrefix = `${scopedKey}:`;
     const legacyPrefix = legacyKey === null ? null : `${legacyKey}:`;
-    const keysToRemove = matchingStorageKeys(campaignStorage, key => key.startsWith(subPrefix) || (legacyPrefix !== null && key.startsWith(legacyPrefix)));
-    keysToRemove.forEach((k) => campaignStorage.removeItem(k));
+    const keysToRemove = matchingStorageKeys(storage, key => key.startsWith(subPrefix) || (legacyPrefix !== null && key.startsWith(legacyPrefix)));
+    keysToRemove.forEach((k) => storage.removeItem(k));
   } catch {
     // ignore storage errors
   }
 }
 
-export function saveSessionProgress(campaignId: string, session: SessionModule, payload: SavedSessionProgress): void {
-  campaignStorage.setItem(sessionProgressKey(campaignId, session.id), JSON.stringify(payload));
+export function saveSessionProgress(campaignId: string, session: SessionModule, payload: SavedSessionProgress, storage:SessionStorage=campaignStorage): void {
+  storage.setItem(sessionProgressKey(campaignId, session.id), JSON.stringify(payload));
   // Only prune obsolete combat checkpoints after the parent save succeeds.
   const parentKey = sessionProgressKey(campaignId, session.id);
   const combatPrefix = combatProgressPrefix(parentKey);
   const currentKey = combatProgressKey(parentKey, payload.currentNodeId, session.schemaVersion);
-  const obsolete = matchingStorageKeys(campaignStorage, key => key.startsWith(combatPrefix) && key !== currentKey);
-  for (const key of obsolete) campaignStorage.removeItem(key);
+  const obsolete = matchingStorageKeys(storage, key => key.startsWith(combatPrefix) && key !== currentKey);
+  for (const key of obsolete) storage.removeItem(key);
 }

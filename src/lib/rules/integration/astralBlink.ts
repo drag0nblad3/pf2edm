@@ -8,10 +8,14 @@ import {npcRangedThreat} from './guardWeapons';
 import {getPf2eDistanceFt,getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {occupiedSquareKeys,sizeSquares} from '../combat/areaGeometry';
 import {checkLineAndCover,computeSquareLightLevel} from '../combat/visibility';
-import {removeCondition} from '../combat/conditionState';
+import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
+import {equalJson,isJson} from '../core/predicates';
 import {combatLightsForState} from './wispAbilities';
 
 export const ASTRAL_BLINK='creature:stalker-astral-blink';
+export const TELEPORT_EFFECT='movement.teleport';
+const teleportPolicy={rangeFt:15,visible:true,sameElevation:true,frequency:'once-per-round'} as const;
+const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 const source={id:ASTRAL_BLINK,kind:'creature' as const,name:'Astral Blink'};
 const traits=['concentrate','manipulate','teleportation'];
 const description="Published rule (manual unless separately automated): Frequency once per round\nEffect The stalker steps sideways into the astral realm, reappearing nearby. The stalker teleports to an unoccupied space within 15 feet that they can see.";
@@ -30,7 +34,7 @@ export function astralBlinkIssue(actor:Combatant,state:readonly Combatant[],g:Bl
  const issue=astralBlinkActorIssue(actor,{encounterId:g.encounter.id,round:g.round});
  if(issue)return issue;
  const {encounter,tileMap}=g;
- if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||y<0||x>=encounter.gridWidth||y>=encounter.gridHeight||getPf2eDistanceFt(actor.x,actor.y,x,y)>15||(x===actor.x&&y===actor.y))return 'Destination outside 15-foot blink range';
+ if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||y<0||x>=encounter.gridWidth||y>=encounter.gridHeight||getPf2eDistanceFt(actor.x,actor.y,x,y)>teleportPolicy.rangeFt||(x===actor.x&&y===actor.y))return 'Destination outside 15-foot blink range';
  const tile=tileMap.get(tileKey(x,y));
  if((tile&&!['open','difficult','greater_difficult'].includes(tile.terrain))||tile?.objectKind||getTileElevationFt(x,y,tileMap)!==actor.zFt||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||state.some(c=>c.id!==actor.id&&!c.defeated&&occupiedSquareKeys(c).includes(tileKey(x,y))))return 'Destination is not a supported unoccupied space';
  if(state.some(c=>c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===actor.id)))return 'Teleporting a grappler requires separate release handling';
@@ -52,24 +56,25 @@ export function chooseAstralBlink(actor:Combatant,state:readonly Combatant[],g:B
  }
  return best;
 }
-export const astralBlinkDefinition:ActionDefinition={id:ASTRAL_BLINK,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:ASTRAL_BLINK+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:ASTRAL_BLINK+':effect',type:ASTRAL_BLINK,data:{}}]};
+export const astralBlinkDefinition:ActionDefinition={id:ASTRAL_BLINK,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:ASTRAL_BLINK+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:ASTRAL_BLINK+':effect',type:TELEPORT_EFFECT,data:teleportPolicy}]};
 export function astralBlinkRequest(id:string,actorId:string,x:number,y:number):ActionRequest{return {id,actorId,actionId:ASTRAL_BLINK,targetIds:[],choices:{x,y}};}
-export function createAstralBlinkHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+export function createTeleportHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
   const actor=state.find(c=>c.id===i.action.context.actorId),f=i.action.context.facts,x=f['blink.x'],y=f['blink.y'];
-  if(!actor||actor.id!==g.turnOwnerId||typeof x!=='number'||typeof y!=='number')return {issue:'Invalid acting Stalker or destination'};
+  const ctx=i.action.context,instance=ctx.instance;
+  if(!actor||actor.id!==g.turnOwnerId||typeof x!=='number'||typeof y!=='number'||!instance||instance.actorId!==actor.id||instance.actionId!==ASTRAL_BLINK||ctx.targetIds.length||i.targetId!==undefined||!equal(i.action.definition,astralBlinkDefinition)||!equal(i.effect,astralBlinkDefinition.effects[0])||i.occurrenceId!==JSON.stringify([instance.id,i.effect.id]))return {issue:'Invalid acting teleport source or destination'};
   return {actor,x,y,issue:astralBlinkIssue(actor,state,g,x,y)};
  };
- return {type:ASTRAL_BLINK,validate(state,i):RuleIssue[]{const {issue}=read(state,i);return issue?[{code:'blink-unavailable',ruleId:ASTRAL_BLINK,message:issue,source}]:[];},
+ return {type:TELEPORT_EFFECT,validate(state,i):RuleIssue[]{const {issue}=read(state,i);return issue?[{code:'blink-unavailable',ruleId:ASTRAL_BLINK,message:issue,source}]:[];},
  begin(state,i){
   const {actor,x,y,issue}=read(state,i);
   if(!actor||x===undefined||y===undefined||issue)throw Error(issue??'Invalid Astral Blink');
-  return {status:'continue',changes:[{id:i.occurrenceId,type:'stalker.blink',entityId:actor.id,source,data:{x,y,fromX:actor.x,fromY:actor.y,zFt:actor.zFt,encounterId:g.encounter.id,round:g.round}}],events:[],trace:[{phase:'effect',ruleId:ASTRAL_BLINK,outcome:'applied',detail:'Teleported without traversing intervening squares',source}]};
+  return {status:'continue',changes:[{id:i.occurrenceId,type:TELEPORT_EFFECT,entityId:actor.id,source,data:{x,y,fromX:actor.x,fromY:actor.y,zFt:actor.zFt,encounterId:g.encounter.id,round:g.round}}],events:[],trace:[{phase:'effect',ruleId:ASTRAL_BLINK,outcome:'applied',detail:'Teleported without traversing intervening squares',source}]};
  }};
 }
-export function applyAstralBlinkChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+export function applyTeleportChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,actor=state.find(c=>c.id===change.entityId);
- if(change.type!=='stalker.blink'||change.source.id!==ASTRAL_BLINK||!actor||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>15||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||astralBlinkActorIssue(actor,{encounterId:d.encounterId,round:d.round})||state.some(c=>c.id!==actor.id&&!c.defeated&&occupiedSquareKeys(c).includes(tileKey(Number(d.x),Number(d.y)))))throw Error('Invalid Astral Blink delta');
+ if(change.type!==TELEPORT_EFFECT||!equal(change.source,source)||!actor||Object.keys(d).length!==7||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>teleportPolicy.rangeFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||astralBlinkActorIssue(actor,{encounterId:d.encounterId,round:d.round})||state.some(c=>c.id!==actor.id&&!c.defeated&&occupiedSquareKeys(c).includes(tileKey(Number(d.x),Number(d.y))))||state.some(c=>c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===actor.id)))throw Error('Invalid Astral Blink delta');
  const resources=spendAbilityResource(actor.abilityResources,actor.id,ASTRAL_BLINK,policy,{encounterId:d.encounterId,round:d.round});
- return state.map(c=>c.id===actor.id?{...c,x:Number(d.x),y:Number(d.y),conditions:removeCondition(c.conditions,'Taking Cover'),abilityResources:resources}:c);
+ return applyNonTraversalPlacement(state,actor.id,{x:d.x,y:d.y,zFt:actor.zFt}).map(c=>c.id===actor.id?{...c,abilityResources:resources}:c);
 }

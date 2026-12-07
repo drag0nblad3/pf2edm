@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        720,
+        722
+      ],
+      [
+        726,
+        730
+      ],
+      [
+        731,
+        732
+      ],
+      [
+        733,
+        741
+      ],
+      [
+        744,
+        747
+      ],
+      [
+        748,
+        751
+      ],
+      [
+        752,
+        754
+      ],
+      [
+        755,
+        757
+      ],
+      [
+        760,
+        772
+      ],
+      [
+        774,
+        776
+      ],
+      [
+        777,
+        781
+      ],
+      [
+        782,
+        784
+      ],
+      [
+        785,
+        787
+      ],
+      [
+        793,
+        795
+      ],
+      [
+        796,
+        798
+      ],
+      [
+        799,
+        802
+      ],
+      [
+        803,
+        812
+      ],
+      [
+        816,
+        818
+      ],
+      [
+        822,
+        823
+      ],
+      [
+        827,
+        828
+      ],
+      [
+        836,
+        837
+      ],
+      [
+        838,
+        849
+      ]
+    ],
+    "occurrences": 204,
+    "lowOccurrences": 158,
+    "definitions": 80,
+    "groupManifestSha256": "c8bb649c0d4edc00e02d6aca585ce8fbcf49e5929f9ecbf23f85c17a9c95f552"
+  },
+  "decisions": [
+    [
+      [
+        720
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Quick Capture leaf Strike hit applies Grabbed in that leaf."
+    ],
+    [
+      [
+        721
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Brain Drain failed target save permits one Recall Knowledge check using chosen skill and target's modifier."
+    ],
+    [
+      [
+        726
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Drink Blood applies Drained 2 or increments already-drained victim; heal 10 and excess temporary HP only on not-already-drained creature."
+    ],
+    [
+      [
+        727
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Cybernetics disabled by successful device check or electricity damage for hour, during which Slowed 1 and no reactions."
+    ],
+    [
+      [
+        728
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Feed on Fear requires nearby enemy under fear or Dying; not condition grant."
+    ],
+    [
+      [
+        729
+      ],
+      "descriptive-reference",
+      "composition.predicate",
+      "Enfeebled illustrates Strength-based battle-form attack interactions; preserve Strength basis for all relevant effects, not applying this condition."
+    ],
+    [
+      [
+        731
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / target.area",
+      "Protective Ward Sustain event expands emanation five feet capped at 30, not extra automatic Sustain."
+    ],
+    [
+      [
+        733,
+        736,
+        761
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Invisibility translated recipient Invisible application with owning duration and hostile-action termination."
+    ],
+    [
+      [
+        734,
+        737,
+        762
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Invisibility translated recipient Undetected relative to all other creatures, not global unconditional condition."
+    ],
+    [
+      [
+        735,
+        738,
+        763
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state / composition.event-trigger",
+      "Invisibility translated finding transition to Hidden for observer, not automatic global Hidden."
+    ],
+    [
+      [
+        739
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Legacy Shroud of Night failure treats others Concealed to recipient unless it has darkvision; do not import remaster greater-darkvision exception."
+    ],
+    [
+      [
+        740
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.event-trigger",
+      "Cleric anathema GM-determined lost divine abilities may be regained only after repentance via Atone ritual; no auto ritual."
+    ],
+    [
+      [
+        744
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.predicate",
+      "Dual Disarm permits attempt only when both rapier and main-gauche Strikes hit."
+    ],
+    [
+      [
+        745
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / action.subordinate",
+      "Pet Cache Dismiss optional, death or extradimensional travel also terminates and releases target to appropriate unoccupied square."
+    ],
+    [
+      [
+        746,
+        748
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Wild Shape inherits listed Pest Form options for ten minutes or rank-two Animal Form options for one minute; not independent spell casts."
+    ],
+    [
+      [
+        749
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Inkshot hit Dazzled one round; critical hit doubles poison and extends Dazzled to one minute."
+    ],
+    [
+      [
+        750
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Fade from View applies Invisible until owner attack, manipulate or move action."
+    ],
+    [
+      [
+        752,
+        753
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "See the Unseen translated observer-specific ignored invisibility and resulting Concealed, not global removal of target invisibility."
+    ],
+    [
+      [
+        755
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Herexen destruction produces effects of three-action Harm DC18; no caster action expenditure."
+    ],
+    [
+      [
+        756
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Shambler troop permanently Slowed 1 plus separate prohibition on reactions."
+    ],
+    [
+      [
+        760
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Brimorak ignores Concealed caused specifically by smoke."
+    ],
+    [
+      [
+        764
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Tempest Surge failed basic Reflex save also Clumsy 2 for one round."
+    ],
+    [
+      [
+        765
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Arabuk Pounce preserves existing Hidden until after subordinate Strike."
+    ],
+    [
+      [
+        766,
+        767
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Horrific Visage failure Frightened 1, critical failure Frightened 2."
+    ],
+    [
+      [
+        768,
+        769,
+        770,
+        771
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.rank-mode",
+      "Rank-five Horrific Visage applies Frightened 1/2/3 on success/failure/critical failure and critical failure Fleeing one round; no effect critical success."
+    ],
+    [
+      [
+        774
+      ],
+      "descriptive-reference",
+      "composition.action-restriction",
+      "Exhausted spell cast is illustrative reason action cannot repeat, not independent Cast a Spell invocation."
+    ],
+    [
+      [
+        775
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Deja Vu failed repeat legality allows free choice of replacement action but applies Stupefied 1 until end of turn."
+    ],
+    [
+      [
+        777
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Boneshaker success in three-action version permits target to fall Prone instead of being moved up to five feet."
+    ],
+    [
+      [
+        778
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Boneshaker failure full damage and Enfeebled 1; separate three-action movement choice."
+    ],
+    [
+      [
+        779
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Boneshaker critical failure double damage and Enfeebled 2; separate three-action movement and prone logic."
+    ],
+    [
+      [
+        780
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Pest Form prohibits Strikes while polymorphed; no Strike action invocation."
+    ],
+    [
+      [
+        782
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.counteract",
+      "Bog Rot stage floor and damage healing prohibition lifted by successful Cleanse Affliction or equivalent, then disease removed normally."
+    ],
+    [
+      [
+        783
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Death from Bog Rot permits resurrection only via rank-seven Resurrect or similar magic; not automatic resurrection."
+    ],
+    [
+      [
+        785
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Ghoul paralysis on living non-elf hit and failed Fortitude save; retries at turn end with cumulative DC reduction."
+    ],
+    [
+      [
+        786
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Compression makes successful Squeeze movement full speed, narrow confines not difficult terrain."
+    ],
+    [
+      [
+        793
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Fiendish Temptation boon death soul-binding can restrict resurrection to Wish or equivalent; retain imp decision and typical qualifier."
+    ],
+    [
+      [
+        794
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Mummy Rot death dust restricts resurrection to rank-seven Resurrect or equivalent."
+    ],
+    [
+      [
+        796,
+        797
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.check-adjustment",
+      "Cognitive Mutagen Moderate +2 item bonus on Recall Knowledge checks and critical failure upgraded to failure; no automatic Recall Knowledge."
+    ],
+    [
+      [
+        799
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Trip critical success knocks target Prone and deals 1d6 bludgeoning."
+    ],
+    [
+      [
+        800
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Shadow Spawn created under owner's control is perpetually and incurably Clumsy 2 until changes of spawn identity."
+    ],
+    [
+      [
+        801
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.spawn",
+      "Victim recovery from Enfeeblement extinguishes shadow spawn and restores shadow; no new Enfeebled application."
+    ],
+    [
+      [
+        803,
+        804,
+        805
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.adjust",
+      "Heartripper Blade activation can choose reduction of one named condition by 1 instead of healing or affliction-stage alternative."
+    ],
+    [
+      [
+        806
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / target.area",
+      "Void Salts modifies Grim Tendrils casting to multiple origin lines totaling 30 feet; deduplicate recipients."
+    ],
+    [
+      [
+        807
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Emerald Grasshopper activation performs Leap with 40-foot horizontal and 10-foot vertical limits."
+    ],
+    [
+      [
+        808,
+        809,
+        810,
+        811
+      ],
+      "mechanical-dependency",
+      "composition.choice / resource.spend / spell.cast",
+      "Horn of Rust activated cast list at cantrip or ranks one through three, with staff-like charges; preserve unusual explicit zero-charge availability language for separate review."
+    ],
+    [
+      [
+        816
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.counteract",
+      "Once-daily Horn activation casts Cleanse Affliction on diseased creature with +11 counteract; charges on success, exposure on critical failure."
+    ],
+    [
+      [
+        817
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Shark Tooth Charm activation attempts Acrobatics Escape +1 item, upgrades success and critical failure, failed grab check offers release or damage."
+    ],
+    [
+      [
+        822
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / vitality.recovery",
+      "Lover's Knot healing increases from 2d6 to 2d6+7 only if owner has Battle Medicine."
+    ],
+    [
+      [
+        827
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.counteract",
+      "Psyche Salts recipient gains rank-two Clear Mind effects at +11 counteract plus separate mental-save item bonus for ten minutes."
+    ],
+    [
+      [
+        836
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Giant Hunter initiative with visible giant permits free Hunt Prey selecting that giant."
+    ],
+    [
+      [
+        838,
+        839
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Befuddle success translated sequence applies Clumsy 1 and Stupefied 1."
+    ],
+    [
+      [
+        840,
+        841
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Befuddle failure translated sequence applies Clumsy 2 and Stupefied 2."
+    ],
+    [
+      [
+        842,
+        843,
+        844
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Befuddle critical failure applies Clumsy 3, Stupefied 3 and Confused; no equivalent translated sequence in this context."
+    ],
+    [
+      [
+        845
+      ],
+      "descriptive-reference",
+      "effect.check-modifier",
+      "Perform is a nonexclusive example of GM-adjudicated +1 status bonus to appropriate Glamorize tasks."
+    ],
+    [
+      [
+        846
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Rank-three Jump permits its jump movement whenever touched recipient uses Leap during one minute, not extra automatic Leap."
+    ],
+    [
+      [
+        847
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.predicate",
+      "Mage Bond permits scalescribe Aid to bonded caster crafting scroll; preserve bonding and task scope."
+    ],
+    [
+      [
+        848
+      ],
+      "mechanical-constraint",
+      "composition.crafting / composition.predicate",
+      "Crafting a scroll is the eligible task for bonded scalescribe Aid, not automatic Craft or unrestricted Aid."
+    ]
+  ]
+}
