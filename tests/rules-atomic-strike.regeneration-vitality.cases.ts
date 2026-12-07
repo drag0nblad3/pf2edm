@@ -1,3 +1,4 @@
+import {settleRegenerationHpLoss} from '../src/lib/rules/integration/nativeRegenerationAuthority';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import assert from 'node:assert/strict';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -63,3 +64,24 @@ console.log('Native ordinary healing preserves regeneration suppression and chec
  assert.equal(replay.committed.get(recipient.id)?.lastStart,1);
 }
 console.log('Regeneration observes prior-source condition expiration before next-turn healing.');
+
+
+// Explicit HP loss and temporary HP are separate pools; the active grant
+// protects a zero-HP recipient without suppression from a made-up type.
+{
+ const recipient={...actor,currentHp:2,tempHp:10};
+ const start=initialCombatantSnapshot([recipient,victim]);
+ const loss=settleRegenerationHpLoss(start.state,recipient.id,2,recipient.id,authority);
+ assert.equal(loss.hpLost,2);
+ assert.equal(loss.state[0].currentHp,0);
+ assert.equal(loss.state[0].tempHp,10);
+ assert.equal(loss.state[0].defeated,false);
+ assert.ok(loss.state[0].conditions.some(c=>c.name==='Dying'));
+ assert.equal(loss.state[0].regenerationState,undefined);
+ const suppressed=applyCombatDamage([{...recipient,tempHp:0},victim],{targetId:recipient.id,rawDamage:1,damageType:'piercing'},recipient.id,()=>1,authority).state;
+ const dead=settleRegenerationHpLoss(suppressed,recipient.id,1,recipient.id,authority);
+ assert.equal(dead.state[0].defeated,true);
+ assert.deepEqual(dead.state[0].regenerationState,suppressed[0].regenerationState);
+ assert.throws(()=>settleRegenerationHpLoss(suppressed,recipient.id,1,recipient.id),/authority/);
+}
+console.log('Direct HP loss uses regeneration protection without damage or temporary-HP absorption.');
