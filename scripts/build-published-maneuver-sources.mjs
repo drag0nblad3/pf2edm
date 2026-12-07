@@ -15,13 +15,19 @@ function collectManeuvers(rows){
    // ambiguous selection, custom action text, supplemental rules or range.
    if(candidates.length!==1)continue;
    const weapon=candidates[0],s=weapon.system,parts=Object.values(s.damageRolls??{});
-   if(s.range!==null&&s.range!==undefined||s.attackEffects.value.length!==1||s.attackEffects.custom||s.description?.value!==''||s.rules?.length!==0||parts.length!==1||parts[0].category||!Number.isInteger(s.bonus?.value)||!Array.isArray(s.traits?.value))continue;
+   if(s.range!==null&&s.range!==undefined||s.attackEffects.value.length!==1||s.attackEffects.custom||s.description?.value!==''||s.rules?.length!==0||!parts.length||parts.some(p=>p.category)||!Number.isInteger(s.bonus?.value)||!Array.isArray(s.traits?.value))continue;
    const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(parts[0].damage).replace(/\s+/g,''));
    if(!m||!['bludgeoning','piercing','slashing'].includes(parts[0].damageType))continue;
    const traits=[...s.traits.value];
-   if(traits.some(t=>!(/^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:-\d+)?|trip|shove|disarm|grapple)$/.test(t))))continue;
+   // Existing native IWR supports whole-source magical/sanctification only for
+   // a single packet. Ordinary extra damage is already resolved by Strike;
+   // preserve its ordered exact formulas rather than discarding those packets.
+   const context=traits.some(t=>['magical','holy','unholy'].includes(t));
+   if((traits.includes('holy')&&traits.includes('unholy'))||(context&&parts.length!==1))continue;
+   if(parts.slice(1).some(p=>!/^\d+d\d+(?:[+-]\d+)?$/i.test(String(p.damage).replace(/\s+/g,''))||!['acid','cold','electricity','fire','sonic','force','bludgeoning','piercing','slashing','spirit','void','vitality','poison','mental'].includes(p.damageType)))continue;
+   if(traits.some(t=>!(/^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:-\d+)?|trip|shove|disarm|grapple|magical|holy|unholy)$/.test(t))))continue;
    const reach=traits.find(t=>/^reach-\d+$/.test(t));
-   result.push({parentId:root.id,weaponId:weapon.sourceId,abilityId:a.id,effect,level:root.system.details.level.value,name:weapon.name,reachFt:reach?Number(reach.split('-').at(-1)):traits.includes('reach')?10:5,attackBonus:s.bonus.value,damageDice:Number(m[1]),damageDie:Number(m[2]),damageBonus:Number(m[3]??0),damageType:parts[0].damageType,formula:parts[0].damage,traits});
+   result.push({parentId:root.id,weaponId:weapon.sourceId,abilityId:a.id,effect,level:root.system.details.level.value,name:weapon.name,reachFt:reach?Number(reach.split('-').at(-1)):traits.includes('reach')?10:5,attackBonus:s.bonus.value,damageDice:Number(m[1]),damageDie:Number(m[2]),damageBonus:Number(m[3]??0),damageType:parts[0].damageType,formula:parts[0].damage,traits,packets:parts.map(p=>({formula:p.damage,type:p.damageType}))});
   }
  }
  return result.sort((a,b)=>(a.parentId+'\0'+a.weaponId+'\0'+a.effect).localeCompare(b.parentId+'\0'+b.weaponId+'\0'+b.effect));

@@ -22,5 +22,5 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Effect
   w.damageDice===p.damageDice&&w.damageDie===p.damageDie&&w.damageBonus===p.damageBonus+delta&&w.damageType===p.damageType&&
   w.traits.length===p.traits.length&&new Set(w.traits).size===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&
   w.attackEffects?.length===1&&w.attackEffects[0]===effect&&!w.propertyRunes.length&&
-  packets?.length===1&&packets[0].formula===p.formula&&packets[0].type===p.damageType&&!packets[0].category;
+  packets?.length===p.packets.length&&p.packets.every((part,i)=>packets[i].formula===part.formula&&packets[i].type===part.type&&!packets[i].category);
 }

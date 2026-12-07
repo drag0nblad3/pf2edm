@@ -15,7 +15,13 @@
       "damageBonus": 7,
       "damageType": "piercing",
       "formula": "2d8+7",
-      "traits": []
+      "traits": [],
+      "packets": [
+        {
+          "formula": "2d8+7",
+          "type": "piercing"
+        }
+      ]
     },
     {
       "parentId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
@@ -34,6 +40,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+10",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -50,7 +62,13 @@
       "damageBonus": 7,
       "damageType": "piercing",
       "formula": "1d12+7",
-      "traits": []
+      "traits": [],
+      "packets": [
+        {
+          "formula": "1d12+7",
+          "type": "piercing"
+        }
+      ]
     },
     {
       "parentId": "pathfinder-monster-core-2:AEa3tvzinib5eaIo",
@@ -70,6 +88,12 @@
         "agile",
         "nonlethal",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+6",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -88,6 +112,12 @@
       "formula": "1d12+5",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d12+5",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -104,7 +134,13 @@
       "damageBonus": 5,
       "damageType": "bludgeoning",
       "formula": "2d4+5",
-      "traits": []
+      "traits": [],
+      "packets": [
+        {
+          "formula": "2d4+5",
+          "type": "bludgeoning"
+        }
+      ]
     },
     {
       "parentId": "pathfinder-monster-core-2:e0Jxg2AHeQSDGNnV",
@@ -120,7 +156,13 @@
       "damageBonus": 2,
       "damageType": "piercing",
       "formula": "1d8+2",
-      "traits": []
+      "traits": [],
+      "packets": [
+        {
+          "formula": "1d8+2",
+          "type": "piercing"
+        }
+      ]
     },
     {
       "parentId": "pathfinder-monster-core-2:Fyzj8WVOlsuTWTTU",
@@ -140,6 +182,12 @@
         "agile",
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+4",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -159,6 +207,40 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+7",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:GOQPbXk8HZDypZzd",
+      "weaponId": "Ly9IqnJW6Zy3JQ4y",
+      "abilityId": "pathfinder-monster-core-2:GOQPbXk8HZDypZzd/item:9DPwWQNOPrtofEy4",
+      "effect": "grab",
+      "level": 6,
+      "name": "Pseudopod",
+      "reachFt": 5,
+      "attackBonus": 15,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 7,
+      "damageType": "bludgeoning",
+      "formula": "2d6+7",
+      "traits": [
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+7",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d6",
+          "type": "acid"
+        }
       ]
     },
     {
@@ -178,6 +260,12 @@
       "traits": [
         "agile",
         "finesse"
+      ],
+      "packets": [
+        {
+          "formula": "1d4+6",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -194,7 +282,13 @@
       "damageBonus": 3,
       "damageType": "piercing",
       "formula": "1d6+3",
-      "traits": []
+      "traits": [],
+      "packets": [
+        {
+          "formula": "1d6+3",
+          "type": "piercing"
+        }
+      ]
     },
     {
       "parentId": "pathfinder-monster-core-2:jREewNN2JDyTawa7",
@@ -210,7 +304,13 @@
       "damageBonus": 6,
       "damageType": "piercing",
       "formula": "1d4+6",
-      "traits": []
+      "traits": [],
+      "packets": [
+        {
+          "formula": "1d4+6",
+          "type": "piercing"
+        }
+      ]
     },
     {
       "parentId": "pathfinder-monster-core-2:kmLBKW8e68HICZau",
@@ -229,6 +329,12 @@
       "traits": [
         "reach-15",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d4+4",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -247,6 +353,12 @@
       "formula": "2d6+5",
       "traits": [
         "agile"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+5",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -265,6 +377,12 @@
       "formula": "1d10+4",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+4",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -283,6 +401,12 @@
       "formula": "1d6+4",
       "traits": [
         "agile"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+4",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -301,6 +425,12 @@
       "formula": "1d4+2",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d4+2",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -320,6 +450,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d4+4",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -338,6 +474,12 @@
       "formula": "2d6+7",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+7",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -356,6 +498,12 @@
       "formula": "1d4+4",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d4+4",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -375,6 +523,12 @@
       "traits": [
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+4",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -395,6 +549,12 @@
         "finesse",
         "reach-10",
         "sweep"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+4",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -415,6 +575,12 @@
         "agile",
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+4",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -433,6 +599,12 @@
       "formula": "2d8+6",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+6",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -451,6 +623,12 @@
       "formula": "2d8+8",
       "traits": [
         "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+8",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -471,6 +649,12 @@
         "agile",
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+3",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -489,6 +673,12 @@
       "formula": "1d10+4",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+4",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -507,6 +697,12 @@
       "formula": "1d12+8",
       "traits": [
         "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "1d12+8",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -525,6 +721,12 @@
       "formula": "2d8+5",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+5",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -544,6 +746,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+4",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -562,6 +770,12 @@
       "formula": "1d10+6",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+6",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -581,6 +795,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+6",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -599,6 +819,12 @@
       "formula": "1d6+2",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+2",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -618,6 +844,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+5",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -637,6 +869,12 @@
       "traits": [
         "agile",
         "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+6",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -656,6 +894,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+6",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -675,6 +919,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+6",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -693,6 +943,12 @@
       "formula": "1d12+7",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d12+7",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -712,6 +968,12 @@
       "traits": [
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+5",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -732,6 +994,12 @@
         "agile",
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+1",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -750,6 +1018,12 @@
       "formula": "1d10+7",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+7",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -769,6 +1043,12 @@
       "traits": [
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+5",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -788,6 +1068,12 @@
       "traits": [
         "finesse",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+3",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -804,7 +1090,13 @@
       "damageBonus": 4,
       "damageType": "slashing",
       "formula": "1d8+4",
-      "traits": []
+      "traits": [],
+      "packets": [
+        {
+          "formula": "1d8+4",
+          "type": "slashing"
+        }
+      ]
     },
     {
       "parentId": "pathfinder-monster-core:pPQyoQHTxrE2U7px",
@@ -823,6 +1115,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+8",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -844,6 +1142,12 @@
         "finesse",
         "trip",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d4+1",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -862,6 +1166,12 @@
       "formula": "2d6+7",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+7",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -880,6 +1190,12 @@
       "formula": "1d8+3",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+3",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -898,6 +1214,12 @@
       "formula": "2d8+9",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -916,6 +1238,12 @@
       "formula": "1d10+6",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+6",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -934,6 +1262,12 @@
       "formula": "1d6+10",
       "traits": [
         "agile"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+10",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -953,6 +1287,12 @@
       "traits": [
         "reach-10",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+8",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -971,6 +1311,12 @@
       "formula": "1d6+6",
       "traits": [
         "agile"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+6",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -989,6 +1335,12 @@
       "formula": "1d8+4",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+4",
+          "type": "piercing"
+        }
       ]
     },
     {
@@ -1008,6 +1360,12 @@
       "traits": [
         "agile",
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+5",
+          "type": "slashing"
+        }
       ]
     },
     {
@@ -1026,6 +1384,12 @@
       "formula": "1d6+3",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+3",
+          "type": "bludgeoning"
+        }
       ]
     },
     {
@@ -1044,6 +1408,37 @@
       "formula": "1d8+3",
       "traits": [
         "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+3",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:yQ2mosomuAPiLMkU",
+      "weaponId": "VYK3ix2hBaIvUNXp",
+      "abilityId": "pathfinder-monster-core:yQ2mosomuAPiLMkU/item:gx4QtoqFUMcJKh9b",
+      "effect": "grab",
+      "level": 3,
+      "name": "Fist",
+      "reachFt": 5,
+      "attackBonus": 11,
+      "damageDice": 1,
+      "damageDie": 8,
+      "damageBonus": 6,
+      "damageType": "bludgeoning",
+      "formula": "1d8+6",
+      "traits": [
+        "magical",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+6",
+          "type": "bludgeoning"
+        }
       ]
     }
   ]
