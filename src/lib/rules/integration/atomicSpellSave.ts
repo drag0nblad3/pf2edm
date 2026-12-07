@@ -26,6 +26,7 @@ import {rollSpellDamagePackets,addSpellStatusDamage,sorcerousPotency} from '../.
 import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {damageReactionCandidate} from './damageReactionEligibility';
@@ -104,7 +105,6 @@ function recipientCapabilityIssue(state:readonly Combatant[],caster:Combatant,ta
  if(!target||target.defeated||state.filter(c=>c.id===targetId).length!==1||(!area&&(target.side!=='enemy'||caster.id===target.id)))return 'Invalid recipient';
  const familiar=g.defensiveWindows&&!g.reviewedAuras&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId;
  if(!familiar&&(target.masterCombatantId||target.companionKind||state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon')))return 'Linked target not migrated';
- if(target.regenerationState)return 'Regeneration authority not migrated';
  if((!g.defensiveWindows||g.reviewedAuras)&&(target.reactionAvailable&&hasCondition(target,'Magic Shield')||damageReactionCandidate(state,target.id,true)))return 'Defensive reaction window not migrated';
  if(!area&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden/undetected target selection not migrated';
 }
@@ -113,12 +113,13 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent)};
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
- const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,true,packets,spell.name,die)}:{})},roll);
+ const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,true,packets,spell.name,die)}:{})},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
  * unsupported reaction and special-handler paths must not dispatch here. */
 function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry){
+ const phaseKind=regenerationPhaseKind('spell-save-v1',g.regeneration);
  const selection=selectionFor(request);
  const plan=selection?planSpellCastDebit(snapshot.state,selection):undefined;
  const spell=plan?.ok?plan.spell:undefined;
@@ -127,7 +128,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const area=isAreaRequest(request),bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const validate=(state:readonly Combatant[])=>{
    const caster=actorFor(state,request.actorId);
-   let issue=g.reviewedAuras&&bloodMagic?'Aura-aware Blood Magic not migrated':!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined;
+   let issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(g.regeneration?.grants.length&&(g.reviewedAuras||bloodMagic)?'Combined regeneration spell effects not migrated':g.reviewedAuras&&bloodMagic?'Aura-aware Blood Magic not migrated':!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined);
    if(!issue&&selection&&plan?.ok&&spell){
      const targets=targetPlan(state,request,spell,g);
      issue=targets.ok?castCapabilityIssue(state,selection,spell,plan.casterIndex,g,area):targets.reason;
@@ -235,8 +236,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      return {status:interruption.success?'continue':'disrupted',changes:[],events:interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
    },
    resolve:(state,_action,random)=>run(state,random),
-   resolvePhased:(state,_action,random)=>damagePhase('spell-save-v1',random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
-   resumeResolution:(state,_action,value,decision,random,history)=>resumeDamagePhase('spell-save-v1',random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)
+   resolvePhased:(state,_action,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
+   resumeResolution:(state,_action,value,decision,random,history)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)
  };
  return new ActionResolver(registry,ports,COMBAT_RULESET_VERSION);
 }

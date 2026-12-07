@@ -5,6 +5,7 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
+import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {reconcileCombatMutation} from './basicCombatState';
 import {planBoneArmor} from './ruggedTravel';
@@ -37,7 +38,7 @@ export function attackDamageReactionIssue(state:readonly Combatant[],target:Comb
 }
 function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:NativeAttackBinding,random:RandomSource,decisions:readonly DamageDecision[]=[]){
  const windows=createDamageWindows(r,decisions);
- const reason=b.issue(state);if(reason)throw Error(reason);
+ const reason=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??b.issue(state);if(reason)throw Error(reason);
  const actor=state.find(a=>a.id===r.actorId)!,target=state.find(a=>a.id===r.targetIds[0])!;
  const plan=b.plan(state,random),roll=dieRollerFromRandom(random);
  let working=plan.state;
@@ -58,7 +59,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll);
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
-   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...(d.type==='bludgeoning'&&d.amount>0?{boneArmor:planBoneArmor(victim,working,g.tileMap)}:{})}},g.turnOwnerId,roll);
+   const boneArmor=d.type==='bludgeoning'&&d.amount>0?planBoneArmor(victim,working,g.tileMap):undefined;
+   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},d.targetId);
    for(const hit of result.boneArmor?.hits??[])event('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'},hit.targetId,d.targetId,'creature:bone-armor');
@@ -74,10 +76,11 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
 /** One ActionResolver adapter for native attack activities. Preview is pure;
  * execution and replay use the same trusted plan and exact random tape. */
 export function routeNativePlannedAttack(snapshot:RuleSnapshot<Combatant[]>,r:ActionRequest,g:StrikeGeometry,b:NativeAttackBinding,random:RandomSource,decision?:ReactionDecision){
+ const phaseKind=regenerationPhaseKind('planned-attack-v1',g.regeneration);
  const registry=new RuleRegistry(),source=b.source;
  const def:ActionDefinition={id:source.id,source,automation:'automated',traits:{action:b.traits.map(id=>({id}))},costs:[{id:source.id+':actions',resource:'actions',amount:b.cost}],target:{min:1,max:1,kind:'creature'},effects:[{id:source.id+':attack',type:'attack.planned',data:{}}]};
  registry.registerAction(def);
- const issues=(state:readonly Combatant[])=>{const message=b.issue(state);return message?[{code:'attack-unavailable',ruleId:r.actionId,message}]:[];};
+ const issues=(state:readonly Combatant[])=>{const message=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??b.issue(state);return message?[{code:'attack-unavailable',ruleId:r.actionId,message}]:[];};
  const run=(state:readonly Combatant[],rng:RandomSource,decisions:readonly DamageDecision[])=>{
    const result=settle(state,r,g,b,rng,decisions);
    const change:StateChange={id:r.id+':attack',entityId:r.actorId,type:'attack.planned',source,data:{}};
@@ -90,8 +93,8 @@ export function routeNativePlannedAttack(snapshot:RuleSnapshot<Combatant[]>,r:Ac
   pay:(_state,a)=>{if(a.costs.length!==1||a.costs[0].amount!==b.cost)throw Error('Unsupported activity cost');return [];},
   onStart:()=>({status:'continue',changes:[],events:[],trace:[]}),
   resolve(){throw Error('Planned attack requires phased resolution');},
-  resolvePhased:(state,_action,rng)=>damagePhase('planned-attack-v1',rng,(tape,decisions)=>run(state,tape,decisions)),
-  resumeResolution:(state,_action,value,choice,rng,history)=>resumeDamagePhase('planned-attack-v1',rng,value,choice,history,(tape,decisions)=>run(state,tape,decisions)),
+  resolvePhased:(state,_action,rng)=>damagePhase(phaseKind,rng,(tape,decisions)=>run(state,tape,decisions)),
+  resumeResolution:(state,_action,value,choice,rng,history)=>resumeDamagePhase(phaseKind,rng,value,choice,history,(tape,decisions)=>run(state,tape,decisions)),
   mutate(state,change){
    if(change.type!=='attack.planned'||change.id!==r.id+':attack'||change.entityId!==r.actorId)throw Error('Invalid attack receipt');
    const tape=[...(change.data.tape as readonly number[])];

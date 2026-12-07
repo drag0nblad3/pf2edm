@@ -104,3 +104,8 @@ export function staticRegenerationAuthorityKey(authority?:RegenerationDamageAuth
  const rows=authority.grants.map(g=>JSON.stringify([g.recipientId,g.sourceId,g.amount,[...g.deactivationTypes].sort(),g.activation,g.duration??null,authority.recipientTurnIndices.get(g.recipientId)] )).sort();
  return JSON.stringify([authority.encounterId,rows]);
 }
+
+export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageAuthority){
+ const key=staticRegenerationAuthorityKey(authority);
+ return key?kind+':'+key:kind;
+}
