@@ -83,7 +83,9 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  assert.equal(executeDirectSaveSpell(snapshot,empty,0,{...g,turnOwnerId:outside.id},noRoll).status,'rejected');
  const allySheet={...sheet,id:'cone-friendly-agent',name:'Cone ally'};
  const mixedEncounter={...encounter,pcSpawns:[{x:1,y:1},{x:2,y:1}],enemies:encounter.enemies.filter(e=>e.id!=='cone-one')};
- const mixed=initializeCombatants([sheet,allySheet],mixedEncounter,[]);
+ // Baseline fixture intentionally has no fortune resources; actual PC save
+ // Hero Point choices are exercised by the dedicated native regression.
+ const mixed=initializeCombatants([sheet,allySheet],mixedEncounter,[]).map(a=>a.sourceCharacterId===allySheet.id?{...a,heroPoints:0}:a);
  const mixedCaster=mixed.find(a=>a.sourceCharacterId===sheet.id)!;
  const ally=mixed.find(a=>a.sourceCharacterId===allySheet.id)!;
  assert.ok(mixedCaster&&ally);
@@ -93,7 +95,7 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  const mixedRequest=areaSaveSpellRequest('g-friendly-fire',mixedSelection,{x:4,y:1},mixed,mixedOption.spell,mixedGeometry);
  assert.ok(mixedRequest);assert.ok(mixedRequest.targetIds.includes(ally.id));
  const mixedSnapshot=initialCombatantSnapshot(mixed);
- assert.ok(previewDirectSaveSpell(mixedSnapshot,mixedRequest,mixedGeometry).allowed);
+ assert.ok(previewDirectSaveSpell(mixedSnapshot,mixedRequest,mixedGeometry).allowed,JSON.stringify(previewDirectSaveSpell(mixedSnapshot,mixedRequest,mixedGeometry)));
  const omitAlly={...mixedRequest,targetIds:mixedRequest.targetIds.filter(id=>id!==ally.id)};
  assert.equal(executeDirectSaveSpell(mixedSnapshot,omitAlly,0,mixedGeometry,noRoll).status,'rejected');
  const friendly=executeDirectSaveSpell(mixedSnapshot,mixedRequest,0,mixedGeometry,{next:()=>.025});
