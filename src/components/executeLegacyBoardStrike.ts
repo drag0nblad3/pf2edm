@@ -14,7 +14,7 @@ import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/i
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
 import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
-import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
+import { strikeRequest } from '../lib/rules/integration/basicCombatActions';
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
@@ -200,7 +200,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     // unimplemented features remain wholly legacy-owned. No fallback on a
     // rejected/failed/pending transaction.
     if(!options&&!pendingReaction&&!pendingHeroReroll){
-      const geometry=boardStrikeGeometry();
+      const geometry=boardStrikeGeometry(true);
       if(geometry.strike&&!strikePilotIssues(storedCombatants,attacker.id,target.id,weapon.id,geometry.strike,'ordinary',1).length){
         return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id),geometry);
       }

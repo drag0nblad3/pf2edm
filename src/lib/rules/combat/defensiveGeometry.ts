@@ -5,7 +5,8 @@ import {hasCondition,cannotAct,unseenStateFor,conditionWithinSourceReach} from '
 import {hasSurpriseAttack} from '../integration/dedicationCombatEffects';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import {ownsSureFeet} from '../../ancestryHeritageRules';
-import {mastermindOffGuard,unbalancingBlowOffGuard,scoundrelFeintOffGuard,dreadStrikerOffGuard} from '../../playerRules';
+import {mastermindOffGuard,unbalancingBlowOffGuard,scoundrelFeintOffGuard} from '../../playerRules';
+import {ownedAttackTargetOffGuard} from '../imports/runtimeModifiers';
 import {effectiveConditions} from '../effects/conditions';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {feintAttackOffGuard} from '../integration/feintAttackEffects';
@@ -111,7 +112,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
-  const offGuard=flanked||hidden||surprise||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&dreadStrikerOffGuard(attacker,names.has('frightened'))||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  const offGuard=flanked||hidden||surprise||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names)||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 

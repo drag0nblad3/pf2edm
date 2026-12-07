@@ -14,7 +14,6 @@ export function ownsPsychicFeat(a:FeatOwner,name:string,minLevel:number):boolean
 }
 /** feats:UtRW3hYBTFG8HQLh. Dynamic, never baked into the character's sheet IWR. */
 export function mentalBufferResistance(a:FeatOwner):number{
- if(!ownsPsychicFeat(a,'Mental Buffer',1))return 0;
  return inheritedResistance({...a,conditions:a.conditions??[]},'feats:UtRW3hYBTFG8HQLh');
 }
 export type PsiBurstMode='bludgeoning'|'mental';

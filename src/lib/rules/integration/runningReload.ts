@@ -8,8 +8,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity } from '../resolution/activities.mjs';
 import { equipmentActionDefinitions, planEquipmentAction, createEquipmentHandler } from './equipmentActions';
-import { planGroundMovement, type GroundGeometry, type GroundMoveMode, type GroundPlan } from './groundMovement';
-import { removeCondition } from '../../combatEngine';
+import { planGroundMovement, projectGroundMove, type GroundGeometry, type GroundMoveMode, type GroundPlan } from './groundMovement';
 
 export const RUNNING_RELOAD='activity:running-reload';
 const reloadDefinition=equipmentActionDefinitions.find(d=>d.id==='basic:reload')!;
@@ -29,7 +28,7 @@ export function planRunningReload(state:readonly Combatant[],s:Selection,geometr
  const move=planGroundMovement(state,actor.id,s.mode,s.x,s.y,geometry);
  if(move.route!=='resolver')return {ok:false,reason:move.reason};
  if(move.path.length<2)return {ok:false,reason:'Choose a movement destination'};
- const projected=state.map(c=>c.id===actor.id?{...c,x:move.x,y:move.y,zFt:move.zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:c);
+ const projected=projectGroundMove(state,actor.id,move,geometry);
  const reload=planEquipmentAction(projected,actor.id,'basic:reload',{kind:'weapon',weaponId:s.weaponId},geometry);
  return reload.route==='resolver'?{ok:true,move}:{ok:false,reason:reload.reason};
 }

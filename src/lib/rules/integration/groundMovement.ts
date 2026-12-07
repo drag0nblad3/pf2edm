@@ -3,6 +3,7 @@ import {contactsGroundDuringMove} from '../combat/groundContact';
 import {assuranceResult} from '../exploration/medicineFeats';
 import {movementConsequenceIssue,type MovementConsequenceAuthority} from './movementEntryConsequences';
 import { scoundrelCanStepAfterFeint } from '../../playerRules';
+import {reconcileReachBoundConditions} from '../combat/conditionState';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
 import { occupiedSquareKeys } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
@@ -83,4 +84,25 @@ export function settleScoundrelStep(state:Combatant[],actorId:string,x:number,y:
  const actor=state.find(c=>c.id===actorId);
  const plan=scoundrelStepOptions(state,actorId,geometry).find(p=>p.x===x&&p.y===y);
  return actor&&plan?applyLegacyMovementPlacement(state,actor,plan.x,plan.y,plan.zFt,plan.path):state;
+}
+
+
+/** Optimistic geometry-only projection for subordinate action preflight.
+ * Reuse actual placement, cover, rider, hold and diagonal bookkeeping at
+ * each planned step. No actions, reactions, hazards or dice are resolved
+ * here; the sequential driver revalidates against actual working state. */
+export function projectGroundMove(state:readonly Combatant[],actorId:string,
+ move:Extract<GroundPlan,{route:'resolver'}>,geometry:GroundGeometry):Combatant[]{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||move.path.length<2||move.path[0]!==tileKey(actor.x,actor.y)||
+    move.path.at(-1)!==tileKey(move.x,move.y))throw Error('Invalid movement projection binding');
+ let working=[...state];
+ for(let i=1;i<move.path.length;i++){
+  const current=working.find(c=>c.id===actorId)!;
+  const [x,y]=move.path[i].split(',').map(Number);
+  if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))throw Error('Malformed movement projection');
+  const z=i===move.path.length-1?move.zFt:getTileElevationFt(x,y,geometry.tileMap);
+  working=reconcileReachBoundConditions(applyLegacyMovementPlacement(working,current,x,y,z,move.path.slice(i-1,i+1)));
+ }
+ return working;
 }

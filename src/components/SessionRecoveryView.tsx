@@ -1,71 +1,13 @@
-import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  BookOpen,
-  Clock,
-  Coins,
-  Feather,
-  Compass,
-  Copy,
-  Heart,
-  MessageSquare,
-  Moon,
-  Package,
-  RotateCcw,
-  Shield,
-  ShoppingBag,
-  Sparkles,
-  Swords,
-} from 'lucide-react';
-import {
-  FATIGUE_WARNING_MINUTES,
-  RestClock,
-  advanceMinutes,
-  battleMedicineActive,
-  recordForensicMedicine,
-  canTakeDailyRestNow,
-  canTakeShortRestNow,
-  formatClock,
-  formatDuration,
-  isFatiguedFromAwakeTime,
-  logTreatWounds,
-  newRestClock,
-  nightlyRestHp,
-  hillockHealingBonus,
-  resolveNodeRestRules,
-  takeDailyRest,
-  takeShortRest,
-  treatWoundsCooldown,
-  wardMedicCapacity,
-  treatWoundsImmunityMinutes,
-} from '../lib/restTracking';
+import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
+import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes } from '../lib/restTracking';
 import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
 import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
-import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
-import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
+import { slotSummary } from '../lib/spellcasting';
+import { familiarFocusAvailable } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
-import {
-  applySubtierTemplate,
-  templateForCreature,
-  chooseMedicineTier,
-  creatureXp,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  formatMod,
-  formatSessionLevelLabel,
-  getBestPcForSkill,
-  getLevelDC,
-  rollD20,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
-import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
+import { formatMod } from '../lib/pf2eRules';
+import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {

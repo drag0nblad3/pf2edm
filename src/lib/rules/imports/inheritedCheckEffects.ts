@@ -1,13 +1,15 @@
 import type { DegreeOfSuccess,SaveKey,SkillKey } from '../../../types/pf2e';
-import type { RuleContext,RuleIssue,RuleSource } from '../core/contracts';
-import { isPredicate,matchesPredicate } from '../core/predicates';
+import type { RuleContext,RuleIssue,RuleElement,RuleSource } from '../core/contracts';
+import { isPredicate } from '../core/predicates';
 import { applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
-import { resolveInheritedStatistic,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
+import { resolveInheritedStatistic,sourceRecords,combatFeatCatalog,newCombatFlatRuleIds,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
+import { RuleRegistry } from '../core/ruleRegistry';
 import { effectTraitScope } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
 
 const catalog:FeatRuleCatalog=raw;
+const registry=new RuleRegistry();
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const owns=(owner:FeatOwner,source:SourceRecord)=>source.type==='feat'&&!source.parentId&&source.system.actionType.value==='passive'&&
  ['ORC','OGL'].includes(source.publication.license)&&
@@ -23,6 +25,7 @@ const saveModifierIds=new Set([
  'feats:eEVZ19G2BAnHQZpa/rule:0','feats:g3oJlWGHc74qX2z5/rule:0',
  'feats:gJDTS7eeIxZws5Lr/rule:0','feats:ojykhaQkT8IU7ouc/rule:0',
  'feats:aJUXbe9HJVvv0Mxa/rule:0',
+ ...newCombatFlatRuleIds,
 ]);
 export const reviewedDegreeIds:ReadonlySet<string>=new Set([
  'feats:GNMy7NYfF3AQwHpN/rule:1','feats:WYEjiUZQJP3uMk4Z/rule:0','feats:uuD8Z9jUG61GmenX/rule:1','feats:uuD8Z9jUG61GmenX/rule:2',
@@ -36,20 +39,20 @@ export const reviewedDegreeIds:ReadonlySet<string>=new Set([
  'feats:eSP2938INGUG9b3w/rule:1','feats:eSP2938INGUG9b3w/rule:3','feats:eSP2938INGUG9b3w/rule:5',
 ]);
 
-type DegreeScope={selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
+type DegreeScope={selector:SaveKey|SkillKey|'attack';selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
 function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual'])};
+ return {kind:'save',selector:save,selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'])};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the
  * creature's static saving throw DC or a damage type inferred from text. */
-export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[]){
+export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
  const scope=saveScope(save,traits);
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,
    activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,
-   ruleIds:saveModifierIds,allowDisplayLabel:true,
- },0,[],catalog);
+   ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,allowDisplayLabel:true,requireCompendiumId:true,
+ },0,[],combatFeatCatalog);
  return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
 }
 
@@ -58,9 +61,18 @@ const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success',
  * not a prior upgrade; identical improvements never cascade. General
  * opposing/ordered effects and special fallback clauses require review. */
 function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeScope){
- const issues:RuleIssue[]=[],matches:DegreeAdjustment[]=[];
+ const issues:RuleIssue[]=[],elements:RuleElement[]=[];
+ const ownedIds=new Set<string>();
+ for(const feat of owner.feats??[]){
+   const records=sourceRecords(feat,catalog,{requireCompendiumId:true});
+   if(records.length!==1 || (feat.actions!==undefined&&feat.actions!=='passive') ||
+      (owner.level!==undefined&&feat.level>owner.level))continue;
+   ownedIds.add(records[0].id);
+ }
  for(const r of catalog.records){
-   if(!owns(owner,r))continue;
+   if(!ownedIds.has(r.id)||r.type!=='feat'||r.parentId||r.system.actionType.value!=='passive'||
+      !['ORC','OGL'].includes(r.publication.license)||
+      (owner.level!==undefined&&r.level!==undefined&&r.level>owner.level))continue;
    for(const [index,rule] of r.system.rules.entries()){
      const id=r.id+'/rule:'+index;
      if(!reviewedDegreeIds.has(id))continue;
@@ -75,7 +87,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
        fail('Unreviewed adjustment field or check kind');continue;
      }
      const adjustment=rule.adjustment;
-     if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||
+     if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||!Object.keys(adjustment).length||
        Object.entries(adjustment).some(([k,v])=>!degrees.includes(k as DegreeOfSuccess)||v!=='one-degree-better')){
        fail('Only reviewed one-step improvements are implemented');continue;
      }
@@ -91,20 +103,25 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
        fail('Unbound predicate');continue;
      }
      const source:RuleSource={id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+r.file};
-     const ctx:RuleContext={actorId:owner.id,targetIds:[],actionId:'check:'+scope.kind,source,traits:{},facts:{},options:scope.activeOptions};
-     if(!matchesPredicate(translated.predicate,ctx))continue;
-     if(Object.hasOwn(adjustment,initial))matches.push({source:JSON.stringify([owner.id,id]),from:initial,shift:1});
+     elements.push({id:JSON.stringify([owner.id,id]),type:'AdjustDegreeOfSuccess',source,
+       predicate:translated.predicate,data:{selector:scope.selector,from:Object.keys(adjustment)}});
    }
  }
+ const context:RuleContext={actorId:owner.id,targetIds:[],actionId:'check:'+scope.kind,
+   source:{id:'check:'+scope.kind,kind:'basic',name:'Check'},traits:{},facts:{},options:scope.activeOptions,
+   roll:{id:'check:'+scope.kind,kind:scope.kind,selector:scope.selector,subjectId:owner.id}};
+ const collected=registry.collect(elements,context);
+ const matches:DegreeAdjustment[]=collected.degreeAdjustments.filter(a=>a.from.includes(initial))
+   .map(a=>({source:a.id,from:initial,shift:a.shift}));
  const resolved=applyDegreeAdjustments(initial,matches.slice(0,1));
- return {...resolved,issues,matchingSources:matches.map(m=>m.source)};
+ return {...resolved,issues:[...issues,...collected.issues],matchingSources:matches.map(m=>m.source)};
 }
 export function inheritedEffectSaveDegree(owner:FeatOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[]){
  return inheritedDegree(owner,initial,saveScope(save,traits));
 }
 export function inheritedActionCheckDegree(owner:FeatOwner,action:'aid'|'escape',selector:SkillKey|'attack',initial:DegreeOfSuccess){
  return inheritedDegree(owner,initial,{
-   kind:selector==='attack'?'attack':'skill',
+   kind:selector==='attack'?'attack':'skill',selector,
    selectors:selector==='attack'?['attack','attack-roll','check']:['skill-check',selector,'check'],
    options:new Map([['action:aid','action:aid'],['action:escape','action:escape']]),activeOptions:['action:'+action],
  });

@@ -158,3 +158,10 @@ for(const parent of [giantRatRootId,giantMorayRootId]){
  assert.ok(seek.route.route==='resolver'&&seek.route.result.status==='completed',JSON.stringify(seek.route));assert.equal(seek.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.vsId===actor.id)?.name,'Hidden');
 }
 console.log('Brine Shark, Giant Moray Eel and Mist Stalker native Grab and renewal; Giant Rat and Moray scent passed.');
+
+// Same primitive as Raise a Shield and parries, with source-owned recipient.
+import {CONDITION_TRANSITION} from '../src/lib/rules/integration/conditionTransitionDefinitions';
+const plateReceipt=allyPlate.snapshot.receipts[0].changes.filter(c=>c.type===CONDITION_TRANSITION);
+assert.equal(plateReceipt.length,1);
+assert.equal(plateReceipt[0].data.targetId,clockAlly.id);
+assert.equal(plateReceipt[0].entityId,clockSoldier.id);

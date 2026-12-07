@@ -53,6 +53,7 @@ for(let n=0;n<10;n++){
   const reload=dispatchCombatAction(guardSnapshot,guardReloadRequest('guard-reload-'+n,guardActor.id),guardSnapshot.revision,g,{next:()=>0});
   assert.ok(reload.route.route==='resolver'&&reload.route.result.status==='completed',JSON.stringify(reload.route));
   assert.equal(reload.snapshot.state[0].actionsRemaining,2);
+  assert.equal(reload.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='weapon.ready')?.data.weaponId,guardBow.id);
   guardSnapshot=reload.snapshot;
  }
  const req=strikeRequest('guard-bolt-'+n,guardActor.id,guardTarget.id,guardBow.id);

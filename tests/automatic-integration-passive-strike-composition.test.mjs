@@ -32,7 +32,7 @@ for(const n of c.nodes){
    assert.deepEqual(projected.candidates.map(m=>[m.type,m.value]),wanted?[[row.type??'untyped',typeof row.value==='string'?dice:row.value]]:[]);
    if(wanted&&typeof row.value==='string'){const absent=projectOwnedModifiers({...scope,context:{...scope.context,facts:{}}},owned);assert.ok(absent.issues.length);missingFact++;}
    if(['feats:L7fhh2RTCq4FlVSN','feats:ng9H9flz4H6agiiV'].includes(n.id)){
-    const actor={id:owner,feats:[{id:'feat',name:n.name,sourceBook:r.publication.title,level:n.level,actions:'passive'}]};
+    const actor={id:owner,feats:[{id:'feat',publishedFeatSourceId:n.id,name:n.name,sourceBook:r.publication.title,level:n.level,actions:'passive'}]};
     const target={id:'target',traits:targetTraits,conditions:frightened?[{name:'Frightened',value:1}]:[]};
     const weapon={id:'weapon',traits:selector==='unarmed-damage'?['unarmed']:[],isRanged:mode==='ranged',damageDice:dice};
     const native=inheritedStrikeDamage(actor,target,weapon);

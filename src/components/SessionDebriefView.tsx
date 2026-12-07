@@ -1,30 +1,8 @@
-import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  BookOpen,
-  Clock,
-  Coins,
-  Feather,
-  Compass,
-  Copy,
-  Heart,
-  MessageSquare,
-  Moon,
-  Package,
-  RotateCcw,
-  Shield,
-  ShoppingBag,
-  Sparkles,
-  Swords,
-} from 'lucide-react';
+import { clearSessionProgress } from '../lib/campaigns/sessionProgress';
+import { ArrowRight, Award, Check, ChevronDown, ChevronRight, BookOpen, Feather, Compass, Copy, Shield, Sparkles } from 'lucide-react';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
-import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
+import { DmOnly } from '../lib/dmMode';
 import {completeSessionGameTime} from '../lib/campaigns/campaignElapsedTime';
 import { ChoiceChronicle } from './ChoiceChronicle';
 import type { SessionRunnerViewContext } from './SessionRunner';

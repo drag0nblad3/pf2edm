@@ -44,7 +44,8 @@ assert.equal(collectFeatModifiers(owner,binding,unknownNegation).issues[0].code,
 console.log('Runtime inherited feat modifiers: acquisition, identity, stacking, predicates and base provenance passed.');
 
 
-const grant=(name:string)=>({id:'feat:'+name,name,sourceBook:'Pathfinder Player Core'}) as NonNullable<Combatant['feats']>[number];
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const grant=(name:string)=>classifyImportedFeat(name,'Class',1);
 const combatant={id:'actor',feats:[grant('Double Slice'),grant('Nimble Dodge'),grant('Shield Block'),grant('Hunted Shot'),grant('Twin Takedown')],hasNimbleDodge:true,hasShieldBlock:true} as Combatant;
 assert.equal(collectActionGrants(combatant).length,5);
 assert.equal(collectActionGrants(combatant).find(g=>g.actionId==='reaction:shield-block')?.source.id,'feats:jM72TjJ965jocBV8');
@@ -60,8 +61,14 @@ assert.equal(resolveScopedModifier(combatant,'double-slice-second',notAgile).tot
 assert.equal(resolveScopedModifier(combatant,'nimble-dodge').total,2);
 assert.equal(resolveScopedModifier(combatant,'nimble-dodge').provenance,'inherited');
 assert.equal(resolveScopedModifier({...combatant,feats:[],hasNimbleDodge:false},'nimble-dodge').total,0);
-assert.equal(resolveScopedModifier({...combatant,feats:[]},'nimble-dodge').provenance,'legacy');
-assert.equal(resolveScopedModifier({...combatant,feats:[]},'nimble-dodge').total,2);
+assert.equal(resolveScopedModifier({...combatant,feats:[]},'nimble-dodge').provenance,'not-granted');
+assert.equal(resolveScopedModifier({...combatant,feats:[]},'nimble-dodge').total,0);
+const renamed={...combatant,feats:combatant.feats!.map(f=>({...f,name:'Renamed '+f.name}))};
+assert.equal(resolveScopedModifier(renamed,'nimble-dodge').total,2);
+assert.equal(resolveScopedModifier(renamed,'double-slice-second',plain).total,-2);
+const invalid={...combatant,feats:combatant.feats!.map(f=>({...f,publishedFeatSourceId:'feats:wrong'}))};
+assert.equal(resolveScopedModifier(invalid,'nimble-dodge').total,0);
+assert.equal(resolveScopedModifier(invalid,'double-slice-second',plain).total,0);
 assert.equal(collectActionGrants({...combatant,feats:[grant('Attack of Opportunity')],hasReactiveStrike:true}).filter(g=>g.actionId==='reaction:reactive-strike').length,1);
 assert.notEqual(collectActionGrants(combatant)[0].occurrenceId,collectActionGrants({...combatant,id:'other'})[0].occurrenceId);
 console.log('Acquired action grants and scoped imported conditional modifiers passed.');

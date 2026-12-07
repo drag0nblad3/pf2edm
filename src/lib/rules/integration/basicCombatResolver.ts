@@ -1,31 +1,29 @@
 import {createBoardMovementHandler} from './boardMovementHandler';
-import {ordinaryCombatEffects} from './ordinaryCombatEffects';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
-import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
+import { AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
-import { classStanceActionIds, createClassStanceHandler, classStancePlan } from './classStanceActions';
-import { classStanceFromActionId } from '../../earlyClassFeatures';
-import { GOBLIN_SONG, GRASPING_REACH, SCAMPER, ancestryActionIds, createGoblinSongHandler, createCatfolkDanceHandler, createGraspingReachHandler, createScamperHandler } from './ancestryActions';
+import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
+import { GOBLIN_SONG, GRASPING_REACH, SCAMPER, createGoblinSongHandler, createCatfolkDanceHandler, createGraspingReachHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
-import { ACTIVATE_DEFENSES, createClockworkDefenseHandler } from './clockworkSoldier';
+import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
-import { MORAY_PHARYNGEAL_JAWS, createMorayJawsHandler } from './morayJaws';
-import { WOLF_WORRY, MIST_CONSTRICT, createMistConstrictHandler } from './monsterConstrict';
-import { MONSTER_GRAB, createMonsterGrabHandler } from './monsterGrab';
-import { WOLF_KNOCKDOWN, createWolfKnockdownHandler } from './packAnimals';
+import { createMorayJawsHandler } from './morayJaws';
+import { WOLF_WORRY, createHeldBasicSaveDamageHandler } from './monsterConstrict';
+import { createMonsterGrabHandler } from './monsterGrab';
+import { createWolfKnockdownHandler } from './packAnimals';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import { ASTRAL_BLINK, createAstralBlinkHandler } from './astralBlink';
 import { HEFT_CRATE } from './battlefieldObjects';
 import { createHeftCrateHandler } from './dockhandHeftCrate';
-import { GUARD_RELOAD, createGuardReloadHandler } from './guardWeapons';
-import { DOCKHAND_DRAW_BOTTLE, createDockhandBottleDrawHandler } from './dockhandBottle';
-import { DOCKHAND_SWIG, createDockhandSwigHandler } from './dockhandSwig';
-import { WISP_FEED, createWispFeedHandler, createWispGoDarkHandler } from './wispAbilities';
+import { GUARD_RELOAD, guardReloadIssue } from './guardWeapons';
+import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
+import { DOCKHAND_SWIG, dockhandSwigIssue } from './dockhandSwig';
+import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
 import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
@@ -39,36 +37,60 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedSource, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
-import { actorFor, payment, actionIssues, mutate } from './basicCombatState';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { createAbilitySpendHandler } from './abilityResources';
+import {createConditionTransitionHandler} from './conditionTransitions';
+import {createWeaponReadyHandler} from './weaponReadiness';
+import { actorFor, payment, actionIssues, mutate, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
- localEffects.register({type:'stance.everstand',validate:(state,invocation)=>{
-   const a=actorFor(state,invocation.action.context.actorId);
-   const plan=a?everstandPlan(a,geometry?.strike?.turnOwnerId===a.id):undefined;
-   return plan?.ok?[]:[{code:'stance-unavailable',ruleId:EVERSTAND_STANCE,source:everstandSource,message:plan&&!plan.ok?plan.reason:'Actor unavailable'}];
- },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'stance.everstand',source:everstandSource,data:{}}],events:[],trace:[]})});
  localEffects.register({type:'shield.agile-grip',validate:(state,invocation)=>{
    const a=actorFor(state,invocation.action.context.actorId);
    return a&&agileGripAvailable(a)&&!cannotAct(a)&&geometry?.strike?.turnOwnerId===a.id?[]:[{code:'grip-unavailable',ruleId:AGILE_SHIELD_GRIP,source:agileGripSource,message:'Requires a held shield with boss or spikes in one hand'}];
  },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'shield.agile-grip',source:agileGripSource,data:{}}],events:[],trace:[]})});
- localEffects.register({type:'stance.point-blank',validate:(state,invocation)=>{
-   const a=actorFor(state,invocation.action.context.actorId);
-   const plan=a?pointBlankPlan(a,geometry?.strike?.turnOwnerId===a.id):undefined;
-   return plan?.ok?[]:[{code:'stance-unavailable',ruleId:POINT_BLANK_STANCE,source:pointBlankSource,message:plan&&!plan.ok?plan.reason:'Actor unavailable'}];
- },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'stance.point-blank',source:pointBlankSource,data:{}}],events:[],trace:[]})});
-localEffects.register({type:'shield.devoted-guardian',validate:(state,invocation)=>{
-   const a=actorFor(state,invocation.action.context.actorId),t=actorFor(state,invocation.action.context.targetIds[0]);
-   return a?.lastRaiseShieldAction===true&&devotedGuardianReady(a,t)&&geometry?.strike?.turnOwnerId===a.id?[]:[{code:'devoted-guardian-unavailable',ruleId:DEVOTED_GUARDIAN,source:devotedSource,message:'Requires an adjacent ally immediately after Raise a Shield on your turn'}];
- },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'shield.devoted-guardian',source:devotedSource,data:{targetId:invocation.action.context.targetIds[0]}}],events:[],trace:[]})});
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
-if(geometry?.strike){localEffects.register(createClockworkDefenseHandler(geometry.strike));localEffects.register(createPackSeekHandler(geometry.strike));localEffects.register(createWolfKnockdownHandler(geometry.strike));localEffects.register(createMonsterGrabHandler(geometry.strike));localEffects.register(createMistConstrictHandler(geometry.strike));localEffects.register(createMistConstrictHandler(geometry.strike,WOLF_WORRY));localEffects.register(createMorayJawsHandler(geometry.strike));localEffects.register(createPairedActivityHandler(geometry.strike));localEffects.register(createBosunCommandHandler(geometry.strike));localEffects.register(createDockhandSwigHandler(geometry.strike));localEffects.register(createDockhandBottleDrawHandler(geometry.strike));localEffects.register(createGuardReloadHandler(geometry.strike));localEffects.register(createHeftCrateHandler(geometry.strike));localEffects.register(createAstralBlinkHandler(geometry.strike));localEffects.register(createWispFeedHandler(geometry.strike));localEffects.register(createWispGoDarkHandler(geometry.strike));localEffects.register(createGoblinSongHandler(geometry.strike));localEffects.register(createCatfolkDanceHandler(geometry.strike));localEffects.register(createGraspingReachHandler(geometry.strike));}
+localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
+  const actor=actorFor(state,actorId);
+  if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
+   const g=geometry?.strike,target=targetId&&actorFor(state,targetId);
+   const valid=!!g&&!!actor&&g.turnOwnerId===actorId&&!!target&&
+    (actionId===DEVOTED_GUARDIAN?devotedGuardianReady(actor,target)&&(phase==='execute'||actor.lastRaiseShieldAction===true):
+      clockworkDefenseRecipient(state,actorId,target.id,g));
+   return valid?[]:[{code:'condition-target-unavailable',ruleId:actionId,message:'Reviewed source, adjacent recipient and required action window unavailable'}];
+  }
+  if(actionId!==DOCKHAND_SWIG&&actionId!==WISP_FEED)return actionIssues(state,actionId,actorId);
+  const g=geometry?.strike;
+  const clock=g&&{encounterId:g.encounter.id,round:g.round};
+  const issue=!actor||!g||!clock||g.turnOwnerId!==actorId?'Actor not on its turn':actionId===DOCKHAND_SWIG
+   ?dockhandSwigIssue(actor,state,clock,g.tileMap):wispFeedIssue(actor,state,clock,g.tileMap);
+  return issue?[{code:'condition-transition-unavailable',ruleId:actionId,message:issue}]:[];
+ },conditionTransitionWeapon));
+if(geometry?.strike){
+ localEffects.register(reviewedOrdinaryHealing.contract.handler);
+ localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
+ localEffects.register(createPackSeekHandler(geometry.strike));
+ localEffects.register(createWolfKnockdownHandler(geometry.strike));
+ localEffects.register(createMonsterGrabHandler(geometry.strike));
+ localEffects.register(createHeldBasicSaveDamageHandler(geometry.strike));
+ localEffects.register(createMorayJawsHandler(geometry.strike));
+ localEffects.register(createPairedActivityHandler(geometry.strike));
+ localEffects.register(createBosunCommandHandler(geometry.strike));
+ localEffects.register(createWeaponReadyHandler(id=>registry.action(id),reviewedReadinessWeapon,
+  (state,actor,id,clock)=>id===GUARD_RELOAD?guardReloadIssue(actor,state,clock,geometry.strike!.tileMap):
+   id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):'Unknown readiness source',
+  {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
+ localEffects.register(createHeftCrateHandler(geometry.strike));
+ localEffects.register(createAstralBlinkHandler(geometry.strike));
+ localEffects.register(createWispGoDarkHandler(geometry.strike));
+ localEffects.register(createGoblinSongHandler(geometry.strike));
+ localEffects.register(createCatfolkDanceHandler(geometry.strike));
+ localEffects.register(createGraspingReachHandler(geometry.strike));}
 localEffects.register({
  type:'strike.resolve',
  validate:(state,invocation)=>{
@@ -110,23 +132,24 @@ localEffects.register({
    return strikeWindows.resume(state,invocation.action,continuation,decision,random);
  },
 });
-// Share non-movement handlers with the existing registry through its ports.
-// The separate movement registry is geometry-scoped, not a second state owner.
+// Every action uses one effect registry; geometry-dependent handlers retain
+// their own preflight requirements.
 const movementHandler=createBoardMovementHandler(geometry);
-localEffects.register(createClassStanceHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createStanceEnterHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
-const ordinary=ordinaryCombatEffects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>classStanceActionIds.includes(action.definition.id)||ancestryActionIds.some(id=>id===action.definition.id)||action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===DEVOTED_GUARDIAN||action.definition.id===POINT_BLANK_STANCE||action.definition.id===EVERSTAND_STANCE||action.definition.id===AGILE_SHIELD_GRIP||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===WOLF_WORRY||action.definition.id===MORAY_PHARYNGEAL_JAWS||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||action.definition.id===LIGHTNING_SWAP||equipmentActionIds.some(id=>id===action.definition.id)||movementActionIds.includes(action.definition.id)||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===HUNTERS_AIM||action.definition.id===ASSISTING_SHOT||action.definition.id===COMBAT_GRAB||action.definition.id===COMBAT_ASSESSMENT||action.definition.id===UNITED_ASSAULT||action.definition.id===BRUTISH_SHOVE||action.definition.id===DRAGGING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const effectPorts=localEffects.ports(mutate);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
-    if(d.id===EVERSTAND_STANCE){const a=actorFor(state,r.actorId);facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&everstandPlan(a,geometry?.strike?.turnOwnerId===a.id).ok;}
-     {const stance=classStanceFromActionId(d.id);const a=stance&&actorFor(state,r.actorId);if(stance){facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&classStancePlan(a,stance,geometry?.strike?.turnOwnerId===a.id).ok;}}
-     if(d.id===POINT_BLANK_STANCE){const a=actorFor(state,r.actorId);facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&pointBlankPlan(a,geometry?.strike?.turnOwnerId===a.id).ok;}
+    if(combatStanceActionIds.includes(d.id)){
+      const a=actorFor(state,r.actorId);
+      facts['trait.inEncounter']=!!geometry?.strike;
+      facts['trait.stanceAvailable']=!!a&&combatStancePlan(a,d.id,geometry?.strike?.turnOwnerId===a.id)?.ok===true;
+    }
     if(d.id===DRINK_CHALICE&&(r.choices?.mode==='sip'||r.choices?.mode==='drain'))facts['chalice.mode']=r.choices.mode;
     if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
@@ -241,9 +264,10 @@ const ports: ResolverPorts<Combatant[]> = {
   },
   mutate,
   finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,geometry?.strike?.turnOwnerId,request,action.definition.source),
-  effectSupport:(state,action)=>(isMovement(action)?movement:ordinary).effectSupport!(state,action),
-  resolvePhased:(state,action,random)=>(isMovement(action)?movement:ordinary).resolvePhased!(state,action,random),
-  resumeResolution:(state,action,continuation,decision,random)=>(isMovement(action)?movement:ordinary).resumeResolution!(state,action,continuation,decision,random),
+  effectSupport:effectPorts.effectSupport,
+  effectOutcomeSupport:effectPorts.effectOutcomeSupport,
+  resolvePhased:effectPorts.resolvePhased,
+  resumeResolution:effectPorts.resumeResolution,
   onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };

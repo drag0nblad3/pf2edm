@@ -58,3 +58,20 @@ assert.equal(resolveDamagePackets({resistances:[{type:'fire',value:8}],hasPrecis
 assert.equal(resolveDamagePackets({resistances:[{type:'fire',value:8}]},twoFire).total,5);
 assert.throws(()=>resolveDamagePackets({},twoFire,undefined,{packetResistanceIgnores:[{packetIndex:2,ignores:ignoringFire.resistanceIgnores!}]}));
 assert.throws(()=>resolveDamagePackets({},twoFire,undefined,{packetResistanceIgnores:[...indexed.packetResistanceIgnores!,...indexed.packetResistanceIgnores!]}));
+
+// The same damage scaling kernel is used by legacy spells, monster basic
+// saves, native primitive damage and explicit four-degree outcome tables.
+import {basicDamage,scaleBasicPackets,scaleSpellAttackPackets,scaleSpellDamagePackets} from '../src/lib/spellEffects';
+import {basicSaveMultiplier,scaleDamage} from '../src/lib/rules/resolution/damage';
+{
+ const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
+ for(const amount of [0,1,3,8])for(const degree of degrees){
+  assert.equal(basicDamage(amount,degree),scaleDamage(amount,basicSaveMultiplier(degree)));
+  const input=[{type:'fire',amount}];
+  assert.deepEqual(scaleBasicPackets(input,degree),scaleSpellDamagePackets(input,basicSaveMultiplier(degree)));
+ }
+ assert.equal(basicDamage(1,'success'),1);
+ assert.deepEqual(scaleBasicPackets([{type:'piercing',amount:3,precision:1}],'success'),[{type:'piercing',amount:1,precision:1}]);
+ assert.deepEqual(scaleSpellAttackPackets([{type:'cold',amount:3,precision:1}],'criticalSuccess'),[{type:'cold',amount:6,precision:2}]);
+ assert.deepEqual(scaleBasicPackets([{type:'fire',amount:1}],'criticalSuccess'),[]);
+}

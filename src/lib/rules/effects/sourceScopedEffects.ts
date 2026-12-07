@@ -24,6 +24,17 @@ export const isValidScopedDuration=isValidEffectDuration;
 export function isValidScopedEffect(effect:SourceScopedEffect):boolean{
  return validScope(effect)&&effect.id===scopedEffectId(effect)&&isValidScopedDuration(effect.duration);
 }
+/** Common checkpoint inventory contract, independent of content family. */
+export function scopedInventoryIssue(value:unknown,ownerId:string):string|undefined{
+ if(!Array.isArray(value))return 'Malformed source-scoped effect inventory';
+ const ids=new Set<string>();
+ for(const row of value){
+  if(!row||typeof row!=='object'||Array.isArray(row)||
+    Object.keys(row).length!==6||!isValidScopedEffect(row)||row.ownerId!==ownerId||ids.has(row.id))
+    return 'Malformed or duplicate source-scoped effect';
+  ids.add(row.id);
+ }
+}
 export function refreshScopedEffect(effects:readonly SourceScopedEffect[],scope:Scope,duration:EffectDuration):SourceScopedEffect[]{
  if(!validScope(scope))throw Error('Invalid scoped effect identity');
  if(!isValidScopedDuration(duration))throw Error('Invalid scoped effect duration');

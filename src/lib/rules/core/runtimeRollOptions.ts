@@ -29,12 +29,45 @@ export interface RuntimeToggle {
 export interface RollOptionProjection {readonly scope:RuntimeContext;readonly issues:readonly RuleIssue[]}
 const valid=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0;
 const literalSuboption=(s:unknown):s is string=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(s);
-function dependencies(p:Predicate|undefined):string[]{
+export function rollOptionDependencies(p:Predicate|undefined):string[]{
   if(!p)return [];
-  if('all'in p)return p.all.flatMap(dependencies);
-  if('any'in p)return p.any.flatMap(dependencies);
-  if('not'in p)return dependencies(p.not);
+  if('all'in p)return p.all.flatMap(rollOptionDependencies);
+  if('any'in p)return p.any.flatMap(rollOptionDependencies);
+  if('not'in p)return rollOptionDependencies(p.not);
   return 'option'in p?[p.option]:[];
+}
+/** One dependency scheduler for both compiled ownership and already-bound
+ * registry elements. The caller supplies provenance and complete inventory;
+ * only this scheduler decides ordering, cycle failure and known outputs. */
+export function settleRollOptionDependencies<P>(
+  groups:ReadonlyMap<string,readonly P[]>,
+  dependenciesOf:(producer:P)=>readonly string[],
+  evaluate:(producer:P)=>ReadonlySet<string>,
+  options:Set<string>,known:Set<string>,issues:RuleIssue[],
+){
+  const status=new Map<string,'visiting'|'done'>();
+  const resolve=(option:string)=>{
+    if(status.get(option)==='done')return;
+    if(status.get(option)==='visiting'){
+      issues.push({code:'option-cycle',ruleId:option,message:'Cyclic roll option dependency'});return;
+    }
+    status.set(option,'visiting');
+    const producers=groups.get(option)!;
+    for(const producer of producers){
+      for(const dep of dependenciesOf(producer))if(groups.has(dep)){
+        resolve(dep);if(issues.length)return;
+      }
+      if(issues.length)return;
+    }
+    for(const producer of producers){
+      if(evaluate(producer).has(option))options.add(option);
+      if(issues.length)return;
+    }
+    known.add(option);status.set(option,'done');
+  };
+  if(!issues.length)for(const option of [...groups.keys()].sort()){
+    resolve(option);if(issues.length)break;
+  }
 }
 /** The complete exact output set of one reviewed literal producer, including
  * inactive alternatives. This is inventory metadata, never activation. */
@@ -102,7 +135,6 @@ export function projectOwnedRollOptions(scope:RuntimeContext,rows:readonly Owned
   const options=new Set(scope.context.options),known=new Set(scope.knownOptions);
   // Positive native inputs can coexist only under explicit disjoint review;
   // a known-false native input is not proof that imported producers are absent.
-  const status=new Map<string,'visiting'|'done'>();
   const evaluated=new Map<string,ReadonlySet<string>>();
   const evaluate=(producer:Producer):ReadonlySet<string>=>{
     const {row,id}=producer;
@@ -140,25 +172,9 @@ export function projectOwnedRollOptions(scope:RuntimeContext,rows:readonly Owned
     evaluated.set(id,emitted);
     return emitted;
   };
-  const resolve=(option:string)=>{
-    if(status.get(option)==='done')return;
-    if(status.get(option)==='visiting'){fail('option-cycle',option,'Cyclic roll option dependency');return;}
-    status.set(option,'visiting');
-    const producers=groups.get(option)!;
-    for(const {row} of producers){
-      const deps=[...dependencies(row.predicate),...(row.suboptions??[]).flatMap(s=>dependencies(s.predicate))];
-      for(const dep of deps)if(groups.has(dep))resolve(dep);
-      if(issues.length)return;
-    }
-    for(const producer of producers){
-      const emitted=evaluate(producer);
-      if(emitted.has(option))options.add(option);
-    }
-    known.add(option);status.set(option,'done');
-  };
-  if(!issues.length)for(const option of [...outputSet].sort()){
-    resolve(option);if(issues.length)break;
-  }
+  settleRollOptionDependencies(groups,({row})=>[
+    ...rollOptionDependencies(row.predicate),...(row.suboptions??[]).flatMap(s=>rollOptionDependencies(s.predicate)),
+  ],evaluate,options,known,issues);
   return issues.length?{scope,issues}:{scope:{...scope,knownOptions:[...known].sort(),
     context:{...scope.context,options:[...options].sort()}},issues};
 }

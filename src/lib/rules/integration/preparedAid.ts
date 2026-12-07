@@ -1,0 +1,58 @@
+import type {Combatant,SkillKey} from '../../../types/pf2e';
+import {cannotAct,hasCondition,resolveCombatSkillCheck,statusPenalty} from '../../combatEngine';
+import {degreeLabel,evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {resolveContextualFeatCheck} from '../imports/runtimeModifiers';
+import {receivedAidBonus,inheritedActionCheckDegree,waivesAidFailurePenalty} from '../imports/inheritedCheckEffects';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {recallsTeachings} from './psychicActions';
+import {overtureForSkill,overtureAidDegree} from './bardComposition';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+
+/** Only skill checks already routed through the board's prepared Aid resolver. */
+export const AID_ASSURANCE_SKILLS=['athletics','deception','intimidation'] as const;
+export function preparedAidAssurance(actor:Combatant,skill?:SkillKey){
+ const chosen=actor.preparedAidAssuranceSkill;
+ if(!chosen||chosen!==skill||!AID_ASSURANCE_SKILLS.some(s=>s===chosen))return undefined;
+ return resolveSkillAssurance(actor,chosen,15);
+}
+
+
+function eligible(aider:Combatant,helped:Combatant,skill?:SkillKey):boolean{
+ return !!(aider.preparedAidForId===helped.id||overtureForSkill(aider,helped.id,skill)||recallsTeachings(aider,helped))&&
+  aider.id!==helped.id&&aider.side===helped.side&&combatReactionEligible(aider)&&!cannotAct(aider)&&
+  !hasCondition(aider,'Confused')&&!(aider.side==='pc'&&aider.reserveAid)&&
+  (!aider.preparedAidAssuranceSkill||!!preparedAidAssurance(aider,skill));
+}
+export function findPreparedAider(state:readonly Combatant[],helped:Combatant,skill?:SkillKey,spent?:ReadonlySet<string>){
+ return state.find(c=>!spent?.has(c.id)&&eligible(c,helped,skill));
+}
+/** The caller supplies the check RNG and decides whether this action is
+ * allowed to auto-use prepared Aid. This is the existing reserved-Aid policy. */
+export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll:()=>number,skill?:SkillKey,spent?:ReadonlySet<string>){
+ const aider=findPreparedAider(state,helped,skill,spent);
+ if(!aider)return;
+ const overture=overtureForSkill(aider,helped.id,skill);
+ const aidSkill=overture?'performance':recallsTeachings(aider,helped)?'occultism':skill;
+ const cooperation=[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
+ const fixed=aidSkill===skill?preparedAidAssurance(aider,skill):undefined;
+ const mod=fixed?0:aidSkill?resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total:
+   resolveContextualFeatCheck(aider,'aid','attack',Math.max(0,...aider.weapons.map(w=>w.attackBonus))-statusPenalty(aider,'attack-melee'),cooperation).total;
+ const rank=aidSkill?aider.skillRanks?.[aidSkill]??2:aider.attackProfRank??2;
+ const natural=fixed||overture&&rank>=8?null:roll();
+ const raw=fixed?inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',fixed.degree).degree:
+   natural===null?'criticalSuccess':inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree;
+ const degree=overture?overtureAidDegree(raw,rank):raw;
+ const value=degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
+ const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';
+ return {aider,degree,value,natural,detail,label:overture?'Uplifting Overture · Aid ↺':'Aid ↺'};
+}
+/** One reaction payment and preparation consumption, independent of UI or RNG. */
+export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aiderId:string,skill?:SkillKey):Combatant[]|undefined{
+ const aider=state.find(c=>c.id===aiderId),helped=state.find(c=>c.id===helpedId);
+ if(!aider||!helped||!eligible(aider,helped,skill))return;
+ const overture=overtureForSkill(aider,helpedId,skill);
+ return state.map(c=>c.id===aiderId?{...spendCombatReaction(c),
+  preparedAidForId:overture?c.preparedAidForId:undefined,
+  preparedAidAssuranceSkill:overture?c.preparedAidAssuranceSkill:undefined,
+  conditions:overture?c.conditions.filter(k=>k.name!=='Uplifting Overture'||k.sourceId!==c.id):c.conditions}:c);
+}

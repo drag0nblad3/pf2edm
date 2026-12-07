@@ -1,3 +1,4 @@
+import './rules-owned-statistic-elements.cases';
 import assert from 'node:assert/strict';
 import type { Combatant, ImportedFeat, SaveKey } from '../src/types/pf2e';
 import { resolveContextualFeatCheck,type FeatOwner } from '../src/lib/rules/imports/runtimeModifiers';
@@ -8,7 +9,7 @@ import catalog from '../src/data/compendium/runtime-check-feat-rules.json';
 const owner=(...names:string[]):FeatOwner=>({id:'hero',feats:names.map((name,i)=>{
  const record=catalog.records.find(r=>r.name===name)!;
  assert.ok(record,name);
- return {id:'feat:'+i,name,level:1,actions:'passive',sourceBook:record.publication.title};
+ return {id:'feat:'+i,name,level:1,actions:'passive',sourceBook:record.publication.title,publishedFeatSourceId:record.id};
 })});
 const bonus=(actor:FeatOwner,save:SaveKey,traits?:string[])=>stackModifiers(inheritedEffectSaveModifiers(actor,save,traits).candidates).total;
 for(const name of ['Undaunted','Forlorn','Lawbringer','Emotional Partitions','Emotionless']){
@@ -59,15 +60,13 @@ assert.equal(waivesAidFailurePenalty(owner('Helpful Poppet')),true);
 assert.equal(waivesAidFailurePenalty(owner('Reliable Squire')),false);
 assert.equal(resolveContextualFeatCheck(owner('Intuitive Cooperation'),'aid','athletics',7,[{source:'recipient',type:'circumstance',value:2}]).total,9);
 const wrong=owner('Musetouched');
-const wrongBook={...wrong,feats:wrong.feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+const wrongBook={...wrong,feats:wrong.feats?.map(f=>({...f,sourceBook:'Homebrew',publishedFeatSourceId:undefined}))};
 assert.equal(resolveContextualFeatCheck(wrongBook,'escape','athletics',7).total,7);
 assert.equal(inheritedActionCheckDegree(wrongBook,'escape','athletics','success').degree,'success');
 const noFeats={...pc,feats:[] as ImportedFeat[]};
 assert.equal(resolveEffectSave(noFeats,'will',['emotion']).total,5);
-console.log('Inherited check effects: save traits, scope, stacking, degrees, Aid and Escape passed.');
+console.log('Inherited check effects passed.');
 
-// Non-spell adapters pass explicit ability traits; unknown traits do not
-// grant a bonus or improve a degree. Static save DCs remain untouched.
 const monsterFear=resolveRolledEffectSave(pc,'will',10,16,['fear','emotion']);
 assert.equal(monsterFear.total,6);
 assert.equal(monsterFear.rawDegree,'success');
@@ -131,7 +130,7 @@ assert.equal(rawAttack.degree,'failure');
 assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},{level:2},rankOne,10,10,20,{onOwnTurn:true}).degree,'success');
 assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},spellTarget,rankOne,10,20,20,{onOwnTurn:true}).degree,'success');
 assert.equal(spellCaster.attacksThisTurn,1);
-console.log('Shared spell checks: rank, Incapacitation thresholds, raw degrees, saves, typed attack modifiers, MAP and DCs passed.');
+console.log('Shared spell checks passed.');
 
 
 import {rollSpellDamagePackets,scaleSpellAttackPackets,scaleBasicPackets} from '../src/lib/spellEffects';
@@ -608,7 +607,7 @@ console.log('Atomic save target planning: exact choices, authoritative area reci
  assert.equal(inheritedEffectSaveDegree(divine,'will','criticalFailure',['disease']).degree,'criticalFailure');
  const poisoned={...pc,feats:divine.feats} as unknown as Combatant;
  assert.equal(resolveEffectSave(poisoned,'will',['poison'],[{source:'other-status',type:'status',value:3},{source:'other-circumstance',type:'circumstance',value:1}]).total,9);
- const wrongDivine={...divine,feats:divine.feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+ const wrongDivine={...divine,feats:divine.feats?.map(f=>({...f,sourceBook:'Homebrew',publishedFeatSourceId:undefined}))};
  assert.equal(bonus(wrongDivine,'will',['poison']),0);
  assert.equal(inheritedEffectSaveDegree(wrongDivine,'will','success',['poison']).degree,'success');
 
@@ -646,7 +645,7 @@ assert.equal(resolveEffectSave(waveActor,'will',['air','emotion']).total,7);
 assert.equal(resolveEffectSave(waveActor,'will',['air','emotion'],[{source:'cover',type:'circumstance',value:3}]).total,8);
 assert.equal(resolveEffectSave(waveActor,'will').total,5);
 assert.equal(applySaveFeatures(waveActor,'will','success',{traits:['emotion','fear']}),'criticalSuccess');
-const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew',publishedFeatSourceId:undefined}))};
 assert.equal(bonus(wrongCold,'will',['emotion']),0);
 assert.equal(inheritedEffectSaveDegree(wrongCold,'will','success',['emotion']).degree,'success');
 
@@ -680,7 +679,7 @@ assert.equal(resistanceValue('max(1,floor(@actor.level/2))',1),1);
 assert.equal(resistanceValue('@actor.level',4),4);
 assert.equal(resistanceValue('@actor.level+9',4),undefined);
 assert.equal(inheritedResistance(fireOwner,'feats:UtRW3hYBTFG8HQLh'),0);
-const mentalOwner={...fireOwner,className:'Psychic',feats:[{...fireOwner.feats![0],name:'Mental Buffer',level:1}],psychicPsyche:{activeTurns:1}} as Combatant;
+const mentalOwner={...fireOwner,className:'Psychic',feats:[{...fireOwner.feats![0],name:'Mental Buffer',level:1,publishedFeatSourceId:'feats:UtRW3hYBTFG8HQLh'}],psychicPsyche:{activeTurns:1}} as Combatant;
 assert.equal(inheritedResistance(mentalOwner,'feats:UtRW3hYBTFG8HQLh'),4);
 assert.equal(inheritedResistance({...mentalOwner,conditions:[{name:'Unconscious'}]},'feats:UtRW3hYBTFG8HQLh'),2);
 assert.deepEqual(resistanceActorOptions({...fireOwner,conditions:[{name:'Raging'}]}).activeOptions,['self:effect:rage']);

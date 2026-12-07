@@ -1,55 +1,10 @@
 import {formatDuration} from '../lib/restTracking';
 import {dialogueMinutes} from '../lib/campaigns/explorationTime';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  BookOpen,
-  Clock,
-  Coins,
-  Feather,
-  Compass,
-  Copy,
-  Heart,
-  MessageSquare,
-  Moon,
-  Package,
-  RotateCcw,
-  Shield,
-  ShoppingBag,
-  Sparkles,
-  Swords,
-} from 'lucide-react';
-import {
-  applySubtierTemplate,
-  templateForCreature,
-  chooseMedicineTier,
-  creatureXp,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  formatMod,
-  formatSessionLevelLabel,
-  getBestPcForSkill,
-  getLevelDC,
-  rollD20,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
-import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
-import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
-import {
-  buildChoiceNote,
-  buildChoiceRecord,
-  choiceFlag,
-  describeFlagGate,
-  isChoiceDecided,
-  meetsFlagGate,
-  selectReflectionQuestion,
-} from '../lib/storyChoices';
+import { ArrowRight, Check, Feather, MessageSquare, Sparkles } from 'lucide-react';
+import { formatMod } from '../lib/pf2eRules';
+import { buildCharacterInspect } from './InspectOverlay';
+import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
+import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {

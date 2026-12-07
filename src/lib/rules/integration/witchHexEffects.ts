@@ -1,3 +1,4 @@
+import type {StateChange} from '../core/contracts';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {settleConditionRecurringHealing} from './conditionRecurringHealing';
@@ -89,6 +90,22 @@ export function planPhaseFamiliar(state:Combatant[],targetId:string,reactorId:st
  if(!candidate||candidate.caster.id!==reactorId||!Number.isInteger(natural)||natural<1||natural>20)return null;
  const disrupted=!rollSpellDisruption(candidate.caster,candidate.spell,()=>natural).success;
  return {state:state.map(c=>c.id===reactorId?{...spendCombatReaction(c),focusPointsCurrent:(c.focusPointsCurrent??0)-1,hexCastThisTurn:true}:c),resistance:disrupted?0:candidate.resistance,disrupted};
+}
+
+/** Reuse the existing paid response in transaction preview and replay. */
+export function phaseFamiliarReactionChange(state:readonly Combatant[],targetId:string,reactorId:string,natural:number,id:string):StateChange{
+ const candidate=phaseFamiliarCandidate(state,targetId);
+ const plan=planPhaseFamiliar([...state],targetId,reactorId,natural);
+ if(!candidate||!plan)throw Error('Phase Familiar unavailable');
+ return {id,type:'strike.phase-familiar',entityId:reactorId,source:{id:candidate.spell.id,kind:'spell',name:candidate.spell.name},
+  data:{targetId,natural,resistance:plan.resistance}};
+}
+export function applyPhaseFamiliarReactionChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const {targetId,natural,resistance}=change.data;
+ if(typeof targetId!=='string'||typeof natural!=='number')throw Error('Invalid Phase Familiar response');
+ const plan=planPhaseFamiliar([...state],targetId,change.entityId,natural);
+ if(!plan||plan.resistance!==resistance)throw Error('Phase Familiar response changed');
+ return plan.state;
 }
 
 /** Evil Eye prevents Sickened from dropping below 1 only while a source
