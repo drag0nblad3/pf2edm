@@ -88,3 +88,52 @@ for(const binding of links.bindings){
  assert.equal(rolls,1);assert.equal(resisted.application,null);
 }
 console.log('Six exact published Strike exposure links bind native post-hit selection and private save/onset settlement; two compound triggers remain explicit');
+
+import {commitNextReviewedAfflictionBoundary} from '../src/lib/rules/integration/reviewedAfflictionCheckpoint.ts';
+import {selectNextElapsedBoundary} from '../src/lib/rules/effects/elapsedBoundaries.ts';
+import {advanceEffectGroups} from '../src/lib/rules/effects/effectGroups.ts';
+const durationGroup=(id,due)=>({id,ownerId:'target',sourceId:'test-duration',duration:{kind:'elapsed',expiresAtSeconds:due},members:[]});
+assert.equal(selectNextElapsedBoundary([],[],0,0),null);
+assert.equal(selectNextElapsedBoundary([],[{id:'z',dueAt:6},{id:'a',dueAt:6}],6,0).id,'a');
+assert.throws(()=>selectNextElapsedBoundary([],[{id:'a',dueAt:6},{id:'a',dueAt:12}],12,0),/duplicate/);
+assert.throws(()=>selectNextElapsedBoundary([durationGroup('expired',6)],[],12,12),/cursor passed/);
+{
+ const p=profiles.find(p=>!p.rolledOnset&&!p.definition.onsetSeconds);
+ let snapshot={revision:0,receipts:[],state:initial.map(a=>({...a,saves:{fortitude:50,reflex:0,will:0},weapons:[]}))};
+ const histories=[];
+ for(const instanceId of ['second','first']){
+  const before=snapshot,request={id:'expose:'+instanceId,actionId:'fixture-native-exposure',actorId:'origin',targetIds:['target']};
+  const exposure={before,request,originId:'origin',recipientId:'target',instanceId,nowSeconds:0,degree:'failure'};
+  const exposed=prepareReviewedAfflictionExposure(p,exposure);
+  snapshot=commitResolution(snapshot,exposed.combatants,request,{changes:[exposed.change],events:[],trace:[]},'completed').snapshot;
+  histories.push({profile:p,exposure,boundaries:[]});
+ }
+ const clock={campaign:{activeSessionId:null,completedSessions:[{sessionId:'finished',gameTime:{elapsedSeconds:0,downtimeDays:3}}]},active:undefined,previousSeconds:0};
+ let groups=[durationGroup('early',6),durationGroup('same-time',86400),durationGroup('same-time-two',86400),durationGroup('later',172800)];
+ let r=commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories,groups,clock,allow,noRoll);
+ assert.equal(r.status,'expiration-required');assert.equal(r.boundary.dueAt,6);assert.equal(r.snapshot,snapshot);
+ groups=advanceEffectGroups(groups,r.boundary.event).active;
+ r=commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories,groups,{...clock,previousSeconds:6},allow,noRoll);
+ assert.equal(r.status,'expiration-required');assert.equal(r.boundary.dueAt,86400);assert.equal(r.boundary.cleanup.length,2);
+ groups=advanceEffectGroups(groups,r.boundary.event).active;
+ const dueClock={...clock,previousSeconds:86400};
+ assert.equal(commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories,groups,{...dueClock,campaign:{...clock.campaign,activeSessionId:'missing'}},allow,noRoll).status,'rejected');
+ assert.equal(commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision+1,histories,groups,dueClock,allow,noRoll).status,'rejected');
+ assert.equal(commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories.slice(1),groups,dueClock,allow,noRoll).status,'rejected');
+ assert.equal(commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories,groups,dueClock,()=>undefined,noRoll).status,'rejected');
+ for(let i=0;i<2;i++){
+  const before=snapshot;
+  r=commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories,groups,dueClock,allow,{next:()=>0.99});
+  assert.equal(r.status,'completed',JSON.stringify(r));assert.equal(r.boundary.dueAt,86400);
+  assert.equal(r.application,null);
+  const id=JSON.parse(r.boundary.id)[3];
+  histories.find(h=>h.exposure.instanceId===id).boundaries.push({before,boundary:r.boundary,clock:dueClock,authorize:allow,natural:20});
+  snapshot=r.snapshot;
+ }
+ assert.equal(projectReviewedAfflictionCheckpoint(snapshot,histories).active.length,0);
+ r=commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories,groups,dueClock,allow,noRoll);
+ assert.equal(r.status,'expiration-required');assert.equal(r.boundary.dueAt,172800);
+ groups=advanceEffectGroups(groups,r.boundary.event).active;
+ assert.equal(commitNextReviewedAfflictionBoundary(snapshot,snapshot.revision,histories,groups,{...clock,previousSeconds:172800},allow,noRoll).status,'idle');
+}
+console.log('Campaign downtime and simultaneous elapsed effects share one chronological boundary selection; no rolls until earlier expiry is settled');
