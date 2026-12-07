@@ -143,7 +143,7 @@ import {
 } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn">;
+type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn">&{tryNativeMonsterAbility:()=>boolean};
 export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
   const { encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn } = ports;
     if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
@@ -154,6 +154,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
 
     const timer = setTimeout(() => {
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
+    if(ports.tryNativeMonsterAbility())return;
     const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
     if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw'].includes(decision.type)){handleEndTurn();return;}
