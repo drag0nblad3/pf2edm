@@ -137,14 +137,12 @@ export interface StrikeGeometry {
  lightSources:Parameters<typeof getTargetVisibilityState>[4];
  darknessZones:Parameters<typeof getTargetVisibilityState>[5];
  round:number;turnOwnerId:string;
- /** Trusted game time at the beginning of the current round, when available. */
+ /** Current round start time. */
  nowSeconds?:number;
- /** Only the combined aura encounter owner supplies this validated inventory. */
+ /** Independently validated aura inventory. */
  reviewedAuras?:ReviewedAuraAuthority;
- /** Trusted board opt-in for ordinary Strike only; legacy effect lifetime
-  * ownership is unchanged and cannot be mixed with reviewed aura authority. */
+ /** Ordinary legacy projection only, never with reviewed auras. */
  legacyDynamicStrike?:boolean;
- /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
  /** Independent encounter authority, never stored in an action request. */
@@ -162,9 +160,7 @@ function strikeEffectClock(state:readonly Combatant[],g:StrikeGeometry){
  return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
 }
 export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction:reactive-shield');
-/** Explicit pilot capability gate. Unhandled choice windows, traits, and
- * critical specializations cannot silently disappear. This is not the
- * live-board ownership switch. */
+/** Fail closed on unsupported Strike mechanics. */
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false,actionId=STRIKE,individualDamageWindow=false):string[]{
  const regenerationIssue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
  if(regenerationIssue)return [regenerationIssue];
@@ -212,8 +208,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-/** Trusted effect execution after ordinary action cost was paid; a reaction
- * uses the identical calculation, with its own debit and no MAP. */
+/** Shared paid Strike calculation; reactions have their own debit. */
 export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
@@ -353,16 +348,14 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
 }
 
-/** Re-evaluate against the final AC (or a replacement natural roll) without
- * reselecting or re-consuming the action's scoped contributions. */
+/** Reuse scoped contributions when re-evaluating AC or a roll. */
 export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'>){
  const total=plan.natural+plan.bonus;
  const rawDegree=evaluateCheckDegree(plan.natural,total,plan.ac);
  return {nat:plan.natural,total,rawDegree,...applyDegreeAdjustments(rawDegree,plan.degreeAdjustments)};
 }
 
-/** Settlement uses the saved pre-consumption attacker/target inputs, so an
- * outcome window never pays again, repeats fortune, or loses a damage rider. */
+/** Reuse pre-consumption inputs across outcome windows. */
 export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,deferDamage=true){
  const {attacker,target,weaponId,map,useInt,ac}=plan,targetId=target.id;
  const weapon=attacker.weapons.find(w=>w.id===weaponId);
@@ -392,8 +385,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
       working=applyStrikeChange(working,rider);changes.push(rider);
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
-    // Optional movement deliberately remains adjudicated; do not silently
-    // shove/pull a creature or charge another action for the optional rider.
+    // Optional movement remains manual.
   }
   if(hit){
    const critical=check.degree==='criticalSuccess';
