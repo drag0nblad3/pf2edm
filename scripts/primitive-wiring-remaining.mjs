@@ -61,6 +61,18 @@ export function referenceWork(row,decision){
  if(owner?.stage==='literal-grant-candidate')return {status:'review-required',reason:'grant-acquisition-authority',stage:owner.stage};
  return {status:'blocked',reason:owner?.code??'missing-native-owner',stage:owner?.stage??'unknown'};
 }
+export function auditSemanticQueueDelta(review,before,beforeSemantic,lane){
+ const count=k=>review.dispositions[k]??0;
+ const removed=count('descriptive-reference')+count('corroborating-rule-reference');
+ const reclassified=count('mechanical-dependency')+count('mechanical-constraint');
+ const unresolved=count('unresolved-intent');
+ if(review.matched!==removed+reclassified+unresolved||review.reviewed!==review.matched+review.unmatched||
+    lane?.queue!==before-removed||(lane.statuses['semantic-review']??0)!==beforeSemantic-removed-reclassified)
+  throw Error('Semantic queue accounting mismatch');
+ return {referenceQueueBefore:before,referenceQueueAfter:lane.queue,referenceOccurrencesRemoved:removed,
+  semanticQueueBefore:beforeSemantic,semanticQueueAfter:lane.statuses['semantic-review']??0,
+  mechanicalOccurrencesReclassified:reclassified,matchedUnresolvedIntent:unresolved};
+}
 export function gameplayWork(row){
  if(row.stage==='gateway-executed')return;
  return {status:row.stage==='outside-priority-scope'?'not-attempted':'blocked',reason:row.reason??row.stage,stage:row.stage};
@@ -105,14 +117,15 @@ export async function run(root,out,semanticBaseline){
   execFileSync('python3',[join(repo,'scripts/validate-inline-reference-semantic.py'),resolve(semanticBaseline),...batches,'--out',reviewOut],{stdio:'inherit'});
   const decisions=[];for await(const row of lines(join(reviewOut,'decisions.jsonl')))decisions.push(row);
   semanticIndex=semanticReferenceIndex(decisions);
-  const wanted=new Set(decisions.map(r=>r.sourceId));sourceIndex=new Map();
-  for await(const row of lines(join(root,'content.jsonl')))if(wanted.has(row.id)){
+  sourceIndex=new Map();
+  for await(const row of lines(join(root,'content.jsonl'))){
    if(sourceIndex.has(row.id))throw Error('Duplicate current source '+row.id);
    const level=row.priorityLevel??row.level,low=Number.isInteger(level)&&level<=(row.type==='spell'&&!row.parentId?3:6);
    sourceIndex.set(row.id,{sourceFingerprint:row.sourceFingerprint,low});
   }
  }
  const stream=createWriteStream(join(out,'remaining.jsonl'),{flags:'wx'}),summary=makeQueueSummary();
+ let originalReferenceQueue=0,originalSemanticQueue=0;
  const push=async(lane,artifact,locator,work)=>{
   const row={lane,artifact,locator,...work,productionActivated:false};
   summary.add(row);if(!stream.write(JSON.stringify(row)+'\n'))await once(stream,'drain');
@@ -126,6 +139,9 @@ export async function run(root,out,semanticBaseline){
   const references='canonical-references.jsonl';
   for await(const row of lines(join(root,references))){
    summary.observe('reference-occurrence',row.stage);
+   const original=referenceWork(row);
+   if(original)originalReferenceQueue++;
+   if(original?.status==='semantic-review')originalSemanticQueue++;
    const source=sourceIndex?.get(row.sourceId),decision=semanticIndex?.match(row,source);
    const work=referenceWork(row,decision);
    if(work)await push('reference-occurrence',references,{id:row.sourceId,path:row.path,targetId:row.targetId,reference:row.reference,...(source?{low:source.low}:{}),...(decision?{semanticOccurrenceId:decision.id}:{})},work);
@@ -155,9 +171,13 @@ export async function run(root,out,semanticBaseline){
    await push('linked-outcome-block',outcomes,{id:row.rowId,layer:row.layerKey,segment:row.segment,sourceFingerprint:row.sourceFingerprint},work);
   }
  }finally{stream.end();await once(stream,'finish');}
- const semanticReview=semanticIndex?.finish();
- if(semanticReview)writeFileSync(join(out,'semantic-reference-application.json'),JSON.stringify(semanticReview,null,2)+'\n',{flag:'wx'});
- const report={schemaVersion:2,repositoryRevision:revision,...(semanticReview?{semanticReview}:{}),scope:'Cross-lane index of remaining work from one complete sweep. Units and scopes differ; fixture and shape success require source/instance review. Semantic review and authority requirements are separate from engine defects. Distinct subjects count canonical keys or exact source IDs per lane and reason; lowPrioritySubjects counts known low-level subjects only. Successful gameplay is not full RAW certification.',...summary.finish()};
+ const semanticReview=semanticIndex?.finish(),finished=summary.finish();
+ if(semanticReview){
+  Object.assign(semanticReview,auditSemanticQueueDelta(semanticReview,originalReferenceQueue,originalSemanticQueue,finished.lanes['reference-occurrence']));
+  writeFileSync(join(out,'semantic-reference-application.json'),JSON.stringify(semanticReview,null,2)+'\n',{flag:'wx'});
+  console.log('SEMANTIC_REFERENCE_APPLICATION '+JSON.stringify(semanticReview));
+ }
+ const report={schemaVersion:2,repositoryRevision:revision,...(semanticReview?{semanticReview}:{}),scope:'Cross-lane index of remaining work from one complete sweep. Units and scopes differ; fixture and shape success require source/instance review. Semantic review and authority requirements are separate from engine defects. Distinct subjects count canonical keys or exact source IDs per lane and reason; lowPrioritySubjects counts known low-level subjects only. Successful gameplay is not full RAW certification.',...finished};
  if(report.lanes['canonical-definition']?.observed!==canonical.groups||report.lanes['reference-occurrence']?.observed!==read('canonical-references.json').edges)throw Error('Incomplete remaining work inventory');
  writeFileSync(join(out,'summary.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
  console.log('WIRING_REMAINING '+JSON.stringify({revision,lanes:report.lanes,topBatches:report.batches.slice(0,25).map(({examples,...b})=>b),topAuthorityRequirements:report.authorityRequirements.slice(0,15).map(({examples,...b})=>b)}));

@@ -40,6 +40,9 @@ on:
       - 'scripts/foundry-*.mjs'
       - 'tests/primitive-*.test.mjs'
       - 'data/pf2e-source/**'
+      - 'data/reviews/inline-reference-semantic/batch-*.json'
+      - 'scripts/validate-inline-reference-semantic.py'
+      - 'scripts/test-inline-reference-semantic.py'
       - 'src/lib/rules/diagnostics/mechanicalConcepts.json'
       - '.github/workflows/primitive-content-database.yml'
   workflow_dispatch:
@@ -97,3 +100,50 @@ jobs:
         with:
           name: primitive-content-database
           path: ${{ runner.temp }}/primitive-content/
+
+  semantic-reconciliation:
+    needs: materialize
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: primitive-content-database
+          path: ${{ runner.temp }}/current-primitive-content
+      - run: python3 scripts/test-inline-reference-semantic.py
+      - name: Fetch and verify independent pinned semantic baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/${GITHUB_REPOSITORY}/actions/artifacts/16028063087"
+          gh api "$endpoint" > "$RUNNER_TEMP/semantic-baseline-metadata.json"
+          python3 - "$RUNNER_TEMP/semantic-baseline-metadata.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as f:
+              a = json.load(f)
+          expected = 'sha256:7ba3c8dc1c81aa6341632c9a2cb5084a74fe86d574003cf656ecedce72dfa784'
+          if (a.get('id') != 16028063087 or a.get('name') != 'primitive-content-database'
+                  or a.get('expired') is not False or a.get('digest') != expected
+                  or a.get('workflow_run', {}).get('id') != 47747126218
+                  or a.get('workflow_run', {}).get('head_sha') != '660df8899f0f5df9f67a0eac8d0c7adc98e81e1b'):
+              raise SystemExit('Pinned semantic artifact unavailable or metadata differs; do not apply reviews')
+          PY
+          gh api "$endpoint/zip" > "$RUNNER_TEMP/semantic-baseline.zip"
+          echo "7ba3c8dc1c81aa6341632c9a2cb5084a74fe86d574003cf656ecedce72dfa784  $RUNNER_TEMP/semantic-baseline.zip" | sha256sum --check
+      - name: Reconcile validated decisions and audit queue delta
+        run: |
+          node scripts/primitive-wiring-remaining.mjs "$RUNNER_TEMP/current-primitive-content" "$RUNNER_TEMP/semantic-wiring" --semantic-baseline "$RUNNER_TEMP/semantic-baseline.zip"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: semantic-wiring-reconciliation
+          path: ${{ runner.temp }}/semantic-wiring/
