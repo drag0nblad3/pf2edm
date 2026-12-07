@@ -171,7 +171,8 @@ assert.equal(strikeDamageSource(ghostActor,{...claw,potency:1},{targetTraits:['i
 assert.equal(strikeDamageSource(ghostActor,claw,{targetTraits:['humanoid'],magicalLight:false})?.magical,false);
 console.log('Versatile choice acquisition and target-aware damage source passed');
 
-import {dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath,canDragonbloodBreath} from '../src/lib/rules/integration/dragonbloodBreath';
+import {checkBreathMigration} from './player-save-ability.cases';
+import {dragonbloodBreathSpec,planDragonbloodBreath} from '../src/lib/rules/integration/dragonbloodBreath';
 const breathActor={...vampire,playerHeritage:'Dragonblood',voidHealing:false,versatileChoices:{exemplar:'cinder'},feats:[owned('Breath of the Dragon (Dragonblood)')],classDC:18,spellcasters:[],actionsRemaining:3,x:1,y:1,conditions:[]};
 const breathAlly={...vampire,id:'ally',x:2,y:1};
 const breathEnemy={...vampire,id:'enemy',side:'enemy' as const,x:3,y:1};
@@ -179,8 +180,7 @@ const breathState=[breathActor,breathAlly,breathEnemy];
 const breath=planDragonbloodBreath(breathState,breathActor.id,breathActor.id,1,{x:4,y:1},encounter,new Map());
 assert.ok(breath);assert.equal(breath.spec.dc,18);assert.equal(breath.spec.damageType,'fire');assert.equal(breath.spec.dice,1);
 assert.ok(breath.targets.some(t=>t.id==='ally'));assert.ok(breath.targets.some(t=>t.id==='enemy'));assert.ok(!breath.targets.some(t=>t.id===breathActor.id));
-const afterBreath=spendDragonbloodBreath(breathState,breath,1,3)[0];assert.equal(afterBreath.actionsRemaining,1);assert.equal(afterBreath.dragonbloodBreathReadyRound,4);
-assert.equal(canDragonbloodBreath(afterBreath,3),false);assert.equal(canDragonbloodBreath(afterBreath,4),true);
+const afterBreath=checkBreathMigration(breathState,breath,encounter);
 assert.equal(dragonbloodBreathSpec({...breathActor,level:5})?.dice,3);
 assert.equal(dragonbloodBreathSpec({...breathActor,versatileChoices:{exemplar:'brine'}})?.range,30);
 assert.equal(dragonbloodBreathSpec({...breathActor,versatileChoices:{}}),undefined);
@@ -257,6 +257,6 @@ const beastSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighte
 const beastActor=initializeEncounterWithExploration([beastSheet],encounter,[]).combatants[0],beastAuthority=expectedAncestryAuthority([beastSheet]);
 assert.equal(ancestryAuthorityIssue(beastActor,beastAuthority),undefined);
 assert.equal(ancestryAuthorityIssue({...beastActor,versatileChoices:{inherentAnimal:'bear'}},beastAuthority),'Versatile choices differ from owning sheet');
-assert.equal(ancestryAuthorityIssue({...beastActor,dragonbloodBreathReadyRound:3},beastAuthority),'Invalid Dragonblood breath cooldown');
+assert.equal(ancestryAuthorityIssue({...beastActor,abilityResources:{...afterBreath.abilityResources!,ownerId:beastActor.id}},beastAuthority),'Invalid Dragonblood breath cooldown');
 assert.equal(ancestryAuthorityIssue({...vampire,beastkinForm:'hybrid'},expectedAncestryAuthority([dhampir])),'Invalid Beastkin form');
 console.log('Explicit Deception initiative and versatile checkpoint authority passed');

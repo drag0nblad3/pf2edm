@@ -16,11 +16,13 @@ import { applyEquipmentChange } from './equipmentActions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
-import { applyMorayJaws } from './morayJaws';
-import { HELD_BASIC_SAVE_DAMAGE, applyHeldBasicSaveDamage } from './monsterConstrict';
-import { MONSTER_GRAB, applyMonsterGrab, reconcileReviewedMonsterHolds } from './monsterGrab';
-import { WOLF_KNOCKDOWN, applyWolfKnockdownChange } from './packAnimals';
-import { applyAstralBlinkChange } from './astralBlink';
+import {HELD_TARGET_DAMAGE} from './heldDamageDefinitions';
+import {applyHeldTargetDamage} from './monsterConstrict';
+import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
+import {STRIKE_FOLLOWUP} from './strikeFollowupDefinitions';
+import {applyStrikeFollowup} from './strikeFollowup';
+import { WOLF_KNOCKDOWN } from './packAnimals';
+import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
 import { GUARD_RELOAD, reviewedGuardCrossbow, guardBoltIssue } from './guardWeapons';
@@ -60,7 +62,7 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   if (snapshot.pending) return snapshot;
   const updated = update(snapshot.state);
   if(updated===snapshot.state)return snapshot;
-  const state=reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated))).map(reconcileCombatTemporaryHp);
+  const state=reconcileCombatMutation(snapshot.state,updated);
   return { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
@@ -117,8 +119,11 @@ export function conditionTransitionWeapon(actor:Combatant,actionId:string){
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
+export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp);
+}
 export function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)))).map(reconcileCombatTemporaryHp);
+  return reconcileCombatMutation(state,mutateRaw(state,change));
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
 export function reviewedReadinessWeapon(actor:Combatant,id:string){
@@ -139,11 +144,9 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
-  if(change.type==='moray.pharyngeal-jaws')return applyMorayJaws(state,change);
-  if(change.type===HELD_BASIC_SAVE_DAMAGE)return applyHeldBasicSaveDamage(state,change);
-  if(change.type==='monster.grab')return applyMonsterGrab(state,change);
-  if(change.type==='wolf.knockdown')return applyWolfKnockdownChange(state,change);
-  if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);
+  if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change);
+  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change);
+  if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,

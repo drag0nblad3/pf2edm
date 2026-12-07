@@ -199,10 +199,10 @@ export function executeLegacyBoardStrike(ports:Ports,
     // Only a plain, supported Strike is resolver-owned; special activities and
     // unimplemented features remain wholly legacy-owned. No fallback on a
     // rejected/failed/pending transaction.
-    if(!options&&!pendingReaction&&!pendingHeroReroll){
+    if((!options||lethalityOnly)&&!pendingReaction&&!pendingHeroReroll){
       const geometry=boardStrikeGeometry(true);
       if(geometry.strike&&!strikePilotIssues(storedCombatants,attacker.id,target.id,weapon.id,geometry.strike,'ordinary',1).length){
-        return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id),geometry);
+        return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id,options?.nonlethal),geometry);
       }
     }
 
