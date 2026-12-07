@@ -93,17 +93,19 @@ const RAW_S20_TRENCH_DESCENT_ENCOUNTER: CombatEncounterData = {
       effectType: 'pc_bonus_initiative',
     },
   ],
-  lootDrop: {
-    goldGp: 1100,
-    items: [
-      {
-        name: 'Continuum Staff',
-        gpValue: 9500,
-        description: 'Pre-Earthfall chronomantic staff salvaged from a toppled Azlanti scholar-statue along the basalt road.',
-        equipmentSourceId: 'equipment:dlnAvDH2frZF23l8',
-      },
-    ],
-  },
+  lootDrops: [
+    {
+      name: 'Recovered coin (1100 gp)',
+      gpValue: 1100,
+      description: 'Coin recovered after the encounter.',
+    },
+    {
+      name: 'Continuum Staff',
+      gpValue: 9500,
+      description: 'Pre-Earthfall chronomantic staff salvaged from a toppled Azlanti scholar-statue along the basalt road.',
+      equipmentSourceId: 'equipment:dlnAvDH2frZF23l8',
+    },
+  ],
   terrainNote: 'Hydrothermal vents along the outer canyon rim sear anyone pushed in (DC 37 Reflex, 4d12 fire); toppled basalt statues offer cover along the center lane.',
 };
 
@@ -152,16 +154,18 @@ const RAW_S20_KRAKEN_PRESSURE_LOCK_ENCOUNTER: CombatEncounterData = {
       effectType: 'pc_bonus_initiative',
     },
   ],
-  lootDrop: {
-    goldGp: 950,
-    items: [
-      {
-        name: 'Trench-Chained Orichalcum Mooring Links',
-        gpValue: 450,
-        description: 'Pure First Age orichalcum shackles pried loose from the defeated Kraken’s anchor pilings.',
-      },
-    ],
-  },
+  lootDrops: [
+    {
+      name: 'Recovered coin (950 gp)',
+      gpValue: 950,
+      description: 'Coin recovered after the encounter.',
+    },
+    {
+      name: 'Trench-Chained Orichalcum Mooring Links',
+      gpValue: 450,
+      description: 'Pure First Age orichalcum shackles pried loose from the defeated Kraken’s anchor pilings.',
+    },
+  ],
   terrainNote: '36×48 Colossal Battlemat gives full room against the Kraken’s 40–60 ft tentacle reach; use the orichalcum mooring bollards for cover and stay clear of the outer trench drop-offs (DC 37 Reflex, 4d12 bludgeoning).',
 };
 
@@ -230,17 +234,19 @@ const RAW_S20_DROWNED_PACT_ENCOUNTER: CombatEncounterData = {
       effectType: 'enemies_off_guard_round1',
     },
   ],
-  lootDrop: {
-    goldGp: 1200,
-    items: [
-      {
-        name: 'Aeon Stone (Amplifying)',
-        gpValue: 9750,
-        description: 'Radiant Azlanti resonant crystal recovered from the outer amphitheater’s diplomatic seal-box.',
-        equipmentSourceId: 'equipment:MO8J2IcBhiTnm9D8',
-      },
-    ],
-  },
+  lootDrops: [
+    {
+      name: 'Recovered coin (1200 gp)',
+      gpValue: 1200,
+      description: 'Coin recovered after the encounter.',
+    },
+    {
+      name: 'Aeon Stone (Amplifying)',
+      gpValue: 9750,
+      description: 'Radiant Azlanti resonant crystal recovered from the outer amphitheater’s diplomatic seal-box.',
+      equipmentSourceId: 'equipment:MO8J2IcBhiTnm9D8',
+    },
+  ],
   terrainNote: 'Psychic glyph-troughs line the far flanks (DC 37 Will, 4d10 mental); the four mucus-warded columns break Vidileth sightlines across the 30×40 Grand amphitheater.',
 };
 
@@ -314,16 +320,18 @@ const RAW_S20_ALGHOLLTHU_CLIMAX_ENCOUNTER: CombatEncounterData = {
       effectType: 'pc_start_blessed',
     },
   ],
-  lootDrop: {
-    goldGp: 1800,
-    items: [
-      {
-        name: 'Veiled Master’s Split-Astrolabe Seal & Absalom Siege-Ledger',
-        gpValue: 1200,
-        description: 'Crystalline treaty plates proving the Cabal’s final strike on Absalom’s Vault of Keys is already underway!',
-      },
-    ],
-  },
+  lootDrops: [
+    {
+      name: 'Recovered coin (1800 gp)',
+      gpValue: 1800,
+      description: 'Coin recovered after the encounter.',
+    },
+    {
+      name: 'Veiled Master’s Split-Astrolabe Seal & Absalom Siege-Ledger',
+      gpValue: 1200,
+      description: 'Crystalline treaty plates proving the Cabal’s final strike on Absalom’s Vault of Keys is already underway!',
+    },
+  ],
   terrainNote: '36×48 Colossal Battlemat: Xal-Oroth and the High Prelate command the raised +5 ft throne dais while the Gargantuan Deep One Elder sweeps the floor; avoid the Starstone-tether force trenches along the outer flanks (DC 38 Reflex, 4d12 force).',
 };
 
