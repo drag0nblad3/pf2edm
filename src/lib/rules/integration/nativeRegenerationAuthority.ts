@@ -40,7 +40,7 @@ export function createNativeRegenerationLifecycle(authority:RegenerationDamageAu
  };
  return {
   preventsDeath(actor:Combatant){return has(actor.id)&&regenerationPreventsDeath(grants,actor.regenerationState?.suppressions??[],actor.id,authority?.clock);},
-  damageAuthority(targetId:string):RegenerationDamageAuthority|undefined{return authority&&has(targetId)?{...authority,recipientTurnIndices:indices}:undefined;},
+  damageAuthority(targetId:string,nested=false):RegenerationDamageAuthority|undefined{return authority&&(has(targetId)||nested&&grants.length)?{...authority,recipientTurnIndices:indices}:undefined;},
   end(state:Combatant[]){return boundary(state,ownerId,'end');},
   beforeStart(state:Combatant[],nextId:string,skipped:readonly string[]){
    let working=state;
@@ -93,8 +93,7 @@ export function bindEncounterRegeneration(enemies:readonly RegenerationPlacement
 /** Direct damage admission is shared by planning and mutation. Even damage
  * against a different actor can trigger nested retaliation into a grant owner. */
 export function directRegenerationDamageAuthority(authority:RegenerationDamageAuthority|undefined,targetId:string,nested:boolean){
- if(authority?.grants.length&&nested)throw Error('Nested retaliation requires regeneration transaction integration');
- return authority?.grants.some(g=>g.recipientId===targetId)?authority:undefined;
+ return authority?.grants.length&&(nested||authority.grants.some(g=>g.recipientId===targetId))?authority:undefined;
 }
 
 /** Freeze the independently supplied static grant/slot inventory across a
@@ -120,6 +119,18 @@ export function regenerationBasicActionSupported(definition:ActionDefinition|und
 }
 
 
+/** An independently settled damage change can cover its explicit nested
+ * recipients as well as its direct target. The plan is checked by the damage
+ * transition; checkpoint reconstruction re-derives it from geometry. */
+export function regenerationDamageChangeCovers(change:StateChange,id:string):boolean{
+ if(change.data.regenerationBound!==true)return false;
+ if(change.type==='movement.entry-damage')return change.entityId===id;
+ if(change.type!=='strike.damage')return false;
+ if(change.entityId===id)return true;
+ const plan=change.data.boneArmor as unknown as import('./ruggedTravel').BoneArmorPlan|undefined;
+ return !!plan&&Array.isArray(plan.targets)&&plan.targets.some(row=>row.id===id);
+}
+
 /** Guard the common native mutation boundary as well as checkpoint replay.
  * Unsupported HP/death changes (including a condition that changes vitality)
  * must not silently bypass the regeneration primitive. Ordinary healing
@@ -129,7 +140,7 @@ export function assertRegenerationMutation(before:readonly Combatant[],after:rea
  for(const id of new Set(authority.grants.map(g=>g.recipientId))){
   const a=before.find(c=>c.id===id),b=after.find(c=>c.id===id);
   if(!a||!b)throw Error('Regeneration mutation changed recipient roster');
-  if(change.entityId===id&&change.data.regenerationBound===true&&['strike.damage','movement.entry-damage'].includes(change.type))continue;
+  if(regenerationDamageChangeCovers(change,id))continue;
   if(a.currentHp!==b.currentHp||a.defeated!==b.defeated||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Unbound regeneration vitality mutation');
  }
 }

@@ -1,3 +1,4 @@
+import {planBoneArmor} from './ruggedTravel';
 import { hasActionGrant } from '../imports/actionGrants';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
 import { scopedModifierValue } from '../imports/scopedModifiers';
@@ -145,9 +146,12 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(pending)return pending;
    }
    if(saved.hits.length){
-     if(regenerationKey&&saved.hits.some(h=>h.boneArmor))throw Error('Combined retaliation requires regeneration integration');
      const first=saved.hits[0];
      const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
+     const target=find(working,saved.targetId);
+     // Plan the single damage-triggered reaction from the final combined
+     // packets, including bludgeoning contributed only by the second Strike.
+     plan.boneArmor=target&&plan.packets.some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,working,geometry.tileMap):undefined;
      const amount=plan.packets.reduce((n,p)=>n+p.amount,0);
      events.push({id:parent.id+':activity-damage:before',type:'damage.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{amount,packets:json(plan.packets),hits:saved.hits.length}});
      return finishCombined(windows.combinedDamage(working,invocation.action,parent,plan,random));
