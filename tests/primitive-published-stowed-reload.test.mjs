@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import catalog from '../src/data/compendium/runtime-monster-reload.json';
 import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
-import {classifyReloadStock,reviewReloadInventory} from '../scripts/primitive-reload-stock-wiring.mjs';
+import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates} from '../scripts/primitive-reload-stock-wiring.mjs';
 import {publishedReloadRequest,publishedReloadHistoryIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
@@ -19,7 +19,7 @@ const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
 const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
-assert.equal(cases.length,18);
+assert.equal(cases.length,19);
 const verified=[];
 for(const profile of cases){
  const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
@@ -39,7 +39,14 @@ for(const profile of cases){
   assert.equal(v.system.equipped.handsHeld,item.initialHands);
   assert.equal(v.system.equipped.carryType,item.initialHands?'held':'worn');
   assert.equal(v.system.usage.value,item.hands===2?'held-in-two-hands':'held-in-one-hand');
-  assert.deepEqual(root.items.filter(i=>i.type==='melee'&&i.name===v.name).map(i=>i.sourceId),[item.strikeId]);
+  assert.deepEqual(physicalStrikeCandidates(root,v).map(i=>i.sourceId),[item.strikeId]);
+ }
+ // Explicit source aliases must not silently become fuzzy name matches.
+ for(const item of physical.filter(i=>i.name.includes(' (Functions as '))){
+  const matched=physicalStrikeCandidates(root,item);assert.equal(matched.length,1);
+  assert.deepEqual(physicalStrikeCandidates(root,{...item,system:{...item.system,baseItem:'wrong-base'}}),[]);
+  assert.deepEqual(physicalStrikeCandidates(root,{...item,system:{...item.system,damage:{...item.system.damage,damageType:'fire'}}}),[]);
+  assert.deepEqual(physicalStrikeCandidates(root,{...item,name:matched[0].name+' (Similar to a Staff)'}),[]);
  }
  const review=reviewReloadInventory(root,candidate,strikeCounts);
  assert.deepEqual(review.blockers,[],parentId);
