@@ -33,7 +33,7 @@ export function replayEncounterRegeneration(party:CharacterSheet[],encounter:Com
  if(start.binding.blocked.length)throw Error('Unreviewed regeneration placements: '+start.binding.blocked.map(b=>b.actorId).join(', '));
  const tileMap=buildTileMap(encounter.terrainTiles);
  const lightSources=[...(encounter.lightSources??[]),...start.init.extraLightSources],darknessZones=encounter.darknessZones??[];
- const ground={encounter,tileMap,strike:{encounter,tileMap,lightSources,darknessZones,turnOwnerId:start.ownerId,round:1,defensiveWindows:true,outcomeWindows:true,nowSeconds:encounterStartSeconds}};
+ const ground={encounter,tileMap,movementConsequences:{encounterLevel:Math.round(party.reduce((sum,p)=>sum+p.level,0)/Math.max(1,party.length)),hazardsDisabled:false,turnOwnerId:start.ownerId},strike:{encounter,tileMap,lightSources,darknessZones,turnOwnerId:start.ownerId,round:1,defensiveWindows:true,outcomeWindows:true,nowSeconds:encounterStartSeconds}};
  const geometry={sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds};
  return replayRegenerationCheckpoint(encounter.id,start.snapshot.state,start.binding.grants,geometry,checkpoint.snapshot,checkpoint.ownerId,checkpoint.round,ground);
 }

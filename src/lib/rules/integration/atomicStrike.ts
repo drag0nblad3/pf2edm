@@ -174,7 +174,7 @@ export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false,actionId=STRIKE,individualDamageWindow=false):string[]{
  const regenerationIssue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
  if(regenerationIssue)return [regenerationIssue];
- if(geometry.regeneration?.grants.length&&(mode!=='ordinary'||actionId!==STRIKE||geometry.legacyDynamicStrike||geometry.reviewedAuras))return ['Regeneration Strike authority currently admits ordinary native Strike only'];
+ if(geometry.regeneration?.grants.length&&(mode==='subordinate'||actionId!==STRIKE||geometry.legacyDynamicStrike||geometry.reviewedAuras))return ['Regeneration Strike authority requires individually settled native Strike'];
  if(geometry.legacyDynamicStrike&&(geometry.reviewedAuras||mode!=='ordinary'||actionId!==STRIKE))return ['Legacy dynamic projection is restricted to ordinary Strike'];
  if(hasLegacyDynamicEffects(state)&&!geometry.legacyDynamicStrike)return ['Legacy dynamic combat projection requires explicit Strike authority'];
  if(geometry.reviewedAuras&&(mode!=='ordinary'||actionId!==STRIKE||geometry.defensiveWindows||geometry.outcomeWindows))return ['Aura Strike requires uninterrupted ordinary transaction'];

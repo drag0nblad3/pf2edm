@@ -1,3 +1,4 @@
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice} from '../core/contracts';
@@ -21,7 +22,6 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
   const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
-  if(candidates.length&&geometry.strike?.regeneration?.grants.length)throw Error('Nested movement reactions require regeneration integration');
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
   return candidates.map(({reactor,weapon})=>{
     if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
@@ -30,6 +30,8 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   });
 };
 return createMovementWindowHandler<Combatant[]>({
+  authorityKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration),
+  validateResume:state=>{const issue=nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration);if(issue)throw Error(issue);},
   path:(_state,invocation)=>{
     const f=invocation.action.context.facts,raw=f['movement.path'],cost=f['movement.cost'];
     if(!geometry||f['movement.route']!=='resolver'||!Array.isArray(raw)||typeof cost!=='number')return null;
@@ -87,7 +89,7 @@ return createMovementWindowHandler<Combatant[]>({
   beginReaction:(state,action,choice,event,random)=>{
     if(event.type!=='movement.leave'){
       if(!geometry?.strike)throw Error('Defensive geometry unavailable');
-      return applyDefensiveReaction(state,choice,event,geometry.strike);
+      return applyDefensiveReaction(state,choice,event,geometry.strike,random);
     }
     const selected=candidatesFor(state,action.context.actorId,event).find(x=>x.choice.id===choice.id);
     const parent=action.context.instance;
