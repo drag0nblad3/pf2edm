@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import React,{useState} from 'react';
 import type {TacticalCombatBoardProps} from './TacticalCombatBoard';
 import {reviewedRegenerationEncounter} from '../lib/rules/integration/nativeRegenerationAuthority';
@@ -7,17 +8,13 @@ import {reviewedRegenerationEncounter} from '../lib/rules/integration/nativeRege
 export function TacticalRegenerationAdmission({props,render}:{props:TacticalCombatBoardProps;render:(mode:boolean)=>React.ReactNode}){
  const census=reviewedRegenerationEncounter(props.encounter.enemies,props.worldFlags);
  const eligible=census==='reviewed'&&!props.encounter.objectives?.length;
- const key=props.checkpointKey?props.checkpointKey+':native-regeneration-mode-v1':undefined;
  const [mode,setMode]=useState<boolean|undefined>(()=>{
   if(props.nativeRegeneration!==undefined)return props.nativeRegeneration;
-  try{if(props.checkpointKey&&localStorage.getItem(props.checkpointKey)!==null)return key!==undefined&&localStorage.getItem(key)==='native';}
+  try{const saved=props.checkpointKey?campaignStorage.getItem(props.checkpointKey):null;if(saved!==null)return JSON.parse(saved)?.nativeRegeneration===true;}
   catch{return false;}
   return eligible?undefined:false;
  });
- const choose=(native:boolean)=>{
-  if(key)try{localStorage.setItem(key,native?'native':'standard');}catch{/* transient mode; checkpoint persistence reports storage failure */}
-  setMode(native);
- };
+ const choose=setMode;
  if(mode===undefined)return <section className="rounded-xl border border-amber-500/40 bg-[#1A1F2B] p-4 space-y-3">
   <h2 className="font-semibold text-white">Regeneration encounter</h2>
   <p className="text-sm text-amber-200">Use the reviewed native regeneration rules with replayable actions only. Some feats, skills, spells and manual rulings are not available in this mode. Standard combat leaves regeneration to manual adjudication.</p>

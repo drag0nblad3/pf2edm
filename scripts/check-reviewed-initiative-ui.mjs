@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {readCommittedCampaign} from './browser-save-reader.mjs';
 
 // Actual browser builder and App persistence callbacks, not a constructed
 // character or injected approval. Engine settlement is separately exercised
@@ -16,6 +17,7 @@ try{
  const url='http://localhost:8765/pf2edm/';
  await page.goto(url,{waitUntil:'networkidle',timeout:60000});
  await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Pathfinder Roster',exact:true}).click();
  await page.getByRole('button',{name:'Build Character',exact:true}).click();
  await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);
@@ -32,15 +34,8 @@ try{
  await page.getByLabel(/General Feat 3 — exact reviewed source/).selectOption(documentId);
  await page.getByRole('button',{name:'5. Review',exact:true}).click();
  await page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true}).click();
- const readCampaign=()=>page.evaluate(storageKey=>{
-   const store=JSON.parse(localStorage.getItem(storageKey)??'null');
-   return store?.campaigns?.find(c=>c.id===store.activeCampaignId);
- },key);
- try { await page.waitForFunction(({key,name})=>{
-   const store=JSON.parse(localStorage.getItem(key)??'null');
-   const campaign=store?.campaigns?.find(c=>c.id===store.activeCampaignId);
-   return campaign?.roster?.some(c=>c.name===name);
- },{key,name},{timeout:20000}); } catch(e) { throw new Error('Builder did not persist character; page errors: '+errors.join('; ')+'\n'+(await page.locator('body').innerText()),{cause:e}); }
+ const readCampaign=()=>page.evaluate(readCommittedCampaign,{key});
+ try { await page.waitForFunction(readCommittedCampaign,{key,name},{timeout:20000}); } catch(e) { throw new Error('Builder did not persist character; page errors: '+errors.join('; ')+'\n'+(await page.locator('body').innerText()),{cause:e}); }
  const saved=await readCampaign();
  const sheet=saved.roster.find(c=>c.name===name);
  assert.ok(sheet);assert.equal(sheet.source,'builder');assert.equal(sheet.level,3);

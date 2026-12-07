@@ -36,6 +36,8 @@ export interface EncounterCheckpoint {
  version:1; identity:string; snapshot:RuleSnapshot<Combatant[]>;
  /** Reconstruct startup from independent sources, not a second actor copy. */
  startEvidence?:EncounterStartEvidence;
+ /** Admission hint only: identity and independent replay still authorize the mode. */
+ nativeRegeneration?:true;
  ownerId:string; round:number; sequence:number; presentedReceipts:number;
  lightSources:MapLightSource[];darknessZones:DarknessZone[];
  logs:CombatLogEntry[];consumablesUsedByPc:Record<string,string[]>;adjudicationNotes:string[];
@@ -141,6 +143,7 @@ export type RegenerationCheckpointBinding=RegenerationCheckpointAuthority|((chec
 export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>):EncounterCheckpoint{
  const value=JSON.parse(raw) as EncounterCheckpoint;
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
+ if(value.nativeRegeneration!==undefined&&(value.nativeRegeneration!==true||typeof expectedRegeneration!=='function'))throw Error('Invalid native regeneration checkpoint mode');
  if(value.startEvidence!==undefined&&!validEncounterStartEvidence(value.startEvidence))throw Error('Malformed encounter start evidence');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');

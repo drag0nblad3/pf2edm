@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18120,
+        18125
+      ],
+      [
+        18128,
+        18146
+      ],
+      [
+        18147,
+        18178
+      ]
+    ],
+    "occurrences": 1463,
+    "lowOccurrences": 0,
+    "definitions": 287,
+    "groupManifestSha256": "231cdda8ec2cba3d14fac6404cc31118de3b66dfe1abb947bbfb506559537447"
+  },
+  "decisions": [
+    [
+      [
+        18120,
+        18147
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Feeblemind or Never Mind failure applies Stupefied 4 indefinitely; do not expire at an arbitrary encounter boundary."
+    ],
+    [
+      [
+        18121,
+        18122
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Foresight removes Off-Guard against Undetected attackers or from flanking specifically; preserve other causes of Off-Guard."
+    ],
+    [
+      [
+        18123
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Foresight grants caster its named reaction, including when protected recipient differs; retain psychic link and single owning spell."
+    ],
+    [
+      [
+        18124
+      ],
+      "unresolved-intent",
+      "composition.grant / effect.owner",
+      "Foresight child initiative modifier and flankable override corroborate part of target protection, but GrantItem owner must be caster not necessarily target, and undetected-attacker exception is not explicit in child. Reconcile before binding."
+    ],
+    [
+      [
+        18128
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / condition.apply",
+      "Petrify failure starts Slowed 1; recurring incapacitation Fortitude saves adjust own value, terminal inability to act permanently Petrifies, reduction to zero ends spell."
+    ],
+    [
+      [
+        18129
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Petrify critical failure starts Slowed 2 instead of 1, with same ongoing saves and terminal rules."
+    ],
+    [
+      [
+        18130
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Uncontrollable Dance applies Off-Guard for duration; prohibit reactions and other move actions except half-Speed dance Stride."
+    ],
+    [
+      [
+        18131
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Warp Mind success confines Confused behavior to first action next turn."
+    ],
+    [
+      [
+        18132,
+        18133
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Vision of Death success and failure translate respective Frightened 1/2 with half/full damage."
+    ],
+    [
+      [
+        18134,
+        18135
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Vision of Death critical failure double damage, Frightened 4 and Fleeing only while frightened; retain condition-dependent lifetime."
+    ],
+    [
+      [
+        18136
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Prismatic Spray green beam failed Fortitude save gives 30 poison damage and Enfeebled 1 for one minute; random beam selection and success negation govern."
+    ],
+    [
+      [
+        18137
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.choice",
+      "Blue beam uses Petrify behavior after indicated Fortitude save with global successful-save negation; not a separately cast spell."
+    ],
+    [
+      [
+        18138
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.choice",
+      "Indigo beam inherits Warp Mind confusion behavior with indicated Will save and beam-specific success negation; do not auto-cast Warp Mind."
+    ],
+    [
+      [
+        18139
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.choice",
+      "Violet beam failed Will gives Slowed for one minute; critical failure additionally plane displacement as Interplanar Teleport, not its voluntary travel or ritual costs."
+    ],
+    [
+      [
+        18140
+      ],
+      "mechanical-dependency",
+      "composition.counteract / composition.zone",
+      "Dispelling Globe borrows Dispel Magic counteract at globe rank minus one for outside spells whose targets/areas enter; preserve origin boundary and per-event eligibility."
+    ],
+    [
+      [
+        18141
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Constant Fly references five-minute child BaseSpeed max(20, land speed); source says Speed and constant duration. Resolve authoritative speed input and lifetime rather than apply finite child blindly."
+    ],
+    [
+      [
+        18142
+      ],
+      "descriptive-reference",
+      "composition.action-restriction",
+      "Plane Shift is an example of plane-traversing magic eligible to escape Maze; general escape restriction, not a required ritual."
+    ],
+    [
+      [
+        18143
+      ],
+      "descriptive-reference",
+      "vitality.recovery / composition.predicate",
+      "Disintegrate illustrates an effect leaving no remains that precludes Breath of Life; preserve general restriction and death-effect exclusion."
+    ],
+    [
+      [
+        18144
+      ],
+      "corroborating-rule-reference",
+      "composition.zone / composition.source-reference",
+      "Cloudkill translated Mist inheritance, round zone movement and breathing-recipient turn-start poison are explicit; preserve native binding review."
+    ],
+    [
+      [
+        18145
+      ],
+      "corroborating-rule-reference",
+      "damage.temporary-hp / effect.check-modifier",
+      "Zealous Conviction child TempHP 12/18 and mental Will status +2/+3 by rank match parent; keep separate command obligation and recurring repugnance save."
+    ],
+    [
+      [
+        18148,
+        18170
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Mislead applies self Invisible for spell lifetime alongside controllable noninteracting duplicate; hostile action does not end invisibility."
+    ],
+    [
+      [
+        18149
+      ],
+      "descriptive-reference",
+      "composition.suppression",
+      "Fourth-rank Invisibility is comparison illustrating explicitly stated persistence after hostility, not another spell cast or additional effect."
+    ],
+    [
+      [
+        18150,
+        18163
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Crushing Despair or Wave of Despair success prohibits reactions for one round and requires next-turn-start save; failure of that save Slowed 1 for that turn."
+    ],
+    [
+      [
+        18151
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Crushing Despair critical failure inherits failure and adds automatic Slowed 1 for one minute."
+    ],
+    [
+      [
+        18152
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Synesthesia causes all creatures and objects to be Concealed from affected observer; not globally Concealed targets."
+    ],
+    [
+      [
+        18153
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.check-modifier",
+      "Synesthesia applies Clumsy 3 and minus 10 status to all Speeds for outcome-bound lifetime."
+    ],
+    [
+      [
+        18154,
+        18155
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Synesthesia success/failure children have correct one-round/one-minute clocks, Clumsy 3 and speed penalty, but concentrate flat check is description-only and observer concealment missing. Failure child degree choice additionally grants Stunned 2 only on critical failure; bind actual save degree and missing mechanics."
+    ],
+    [
+      [
+        18156
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Synesthesia critical failure adds Stunned 2 to failure effect; prevent duplicate grant if linked failure child already handles degree."
+    ],
+    [
+      [
+        18157
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Mountain Resilience child rank-scaled 5/10/15/20 physical resistance except adamantine matches parent; separate per-hit duration decrement remains mandatory."
+    ],
+    [
+      [
+        18158
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Wall of Fire causes mutual concealment across wall geometry rather than global condition."
+    ],
+    [
+      [
+        18159,
+        18160
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "True Target first attack per recipient against marked enemy ignores circumstance penalties and flat checks due to Concealed or Hidden; no global removal of detection state."
+    ],
+    [
+      [
+        18161
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "True Target child marks target and adds roll twice plus circumstance suppression; missing Concealed/Hidden flat-check exemption and explicit first-attack consumption. Preserve per-recipient one-use semantics."
+    ],
+    [
+      [
+        18162
+      ],
+      "corroborating-rule-reference",
+      "composition.zone / composition.source-reference",
+      "Toxic Cloud translated Mist inheritance with moving area and turn-start poison; not independent cast."
+    ],
+    [
+      [
+        18164
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Hidden Mind child mental saving-throw +4 status matches modifier clause; counteracting detection, revelation and scrying at rank+1 remains separate."
+    ],
+    [
+      [
+        18165
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Confusion success already translates Stunned 1."
+    ],
+    [
+      [
+        18166
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "Confusion failure translates one-minute Confused with end-turn optional retry save ending owned condition on success."
+    ],
+    [
+      [
+        18167
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Blink linked Flicker child matches 5 resistance except force plus 3 per two ranks; legacy movement no-reaction exception and end-turn/Sustain teleport are separate mechanics."
+    ],
+    [
+      [
+        18168
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Vibrant Pattern Dazzled while inside pattern; retain cast, entry, turn-end, Seek and Interact Will save events."
+    ],
+    [
+      [
+        18169
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Vibrant Pattern skips new saves only for creature currently Blinded by that pattern, not any blindness."
+    ],
+    [
+      [
+        18171,
+        18172
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Constant See the Unseen translated observer-specific visual invisibility override with Concealed, separate incorporeal detection and illusion disbelief bonus."
+    ],
+    [
+      [
+        18173
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Constant See the Unseen links ten-minute see-invisibility and +2 Perception/Will versus illusion child, not constant lifetime or all relevant disbelief checks and incorporeal-through-object sense. Preserve source scope."
+    ],
+    [
+      [
+        18174
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Earthquake Shaking Ground child minus 2 circumstance AC, attacks and skill checks corroborates grounded recipient penalty; terrain, recipient eligibility, fissures and collapse are independent."
+    ],
+    [
+      [
+        18175
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Earthquake collapse knocks affected creature Prone unless critical success on basic Reflex save; critical failure also falls into fissure."
+    ],
+    [
+      [
+        18176
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "At-will Illusory Disguise child +4 status Impersonate and level proficiency evidence corroborates disguise checks; preserve untrained-only level inclusion, rank-dependent appearance and other disguise restrictions."
+    ],
+    [
+      [
+        18177
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.target-eligibility",
+      "Telepathic Demand message substitutes for Suggestion's spoken instruction, with prior telepathic contact and distinct save immunity windows; no independent cast."
+    ]
+  ]
+}

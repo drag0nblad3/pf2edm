@@ -1,0 +1,461 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "start": 70,
+    "endExclusive": 130,
+    "occurrences": 4112,
+    "lowOccurrences": 1176,
+    "definitions": 377,
+    "groupManifestSha256": "36aba19749690f3e183991d7213cb762c1a3677ee785f7128ea964b0c9a25351"
+  },
+  "decisions": [
+    [
+      [
+        70
+      ],
+      "corroborating-rule-reference",
+      "composition.instance-state",
+      "Mirror Image child repeats image pool, interception probabilities, destruction and expiry; not a second pool. Preserve attack outcome logic."
+    ],
+    [
+      [
+        71
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Shield permits using Shield Block with the magic shield while active; grants a reaction with hardness and ends spell on use."
+    ],
+    [
+      [
+        72
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Force Barrage is an exceptional valid Shield Block trigger, not an additional spell cast."
+    ],
+    [
+      [
+        73
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Shield effect represents the spell's AC bonus and active state; do not stack a second bonus."
+    ],
+    [
+      [
+        74
+      ],
+      "corroborating-rule-reference",
+      "composition.event-trigger",
+      "Immunity effect represents the explicit ten-minute recast prohibition after blocking, not immunity on initial casting."
+    ],
+    [
+      [
+        75
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Marked enemy origin, status AC/save bonus and rank-six increase match spell text; preserve chosen ally/enemy pairing and sustained expiry."
+    ],
+    [
+      [
+        76
+      ],
+      "mechanical-dependency",
+      "composition.action-restriction",
+      "Run-away command invokes fleeing behavior on the applicable failed-save command, not an unconditional independent condition."
+    ],
+    [
+      [
+        77
+      ],
+      "mechanical-dependency",
+      "composition.choice",
+      "Drop prone is one selectable compulsory command on failed save; invoke the prone action/state only for that choice."
+    ],
+    [
+      [
+        78
+      ],
+      "corroborating-rule-reference",
+      "vitality.recovery",
+      "Stabilize already translates removal of Dying at zero HP; link identifies same condition."
+    ],
+    [
+      [
+        79
+      ],
+      "corroborating-rule-reference",
+      "vitality.recovery",
+      "Same recovery operation preserves Unconscious at zero HP; not a new condition grant."
+    ],
+    [
+      [
+        80
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Success applies Blinded until recipient's next turn begins, matching translated operation."
+    ],
+    [
+      [
+        81
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Success applies Enfeebled 1 until caster's next turn starts, matching operation."
+    ],
+    [
+      [
+        82
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Failure applies Enfeebled 2 for one minute, matching operation."
+    ],
+    [
+      [
+        83
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Critical failure applies Enfeebled 3 for one minute, matching operation."
+    ],
+    [
+      [
+        84
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier",
+      "Identify Magic identifies check eligible for +2 circumstance bonus concerning the object and shared aura information, not a granted action."
+    ],
+    [
+      [
+        85
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Frostbite child weakness to bludgeoning equals rank, matching base weakness 1 plus heightened increments; only critical failure, expires at caster next turn start."
+    ],
+    [
+      [
+        86
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child +4 status and level on Impersonate checks match spell benefit. Preserve disguise-specific limits and heightened appearance rules; do not infer exclusive rank-three applicability from link position."
+    ],
+    [
+      [
+        87,
+        129
+      ],
+      "mechanical-constraint",
+      "composition.predicate",
+      "Bless is named eligible counteract target for Bane, not a grant or automatic removal; preserve counteract resolution."
+    ],
+    [
+      [
+        88
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child -1 status attack penalty represents failed-Will Bane aura effect. Unlimited child duration does not override only-in-area and spell lifetime gates."
+    ],
+    [
+      [
+        89
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Success Stunned 1 is already represented in translated outcome."
+    ],
+    [
+      [
+        90
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Failure Paralyzed for one round is already represented in translated outcome."
+    ],
+    [
+      [
+        91
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Dazzled applied to affected creature is already translated; retain save-dependent duration."
+    ],
+    [
+      [
+        92
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Existing Invisible is the predicate for suppression/reveal behavior; not a condition applied by spell."
+    ],
+    [
+      [
+        93
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Concealed is the translated replacement visibility state for affected invisible creature, not universal concealment."
+    ],
+    [
+      [
+        94
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Courageous Anthem child matches +1 status attacks/damage/fear saves for caster and allies; conditional Discordant Voice rule belongs only to its own origin predicate, not unconditional extra damage."
+    ],
+    [
+      [
+        95
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child -2 circumstance attack penalty and stabilization toggle represent levitation penalty; Interact suppresses through current turn only, preserve movement/sustain independently."
+    ],
+    [
+      [
+        96,
+        114
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Failure Slowed 1 already translated with separate reaction prohibition during effect."
+    ],
+    [
+      [
+        97,
+        115
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Critical failure Prone already translated with initial one-round action/reaction restriction then failure effects."
+    ],
+    [
+      [
+        98
+      ],
+      "corroborating-rule-reference",
+      "composition.spawn",
+      "Invisible describes spawned immobile auditory sensor; existing spawn operation marks invisibility, not an Invisible grant to caster."
+    ],
+    [
+      [
+        99
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Failure Deafened one round already translated alongside full damage."
+    ],
+    [
+      [
+        100
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Critical failure applies Stunned 1 in addition to double damage and one-minute Deafened; source clause unresolved."
+    ],
+    [
+      [
+        101
+      ],
+      "corroborating-rule-reference",
+      "composition.zone",
+      "Start-turn Reflex critical failure immobilization for one round and Escape are represented in zone/event-trigger/grant operations; not unconditional area entry application."
+    ],
+    [
+      [
+        102,
+        103
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Next attack ignores flat check from named visibility state, not removing condition or all flat checks."
+    ],
+    [
+      [
+        104
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune",
+      "Sure Strike child confirms legacy True Strike next attack fortune and circumstance penalty suppression; keep legacy source timing and flat-check scope, do not import remaster immunity."
+    ],
+    [
+      [
+        105
+      ],
+      "mechanical-dependency",
+      "vitality.recovery",
+      "Legacy/remaster vitality-text Stabilize unresolved clause explicitly removes Dying at zero HP; preserve remaining Unconscious."
+    ],
+    [
+      [
+        106
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Unconscious must persist after Dying removal at zero HP; constrains recovery rather than grants unconscious anew."
+    ],
+    [
+      [
+        107
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Seek to examine image or touching it enables disbelief attempt; not automatic Seek or disbelief on mere presence."
+    ],
+    [
+      [
+        108
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Affliction stage 1 applies Enfeebled 1 for its one-round stage plus poison damage; unresolved source clause."
+    ],
+    [
+      [
+        109
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Affliction stage 2 applies Enfeebled 2 for its one-round stage plus poison damage; unresolved source clause."
+    ],
+    [
+      [
+        110
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Success Dazzled for one round matches translated outcome."
+    ],
+    [
+      [
+        111
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Failure applies Stunned 1 separately from timed Blinded and Dazzled; unresolved compound outcome."
+    ],
+    [
+      [
+        112
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Failure applies Blinded for one round, distinct from one-minute Dazzled and Stunned 1; unresolved compound outcome."
+    ],
+    [
+      [
+        113
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Child resistance choice and rank 5/10/15 values represent explicit source benefit; preserve gear coverage and heightened target counts separately."
+    ],
+    [
+      [
+        116
+      ],
+      "mechanical-dependency",
+      "vitality.recovery",
+      "Coffin Restoration replaces destruction at zero HP with unconscious state, then one-hour coffin recovery to 1 HP and resumption of fast healing."
+    ],
+    [
+      [
+        117,
+        118
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Sure Strike next attack bypasses named visibility flat check; preserve one-use scope, end-turn limit and ten-minute immunity from unresolved source clause."
+    ],
+    [
+      [
+        119
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune",
+      "Child roll twice keep higher and circumstance penalty suppression match explicit spell text; flat-check bypass, one-use consumption and ten-minute immunity still require source handling."
+    ],
+    [
+      [
+        120
+      ],
+      "mechanical-dependency",
+      "composition.choice",
+      "Disarm is one selectable maneuver using spell attack instead of Athletics check; preserve action's result rules."
+    ],
+    [
+      [
+        121
+      ],
+      "mechanical-dependency",
+      "composition.choice",
+      "Shove is one selectable maneuver using spell attack instead of Athletics check; preserve action's result rules."
+    ],
+    [
+      [
+        122
+      ],
+      "mechanical-dependency",
+      "composition.choice",
+      "Reposition is one selectable maneuver using spell attack instead of Athletics check; preserve action's result rules."
+    ],
+    [
+      [
+        123
+      ],
+      "mechanical-dependency",
+      "composition.choice",
+      "Trip is one selectable maneuver using spell attack instead of Athletics check; preserve action's result rules."
+    ],
+    [
+      [
+        124
+      ],
+      "unresolved-intent",
+      "effect.check-modifier",
+      "Source -10 status speed penalty only while taking persistent damage from this spell; child predicate any persistent acid, encounter duration and inconsistent bonus wording require origin/lifetime reconciliation."
+    ],
+    [
+      [
+        125
+      ],
+      "corroborating-rule-reference",
+      "composition.spawn",
+      "Invisible describes spawned stationary visual sensor, already represented by spawn operation; not a condition applied to caster."
+    ],
+    [
+      [
+        126
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Existing Invisible defines affected observer-target relationship; spell changes what caster sees, not target's global condition."
+    ],
+    [
+      [
+        127
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Concealed describes blurred invisible creature as seen by spell recipient; existing observer-state operation represents it."
+    ],
+    [
+      [
+        128
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise",
+      "Child see-invisibility sense and +2 illusion check modifier corroborate source; preserve actual disbelief-only scope, incorporeal detection and heightened eight-hour duration rather than default ten minutes."
+    ]
+  ]
+}

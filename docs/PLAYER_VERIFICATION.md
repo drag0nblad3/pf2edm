@@ -6,12 +6,12 @@ Input revision: 4dc7b7af5ed0636c4166b843cebc74d2ea4fab89
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 64 | 0 |
-| changed | 971 | 0 |
+| baseline-pass-needs-case | 192 | 0 |
+| changed | 843 | 0 |
 | never | 85 | 916 |
 | stale | 2491 | 82 |
 
-Pending direct changes: 971
+Pending direct changes: 843
 
 ## Current failures and source-review blockers
 
