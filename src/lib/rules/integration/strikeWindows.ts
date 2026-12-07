@@ -166,7 +166,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
   candidates:(state:Combatant[],_action:PreparedAction,e:RuleEvent)=>defensiveCandidates(state,e,geometry),
   beginReaction:(state:Combatant[],_action:PreparedAction,c:ReactionChoice,e:RuleEvent,random:RandomSource)=>applyDefensiveReaction(state,c,e,geometry,random),
   resumeReaction:()=>{throw Error('Defensive response has no nested effects');},
-  mutate:(s,c)=>applyStrikeChange(s,c,geometry.regeneration),
+  mutate:(s:Combatant[],c:StateChange)=>applyStrikeChange(s,c,geometry.regeneration),
  });
  function run(state:readonly Combatant[],action:PreparedAction,random:RandomSource,phase:PhaseResult,prior?:ReturnType<typeof driver.open>['schedule']):StrikeWindowResult{
    let working=[...state],schedule=prior,current=phase;
