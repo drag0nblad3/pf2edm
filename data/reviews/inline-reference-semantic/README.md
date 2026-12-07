@@ -6,9 +6,9 @@ The packets contain manual source-context decisions, compressed across identical
 
 ```sh
 python3 scripts/test-inline-reference-semantic.py
-python3 scripts/validate-inline-reference-semantic.py /path/to/archive.zip data/reviews/inline-reference-semantic/batch-001.json data/reviews/inline-reference-semantic/batch-002.json --out /tmp/inline-reference-reviewed
+python3 scripts/validate-inline-reference-semantic.py /path/to/archive.zip data/reviews/inline-reference-semantic/batch-*.json --out /tmp/inline-reference-reviewed
 ```
 
 Review output is evidence, not an activation list. A corroborating reference must not remove a substantive source operation or unrelated blockers; mechanical dependencies/constraints need scoped execution; unresolved items stay blocked. Child effects may represent only part of the parent rule and may have differing defaults. Never apply their rules indiscriminately.
 
-Current checkpoint: 130 groups, 13,994 occurrences, 986 canonical source definitions, 4,692 low-priority-level occurrences. Next group ordinal 130. The context grouping is restricted to exact anchored system.description.value text in the artifact; other paths and unmatched anchors remain pending. Source intent was reviewed using the fingerprinted artifact prose and linked target operations, not a fresh extraction of the raw upstream archive. See summary-through-batch-002.json for cumulative counts. No engine files changed.
+Current checkpoint: 340 groups, 19,376 occurrences, 1,690 canonical source definitions, 6,330 low-priority-level occurrences. Next group ordinal 340. The context grouping is restricted to exact anchored system.description.value text in the artifact; other paths and unmatched anchors remain pending. Source intent was reviewed using the fingerprinted artifact prose and linked target operations, not a fresh extraction of the raw upstream archive. See summary-through-batch-004.json for cumulative counts. No engine files changed.
