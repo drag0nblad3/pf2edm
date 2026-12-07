@@ -8,6 +8,8 @@ import {bindEncounterRegeneration} from './nativeRegenerationAuthority';
 import {replayRegenerationCheckpoint} from './regenerationCheckpointReplay';
 import {buildTileMap} from '../combat/gridGeometry';
 import type {EncounterCheckpoint} from './encounterCheckpoint';
+import {equalJson} from '../core/predicates';
+import type {Json} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {projectRegenerationReceiptClock} from './regenerationReceiptClock';
 
@@ -42,6 +44,17 @@ export function replayBoundEncounterRegeneration(start:ReturnType<typeof reconst
  const ground={encounter,tileMap,movementConsequences:{encounterLevel:Math.round(party.reduce((sum,p)=>sum+p.level,0)/Math.max(1,party.length)),hazardsDisabled:false,turnOwnerId:start.ownerId},strike:{encounter,tileMap,lightSources,darknessZones,turnOwnerId:start.ownerId,round:1,defensiveWindows:true,outcomeWindows:true,nowSeconds:encounterStartSeconds}};
  const geometry={sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds};
  return replayRegenerationCheckpoint(encounter.id,start.snapshot.state,start.binding.grants,geometry,checkpoint.snapshot,checkpoint.ownerId,checkpoint.round,ground);
+}
+
+/** The strict board has no native objective or mutable lighting journal yet.
+ * Do not restore a presentation-side geometry change as authoritative state. */
+export function replayNativeRegenerationBoardCheckpoint(party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],template:'none'|'weak'|'elite',checkpoint:EncounterCheckpoint,reviewedInitiative:readonly ReviewedInitiativeAuthority[]=[],encounterStartSeconds?:number){
+ if(!checkpoint.startEvidence)throw Error('Missing encounter start evidence');
+ const start=reconstructEncounterStart(party,encounter,flags,template,checkpoint.startEvidence,reviewedInitiative);
+ if(!start.binding.grants.length||start.binding.blocked.length||encounter.objectives?.length)throw Error('Unsupported native regeneration encounter');
+ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
+ if(!equalJson(json(checkpoint.lightSources),json([...(encounter.lightSources??[]),...start.init.extraLightSources]))||!equalJson(json(checkpoint.darknessZones),json(encounter.darknessZones??[]))||checkpoint.completedObjectiveIds?.length||Object.keys(checkpoint.objectiveProgress??{}).length)throw Error('Unrecorded native regeneration board geometry or objective change');
+ return replayBoundEncounterRegeneration(start,party,encounter,checkpoint,encounterStartSeconds);
 }
 
 /** Live publication derives the candidate boundary from the receipt, then

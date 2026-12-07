@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant,ConsumableItem,CombatEncounterData} from '../src/types/pf2e';
-import {reconstructEncounterStart,validEncounterStartEvidence,replayEncounterRegeneration,regenerationSnapshotBoundary,replayBoundEncounterRegeneration} from '../src/lib/rules/integration/encounterStartReplay';
+import {reconstructEncounterStart,validEncounterStartEvidence,replayEncounterRegeneration,regenerationSnapshotBoundary,replayBoundEncounterRegeneration,replayNativeRegenerationBoardCheckpoint} from '../src/lib/rules/integration/encounterStartReplay';
 import {decodeEncounterCheckpoint,loadEncounterCheckpoint,saveEncounterCheckpoint,type EncounterCheckpoint,type RegenerationCheckpointBinding} from '../src/lib/rules/integration/encounterCheckpoint';
 import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
 import {expectedAncestryAuthority} from '../src/lib/rules/integration/ancestryAuthority';
@@ -107,7 +107,7 @@ console.log('Regeneration mixed owned spell, feat, item, bomb, turn and checkpoi
  const replay=(s:EncounterCheckpoint)=>replayEncounterRegeneration([sheet],encounter,[],'none',s);
  const authority=replay(saved);
  const args=[expectedMonsterSaveRoots(encounter.enemies,[]),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),undefined,undefined,undefined,encounter,expectedAncestryAuthority([sheet]),expectedDiehardAcquisitions([sheet]),undefined] as const;
- const binding:RegenerationCheckpointBinding=(checkpoint:EncounterCheckpoint)=>replay(checkpoint);
+ const binding:RegenerationCheckpointBinding=(checkpoint:EncounterCheckpoint)=>replayNativeRegenerationBoardCheckpoint([sheet],encounter,[],'none',checkpoint);
  const decode=(s:EncounterCheckpoint)=>decodeEncounterCheckpoint(JSON.stringify(s),s.identity,...args,binding);
  const records=new Map<string,string>();
  const storage={getItem:(key:string)=>records.get(key)??null,setItem:(key:string,value:string)=>{records.set(key,value);},removeItem:(key:string)=>{records.delete(key);}};
@@ -117,6 +117,9 @@ console.log('Regeneration mixed owned spell, feat, item, bomb, turn and checkpoi
  assert.deepEqual(regenerationSnapshotBoundary(a,ended.snapshot),{ownerId:owner,round});
  assert.deepEqual(replayBoundEncounterRegeneration(a,[sheet],encounter,{snapshot:ended.snapshot,...regenerationSnapshotBoundary(a,ended.snapshot)}).recipientTurnIndices,authority.recipientTurnIndices);
  const unchanged=records.get('checkpoint');
+ assert.throws(()=>saveEncounterCheckpoint(storage,'checkpoint',{...saved,completedObjectiveIds:['unrecorded']},...args,binding));
+ assert.throws(()=>binding({...saved,lightSources:[...saved.lightSources,{x:2,y:2,brightRadiusFt:10,dimRadiusFt:20} as typeof saved.lightSources[number]]}),/Unrecorded native regeneration board geometry/);
+ assert.equal(records.get('checkpoint'),unchanged);
  const illegal={...saved,snapshot:{...saved.snapshot,revision:saved.snapshot.revision+1}};
  assert.throws(()=>saveEncounterCheckpoint(storage,'checkpoint',illegal,...args,binding),/unrecorded snapshot revision/);
  assert.equal(records.get('checkpoint'),unchanged);
