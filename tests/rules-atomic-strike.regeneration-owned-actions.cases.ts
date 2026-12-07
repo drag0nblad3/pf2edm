@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ConsumableItem} from '../src/types/pf2e';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {directSaveSpellRequest,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
+import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
+import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {directCaster,saveEnemy} from './rules-atomic-strike.spell-transactions.cases';
+
+// Mixed history uses the published spell binder, an acquired class feat,
+// inventory-backed damage and the ordinary turn resolver. The regeneration
+// grant is synthetic so its mental/fire selectors exercise both pathways.
+const encounterId='regen-owned-mixed';
+const spell=resolveSpellEntry('Agonizing Despair',3,'occult',5);
+const item:ConsumableItem={id:'authored-fire',name:'Authored fire payload',category:'other',quantity:1,usedThisSession:0,damageFormula:'1d4+2',damageType:'fire',autoHit:true};
+const bomb:ConsumableItem={id:'held-fire',name:"Alchemist's Fire (Lesser)",category:'bomb',quantity:1,usedThisSession:0,damageFormula:'1d8',damageType:'fire',splashDamage:1,persistentDamage:{formula:'1',type:'fire'},itemLevel:1,traits:['alchemical','bomb','splash']};
+const caster:Combatant={...hero,className:'Psychic',level:5,feats:[classifyImportedFeat('Psi Burst','Class',2)],psychicPsyche:{activeTurns:2,recoveryTurns:0,castThisTurn:false,window:false},spellcasters:[{...directCaster,name:'Psychic',tradition:'occult',slotsMax:{3:1},slotsUsed:{},spells:[spell]}],consumables:[item,bomb]};
+const target:Combatant={...saveEnemy,currentHp:200,maxHp:200};
+const initial=initialCombatantSnapshot([caster,target]);
+const grant={recipientId:target.id,sourceId:'fixture:owned-mixed',amount:5,deactivationTypes:['fire','mental'],activation:'active' as const};
+const authority=(turn:number)=>({encounterId,grants:[grant],recipientTurnIndices:new Map([[target.id,turn]])});
+const encounter={...geometry.encounter,id:encounterId};
+const ground={...geometry,encounter,strike:{...geometry.strike,encounter}};
+const geom=(owner:string,round:number,turn:number)=>({...ground.strike,turnOwnerId:owner,round,regeneration:authority(turn)});
+const restore=(snapshot:typeof initial,owner:string,round:number)=>replayRegenerationCheckpoint(encounterId,initial.state,[grant],{},JSON.parse(JSON.stringify(snapshot)),owner,round,ground);
+const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank:3,actionCost:2 as const};
+const cast=executeDirectSaveSpell(initial,directSaveSpellRequest('regen-owned-spell',selection,target.id),0,geom(caster.id,1,0),{next:()=>.1});
+assert.equal(cast.status,'completed',JSON.stringify(cast));
+assert.equal(cast.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+assert.ok(cast.snapshot.state[1].currentHp<200);
+assert.equal(restore(cast.snapshot,caster.id,1).committed.get(target.id)?.suppressions[0].throughTurnEnd,1);
+const ability=routePlayerSaveAbility(cast.snapshot,'regen-owned-psi',caster.id,{kind:'psi',mode:'mental',targetId:target.id},geom(caster.id,1,0),{next:()=>.1});
+assert.ok(ability.kind==='native'&&ability.result.status==='completed',JSON.stringify(ability));
+let snapshot=ability.result.snapshot;
+assert.equal(snapshot.state[0].actionsRemaining,0);
+assert.ok(snapshot.state[0].abilityResources?.entries.some(e=>e.key==='feats:ryBj7phZqASQSEjV'));
+assert.equal(restore(snapshot,caster.id,1).committed.get(target.id)?.suppressions[0].throughTurnEnd,1);
+function boundary(owner:string,round:number,turn:number){
+ const done=executeEndTurn(snapshot,endTurnRequest('regen-owned-turn:'+owner+':'+round,owner),{turnOwnerId:owner,round,encounterId,regeneration:authority(turn)},snapshot.revision,{next:()=>.99});
+ assert.equal(done.status,'completed',JSON.stringify(done));snapshot=done.snapshot;
+}
+const hp=snapshot.state[1].currentHp;
+boundary(caster.id,1,0);
+assert.equal(snapshot.state[1].currentHp,hp);
+assert.equal(restore(snapshot,target.id,1).recipientTurnIndices.get(target.id),1);
+boundary(target.id,1,1);
+assert.deepEqual(restore(snapshot,caster.id,2).committed.get(target.id)?.suppressions,[]);
+const used=routeNativeAuthoredDamageItem(snapshot,'regen-owned-item',caster.id,target.id,item.id,geom(caster.id,2,1),{next:()=>.5});
+assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+snapshot=used.result.snapshot;
+assert.equal(snapshot.state[0].consumables?.find(i=>i.id===item.id)?.usedThisSession,1);
+assert.equal(restore(snapshot,caster.id,2).committed.get(target.id)?.suppressions[0].throughTurnEnd,2);
+const thrown=routeNativeBomb(snapshot,'regen-owned-bomb',caster.id,target.id,{kind:'held',itemId:bomb.id},geom(caster.id,2,1),{next:()=>.95});
+assert.ok(thrown.kind==='native'&&thrown.result.status==='completed',JSON.stringify(thrown));
+snapshot=thrown.result.snapshot;
+assert.equal(snapshot.state[0].consumables?.find(i=>i.id===bomb.id)?.usedThisSession,1);
+const restored=restore(snapshot,caster.id,2);
+assert.equal(restored.committed.get(target.id)?.suppressions[0].throughTurnEnd,2);
+assert.equal(snapshot.receipts.length,6);
+assert.ok(snapshot.receipts.every(r=>Array.isArray(r.randomDraws)));
+const forged={...snapshot,state:snapshot.state.map(a=>a.id===caster.id?{...a,consumables:a.consumables?.map(i=>({...i,usedThisSession:0}))}:a)};
+assert.throws(()=>restore(forged,caster.id,2),/committed state differs/);
+console.log('Regeneration mixed owned spell, feat, item, bomb, turn and checkpoint replay passed.');
