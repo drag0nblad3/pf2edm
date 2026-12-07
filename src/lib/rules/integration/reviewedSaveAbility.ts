@@ -13,7 +13,7 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {spellEffectImmunity} from './spellDisruption';
 import {damageReactionCandidate} from './damageReactionEligibility';
-import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
@@ -146,7 +146,6 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
     const windows=isOwnedSaveAbility(d)&&g.defensiveWindows?createDamageWindows(r,decisions):undefined;
-    const perTarget=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
     const batch=composeSaveBatch(state,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess},string>=>{
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
@@ -161,10 +160,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       },
       rollDamage:roll=>d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total})),
       settle:(working,target,check,base,roll)=>{
-        const offset=windows?.used()??0;
-        const result=settle(working,d,r,target.id,check.degree,base,g,roll,windows);
-        if(windows)perTarget.set(target.id,{offset,decisions:decisions.slice(offset,windows.used())});
-        return result;
+        const run=()=>settle(working,d,r,target.id,check.degree,base,g,roll,windows);
+        return windows?windows.record(target.id,run):run();
       }
     },dieRollerFromRandom(random));
     windows?.finish();
@@ -172,8 +169,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const id=entry.recipient.id,prefix='recipient:'+index+':';
       if(entry.kind==='skipped'){events.push(event(prefix+'skipped','check.after',{reason:entry.detail},id));continue;}
       const {check,settlement,basePackets,recoveryDice}=entry;
-      const protection=perTarget.get(id);
-      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...(protection?{damageOffset:protection.offset,damageDecisions:json(protection.decisions)}:{})}});
+      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...windows?.receipt(id)}});
       events.push(event(prefix+'save','check.degree',{subjectId:id,degree:check.degree,saveType:d.save},id));
       if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},id));
       if('boneArmor' in settlement)for(const hit of settlement.boneArmor?.hits??[]){
@@ -204,7 +200,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
-    const windows=change.data.damageDecisions===undefined?undefined:createDamageWindows(r,change.data.damageDecisions as unknown as readonly DamageDecision[],Number(change.data.damageOffset));
+    const windows=damageWindowsForReceipt(r,change.data);
     const result=settle(state,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
       const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;
     },windows);
