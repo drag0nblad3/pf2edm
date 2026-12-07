@@ -31,6 +31,8 @@ export class ActionResolver<S> {
       issues.push(issue('unbound-degree-adjustment', adjustment.id, 'Degree candidate requires a native check consumer'));
     for (const term of [...(active.damageDice ?? []), ...elements.damageDice])
       issues.push(issue('unbound-damage-dice', term.id, 'Damage term requires a native damage consumer'));
+    for (const defense of [...(active.damageDefenses ?? []), ...elements.damageDefenses])
+      issues.push(issue('unbound-damage-defense', defense.id, 'Damage defense requires a native mitigation consumer'));
     const modifiers = [...(active.modifiers ?? []), ...elements.modifiers];
     const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions, ...extraExceptions];
     const requirements = [...(active.requirements ?? []), ...elements.requirements];

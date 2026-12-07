@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, Predicate } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDamageDefense, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
 
@@ -69,6 +69,23 @@ const damageDice: RuleElementHandler = {
   },
 };
 
+function damageDefense(kind: RuleDamageDefense['kind']): RuleElementHandler {
+  return {
+    type: kind === 'resistance' ? 'Resistance' : 'Weakness',
+    collect(element, context) {
+      const { type, value } = element.data;
+      if (Object.keys(element.data).length !== 2 ||
+          context.roll?.kind !== 'damage' || context.roll.selector !== 'damage-mitigation' ||
+          context.roll.subjectId !== context.actorId ||
+          typeof type !== 'string' || (!damageTypes.has(type) && !['physical','all-damage','precision','all'].includes(type)) ||
+          typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+        return invalid(element, 'Expected one bound literal damage defense');
+      return { damageDefenses: [{ id: element.id, source: element.source, kind,
+        require: [type === 'all' ? 'all-damage' : type], value }] };
+    },
+  };
+}
+
 // The derived namespace is reserved for registry output, never for raw
 // activation facts. Producers may only depend on the authoritative base.
 const ownedOptionPrefix = 'owned-option:';
@@ -104,6 +121,8 @@ export class RuleRegistry {
     this.registerElement(degreeImprovement);
     this.registerElement(rollOption);
     this.registerElement(damageDice);
+    this.registerElement(damageDefense('resistance'));
+    this.registerElement(damageDefense('weakness'));
   }
 
   registerAction(action: ActionDefinition): void {
@@ -130,12 +149,13 @@ export class RuleRegistry {
     this.handlers.set(handler.type, handler);
   }
   collect(elements: readonly RuleElement[], context: RuleContext): {
-    damageDice: readonly RuleDamageDice[];
+    damageDice: readonly RuleDamageDice[]; damageDefenses: readonly RuleDamageDefense[];
     rollOptions: readonly RuleRollOption[]; options: readonly string[];
     degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
+    const damageDefenses: RuleDamageDefense[] = [];
     const seen = new Set<string>(), valid: RuleElement[] = [];
     const rollOptions: RuleRollOption[] = [];
     // Strip any preinjected derived values. Every invocation recomputes them.
@@ -178,10 +198,11 @@ export class RuleRegistry {
       modifiers.push(...(result.modifiers ?? []));
       degreeAdjustments.push(...(result.degreeAdjustments ?? []));
       dice.push(...(result.damageDice ?? []));
+      damageDefenses.push(...(result.damageDefenses ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, degreeAdjustments, damageDice: dice, exceptions, requirements, issues, rollOptions, options };
+    return { modifiers, degreeAdjustments, damageDice: dice, damageDefenses, exceptions, requirements, issues, rollOptions, options };
   }
 }

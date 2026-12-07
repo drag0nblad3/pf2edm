@@ -172,3 +172,20 @@ assert.equal(bleed.riders.length,1);
 assert.deepEqual(settleStrikeDamageRiders(bleed.riders,true,()=>{throw Error('Persistent dice must not roll now');},fist.damageType).persistent,[{formula:'1d4',type:'bleed',category:'persistent'}]);
 assert.equal(collectStrikeDamageRiders(bleedOwner,frightened,fist,[bleedOwner,frightened],{critical:false,offGuard:false}).riders.length,0);
 assert.equal(collectStrikeDamageRiders(bleedOwner,frightened,{...fist,traits:['unarmed','nonlethal']},[bleedOwner,frightened],{critical:true,offGuard:false}).riders.length,0);
+
+
+// Resistance/Weakness use the native mitigation kernel, not a second pass.
+import {mitigateDamage} from '../src/lib/rules/resolution/damage';
+const mitigationScope={...damageScope,roll:{...damageScope.roll,selector:'damage-mitigation'}};
+const resistance={id:'test:resistance',type:'Resistance',source,data:{type:'fire',value:3}};
+const weakness={id:'test:weakness',type:'Weakness',source,data:{type:'cold',value:2}};
+const defenses=registry.collect([resistance,weakness],mitigationScope);
+assert.deepEqual(defenses.issues,[]);
+const effect={components:[{source:'fire-hit',type:'fire',amount:6},{source:'cold-hit',type:'cold',amount:5}]};
+assert.equal(mitigateDamage(effect,{resistances:defenses.damageDefenses.filter(d=>d.kind==='resistance'),
+ weaknesses:defenses.damageDefenses.filter(d=>d.kind==='weakness')}).total,10);
+assert.equal(registry.collect([resistance],damageScope).damageDefenses.length,0);
+assert.equal(registry.collect([{...weakness,data:{type:'*',value:2}}],mitigationScope).issues.length,1);
+assert.equal(registry.collect([{...resistance,data:{type:'fire',value:-1}}],mitigationScope).issues.length,1);
+assert.equal(registry.collect([{...resistance,predicate:{option:'inactive'}}],mitigationScope).damageDefenses.length,0);
+assert.equal(registry.collect([resistance,resistance],mitigationScope).damageDefenses.length,1);
