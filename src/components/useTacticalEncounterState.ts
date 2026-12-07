@@ -1,3 +1,6 @@
+import {reconstructEncounterStart,replayBoundEncounterRegeneration,regenerationSnapshotBoundary,replayEncounterRegeneration} from '../lib/rules/integration/encounterStartReplay';
+import type {CombatantSnapshot} from '../lib/rules/integration/basicCombatActions';
+import type {RegenerationCheckpointBinding} from '../lib/rules/integration/encounterCheckpoint';
 import { expectedAncestryAuthority } from '../lib/rules/integration/ancestryAuthority';
 import { encounterRoundSeconds, encounterTimeScope } from '../lib/rules/integration/encounterTime';
 import { projectBattlefieldTiles } from '../lib/rules/integration/battlefieldObjects';
@@ -16,7 +19,7 @@ import { initializeEncounterWithExploration } from '../lib/combatEngine';
 import { projectCombatReadState } from '../lib/rules/integration/combatReadProjection';
 import type { RestrictedSpellAuthority } from '../lib/rules/integration/restrictedSpellAuthority';
 import type { TacticalCombatBoardProps } from './TacticalCombatBoard';
-export function useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate='none',checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority=[],restrictedSpellAuthority}: Omit<TacticalCombatBoardProps,'onComplete'>) {
+export function useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate='none',checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority=[],restrictedSpellAuthority,nativeRegeneration=false}: Omit<TacticalCombatBoardProps,'onComplete'>) {
   const trustedAncestries=useMemo(()=>expectedAncestryAuthority(party),[party]);
   const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
   const trustedWornSkills=useMemo(()=>expectedEncounterWornSkills(party),[party]);
@@ -28,8 +31,9 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
   const [trustedDiehard]=useState(()=>expectedDiehardAcquisitions(party));
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
+  const [restoreRegeneration]=useState<RegenerationCheckpointBinding|undefined>(()=>nativeRegeneration?checkpoint=>replayEncounterRegeneration(party,encounter,worldFlags,subtierTemplate,checkpoint,reviewedInitiativeAuthority,trustedStartSeconds):undefined);
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,undefined,restoreRegeneration):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
@@ -39,21 +43,44 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const [initBundle] = useState(() =>
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority,startEvidence?new SeededRandom(startEvidence.seed):undefined)
   );
-  const [combatantSnapshot, setCombatantSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
+  const [combatantSnapshot, publishSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
+  const [nativeStart]=useState(()=>{
+    if(!nativeRegeneration||!startEvidence)return undefined;
+    try{return reconstructEncounterStart(party,encounter,worldFlags,subtierTemplate,startEvidence,reviewedInitiativeAuthority);}catch{return undefined;}
+  });
+  const [regenerationFailure,setRegenerationFailure]=useState(()=>nativeRegeneration&&(!nativeStart||nativeStart.binding.blocked.length||!nativeStart.binding.grants.length)?'Native regeneration requires a seeded encounter with fully reviewed placements.':'');
+  const [pilotError,setPilotError]=useState('');
+  const snapshotRef=useRef(combatantSnapshot);
+  const verified=useMemo(()=>{
+    if(!nativeStart||regenerationFailure)return undefined;
+    try{return replayBoundEncounterRegeneration(nativeStart,party,encounter,{snapshot:combatantSnapshot,...regenerationSnapshotBoundary(nativeStart,combatantSnapshot)},trustedStartSeconds);}catch{return undefined;}
+  },[nativeStart,combatantSnapshot,regenerationFailure]);
+  const regenerationIssue=regenerationFailure||(nativeRegeneration&&!verified?'Native regeneration history is not independently replayable.':'');
+  const setCombatantSnapshot=useCallback((update:React.SetStateAction<CombatantSnapshot>)=>{
+    if(!nativeRegeneration){publishSnapshot(update);return;}
+    if(!nativeStart||regenerationIssue)return;
+    const previous=snapshotRef.current,next=typeof update==='function'?update(previous):update;
+    if(next===previous)return;
+    try{
+      if(next.revision!==previous.revision+1)throw Error('Unrecorded native publication');
+      replayBoundEncounterRegeneration(nativeStart,party,encounter,{snapshot:next,...regenerationSnapshotBoundary(nativeStart,next)},trustedStartSeconds);
+      snapshotRef.current=next;publishSnapshot(next);
+    }catch(e){setRegenerationFailure('Native publication refused: '+String(e));}
+  },[nativeRegeneration,nativeStart,regenerationIssue]);
   const storedCombatants = combatantSnapshot.state;
   const tileMap=useMemo(()=>projectBattlefieldTiles(encounter,combatantSnapshot.receipts,storedCombatants),[encounter,combatantSnapshot.receipts,storedCombatants]);
   const setCombatants = useCallback((update: React.SetStateAction<Combatant[]>) => {
+    if(nativeRegeneration){setPilotError('This action requires an unimplemented legacy mutation; no combatant changes were made.');return;}
     setCombatantSnapshot(previous => updateLegacyCombatants(previous, state => typeof update === 'function' ? update(state) : update));
-  }, []);
+  }, [nativeRegeneration,setCombatantSnapshot]);
   const pilotSequence = useRef(restored?.sequence??0);
   const presentedPilotReceipts = useRef(restored?.presentedReceipts??0);
   const pilotBusyRef=useRef(false);
   const pilotOwnerRef=useRef<string|undefined>(restored?.snapshot.pending?restored.ownerId:undefined);
-  const [pilotError,setPilotError]=useState('');
   const resolverPending=useMemo(()=>pendingCombatPrompt(combatantSnapshot),[combatantSnapshot]);
   const combatants=useMemo(()=>projectCombatReadState(storedCombatants,tileMap),[storedCombatants,tileMap]);
   const [turnIndex, setTurnIndex] = useState(()=>restored?restored.snapshot.state.findIndex(c=>c.id===restored.ownerId):0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
-  return {trustedAncestries, trustedWornAcquisitions, trustedWornSkills, trustedEidolonWeapons, trustedEidolonArmor, trustedMonsterRoots, trustedStartSeconds, checkpointIdentity, trustedDiehard, initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning, startEvidence, initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef};
+  return {regeneration:verified,regenerationIssue,restoreRegeneration,trustedAncestries, trustedWornAcquisitions, trustedWornSkills, trustedEidolonWeapons, trustedEidolonArmor, trustedMonsterRoots, trustedStartSeconds, checkpointIdentity, trustedDiehard, initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning, startEvidence, initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef};
 }
