@@ -2,7 +2,7 @@ import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/transactions';
 import {lookupCreature} from '../../bestiary';
-import {availableHands} from '../../playerEquipmentRules';
+import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
@@ -45,8 +45,12 @@ export function publishedPhysicalWeaponHands(a:Combatant,weaponId:string):number
 export function publishedPhysicalWeaponIssue(a:Combatant,w:WeaponAttack):string|undefined{
  const b=ownerBinding(a);
  if(!b?.physicalItems.some(i=>i.strikeId===w.id))return;
- const hands=publishedPhysicalWeaponHands(a,w.id);
- if(hands===undefined||a.heldWeaponHands?.[w.id]!==hands)return 'Draw the exact source-owned weapon first';
+ const hands=publishedPhysicalWeaponHands(a,w.id),owned=a.weapons.find(v=>v.id===w.id),map=a.heldWeaponHands;
+ const held=map?.[w.id],traits=owned&&weaponGripTraits(owned);
+ const optionalGrip=hands===1&&held===2&&!!traits?.twoHand;
+ if(!owned||!map||hands===undefined||held!==hands&&!optionalGrip||
+  Object.values(map).some(h=>![0,1,2].includes(h))||
+  Object.values(map).reduce((n,h)=>n+h,0)+Number(a.shieldHeld??false)+(a.combatGrabHands??0)>2)return 'Draw the exact source-owned weapon first';
 }
 /** Spawn acquisition only. Unknown or overfull initial inventory is not
  * silently discarded to create an extra hand. */

@@ -115,6 +115,20 @@ export function physicalStrikeCandidates(root,item){
  });
  return [...exact,...compatible];
 }
+/** A literal source rule pair already represented by the native Two-Hand
+ * trait: explicit grip toggle, then one die-size override for this Strike.
+ * Other predicates, selectors or additional effects retain their own gate. */
+export function representedOptionalGrip(strike){
+ const s=strike.system??{},rules=s.rules??[];
+ const matches=(s.traits?.value??[]).map(t=>/^two-hand-d(4|6|8|10|12)$/.exec(t)).filter(Boolean);
+ if(matches.length!==1||rules.length!==2||s.range!==null)return false;
+ const faces=Number(matches[0][1]),[toggle,damage]=rules;
+ const keys=(r,allowed)=>Object.keys(r).every(k=>allowed.includes(k));
+ if(toggle.key!=='RollOption'||toggle.domain!=='damage'||toggle.option!=='two-handed'||toggle.toggleable!==true||!keys(toggle,['key','domain','option','toggleable','label']))return false;
+ if(!same(damage.predicate,['two-handed']))return false;
+ if(damage.key==='DamageAlteration')return damage.mode==='upgrade'&&damage.property==='dice-faces'&&damage.value===faces&&same(damage.selectors,['{item|_id}-damage'])&&keys(damage,['key','mode','property','value','selectors','predicate','label']);
+ return damage.key==='DamageDice'&&damage.selector==='{item|_id}-damage'&&same(damage.override,{dieSize:'d'+faces})&&keys(damage,['key','selector','override','predicate','label']);
+}
 /** Review-only inventory evidence; matching a name is not runtime admission. */
 export function reviewReloadInventory(root,candidate,strikeCounts){
  if(candidate.stage!=='stock-binding-candidate'||candidate.parentId!==root.id||candidate.rootSha256!==digest(root))throw Error('Stale reload inventory candidate');
@@ -135,7 +149,7 @@ export function reviewReloadInventory(root,candidate,strikeCounts){
   else {
    const strike=matches[0];
    if(!owned(root,strike))add('invalid-strike-owner',item.sourceId);
-   if(strike.name!==item.name&&strike.system?.rules?.length)add('explicit-alias-strike-rule-owner',item.sourceId);
+   if(strike.name!==item.name&&strike.system?.rules?.length&&!representedOptionalGrip(strike))add('explicit-alias-strike-rule-owner',item.sourceId);
    if(strikeCounts.get(strike.sourceId)!==1)add('global-strike-id-collision',item.sourceId);
    if(physical.filter(i=>i.type==='weapon'&&physicalStrikeCandidates(root,i).some(s=>s.sourceId===strike.sourceId)).length!==1)add('multiple-physical-items-for-strike',item.sourceId);
   }
