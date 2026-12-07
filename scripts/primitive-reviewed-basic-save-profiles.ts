@@ -22,7 +22,7 @@ const degrees=['criticalSuccess','success','failure','criticalFailure'] as const
 const multipliers=[0,.5,1,2] as const;
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const requireThat=(condition:unknown,reason:string)=>{if(!condition)throw Error(reason);};
-export const primitiveBasicSaveApprovals:readonly Approval[]=approvals;
+export const primitiveBasicSaveApprovals=approvals as readonly Approval[];
 export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
  requireThat(isRecord(source)&&source.id===a.id&&source.type==='spell'&&source.parentId===null&&createHash('sha256').update(JSON.stringify(source)).digest('hex')===a.fingerprint,'Stale or unreviewed source fingerprint');
  if(!isRecord(source)||!isRecord(source.system))throw Error('Missing source system');
@@ -56,8 +56,12 @@ export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
     for(const c of a.explicitConditions?.[degree]??[]){
      requireThat(degree!=='criticalSuccess'&&conditionCatalog.get(c.id)===c.name,'Unknown condition or conflicting unaffected outcome');
      identities[c.id]=c.name;
-     branch.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:c.id,name:c.name,value:c.value??null,duration:c.duration??null}});
+     requireThat(!c.duration||Number.isSafeInteger(c.duration.value)&&c.duration.value>0&&['round','rounds','minute','minutes'].includes(c.duration.unit),'Unsupported reviewed combat duration');
+     // The existing save profile is strictly combat-turn scoped. Normalize
+     // independently reviewed minute lifetimes to six-second rounds before
+     // invoking the native duration binder, not to an elapsed-only timer.
      const rounds=c.duration?c.duration.value*(c.duration.unit.startsWith('minute')?10:1):undefined;
+     branch.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:c.id,name:c.name,value:c.value??null,duration:rounds===undefined?null:{value:rounds,unit:'rounds'}}});
      saveOutcomes[degree].conditions.push({name:c.name,...(c.value===undefined?{}:{value:c.value}),...(rounds===undefined?{}:{durationRounds:rounds,expiresOn:'caster' as const,expiresAt:'start' as const})});
     }
     branches[degree]=branch;
@@ -76,8 +80,8 @@ export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
  return {id:a.id,primitiveReviewFingerprint:a.fingerprint,name:source.name,file:source.file,publication:source.publication,baseRank:a.baseRank,saveType:a.statistic,rangeFt:a.range,area:{t:a.area,v:a.size},focus:false,...(basic?{basic:true}:{}),ranks};
 }
 export function generateApprovedBasicSaveProfiles(sources:ReadonlyMap<string,unknown>){
- if(new Set(approvals.map(a=>a.id)).size!==approvals.length)throw Error('Duplicate approval');
- return approvals.map(a=>generateReviewedBasicSaveProfile(sources.get(a.id),a));
+ if(new Set(primitiveBasicSaveApprovals.map(a=>a.id)).size!==primitiveBasicSaveApprovals.length)throw Error('Duplicate approval');
+ return primitiveBasicSaveApprovals.map(a=>generateReviewedBasicSaveProfile(sources.get(a.id),a));
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const out=process.argv[2];if(!out)throw Error('Usage: bun scripts/primitive-reviewed-basic-save-profiles.ts output.json');
