@@ -1,6 +1,7 @@
-import type {Combatant} from '../../../types/pf2e';
+import regenerationCensus from '../../../data/compendium/regeneration-census.json';
+import type {Combatant,EnemyStatblock} from '../../../types/pf2e';
 import type {RegenerationDamageAuthority} from './combatDamage';
-import {regenerationPreventsDeath,settleRegenerationActorBoundary,validateRegenerationActorState,validateRegenerationSuppressions} from './regeneration';
+import {regenerationPreventsDeath,settleRegenerationActorBoundary,validateRegenerationActorState,validateRegenerationSuppressions,type RegenerationGrant} from './regeneration';
 
 /** The encounter owner supplies a complete reviewed grant census and the
  * latest primary-slot index for every recipient. These are not request
@@ -47,4 +48,43 @@ export function createNativeRegenerationLifecycle(authority:RegenerationDamageAu
   },
   clockReceipt(){return [...indices.entries()].filter(([id])=>has(id)).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([actorId,turn])=>({actorId,turn}));}
  };
+}
+
+/** Bind the pinned census using the same encounter placement identity as
+ * monster save ownership. Names, embedded abilities and saved grant stamps
+ * cannot establish ownership. This is a census, not permission to enable a
+ * damage or turn route before all callers and checkpoint replay are wired. */
+type RegenerationPlacement=Pick<EnemyStatblock,'id'|'compendiumId'|'conditionalFlag'|'spawnOnlyIfFlag'>;
+type RegenerationRecipient=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'masterCombatantId'|'companionKind'|'isSummoned'>;
+const regenerationByParent=new Map(regenerationCensus.rows.map(row=>[row.parentId,row]));
+export function bindEncounterRegeneration(enemies:readonly RegenerationPlacement[],worldFlags:readonly string[],actors:readonly RegenerationRecipient[]){
+ const grants:RegenerationGrant[]=[];
+ const blocked:{actorId:string;parentId:string;issues:readonly string[]}[]=[];
+ const flags=new Set(worldFlags);
+ enemies.forEach((placement,index)=>{
+  if(placement.conditionalFlag&&Boolean(placement.spawnOnlyIfFlag)!==flags.has(placement.conditionalFlag))return;
+  const row=placement.compendiumId?regenerationByParent.get(placement.compendiumId):undefined;
+  if(!row)return;
+  const actorId=`comb-en-${placement.id}-${index}`;
+  const reject=(issues:readonly string[])=>blocked.push({actorId,parentId:row.parentId,issues});
+  const recipients=actors.filter(a=>a.id===actorId);
+  if(!placement.id||recipients.length!==1||recipients[0].side!=='enemy'||recipients[0].sourceEnemyId!==placement.id){
+   reject(['Missing or mismatched encounter placement recipient']);return;
+  }
+  const actor=recipients[0];
+  if(actor.masterCombatantId||actor.companionKind||actor.isSummoned||actors.some(a=>a.masterCombatantId===actorId&&a.companionKind==='eidolon')){
+   reject(['Linked regeneration recipient requires separate authority']);return;
+  }
+  if(row.status!=='static-reviewed'){reject(row.issues);return;}
+  const occurrence=row.occurrences[0],rule=occurrence?.rule;
+  if(row.occurrences.length!==1||!occurrence?.passive||!occurrence.itemId.startsWith(row.parentId+'/item:')||
+    !Number.isSafeInteger(occurrence.index)||occurrence.index<0||rule?.key!=='FastHealing'||rule.type!=='regeneration'||
+    typeof rule.value!=='number'||!Array.isArray(rule.deactivatedBy)){
+   reject(['Malformed reviewed regeneration occurrence']);return;
+  }
+  const grant:RegenerationGrant={recipientId:actorId,sourceId:occurrence.itemId+'/rule:'+occurrence.index,amount:rule.value,deactivationTypes:rule.deactivatedBy,activation:'active'};
+  try{validateRegenerationSuppressions([...grants,grant],[]);grants.push(grant);}
+  catch(error){reject([error instanceof Error?error.message:String(error)]);}
+ });
+ return {revision:regenerationCensus.revision,grants,blocked};
 }

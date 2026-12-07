@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {bindEncounterRegeneration} from '../src/lib/rules/integration/nativeRegenerationAuthority';
+import census from '../src/data/compendium/regeneration-census.json';
 import type {Combatant} from '../src/types/pf2e';
 import {endTurnRequest,executeEndTurn,previewEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -38,4 +40,36 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
  assert.deepEqual(executeEndTurn(fourth.snapshot,endTurnRequest('regen-enemy-end-two',enemy.id),{...g,round:2,turnOwnerId:enemy.id,regeneration:updated},third.snapshot.revision,{next:()=>{throw Error('Replay must not roll');}}).snapshot,fourth.snapshot);
  const foreign={...authority,encounterId:'wrong'};
  assert.equal(previewEndTurn(start,request,{...g,regeneration:foreign}).allowed,false);
+}
+
+// Every pinned source uses its actual placement identity; repeated creatures
+// get separate recipients even when they share the same published rule.
+{
+ const placements=census.rows.map((r,i)=>({id:'regen-'+i,compendiumId:r.parentId}));
+ const actors=placements.map((p,i):Combatant=>({...enemy,id:'comb-en-'+p.id+'-'+i,sourceEnemyId:p.id}));
+ const bound=bindEncounterRegeneration(placements,[],actors);
+ assert.equal(bound.revision,census.revision);
+ assert.equal(bound.grants.length,7);
+ assert.equal(bound.blocked.length,25);
+ for(const g of bound.grants){
+  const i=actors.findIndex(a=>a.id===g.recipientId),o=census.rows[i].occurrences[0];
+  assert.equal(g.sourceId,o.itemId+'/rule:'+o.index);
+  assert.equal(g.amount,o.rule.value);
+  assert.deepEqual(g.deactivationTypes,o.rule.deactivatedBy);
+ }
+ const parent=census.rows.find(r=>r.status==='static-reviewed')!.parentId;
+ const p={id:'duplicate',compendiumId:parent};
+ const recipients=[0,1].map(i=>({...enemy,id:'comb-en-duplicate-'+i,sourceEnemyId:p.id}));
+ const repeated=bindEncounterRegeneration([p,p],[],recipients);
+ assert.equal(repeated.grants.length,2);
+ assert.notEqual(repeated.grants[0].recipientId,repeated.grants[1].recipientId);
+ assert.equal(repeated.grants[0].sourceId,repeated.grants[1].sourceId);
+ assert.equal(bindEncounterRegeneration([p],[],[]).blocked.length,1);
+ assert.equal(bindEncounterRegeneration([p],[],[recipients[0],recipients[0]]).grants.length,0);
+ assert.equal(bindEncounterRegeneration([p],[],[{...recipients[0],sourceEnemyId:'foreign'}]).grants.length,0);
+ assert.equal(bindEncounterRegeneration([p],[],[{...recipients[0],side:'pc'}]).grants.length,0);
+ assert.equal(bindEncounterRegeneration([p],[],[{...recipients[0],isSummoned:true}]).blocked.length,1);
+ assert.equal(bindEncounterRegeneration([{...p,conditionalFlag:'spawn',spawnOnlyIfFlag:true}],[],[]).blocked.length,0);
+ assert.equal(bindEncounterRegeneration([{...p,conditionalFlag:'spawn',spawnOnlyIfFlag:true}],['spawn'],recipients).grants.length,1);
+ assert.deepEqual(bindEncounterRegeneration([{id:p.id,compendiumId:'unknown'}],[],recipients).grants,[]);
 }
