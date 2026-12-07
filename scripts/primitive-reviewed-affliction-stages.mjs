@@ -1,0 +1,59 @@
+// Independently reviewed source-pinned stage data; not a prose inference pass.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {lowerReviewedDuration} from '../src/lib/rules/effects/reviewedDurationTranslation.ts';
+import {stageEffectIds,validateReviewedAfflictionStageProfile} from '../src/lib/rules/integration/reviewedAfflictionStages.ts';
+const root=new URL('../data/pf2e-source/',import.meta.url);
+const read=file=>readFileSync(new URL(file,root),'utf8').trim().split('\n').map(JSON.parse);
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const approvals=JSON.parse(readFileSync(new URL('./primitive-affliction-stage-approvals.json',import.meta.url),'utf8'));
+const conditionCatalog=new Map(read('conditions-001.jsonl').map(x=>[x.id,x]));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function materializeReviewedAffliction(source,approval,identity,conditions=conditionCatalog){
+ if(!source||source.id!==identity.id||hash(source)!==identity.fingerprint||source.name!==approval.name||source.type!=='action'||
+    source.system.actionType?.value!=='passive'||source.system.actions?.value!==null||
+    !same(source.system.traits?.value,['disease'])||!same(source.system.rules,[])||
+    approval.kind!=='disease'||approval.save.statistic!=='fortitude'||!approval.stages.length)
+  throw Error('Stale or unsupported reviewed affliction source');
+ const grants=[],stages=[],description=['<p><strong>Saving Throw</strong> @Check[fortitude|dc:'+approval.save.dc+']</p>','<hr />'];
+ for(const [i,stage] of approval.stages.entries()){
+  const duration=lowerReviewedDuration(stage.duration);
+  if(!duration.ok||duration.template.kind!=='elapsed')throw Error('Unbound stage interval');
+  const members=[],labels=[];
+  for(const c of stage.conditions){
+   const actual=conditions.get(c.id);
+   if(!actual||hash(actual)!==c.fingerprint||actual.name!==c.name||actual.type!=='condition')throw Error('Stale reviewed condition identity');
+   members.push({conditionId:c.id,name:c.name,value:c.value});
+   labels.push('@UUID[Compendium.pf2e.conditionitems.Item.'+c.name+']{'+c.name+' '+c.value+'}');
+  }
+  // Match this deliberately bounded complete source format, not a regex
+  // guess about omitted qualifiers, conditions with recovery or other effects.
+  description.push('<p><strong>Stage '+(i+1)+'</strong> '+(labels.length?labels.join(' and '):'carrier with no ill effect')+' ('+stage.duration.value+' '+stage.duration.unit+')</p>');
+  grants.push(members);
+  stages.push({intervalSeconds:duration.template.seconds,effectIds:stageEffectIds(source.id,i+1,members)});
+ }
+ if(source.system.description?.value!==description.join('\n'))throw Error('Stage declaration does not exactly match independently reviewed profile');
+ const result={sourceId:source.id,sourceFingerprint:identity.fingerprint,save:approval.save,definition:{id:source.id,kind:approval.kind,stages},grants};
+ validateReviewedAfflictionStageProfile(result);
+ return result;
+}
+export function readReviewedAfflictionProfiles(){
+ const seen=new Set(),profiles=[];
+ for(const approval of approvals){
+  const docs=new Map(),visit=x=>{docs.set(x.id,x);for(const item of x.items??[])visit(item);};
+  for(const row of read(approval.archiveFile))visit(row);
+  for(const identity of approval.sources){
+   if(seen.has(identity.id))throw Error('Duplicate reviewed affliction source');
+   seen.add(identity.id);profiles.push(materializeReviewedAffliction(docs.get(identity.id),approval,identity));
+  }
+ }
+ return profiles;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const out=process.argv[2];if(!out)throw Error('Expected output path');
+ const profiles=readReviewedAfflictionProfiles();
+ writeFileSync(out,JSON.stringify({schemaVersion:1,profiles,productionActivated:0},null,2)+'\n',{flag:'wx'});
+ console.log('REVIEWED_AFFLICTION_STAGES '+JSON.stringify({sources:profiles.length,stages:profiles.reduce((n,p)=>n+p.grants.length,0),productionActivated:0}));
+}
