@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "decisions": [
+    {
+      "sourceLevel": 0,
+      "name": "Muscle Slicer",
+      "sourceId": "quest-for-the-frozen-flame-bestiary:koxcnymhEMtf0Uye/item:sRwTyFJSOBNlYBMe",
+      "sourceFingerprint": "144777ac5ac2d0c50e22c52bca36139a00087b55500814f144d2ba76ba53107a",
+      "occurrenceId": "3cfa98a1274d4c5429f63795f2d0e4d4edfe9b7d169124e1423bc2eea42cbb5b",
+      "path": [
+        "system",
+        "rules",
+        0,
+        "text",
+        48
+      ],
+      "reference": "Compendium.pf2e.conditionitems.Item.Off-Guard",
+      "targetId": "conditions:AJh5ex99aV6VTggg",
+      "targetFingerprint": "839f6564f3ed2e3042f568fc90607306776a32867661b6591edb7b34648b7866",
+      "anchorSpan": [
+        48,
+        100
+      ],
+      "raw": "A target critically hit by a hunter's Strike is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the end of its next turn.",
+      "pairedDescriptionOccurrenceId": "fe6a17c0fed43e5724bad322564fa1068cc791d25870489e6353dd980f40a919",
+      "pairedDescriptionGroupOrdinal": 15625,
+      "pairedDescriptionBatch": "batch-051.json",
+      "disposition": "corroborating-rule-reference",
+      "family": "composition.prose-review / condition.apply",
+      "rationale": "The criticalSuccess attack Note is presentation-only and repeats the identical description rule classified as a mechanical dependency in batch 051. Keep the critical-hit target Off-Guard through its next turn end as a single executable dependency; do not independently apply the condition from the note."
+    }
+  ]
+}
