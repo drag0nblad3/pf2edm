@@ -54,6 +54,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/primitive-canonical-wiring.test.mjs
+      - run: bun tests/primitive-execution-wiring.test.mjs
       - run: bun tests/rules-primitive-native-binding.test.ts
       - run: bun tests/rules-primitive-source-bundle.cases.ts
       - run: bun tests/rules-reviewed-lifecycle-effects.cases.ts
@@ -66,6 +67,8 @@ jobs:
       - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content" --localization "$RUNNER_TEMP/pf2e-en.json"
       - run: bun scripts/primitive-catalog-wiring.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/catalog-wiring"
       - run: bun scripts/primitive-canonical-wiring.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/canonical-wiring"
+      - run: bun scripts/primitive-canonical-reference-wiring.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/canonical-references"
+      - run: bun scripts/primitive-strike-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/strike-gameplay-sweep.json"
       - run: node scripts/primitive-compilation-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/compilation-census.json"
       - run: node scripts/primitive-outcome-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/outcome-census.json"
       - run: bun scripts/primitive-outcome-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/outcome-census.json" "$RUNNER_TEMP/primitive-content/outcome-native-sweep.json"
@@ -73,6 +76,7 @@ jobs:
       - run: node scripts/primitive-batch-backlog.mjs "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/batch-backlog.json"
       - run: bun scripts/primitive-translated-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/translated-native-sweep.json"
       - run: bun scripts/primitive-published-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/published-gameplay-sweep.json"
+      - run: bun scripts/primitive-published-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/expanded-gameplay-sweep.json" --expanded
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
