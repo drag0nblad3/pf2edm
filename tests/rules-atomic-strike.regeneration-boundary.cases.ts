@@ -55,6 +55,7 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
   const i=actors.findIndex(a=>a.id===g.recipientId),o=census.rows[i].occurrences[0];
   assert.equal(g.sourceId,o.itemId+'/rule:'+o.index);
   assert.equal(g.amount,o.rule.value);
+  assert.ok('deactivatedBy' in o.rule);
   assert.deepEqual(g.deactivationTypes,o.rule.deactivatedBy);
  }
  const parent=census.rows.find(r=>r.status==='static-reviewed')!.parentId;
