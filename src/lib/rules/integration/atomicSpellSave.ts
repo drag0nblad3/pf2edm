@@ -20,7 +20,7 @@ import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spell
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {checkLineAndCover,getTargetVisibilityState,hasCondition} from '../../combatEngine';
+import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {rollFormula} from '../../pf2eRules';
 import {rollSpellDamagePackets,addSpellStatusDamage,sorcerousPotency} from '../../spellEffects';
 import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
@@ -29,8 +29,7 @@ import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,paySaveHeroPoint,resolveSaveWithHeroPoint,type DamageDecision} from './nativeDamageWindows';
-import {ancestryLuckOptions,ancestryMagicSaveReactions} from '../../ancestryReactions';
-import {damageReactionCandidate} from './damageReactionEligibility';
+import {recipientCapabilityIssue} from './atomicSpellSaveRecipients';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {composeSaveBatch} from './saveOutcomeBatch';
@@ -99,15 +98,6 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  }
-function recipientCapabilityIssue(state:readonly Combatant[],caster:Combatant,targetId:string,g:StrikeGeometry,area:boolean,spell:SpellEntry):string|undefined{
- const target=actorFor(state,targetId);
- if(!target||target.defeated||state.filter(c=>c.id===targetId).length!==1||(!area&&(target.side!=='enemy'||caster.id===target.id)))return 'Invalid recipient';
- const familiar=g.defensiveWindows&&!g.reviewedAuras&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId;
- if(!familiar&&(target.masterCombatantId||target.companionKind||state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon')))return 'Linked target not migrated';
- if((!g.defensiveWindows||g.reviewedAuras)&&(target.reactionAvailable&&hasCondition(target,'Magic Shield')||damageReactionCandidate(state,target.id,true)))return 'Defensive reaction window not migrated';
- if(target.side==='pc'&&(target.heroPoints>0&&(!g.outcomeWindows||g.reviewedAuras)||ancestryLuckOptions(target,{kind:'save',save:spell.saveType!},'failure').length||ancestryMagicSaveReactions(target,spell.traits,true).length))return 'Save outcome choice or ancestry reaction not yet migrated';
- if(!area&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden/undetected target selection not migrated';
-}
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string,windows?:ReturnType<typeof createDamageWindows>){
  const caster=actorFor(state,casterId)!;
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
