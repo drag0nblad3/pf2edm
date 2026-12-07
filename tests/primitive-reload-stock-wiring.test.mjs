@@ -15,7 +15,7 @@ for(const [id,weaponId,ammoId] of [
  const row=classifyReloadStock(root,strike);
  assert.equal(row.stage,'stock-binding-candidate',JSON.stringify(row));
  assert.equal(row.ammoId,root.id+'/item:'+ammoId);assert.equal(row.quantity,20);
- assert.equal(row.productionActivated,false);assert.deepEqual(probeReloadStock(row),{fixtureUses:20,exhaustionRejected:true,foreignEncounterRejected:true});
+ assert.equal(row.productionActivated,false);assert.equal(row.initialReadiness,'held');assert.deepEqual(probeReloadStock(row),{fixtureUses:20,exhaustionRejected:true,foreignEncounterRejected:true});
  const edited=structuredClone(root),ammo=edited.items.find(i=>i.sourceId===ammoId);
  ammo.system.quantity=0;assert.equal(classifyReloadStock(edited,strike).reason,'nonordinary-ammunition-stock');
  ammo.system.quantity=20;edited.items.push({...ammo,sourceId:'duplicate',id:edited.id+'/item:duplicate'});
@@ -28,6 +28,11 @@ for(const [id,weaponId,ammoId] of [
  const shared=structuredClone(root);const other=shared.items.find(i=>i.id===row.weaponId);
  shared.items.push({...other,id:shared.id+'/item:other',sourceId:'other',name:'Other weapon'});
  assert.equal(classifyReloadStock(shared,strike).reason,'shared-ammunition-or-strike-selection');
+ const stowed=structuredClone(root),stowedWeapon=stowed.items.find(i=>i.id===row.weaponId);
+ stowedWeapon.system.equipped.carryType='worn';stowedWeapon.system.equipped.handsHeld=0;
+ const worn=classifyReloadStock(stowed,strike);assert.equal(worn.stage,'stock-binding-candidate');assert.equal(worn.initialReadiness,'requires-draw');assert.equal(worn.requiredHands,1);assert.equal(worn.productionActivated,false);assert.ok(worn.remainingOwners.includes('draw-and-stow-action-owner'));assert.equal(probeReloadStock(worn).fixtureUses,20);
+ stowedWeapon.system.range++;assert.equal(classifyReloadStock(stowed,strike).reason,'carried-weapon-mechanical-mismatch');
  const forged={...strike,id:strike.id+'-forged'};assert.equal(classifyReloadStock(root,forged).reason,'invalid-source-identity');
+ const tampered=structuredClone(strike);tampered.system.bonus.value++;assert.equal(classifyReloadStock(root,tampered).reason,'invalid-source-identity');
 }
 console.log('Pinned crossbow and sling stock candidate and native finite ledger regressions passed');

@@ -1,0 +1,45 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "parentId": "pathfinder-monster-core:63gNd2JNUDcAjYzo",
+      "weaponId": "2vwlAmF93myITMjw",
+      "carriedId": "z8yxU7lZDb999lzO",
+      "ammoId": "lAj5MLMgEuc6F4ov",
+      "quantity": 20,
+      "hands": 1
+    },
+    {
+      "parentId": "pathfinder-monster-core:PcHQDmPTztw32PhL",
+      "weaponId": "38uEEYKxUvG8TDFw",
+      "carriedId": "5IzoN6IwHOIwWFf6",
+      "ammoId": "kiScwKTHJeIoNHIA",
+      "quantity": 20,
+      "hands": 2
+    },
+    {
+      "parentId": "pathfinder-monster-core:s2TkernjfKVEhlJY",
+      "weaponId": "GIxGQeMwhYMa5aqt",
+      "carriedId": "EM5YrIoWsyM75aDz",
+      "ammoId": "69p7AArKc2ZHuBbA",
+      "quantity": 10,
+      "hands": 1
+    },
+    {
+      "parentId": "pathfinder-monster-core:2k0JX3RFTVRf0KS2",
+      "weaponId": "ib3hNOxGFodAt0fV",
+      "carriedId": "QjEyKTWMow56zMo9",
+      "ammoId": "WL2UAhD3FFsA1ymO",
+      "quantity": 20,
+      "hands": 1
+    },
+    {
+      "parentId": "pathfinder-monster-core:C1gYuDSwTkTIkAcC",
+      "weaponId": "4jo5EjR59Kycpzcy",
+      "carriedId": "DIGUkGCzMwTzIpZl",
+      "ammoId": "7Drv1i3ARfXHxjzO",
+      "quantity": 20,
+      "hands": 1
+    }
+  ]
+}

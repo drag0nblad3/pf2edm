@@ -7,21 +7,12 @@ import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type Ability
 import {weaponReadyEffect} from './weaponReadiness';
 import {exactPublishedRangedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';
 
-const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-/** Exact candidate cohort reviewed against the pinned archive. The test
- * rederives each carried weapon/stock link and hand count using the census.
- * This is declaration data, not five different action implementations. */
-export const publishedReloadSources=[
- ['63gNd2JNUDcAjYzo','2vwlAmF93myITMjw','z8yxU7lZDb999lzO','lAj5MLMgEuc6F4ov',20,1],
- ['PcHQDmPTztw32PhL','38uEEYKxUvG8TDFw','5IzoN6IwHOIwWFf6','kiScwKTHJeIoNHIA',20,2],
- ['s2TkernjfKVEhlJY','GIxGQeMwhYMa5aqt','EM5YrIoWsyM75aDz','69p7AArKc2ZHuBbA',10,1],
- ['2k0JX3RFTVRf0KS2','ib3hNOxGFodAt0fV','QjEyKTWMow56zMo9','WL2UAhD3FFsA1ymO',20,1],
- ['C1gYuDSwTkTIkAcC','4jo5EjR59Kycpzcy','DIGUkGCzMwTzIpZl','7Drv1i3ARfXHxjzO',20,1],
-] as const;
-const rows=publishedReloadSources.map(([id,weaponId,carriedId,ammoId,quantity,hands])=>{
- const parentId='pathfinder-monster-core:'+id;
- return {parentId,weaponId,carriedId,ammoId,quantity,hands,key:parentId+'/item:'+ammoId,actionId:'reload:'+parentId+'/item:'+weaponId};
-});
+import catalog from '../../../data/compendium/runtime-monster-reload.json';
+const revision=catalog.revision;
+/** Declaration data shared with the independently derived actor-root owner.
+ * The fixture rederives the carried weapon, stock and grip links. */
+export const publishedReloadSources=catalog.records.map(r=>[r.parentId.split(':')[1],r.weaponId,r.carriedId,r.ammoId,r.quantity,r.hands] as const);
+const rows=catalog.records.map(r=>({...r,key:r.parentId+'/item:'+r.ammoId,actionId:'reload:'+r.parentId+'/item:'+r.weaponId}));
 type Binding=typeof rows[number];
 const byAction=new Map(rows.map(row=>[row.actionId,row]));
 function ownsRoot(a:Combatant,b:Binding){

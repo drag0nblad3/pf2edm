@@ -24,6 +24,7 @@ on:
       - 'tests/primitive-published-maneuvers.test.mjs'
       - 'src/lib/rules/integration/strikeTraitAdmission.ts'
       - 'src/lib/rules/integration/publishedReloadStock.ts'
+      - 'src/data/compendium/runtime-monster-reload.json'
       - 'src/lib/rules/integration/strikeChanges.ts'
       - 'src/lib/rules/integration/npcCombatInventory.ts'
       - 'src/lib/rules/integration/combatConditionModifiers.ts'
