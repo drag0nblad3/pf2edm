@@ -1,3 +1,4 @@
+import {routeNativePlannedAttack,type NativeAttackBinding} from '../src/lib/rules/integration/nativePlannedAttack';
 import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
@@ -175,4 +176,30 @@ assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,
  assert.equal(ordinaryTurn.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,1);
  assert.equal(protectedTurn.snapshot.receipts[0].changes.find(c=>c.type==='lifecycle.turn-boundary')?.data.nextIndex,2);
  assert.deepEqual(resumeEndTurn(protectedTurn.snapshot,accept,geom,reload.revision,new SeededRandom(1)).snapshot,protectedTurn.snapshot);
+}
+
+ // Actual native planned attack uses the shared decision, not legacy board mutation.
+{
+ const shielded:Combatant={...hero,currentHp:20,maxHp:20,conditions:[{name:'Magic Shield',value:5}]};
+ const state=initialCombatantSnapshot([enemy,shielded]);
+ const request={id:'native-planned-shield',actorId:enemy.id,targetIds:[hero.id],actionId:'fixture:planned-attack'};
+ const binding:NativeAttackBinding={source:{id:request.actionId,kind:'basic',name:'Fixture attack'},cost:1,traits:['attack'],damageWindows:true,issue:()=>undefined,
+  plan:(actors,rng)=>({state:actors.map(a=>a.id===enemy.id?{...a,actionsRemaining:a.actionsRemaining-1}:a),label:'Fixture attack',damage:[{targetId:hero.id,type:'force',amount:Math.floor(rng.next()*4)+9,isCrit:false,magical:true}]})};
+ const rng=new SeededRandom(42),geometry=defensiveGeometry.strike;
+ const pending=routeNativePlannedAttack(state,request,geometry,binding,rng);
+ assert.ok(pending.kind==='native'&&pending.result.status==='pending');
+ if(pending.kind!=='native'||pending.result.status!=='pending')throw Error('Missing planned damage window');
+ assert.deepEqual(pending.result.snapshot.state,state.state);
+ const restored=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:pending.result.snapshot,ownerId:enemy.id}),identity).snapshot;
+ const prompt=pendingCombatPrompt(restored)!;
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const a=routeNativePlannedAttack(restored,request,geometry,binding,new SeededRandom(1),accept);
+ const b=routeNativePlannedAttack(restored,request,geometry,binding,new SeededRandom(2),decline);
+ assert.ok(a.kind==='native'&&a.result.status==='completed'&&b.kind==='native'&&b.result.status==='completed');
+ if(a.kind!=='native'||b.kind!=='native')throw Error('Planned damage route unavailable');
+ assert.equal(a.result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(a.result.snapshot.state[1].currentHp,b.result.snapshot.state[1].currentHp+5);
+ assert.equal(a.result.snapshot.state[1].reactionAvailable,false);
+ assert.equal(b.result.snapshot.state[1].reactionAvailable,true);
+ assert.equal(a.result.snapshot.state[1].conditions.some(c=>c.name==='Shield Spell Immunity'),true);
 }
