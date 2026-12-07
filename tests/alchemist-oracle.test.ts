@@ -221,3 +221,27 @@ const dedThrow = planBombStrike(dedVial.state, alchDedActor.id, alchDedActor.id,
 assert.ok(dedThrow.ok && dedThrow.plan.total - dedThrow.plan.natural >= 2 + 2, 'trained in alchemical bombs');
 
 console.log('alchemist-oracle: ok');
+
+import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+const bombSnapshot=initialCombatantSnapshot([...withFire,ally]);
+const bombGeometry={encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:fum.id};
+const nativeBomb=routeNativeBomb(bombSnapshot,'native-bomb',fum.id,'foe',{kind:'held',itemId:'af'},bombGeometry,rng(0.99,0.5));
+assert.equal(nativeBomb.kind,'native');
+if(nativeBomb.kind==='native'){
+ assert.equal(nativeBomb.result.status,'completed');
+ const after=nativeBomb.result.snapshot.state;
+ assert.equal(after.find(c=>c.id===fum.id)?.actionsRemaining,2);
+ assert.equal(after.find(c=>c.id===fum.id)?.consumables?.find(i=>i.id==='af')?.usedThisSession,1);
+ assert.ok(after.find(c=>c.id==='foe')!.currentHp<bombSnapshot.state.find(c=>c.id==='foe')!.currentHp);
+ assert.equal(after.find(c=>c.id==='ally')?.currentHp,ally.currentHp);
+}
+assert.equal(bombSnapshot.state.find(c=>c.id===fum.id)?.consumables?.find(i=>i.id==='af')?.usedThisSession,0);
+const nativeQuickBomb=routeNativeBomb(initialCombatantSnapshot(state),'native-quick-bomb',fum.id,'foe',{kind:'quick',choice:{mode:'quick-vial',damageType:'cold'}},bombGeometry,rng(0.99,0.5));
+assert.equal(nativeQuickBomb.kind,'native');
+if(nativeQuickBomb.kind==='native'){
+ assert.equal(nativeQuickBomb.result.status,'completed');
+ const after=nativeQuickBomb.result.snapshot.state.find(c=>c.id===fum.id)!;
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.find(i=>i.id==='alchemy:native-quick-bomb')?.usedThisSession,1);
+}

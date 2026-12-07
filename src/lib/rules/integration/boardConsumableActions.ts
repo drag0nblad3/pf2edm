@@ -60,6 +60,7 @@ type SpawnVfx = (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
 type ShowResultBanner = (banner: Omit<CombatResultBanner, 'id'>, durationMs?: number) => void;
 interface BoardConsumableContext {
   pendingHeroReroll: PendingHeroReroll | null;
+  tryNativeBomb?:(itemId:string,targetId:string)=>boolean;
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
   combatants: Combatant[];
@@ -79,7 +80,7 @@ interface BoardConsumableContext {
 }
 
 /** Legacy consumable execution, preserving targeting, action spending and inventory accounting. */
-export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string): void {
+export function executeBoardConsumable({ pendingHeroReroll, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string): void {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
@@ -94,6 +95,7 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
         ? selectedTarget
         : combatants.filter(c => c.side !== activeCombatant.side && !c.defeated).sort((a, b) => distBetween(activeCombatant, a) - distBetween(activeCombatant, b))[0];
       if (!target) { showResultBanner({ actorName: activeCombatant.name, actionName: item.name, headline: 'No Target', detail: 'Select an enemy to throw at.', tone: 'info' }); return; }
+      if(tryNativeBomb?.(item.id,target.id))return;
       const rnd = replayableRandom();
       // Burn It!: fire alchemical items gain a status bonus of a quarter of the item level (minimum +1).
       const burnIt = burnItSpellBonus(activeCombatant, (item.itemLevel ?? 0) / 2, [{ type: item.damageType ?? 'acid', amount: 1 }]);
