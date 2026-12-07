@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import { expectedAncestryAuthority } from '../lib/rules/integration/ancestryAuthority';
 import { encounterRoundSeconds, encounterTimeScope } from '../lib/rules/integration/encounterTime';
 import { projectBattlefieldTiles } from '../lib/rules/integration/battlefieldObjects';
@@ -28,7 +29,7 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const [trustedDiehard]=useState(()=>expectedDiehardAcquisitions(party));
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(campaignStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
