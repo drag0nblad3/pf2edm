@@ -3,7 +3,7 @@ import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {MONSTER_GRAB,monsterGrabDefinition,readGrab,reviewedGrabWeapon,pharyngealJawsBonus} from './monsterGrab';
+import {MONSTER_GRAB,monsterGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers} from './monsterGrab';
 import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
 import {STRIKE_FOLLOWUP,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
 import {getTargetVisibilityState} from '../combat/visibility';
@@ -59,7 +59,9 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
   if(p.renewHold){
    const name=old?.name??outcome;
    if(name!=='Grabbed'&&name!=='Restrained')throw Error('Invalid hold outcome');
-   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(old&&pharyngealJawsBonus(a,t)===2?{pharyngealJaws:true as const}:{})};
+   const grants=old?validatedHoldModifiers(a,t,old):[];
+   if(!grants)throw Error('Invalid renewed hold grants');
+   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
    return {...c,conditions:[...c.conditions.filter(v=>v!==old),condition]};
   }
   return {...c,conditions:addOrUpdateCondition(c.conditions,{name:outcome})};

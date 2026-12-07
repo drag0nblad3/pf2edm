@@ -160,8 +160,8 @@ export interface ConditionInstance {
   aidSkill?: SkillKey;
   hymnRoundsRemaining?:number;
   hymnSustainedThisTurn?:boolean;
-  /** Exact Giant Moray Eel hold strengthened by Pharyngeal Jaws. */
-  pharyngealJaws?: true;
+  /** Source-owned statistic contributions that expire with this physical hold. */
+  holdModifiers?: readonly import('../../lib/rules/integration/heldDamageDefinitions').HoldModifierGrant[];
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */

@@ -1,4 +1,7 @@
-import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {equalJson,isJson} from '../core/predicates';
+import {stackModifiers} from '../resolution/modifiers';
+import {MORAY_HOLD_SOURCE,morayHoldModifiers,type HoldModifierGrant,type HoldModifierSelector} from './heldDamageDefinitions';
+import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {strikeFollowupEffect,holdPolicy} from './strikeFollowupDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
@@ -37,19 +40,48 @@ export function reviewedMorayPharyngealJaws(a:Combatant):WeaponAttack|undefined{
  const w=a.weapons?.find(v=>v.id===MORAY_JAWS);
  return w&&reviewedGrabWeapon(a,w)&&a.abilities?.filter(v=>v.name==='Pharyngeal Jaws').length===1&&a.abilities.some(v=>v.name==='Pharyngeal Jaws'&&v.type==='manual'&&v.actions===2&&v.traits?.length===0&&v.description.replace(/\s+/g,' ')===pharyngealText)?w:undefined;
 }
-export function pharyngealJawsBonus(a:Combatant|undefined,t:Combatant):number{
- if(!a||a.defeated||a.currentHp<=0||!reviewedMorayPharyngealJaws(a)||t.side==='enemy')return 0;
- const rows=t.conditions?.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===a.id);
- return rows?.length===1&&rows[0].pharyngealJaws===true&&rows[0].expiresOnId===a.id&&rows[0].expiresAt==='end'&&[1,2].includes(rows[0].durationRounds??0)?2:0;
+/** Only reviewed source-owned contributions are valid, and only on the
+ * holder's exact live condition. Unknown selectors, altered values and
+ * duplicate grants never become statistic inputs. */
+export function validatedHoldModifiers(a:Combatant|undefined,t:Combatant,c:ConditionInstance):readonly HoldModifierGrant[]|undefined{
+ const rows=c.holdModifiers;
+ if(rows===undefined)return [];
+ if(!a||a.defeated||a.currentHp<=0||t.side==='enemy'||t.defeated||
+    (c.name!=='Grabbed'&&c.name!=='Restrained')||c.sourceId!==a.id||c.expiresOnId!==a.id||c.expiresAt!=='end'||![1,2].includes(c.durationRounds??0)||
+    t.conditions.filter(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===a.id).length!==1||
+    !Array.isArray(rows)||!rows.length||rows.length>16)return;
+ const ids=new Set<string>();
+ for(const row of rows){
+  if(!row||!isJson(row))return;
+  const key=JSON.stringify([row.sourceId,row.selector]);
+  if(ids.has(key))return;
+  ids.add(key);
+  const expected=row.sourceId===MORAY_HOLD_SOURCE&&reviewedMorayPharyngealJaws(a)?morayHoldModifiers.find(m=>m.selector===row.selector):undefined;
+  if(!expected||!isJson(expected)||!equalJson(row,expected))return;
+ }
+ // Each reviewed grant must carry its full declared selector set.
+ if(rows.length!==morayHoldModifiers.length)return;
+ return rows;
 }
-/** Validate persisted marker ownership; duration is the underlying hold clock. */
-export function pharyngealJawsCheckpointIssue(state:readonly Combatant[]):string|undefined{
+export function heldStatisticModifier(a:Combatant|undefined,t:Combatant,selector:HoldModifierSelector):number{
+ if(!a)return 0;
+ const rows=t.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===a.id);
+ if(rows.length!==1)return 0;
+ const grants=validatedHoldModifiers(a,t,rows[0]);
+ return grants?stackModifiers(grants.filter(m=>m.selector===selector).map(m=>({source:m.sourceId,type:m.type,value:m.value}))).total:0;
+}
+export function pharyngealJawsBonus(a:Combatant|undefined,t:Combatant):number{
+ return heldStatisticModifier(a,t,'escape-dc');
+}
+export function holdModifiersCheckpointIssue(state:readonly Combatant[]):string|undefined{
  for(const t of state)for(const c of t.conditions??[]){
-  if(c.pharyngealJaws===undefined)continue;
+  if(c.holdModifiers===undefined)continue;
   const a=state.find(v=>v.id===c.sourceId);
-  if(c.pharyngealJaws!==true||(c.name!=='Grabbed'&&c.name!=='Restrained')||pharyngealJawsBonus(a,t)!==2)return 'Invalid Pharyngeal Jaws hold';
+  if(!validatedHoldModifiers(a,t,c))return 'Invalid source-owned hold modifiers';
  }
 }
+/** Compatibility facade for callers of the former source-specific validator. */
+export const pharyngealJawsCheckpointIssue=holdModifiersCheckpointIssue;
 const held=(c:Combatant)=>c.conditions.filter(v=>v.name==='Grabbed'||v.name==='Restrained');
 const ownHold=(a:Combatant,t:Combatant)=>held(t).find(v=>v.sourceId===a.id);
 /** Incapacitated/dead reviewed holders cannot maintain their grip. Only
