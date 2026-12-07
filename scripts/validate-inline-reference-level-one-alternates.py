@@ -1,4 +1,4 @@
-"""Validate manually reviewed level-1 non-description UUID occurrences.
+"""Validate manually reviewed level-1 and level-2 non-description UUID occurrences.
 
 The regular description-group ordinals are unchanged. This packet cannot activate
 rules; it verifies literal presentation mutations, roll notes, and GM prose.
@@ -17,6 +17,9 @@ RAW_FILES = {
     'campaign-effects-001.jsonl': 'a436a2ec75a0b245a40ba01a008e58762a3e01967113af9b55b2ac219ddc6c4f',
     'equipment-003.jsonl': '994be3c19ddaa3a518f5232150a312fbdefc62de35b662128305d3f8f7597d20',
 }
+LEVEL_TWO_RAW_FILES = {
+    'spells-001.jsonl': 'ad5380184b1b1b1df475dab17cad57fbd25dcb4e51a1fa94865e3f51868ac7b2',
+}
 DISPOSITIONS = {'descriptive-reference', 'corroborating-rule-reference',
                 'mechanical-dependency', 'mechanical-constraint', 'unresolved-intent'}
 
@@ -31,9 +34,9 @@ def digest(value):
                                      separators=(',', ':')).encode()).hexdigest()
 
 
-def raw_lookup(root):
+def raw_lookup(root, source_level=1):
     records = {}
-    for name, expected in RAW_FILES.items():
+    for name, expected in (RAW_FILES if source_level == 1 else LEVEL_TWO_RAW_FILES).items():
         raw = (Path(root) / name).read_bytes()
         require(hashlib.sha256(raw).hexdigest() == expected, 'Raw archive hash mismatch: ' + name)
         records[name] = {row['id']: row for row in map(json.loads, raw.splitlines())}
@@ -72,7 +75,9 @@ def evidence(source, edge, lookup):
     return value
 
 
-def collect(artifact, lookup):
+def collect(artifact, lookup, source_level=1):
+    require(source_level in (1, 2), 'Unsupported source level')
+    expected_count = {1: 65, 2: 17}[source_level]
     with zipfile.ZipFile(artifact) as z:
         def lines(name):
             with z.open(name) as f:
@@ -97,12 +102,12 @@ def collect(artifact, lookup):
             level = s.get('priorityLevel')
             if level is None:
                 level = s.get('level')
-            if level != 1:
+            if level != source_level:
                 continue
             for e in edges.get(s['id'], []):
                 oid = digest([s['id'], s['sourceFingerprint'], e['path'], e['reference'], e['targetId'], e['targetFingerprint']])
                 rows.append((oid, e, evidence(s, e, lookup)))
-    require(len(rows) == 65 and len({r[0] for r in rows}) == 65, 'Alternate path census mismatch')
+    require(len(rows) == expected_count and len({r[0] for r in rows}) == expected_count, 'Alternate path census mismatch')
     require(all(fps.get(e['targetId']) == e['targetFingerprint'] for _, e, _ in rows), 'Target fingerprint mismatch')
     return rows
 
@@ -127,5 +132,6 @@ if __name__ == '__main__':
     p.add_argument('artifact')
     p.add_argument('packet')
     p.add_argument('--source-root', default='data/pf2e-source')
+    p.add_argument('--level', type=int, choices=(1, 2), default=1)
     args = p.parse_args()
-    print(json.dumps(validate(collect(args.artifact, raw_lookup(args.source_root)), json.loads(Path(args.packet).read_text())), sort_keys=True))
+    print(json.dumps(validate(collect(args.artifact, raw_lookup(args.source_root, args.level), args.level), json.loads(Path(args.packet).read_text())), sort_keys=True))

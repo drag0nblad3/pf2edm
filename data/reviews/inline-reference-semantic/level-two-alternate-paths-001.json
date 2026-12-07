@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "occurrences": 17,
+    "manifestSha256": "f7c70ca9d2211ae9a747c59045b793140392b7b7a982f59c75565721e11df125"
+  },
+  "decisions": [
+    [
+      [
+        0
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Geomancer displays aquatic effect for water spells under matching terrain without shift, terrain attunement, or attunement shift predicates. ItemAlteration appends description text only; not independent effect activation."
+    ],
+    [
+      [
+        1
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Geomancer displays arctic effect for cold spells under matching terrain without shift, terrain attunement, or attunement shift predicates. ItemAlteration appends description text only; not independent effect activation."
+    ],
+    [
+      [
+        2
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Geomancer displays mountain effect for earth spells under matching terrain without shift, terrain attunement, or attunement shift predicates. ItemAlteration appends description text only; not independent effect activation."
+    ],
+    [
+      [
+        3
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Geomancer displays plains effect for plant spells under matching terrain without shift, terrain attunement, or attunement shift predicates. ItemAlteration appends description text only; not independent effect activation."
+    ],
+    [
+      [
+        4
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Geomancer displays underground effect for earth spells under matching terrain without shift, terrain attunement, or attunement shift predicates. ItemAlteration appends description text only; not independent effect activation."
+    ],
+    [
+      [
+        5
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Energy Ablation displays effect for spellshape-active qualifying acid, cold, electricity, force, sonic, vitality or void spells. ItemAlteration appends description text only; not independent effect activation."
+    ],
+    [
+      [
+        7
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Mental Balm displays effect on psi-cantrip with matching alternate amp. ItemAlteration appends description text only; not independent effect activation."
+    ],
+    [
+      [
+        6
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Mortal Healing Note repeats Treat Wounds success upgraded if no divine healing in prior 24 hours, no second check or healing."
+    ],
+    [
+      [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Brutal Beating critical strike damage note repeats description Frightened 1 and optional 10-foot forced movement, including named Cog variant; no duplicate application."
+    ],
+    [
+      [
+        14
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Reaver Howl Note duplicates one Demoralize roll against individual non-Burning Mammoth Will DCs within 30 feet and waives language penalty."
+    ],
+    [
+      [
+        15
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "GM introduction describes development of Open the Wall of Ghosts from Consecrate and other research; does not require separately casting Consecrate as part of this ritual."
+    ],
+    [
+      [
+        16
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Critical-success effect link follows explicit +2 status AC/save bonus for primary and secondary casters inside wall. Compare child scope and expiry before binding; do not activate separately."
+    ]
+  ]
+}
