@@ -6,6 +6,7 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import readline from 'node:readline';
+import {probeNormalizedPacket} from './primitive-damage-packet-wiring.mjs';
 import {createBindingProbe,inspectRow} from './primitive-catalog-wiring.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry.ts';
@@ -30,7 +31,6 @@ const issue=(code,message)=>({code,message});
 const yes=(owner,evidence,remaining='source-instance authority required')=>({stage:'native-shape-bound',owner,evidence,issues:[issue('instance-authority',remaining)]});
 const no=(owner,code,message)=>({stage:'native-owner-gap',owner,issues:[issue(code,message)]});
 const pool={regular:3,quickened:0,quickenedActions:[],reactionAvailable:true};
-const damageTypes=new Set(['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const parseCost=v=>{
  if(!exact(v,['actionType','cost']))return;
  const {actionType:a,cost:c}=v;
@@ -39,7 +39,7 @@ const parseCost=v=>{
  if(a==='free'&&(c===null||c==='free')||a===null&&c==='free')return 0;
 };
 const fixedRange=v=>{if(!exact(v,['value'])||typeof v.value!=='string')return;const m=/^([1-9][0-9]{0,3}) feet?$/.exec(v.value);return m?Number(m[1]):v.value==='touch'?5:undefined;};
-export function probeDeclaration(field){
+export function probeDeclaration(field,sourceType){
  const v=field.input,p=field.primitive;
  if(p==='resource.cost'&&field.evidence==='system.actionType/actions/time'){
   const cost=parseCost(v);
@@ -68,9 +68,9 @@ export function probeDeclaration(field){
   return yes('bindDurationTemplate',{template:lowered.template,fixture:bound},'Actual application owner, clock and expiration dispatch required');
  }
  if(p==='damage.combat-application'&&field.evidence?.startsWith('system.damage.')){
-  if(!object(v)||!damageTypes.has(v.type)||v.applyMod!==false||v.category!==null||JSON.stringify(v.kinds)!=='["damage"]'||JSON.stringify(v.materials)!=='[]'||!bindReviewedFormula(v.formula))
-   return no('bindReviewedFormula','damage-packet-policy','Nonliteral, special, multi-role or unbound packet policy');
-  return yes('bindReviewedFormula',{formula:v.formula,type:v.type},'Native damage settlement, shared roll, IWR and packet ownership still required');
+  const result=probeNormalizedPacket(v,sourceType);
+  if(!result.ok)return no('native-damage-packet',result.code,result.message);
+  return yes(result.owner,{packet:result.packet,fixture:result.fixture,requires:result.requires},result.requires.join('; '));
  }
  return null;
 }
@@ -131,7 +131,7 @@ export function inspectCanonical(group,row,probe){
  const entries=result.entries.map(e=>{
   if(e.lane==='source-declaration'){
    const field=d.fields.find(f=>f.evidence===e.evidence&&e.id==='field:'+d.fields.indexOf(f));
-   const b=field&&probeDeclaration(field);
+   const b=field&&probeDeclaration(field,row.type);
    if(b)return {...e,...b};
   }
   if(e.lane==='structured-rule'){
