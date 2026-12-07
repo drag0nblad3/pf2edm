@@ -8,8 +8,7 @@ import {applyCombatDamage} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {reconcileCombatMutation} from './basicCombatState';
 import {planBoneArmor} from './ruggedTravel';
-import {phaseFamiliarCandidate} from './witchHexEffects';
-import {hasCondition} from '../combat/conditionState';
+import {damageReactionCandidate} from './damageReactionEligibility';
 import {deduceBaseTargetFromRoll,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import type {StrikeGeometry} from './atomicStrike';
 
@@ -32,7 +31,7 @@ export interface NativeAttackBinding {
  plan(state:readonly Combatant[],random:RandomSource):PlannedAttackOutcome;
 }
 export function attackDamageReactionIssue(state:readonly Combatant[],target:Combatant,magical:boolean){
- return phaseFamiliarCandidate(state,target.id)||magical&&target.side==='pc'&&target.reactionAvailable&&hasCondition(target,'Magic Shield')?'Damage reaction not migrated':undefined;
+ return damageReactionCandidate(state,target.id,magical)?'Damage reaction not migrated':undefined;
 }
 function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:NativeAttackBinding,random:RandomSource){
  const reason=b.issue(state);if(reason)throw Error(reason);
@@ -52,7 +51,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
  for(const d of plan.damage){
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
-   if(attackDamageReactionIssue(working,victim,!!d.magical))throw Error('Damage reaction became eligible');
+   if(damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
    const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...(d.type==='bludgeoning'&&d.amount>0?{boneArmor:planBoneArmor(victim,working,g.tileMap)}:{})}},g.turnOwnerId,roll);
    working=result.state;
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},d.targetId);
