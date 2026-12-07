@@ -1,5 +1,5 @@
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
-import type {ActionRequest,RandomSource} from '../core/contracts';
+import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {cannotAct,hasCondition,checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
@@ -42,7 +42,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,featId:string,g:Strike
  // Preserve only the unambiguous visible, unobstructed target subset.
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.state==='hidden'||visibility.flatCheckDC||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Custom feat targeting not migrated';
- if(state.some(a=>a.regenerationState)||attackDamageReactionIssue(state,target,false))return 'Custom feat damage authority not available';
+ if(attackDamageReactionIssue(state,target,false))return 'Custom feat damage authority not available';
 }
 function plan(state:readonly Combatant[],r:ActionRequest,featId:string,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
  const reason=issue(state,r,featId,g);if(reason)throw Error(reason);
@@ -51,9 +51,9 @@ function plan(state:readonly Combatant[],r:ActionRequest,featId:string,g:StrikeG
  if(!debit)throw Error('Custom feat debit unavailable');
  return {state:applyCombatActionDebit(state,debit),label:feat.name,damage:[{targetId:r.targetIds[0],amount:rollReviewedFormula(p.formula,dieRollerFromRandom(random)),type:p.type,isCrit:false}]};
 }
-export function routeNativeAuthoredDamageFeat(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,featId:string,g:StrikeGeometry,random:RandomSource){
+export function routeNativeAuthoredDamageFeat(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,featId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:actionId(featId),choices:{featId}};
  const actor=snapshot.state.find(a=>a.id===actorId),feat=actor&&owned(actor,featId),p=profile(feat);
  const source={id:r.actionId,kind:'feat' as const,name:feat?.name??'Custom damage feat'};
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:p?.cost??1,traits:[],issue:s=>issue(s,r,featId,g),plan:(s,rng)=>plan(s,r,featId,g,rng)},random);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:p?.cost??1,traits:[],issue:s=>issue(s,r,featId,g),plan:(s,rng)=>plan(s,r,featId,g,rng)},random,decision);
 }
