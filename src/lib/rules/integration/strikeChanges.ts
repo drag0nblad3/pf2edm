@@ -1,3 +1,6 @@
+import {settlePreparedAid} from './preparedAid';
+import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
+import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
@@ -112,6 +115,19 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    }
    return next;
  }
+ if(change.type==='strike.prepared-aid'){
+   if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');
+   const next=settlePreparedAid(state,d.helpedId,change.entityId);
+   if(!next)throw Error('Prepared Aid unavailable');
+   return next;
+ }
+ if(change.type==='strike.phase-familiar')return applyPhaseFamiliarReactionChange(state,change);
+ if(change.type==='strike.magic-shield'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const next=actor&&magicShieldHardnessFor(actor)===d.hardness&&consumeMagicShieldBlock(actor);
+   if(!next)throw Error('Magic Shield block unavailable');
+   return state.map(c=>c.id===next.id?next:c);
+ }
  if(change.type==='strike.shield'){
    const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);
    if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
@@ -135,7 +151,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.damage'){
    const tape=[...(d.recoveryDice as readonly number[])];
    const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
-     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{})}},
+     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;});
    if(tape.length)throw Error('Unused recovery die');
    return result.state;
