@@ -36,7 +36,7 @@ export interface EncounterCheckpoint {
  version:1; identity:string; snapshot:RuleSnapshot<Combatant[]>;
  /** Reconstruct startup from independent sources, not a second actor copy. */
  startEvidence?:EncounterStartEvidence;
- /** Admission hint only: identity and independent replay still authorize the mode. */
+ /** Mode hint; replay authorizes. */
  nativeRegeneration?:true;
  ownerId:string; round:number; sequence:number; presentedReceipts:number;
  lightSources:MapLightSource[];darknessZones:DarknessZone[];
@@ -166,9 +166,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }
- // Aura saves require an independently established active application inventory,
- // authoritative clock and reconstructed battlefield. Pending transactions
- // require a separate working parent graph; do not silently accept one yet.
+ // Require independent aura inventory, clock and geometry; no pending aura graph yet.
  let auraAuthority:ReviewedAuraAuthority|undefined;
  if(value.auraGroups!==undefined||expectedAuras){
    if(!expectedAuras||!expectedBattlefield||!Array.isArray(value.auraGroups))throw Error('Aura checkpoint requires authoritative parent inventory and battlefield');
@@ -176,9 +174,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    auraAuthority='kind' in expectedAuras?(expectedAuras.kind==='paid-aura-census'?derivePaidAuraCheckpointAuthority(s,expectedBattlefield,tiles,expectedAuras,value.round):deriveIntrinsicAuraCheckpointAuthority(s.state,expectedBattlefield,tiles,expectedAuras)):expectedAuras;
    const issue=validateReviewedAuraRoster(s.state,expectedBattlefield,tiles,value.auraGroups,auraAuthority);if(issue)throw Error(issue);
  }
- // Component storage is generic; active groups still use their existing
- // authoritative validation above. A historical component receipt requires
- // an explicit complete independent census, even when none remain active.
+ // Active and historical components require the independent census.
  const hasComponentReceipts=s.receipts.some(r=>r.changes.some((c:import('../core/contracts').StateChange)=>c.type==='effect.target-outcome'));
  if(value.effectComponents!==undefined||expectedComposition||hasComponentReceipts){
    if(!expectedComposition||!Array.isArray(value.effectComponents))throw Error('Effect checkpoint requires authoritative component inventory');
@@ -229,8 +225,7 @@ export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,ide
  catch(e){return {status:'invalid',reason:e instanceof Error?e.message:String(e)};}
 }
 export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>){
- // Serialize the complete transaction, including recorded RNG, exactly once.
- // No receipt truncation: old request IDs are still replay protection.
+ // Retain complete RNG and receipt history for replay protection.
  const raw=JSON.stringify(value);
  decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard,expectedAuras,expectedRegeneration,expectedOwnedResources,expectedComposition);
  storage.setItem(key,raw);
