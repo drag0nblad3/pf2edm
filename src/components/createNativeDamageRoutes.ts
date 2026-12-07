@@ -1,3 +1,4 @@
+import {choosePublishedMonsterSave} from '../lib/rules/integration/publishedMonsterSaveAbilities';
 import {routeNativeAuthoredDamageFeat} from '../lib/rules/integration/nativeAuthoredDamageFeat';
 import {routeNativeDamageRequest} from '../lib/rules/integration/nativeDamageRequest';
 import {routeNativeAuthoredDamageItem} from '../lib/rules/integration/nativeAuthoredDamageItem';
@@ -71,7 +72,17 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     if(route.kind==='unsupported')return false;
     publishNativeActivity(route.result);return true;
  };
- return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeDamageFeat};
+ const tryNativeMonsterAbility=()=>{
+    const g=boardStrikeGeometry().strike;
+    if(!g||!activeCombatant||activeCombatant.side!=='enemy'||blocked())return false;
+    const request=choosePublishedMonsterSave(combatantSnapshot,activeCombatant.id,'board:monster-save:'+(pilotSequence.current+1),g);
+    if(!request)return false;
+    ++pilotSequence.current;
+    const native=routeNativeDamageRequest(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(native?.route.kind!=='native')return false;
+    return publishNativeActivity(native.route.result);
+ };
+ return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeDamageFeat,tryNativeMonsterAbility};
 }
 
 /** Reconstruct only known native binders from the original committed state

@@ -19,3 +19,4 @@ import './rules-atomic-strike.regeneration-vitality.cases';
 import './rules-atomic-strike.regeneration-held-actions.cases';
 import './rules-atomic-strike.regeneration-native-families.cases';
 import './rules-native-authored-feat-damage.cases';
+import './rules-atomic-strike.published-monster-save.cases';
