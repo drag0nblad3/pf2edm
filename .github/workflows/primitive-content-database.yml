@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/primitive-*.mjs'
+      - 'scripts/primitive-affliction-stage-approvals.json'
+      - 'src/lib/rules/integration/reviewedAfflictionStages.ts'
       - 'scripts/primitive-reviewed-basic-save-profiles.ts'
       - 'scripts/primitive-reviewed-save-wiring.ts'
       - 'tests/rules-primitive-heightened-save.cases.ts'
@@ -60,6 +62,7 @@ jobs:
       - run: node tests/primitive-wiring-remaining.test.mjs
       - run: node tests/primitive-semantic-family-handoff.test.mjs
       - run: bun tests/primitive-semantic-condition-wiring.test.mjs
+      - run: bun tests/primitive-reviewed-affliction-stages.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/primitive-canonical-wiring.test.mjs
       - run: bun tests/primitive-execution-wiring.test.mjs
@@ -145,6 +148,8 @@ jobs:
       - name: Reconcile validated decisions and audit queue delta
         run: |
           node scripts/primitive-wiring-remaining.mjs "$RUNNER_TEMP/current-primitive-content" "$RUNNER_TEMP/semantic-wiring" --semantic-baseline "$RUNNER_TEMP/semantic-baseline.zip"
+      - name: Materialize independently reviewed affliction stage profiles
+        run: bun scripts/primitive-reviewed-affliction-stages.mjs "$RUNNER_TEMP/semantic-wiring/reviewed-affliction-stages.json"
       - name: Attempt exact condition references through the native binder
         run: bun scripts/primitive-semantic-condition-wiring.mjs "$RUNNER_TEMP/current-primitive-content/content.jsonl" "$RUNNER_TEMP/semantic-wiring/semantic-family-handoff.jsonl" "$RUNNER_TEMP/semantic-wiring"
       - uses: actions/upload-artifact@v4

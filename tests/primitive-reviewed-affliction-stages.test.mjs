@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {readReviewedAfflictionProfiles,materializeReviewedAffliction} from '../scripts/primitive-reviewed-affliction-stages.mjs';
+import {settleReviewedAfflictionStage,validateReviewedAfflictionStageProfile} from '../src/lib/rules/integration/reviewedAfflictionStages.ts';
+const profiles=readReviewedAfflictionProfiles();
+assert.equal(profiles.length,3);
+const actor=(id,conditions=[])=>({id,name:id,level:5,side:'pc',currentHp:40,maxHp:40,tempHp:0,conditions,defeated:false});
+const otherGrant={name:'Enfeebled',value:3,sourceId:'other',applicationId:'other-application'};
+const initial=[actor('origin'),actor('target',[otherGrant]),actor('other')];
+for(const p of profiles){
+ const baseline=JSON.stringify(initial);
+ assert.equal(p.save.dc,23);assert.deepEqual(p.definition.stages.map(s=>s.intervalSeconds),[86400,86400,86400]);
+ const expose=degree=>settleReviewedAfflictionStage(p,initial,{kind:'expose',originId:'origin',recipientId:'target',instanceId:'test',nowSeconds:100,degree});
+ assert.equal(expose('success').application,null);
+ let r=expose('failure');assert.equal(r.application.state.stage,1);assert.deepEqual(r.combatants[1].conditions,[otherGrant]);
+ const advance=(previous,time,degree)=>settleReviewedAfflictionStage(p,previous.combatants,{kind:'advance',application:previous.application,nowSeconds:time,degree});
+ const values=result=>result.combatants[1].conditions.filter(c=>c.sourceId==='origin').map(c=>c.value);
+ assert.deepEqual(values(advance(r,86499)),[]);
+ r=advance(r,86500,'failure');assert.equal(r.application.state.stage,2);assert.deepEqual(values(r),[1]);
+ const appId=r.combatants[1].conditions.find(c=>c.sourceId==='origin').applicationId;
+ r=advance(r,172900,'failure');assert.equal(r.application.state.stage,3);assert.deepEqual(values(r),[2]);
+ assert.equal(r.combatants[1].conditions.find(c=>c.sourceId==='origin').applicationId,appId);
+ r=advance(r,259300,'success');assert.equal(r.application.state.stage,2);assert.deepEqual(values(r),[1]);
+ r=advance(r,345700,'criticalSuccess');assert.equal(r.application,null);assert.deepEqual(r.combatants[1].conditions,[otherGrant]);
+ assert.equal(r.combatants[2],initial[2]);assert.equal(JSON.stringify(initial),baseline);
+ const critical=expose('criticalFailure');assert.equal(critical.application.state.stage,2);assert.deepEqual(values(critical),[1]);
+ assert.throws(()=>validateReviewedAfflictionStageProfile({...p,definition:{...p.definition,stages:p.definition.stages.slice(1)}}),/Unsupported/);
+ assert.throws(()=>validateReviewedAfflictionStageProfile({...p,grants:[[],[{...p.grants[1][0],name:'Sickened'}],p.grants[2]]}),/Invalid/);
+}
+const approval=JSON.parse(readFileSync(new URL('../scripts/primitive-affliction-stage-approvals.json',import.meta.url),'utf8'))[0];
+const source=readFileSync(new URL('../data/pf2e-source/'+approval.archiveFile,import.meta.url),'utf8').trim().split('\n').map(JSON.parse).flatMap(r=>r.items??[]).find(x=>x.id===approval.sources[0].id);
+assert.throws(()=>materializeReviewedAffliction({...source,name:'altered'},approval,approval.sources[0]),/Stale/);
+assert.throws(()=>materializeReviewedAffliction(source,{...approval,save:{statistic:'fortitude',dc:99}},approval.sources[0]),/exactly match/);
+assert.throws(()=>materializeReviewedAffliction(source,{...approval,stages:approval.stages.slice(1)},approval.sources[0]),/exactly match/);
+console.log('Three reviewed source occurrences execute existing disease stages and stage-owned condition grants, including downgrade, recovery and unrelated source preservation');

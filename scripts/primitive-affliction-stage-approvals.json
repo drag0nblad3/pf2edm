@@ -1,0 +1,62 @@
+[
+  {
+    "archiveFile": "abomination-vaults-bestiary-001.jsonl",
+    "name": "Avernal Fever",
+    "sources": [
+      {
+        "id": "abomination-vaults-bestiary:4bznEiwsJvInwZwA/item:GZ55vWFhwaHyhnfM",
+        "fingerprint": "7b31fbbf7ae75a5c5c365eebe6298b64589a0f360f27489f6f3f45e19bf7e3ea"
+      },
+      {
+        "id": "abomination-vaults-bestiary:A4MusxxoLxwMVZua/item:GZ55vWFhwaHyhnfM",
+        "fingerprint": "4192a4163f55442fda8db0a01db7340d9698cc66ed4c6da70174c12991ae8e48"
+      },
+      {
+        "id": "abomination-vaults-bestiary:vX4SBXIICKfrM4pF/item:GZ55vWFhwaHyhnfM",
+        "fingerprint": "97c4c9e016ce485b682ac0c7bde85da937d74ae8bad1e7c2ea463ff5786be0e5"
+      }
+    ],
+    "kind": "disease",
+    "save": {
+      "statistic": "fortitude",
+      "dc": 23
+    },
+    "stages": [
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": []
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  }
+]
