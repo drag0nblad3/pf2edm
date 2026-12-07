@@ -23,7 +23,8 @@ import { executeLegacyEnemyTurn } from './executeLegacyEnemyTurn';
 import { settleCombatConditionGrants } from '../lib/rules/integration/combatConditionGrants';
 
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
-import { canDragonbloodBreath, planDragonbloodBreath, spendDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
+import {createBoardPlayerSaveActions} from '../lib/rules/integration/boardPlayerSaveActions';
+import { canDragonbloodBreath, planDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
 
 import { evilEyeSickenedFloor } from '../lib/rules/integration/witchHexEffects';
 import { planRetch } from '../lib/rules/integration/conditionRecoveryActions';
@@ -73,15 +74,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
 import { Shield } from 'lucide-react';
 import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, SpellEntry, WeaponAttack } from '../types/pf2e';
-import { computeReachableCells, resolveRolledEffectSave, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
+import { computeReachableCells, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
 
-import { degreeLabel, getLevelDC, rollD20, rollFormula } from '../lib/pf2eRules';
+import { getLevelDC, rollD20 } from '../lib/pf2eRules';
 
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { planPsiBurst, type PsiBurstMode } from '../lib/rules/integration/psychicFeats';
 import { planPsycheAction, type PsycheAction } from '../lib/rules/integration/psychicActions';
 
-import { basicDamage } from '../lib/spellEffects';
 
 import { rollSpellDisruption } from '../lib/rules/integration/spellDisruption';
 import { counterPerformanceModes, planCounterPerformance, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
@@ -628,39 +628,7 @@ function useTacticalBoardController({
     }else pushLog({actorName:'Rules engine',side:'system',action:'Ability rejected',detail:'Native action was not committed.'});
     return true;
   };
-  const resolveDragonbloodBreath=(aim:{x:number;y:number})=>{
-    if(!activeCombatant||!turnOwner||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
-    const run=(state:Combatant[])=>planDragonbloodBreath(state,activeCombatant.id,turnOwner.id,round,aim,encounter,tileMap);
-    const plan=run(combatants);if(!plan)return;
-    if(tryNativeAbility({kind:'breath',aim}))return;
-    const recharge=rollFormula('1d4').total;
-    setCombatants(prev=>{const current=run(prev);return current?spendDragonbloodBreath(prev,current,round,recharge):prev;});
-    setReachSpellActive(false);
-    const damage=rollFormula(plan.spec.dice+'d4').total;
-    const notes:string[]=[];
-    for(const item of plan.targets){
-      const foe=combatants.find(c=>c.id===item.id);if(!foe)continue;
-      const save=resolveRolledEffectSave(foe,plan.spec.save,rollD20(),plan.spec.dc,plan.spec.traits,[{source:'area:cover',type:'circumstance',value:item.cover}],activeCombatant.traits);
-      const amount=basicDamage(damage,save.degree);
-      if(amount>0)applyDamageToCombatant(foe.id,amount,plan.spec.damageType,save.degree==='criticalFailure','Breath of the Dragon',{magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
-      notes.push(foe.name+' '+degreeLabel(save.degree)+' ('+amount+')');
-    }
-    pushLog({actorName:activeCombatant.name,side:'pc',action:'Breath of the Dragon',detail:plan.spec.range+' ft '+plan.spec.shape+', '+plan.spec.dc+' '+plan.spec.save+' DC; '+(notes.join('; ')||'no creatures affected')+'; recharge '+recharge+' rounds.'});
-  };
-  const resolvePsiBurst=(mode:PsiBurstMode,selectedTarget:Combatant)=>{
-    if(!activeCombatant||!turnOwner||!selectedTarget||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
-    const run=(state:Combatant[])=>planPsiBurst(state,activeCombatant.id,selectedTarget.id,turnOwner.id,round,mode,encounter,tileMap);
-    const plan=run(combatants);if(!plan)return;
-    if(tryNativeAbility({kind:'psi',mode,targetId:selectedTarget.id}))return;
-    setCombatants(prev=>run(prev)?.state??prev);setReachSpellActive(false);
-    const visibility=getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones);
-    if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:'Targeting flat check failed.'});return;}
-    if(mode==='mental'&&selectedTarget.immunities?.some(i=>i.toLowerCase()==='mental')){pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:selectedTarget.name+' is immune to mental effects.'});return;}
-    const save=resolveRolledEffectSave(selectedTarget,plan.save,rollD20(),plan.dc,plan.traits);
-    const amount=basicDamage(rollFormula(plan.dice+'d4').total,save.degree);
-    if(amount>0)applyDamageToCombatant(selectedTarget.id,amount,plan.damageType,save.degree==='criticalFailure','Psi Burst',{magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
-    pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:selectedTarget.name+' '+degreeLabel(save.degree)+' vs '+plan.save+' DC '+plan.dc+'; '+amount+' '+mode+' damage.',degree:save.degree});
-  };
+  const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:interactionBlocked,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
     setAbilityAimDraft({...abilityAimDraft,aim:{x,y}});
