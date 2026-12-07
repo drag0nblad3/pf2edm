@@ -140,6 +140,7 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const effectPorts=localEffects.ports(mutate);
+const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -266,7 +267,8 @@ const ports: ResolverPorts<Combatant[]> = {
       { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
     ];
   },
-  mutate,
+  mutate:(state,change)=>riderOwner?.ownsChange(change)?riderOwner.apply(state,change):mutate(state,change),
+  ...(riderOwner?{settleLifecycle:riderOwner.settle}:{}),
   finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,geometry?.strike?.turnOwnerId,request,action.definition.source),
   effectSupport:effectPorts.effectSupport,
   effectOutcomeSupport:effectPorts.effectOutcomeSupport,
