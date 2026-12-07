@@ -5,7 +5,7 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
-import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind} from './nativeRegenerationAuthority';
+import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind,assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {reconcileCombatMutation} from './basicCombatState';
 import {planBoneArmor} from './ruggedTravel';
@@ -41,6 +41,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
  const reason=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??b.issue(state);if(reason)throw Error(reason);
  const actor=state.find(a=>a.id===r.actorId)!,target=state.find(a=>a.id===r.targetIds[0])!;
  const plan=b.plan(state,random),roll=dieRollerFromRandom(random);
+ assertRegenerationMutation(state,plan.state,undefined,g.regeneration);
  let working=plan.state;
  const events:RuleEvent[]=[];
  const event=(type:RuleEvent['type'],data:RuleEvent['data'],targetId:string,actorId=actor.id,actionId=r.actionId)=>events.push({id:r.id+':attack:'+events.length,transactionId:r.id,actorId,actionId,targetIds:[targetId],type,data});
@@ -57,6 +58,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    if(!victim)throw Error('Missing attack recipient');
    if(!b.damageWindows&&damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
    const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll);
+   assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
    const boneArmor=d.type==='bludgeoning'&&d.amount>0?planBoneArmor(victim,working,g.tileMap):undefined;
@@ -67,11 +69,15 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
  }
  if(plan.condition){
    const row=plan.condition;
-   working=settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id});
+   const next=settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id});
+   assertRegenerationMutation(working,next,undefined,g.regeneration);
+   working=next;
    event('condition.apply',{condition:row.condition.name},row.targetId);
  }
  windows.finish();
- return {state:reconcileCombatMutation(state,working),events};
+ const final=reconcileCombatMutation(state,working);
+ assertRegenerationMutation(working,final,undefined,g.regeneration);
+ return {state:final,events};
 }
 /** One ActionResolver adapter for native attack activities. Preview is pure;
  * execution and replay use the same trusted plan and exact random tape. */
