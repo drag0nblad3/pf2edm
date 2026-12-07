@@ -8,7 +8,10 @@ import {once} from 'node:events';
 import readline from 'node:readline';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {bindReviewedConditionOperation} from '../src/lib/rules/integration/nativePrimitiveCondition.ts';
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Python validator emits sorted object keys; compare structural JSON,
+// retaining array order and never confusing null with a missing field.
+const canonical=x=>Array.isArray(x)?x.map(canonical):x!==null&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const blocked=(code,detail)=>({stage:'blocked',code,...(detail?{detail}:{})});
 const selected=(family,r)=>r.disposition==='mechanical-dependency'&&family.split(' / ').includes('condition.apply')&&r.targetId?.startsWith('conditions:');
 const count=(s,needle)=>s.split(needle).length-1;
@@ -25,7 +28,7 @@ export function probeConditionReference(row,occurrence,identity){
  if(!same(clause.scope??null,occurrence.scope??null)||typeof clause.raw!=='string'||offset<0||
     !clause.raw.startsWith(anchor,offset)||count(clause.raw,anchor)!==1)return blocked('stale-or-ambiguous-anchor');
  if(clause.status!=='candidate'||!Array.isArray(clause.steps)||!clause.steps.length)return blocked('translation-needed');
- if(clause.parserComparison?.status==='different-operations-review')return blocked('parser-disagreement');
+ if(clause.parserComparison==='different-operations-review'||clause.parserComparison?.status==='different-operations-review')return blocked('parser-disagreement');
  const plan=compilePrimitiveSteps(clause.steps,{namespace:'semantic-condition:'+occurrence.id});
  if(plan.issues.length)return blocked('composition-compile-blocked',plan.issues.map(i=>({code:i.code,primitive:i.primitive,path:i.path})));
  const candidates=plan.operations.filter(o=>o.type==='condition.apply'&&o.data.conditionId===identity.id);
