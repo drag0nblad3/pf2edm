@@ -195,12 +195,26 @@ export function reviewReloadInventory(root,candidate,strikeCounts){
  const physicalItems=blockers.length?undefined:mapping.map(i=>({itemId:i.itemId,strikeId:i.strikeCandidates[0].strikeId,hands:i.hands,initialHands:i.initialHands}));
  return {parentId:root.id,name:root.name,level:candidate.level,strikeId:candidate.strikeId,rootSha256:candidate.rootSha256,initialReadiness:candidate.initialReadiness,usedHands:used,mapping,blockers,physicalItems,productionActivated:false,remainingOwners:['independent-source-review','existing-runtime-owner-conflict-review','native-acquisition-and-execution-fixture']};
 }
+/** Keep recovery distinct from the runtime snapshot. Re-project the exact
+ * source occurrence with the range opt-in and retain attack/packet evidence. */
+export function recoverTraitOnlyThrownStrikes(root){
+ const normal=convert(doc(root),root.pack),reviewed=convert(doc(root),root.pack,{reviewTraitOnlyThrown:true});
+ if(!normal||!reviewed)return [];
+ const previous=new Set(normal.strikes.map(s=>s.id));
+ return reviewed.strikes.filter(s=>!previous.has(s.id)).map(strike=>{
+  const source=root.items.filter(i=>i.type==='melee'&&i.sourceId===strike.id);
+  if(source.length!==1||!owned(root,source[0]))throw Error('Ambiguous recovered Strike occurrence');
+  return {parentId:root.id,strikeId:source[0].id,sourceSha256:digest(source[0]),rootSha256:digest(root),level:normal.level,strike,productionActivated:false,remainingOwners:['shared-physical-expenditure','runtime-source-admission']};
+ });
+}
 export function auditReloadStock(output){
  const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
  const manifest=JSON.parse(readFileSync(join(archive,'manifest.json'),'utf8'));
  if(manifest.revision!==revision)throw Error('Pinned archive revision mismatch');
  const roots=packs.flatMap(pack=>readSourcePacks(archive,manifest,[pack]));
  const rows=collectReloadStock(roots);
+ const recoveredThrown=roots.filter(r=>r.type==='npc'&&Number.isInteger(r.system?.details?.level?.value)&&r.system.details.level.value<=6).flatMap(recoverTraitOnlyThrownStrikes);
+ if(new Set(recoveredThrown.map(r=>r.strikeId)).size!==recoveredThrown.length)throw Error('Duplicate recovered thrown occurrence');
  const strikeCounts=new Map();
  for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
  const rootIndex=new Map(roots.map(root=>[root.id,root]));
@@ -227,7 +241,8 @@ export function auditReloadStock(output){
   for(const {reason} of review.blockers)inventorySummary.blockers[reason]=(inventorySummary.blockers[reason]??0)+1;
  }
  summary.inventoryReview=inventorySummary;
- writeFileSync(output,JSON.stringify({...summary,rows,inventoryReviews},null,2)+'\n',{flag:'wx'});
+ summary.traitOnlyThrownRecovery={count:recoveredThrown.length,scope:'Pinned level <=6 review projection; not present in the compact runtime catalog'};
+ writeFileSync(output,JSON.stringify({...summary,rows,inventoryReviews,recoveredThrown},null,2)+'\n',{flag:'wx'});
  console.log('RELOAD_STOCK_WIRING '+JSON.stringify({...summary,examples:candidates.slice(0,10).map(r=>({strikeId:r.strikeId,ammoId:r.ammoId,quantity:r.quantity}))}));
  return {summary,rows};
 }
