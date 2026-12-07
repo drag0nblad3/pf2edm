@@ -166,3 +166,48 @@ for(const p of profiles){
  assert.equal(commitReviewedAfflictionBoundary(stale,rev,p,b,clockAt(due),allow,noRoll).status,'rejected');
 }
 console.log('All eight reviewed afflictions settle campaign-clock onset/save transactions with native Fortitude, receipts and recovery replay');
+
+import {commitResolution} from '../src/lib/rules/core/transactions.ts';
+import {prepareReviewedAfflictionExposure,projectReviewedAfflictionCheckpoint,validateReviewedAfflictionCheckpoint,nextReviewedAfflictionBoundary} from '../src/lib/rules/integration/reviewedAfflictionCheckpoint.ts';
+for(const p of profiles){
+ const before={revision:0,receipts:[],state:initial.map(a=>({...a,saves:{fortitude:50,reflex:0,will:0},weapons:[]}))};
+ const exposure={before,request:{id:'exposure',actionId:'fixture-native-exposure',actorId:'origin',targetIds:['target']},originId:'origin',recipientId:'target',instanceId:'checkpoint',nowSeconds:0,degree:'failure',...(p.rolledOnset?{onsetRoll:1}:{})};
+ const exposed=prepareReviewedAfflictionExposure(p,exposure);
+ let snapshot=commitResolution(before,exposed.combatants,exposure.request,{changes:[exposed.change],events:[],trace:[]},'completed').snapshot;
+ let application=exposed.application;
+ const history={profile:p,exposure,boundaries:[]};
+ let projection=projectReviewedAfflictionCheckpoint(snapshot,[history]);
+ assert.equal(projection.components.length,1);
+ assert.equal(projection.groups.length,1);
+ assert.deepEqual(projection.components[0].value,application);
+ assert.deepEqual(validateReviewedAfflictionCheckpoint(snapshot,projection.groups,projection.components,[history]).active,projection.active);
+ assert.throws(()=>validateReviewedAfflictionCheckpoint(snapshot,projection.groups,[],[history]),/Incomplete/);
+ assert.throws(()=>validateReviewedAfflictionCheckpoint(snapshot,[],projection.components,[history]),/parent inventory/);
+ assert.throws(()=>validateReviewedAfflictionCheckpoint(snapshot,projection.groups,[{...projection.components[0],value:{...application,state:{...application.state,nextSaveAt:1}}}],[history]),/differs/);
+ assert.throws(()=>projectReviewedAfflictionCheckpoint(snapshot,[]),/census/);
+ assert.throws(()=>projectReviewedAfflictionCheckpoint(snapshot,[history,history]),/Duplicate/);
+ const due=application.state.nextSaveAt;
+ assert.equal(nextReviewedAfflictionBoundary(projection.active,clockAt(due-6)),null);
+ assert.equal(nextReviewedAfflictionBoundary(projection.active,clockAt(due)).boundary.dueAt,due);
+ assert.throws(()=>nextReviewedAfflictionBoundary([...projection.active,...projection.active],clockAt(due)),/Duplicate/);
+ while(application){
+  const b=planReviewedAfflictionBoundary(p,application,application.state.nextSaveAt);
+  const clock=clockAt(b.dueAt);
+  const evidence={before:snapshot,boundary:b,clock,authorize:allow,...(b.kind==='save'?{natural:20}:{})};
+  const result=commitReviewedAfflictionBoundary({snapshot,application},snapshot.revision,p,b,clock,allow,b.kind==='save'?{next:()=>0.99}:noRoll);
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  snapshot=result.value.snapshot;application=result.value.application;
+  history.boundaries.push(evidence);
+  projection=projectReviewedAfflictionCheckpoint(snapshot,[history]);
+  assert.equal(projection.active.length,Number(!!application));
+  assert.deepEqual(validateReviewedAfflictionCheckpoint(snapshot,projection.groups,projection.components,[history]).active,projection.active);
+  assert.throws(()=>projectReviewedAfflictionCheckpoint(snapshot,[{...history,boundaries:history.boundaries.slice(0,-1)}]),/inconsistent/);
+  const tampered=structuredClone(snapshot);
+  tampered.receipts.at(-1).changes[0].data.after={forged:true};
+  assert.throws(()=>projectReviewedAfflictionCheckpoint(tampered,[history]),/differs/);
+  if(b.kind==='save')assert.throws(()=>projectReviewedAfflictionCheckpoint(snapshot,[{...history,boundaries:history.boundaries.map((e,i)=>i===history.boundaries.length-1?{...e,natural:19}:e)}]),/differs/);
+ }
+ assert.deepEqual(projection.groups,[]);assert.deepEqual(projection.components,[]);
+ assert.throws(()=>projectReviewedAfflictionCheckpoint(snapshot,[]),/census/);
+}
+console.log('All reviewed affliction profiles reconstruct generic checkpoint components from independent exposure and boundary replay, including recovery and tamper rejection');
