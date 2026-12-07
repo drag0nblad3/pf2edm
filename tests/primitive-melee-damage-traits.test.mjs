@@ -16,10 +16,15 @@ assert.equal(resolveDamagePackets({...target,immunities:['unholy']},packets,unde
 assert.equal(resolveDamagePackets({...target,weaknesses:[],resistances:[{type:'unholy',value:3}]},packets,undefined,source).total,7);
 const exploited=resolveDamagePackets(target,packets,{mode:'personal',amount:3,type:'personal'},source);
 assert.equal(exploited.total,18);
-assert.throws(()=>strikeDamageSource(actor,weapon,{mixed:true}),/packet ownership/);
-assert.throws(()=>strikeDamageSource(actor,{...weapon,traits:['holy','unholy']}),/conflicting/);
+assert.throws(()=>strikeDamageSource(actor,weapon,{mixed:true,requireCompleteContext:true}),/packet ownership/);
+assert.throws(()=>strikeDamageSource(actor,{...weapon,traits:['holy','unholy']},{requireCompleteContext:true}),/conflicting/);
 assert.equal(meleeDamageContextSupported({...weapon,isRanged:true}),false);
 assert.equal(meleeDamageContextSupported({...weapon,damageComponents:[...weapon.damageComponents,{formula:'1d4',type:'fire'}]}),false);
 assert.equal(strikeDamageSource(actor,{...weapon,traits:['finesse']}),undefined);
 assert.throws(()=>resolveDamagePackets(target,packets,undefined,{sanctification:'fake'}),/Invalid sanctification/);
 console.log('Native damage trait context matches holy/unholy/magical IWR without type conversion, double application or unsupported mixed packet admission');
+
+assert.equal(strikeDamageSource(actor,weapon,{mixed:true}),undefined);
+assert.equal(strikeDamageSource(actor,{...weapon,traits:['holy','unholy']})?.sanctification,undefined);
+assert.equal(resolveDamagePackets(target,packets,undefined,{sanctification:'holy'}).total,18);
+assert.equal(resolveDamagePackets({...target,weaknesses:[{type:'non-magical',value:5}]},packets,undefined,{magical:false}).total,14);
