@@ -84,7 +84,8 @@ assert.equal(declined.snapshot.state.find(c=>c.id==='enemy')?.reactionAvailable,
 console.log('Atomic Strike and production Reactive Strike provider integration passed.');
 
 export const defensiveGeometry={...geometry,strike:{...geometry.strike,turnOwnerId:'enemy',defensiveWindows:true}};
-const dodgeHero={...hero,hasNimbleDodge:true,ac:15};
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const dodgeHero={...hero,hasNimbleDodge:true,ac:15,feats:[classifyImportedFeat('Nimble Dodge','Class',1)]};
 export const lowAttack={...enemy,weapons:[{...sword,attackBonus:3}]};
 const dodgeInit=initialCombatantSnapshot([lowAttack,dodgeHero]);
 const dodgeRequest=strikeRequest('dodge-1','enemy','hero','sword');

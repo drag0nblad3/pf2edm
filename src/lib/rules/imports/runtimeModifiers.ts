@@ -39,7 +39,7 @@ export interface SelectorBinding {
  /** Explicit target of a transient attack-only condition contribution. */
  ephemeralTargetId?:string;
 }
-export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[]}
+export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[];options:readonly string[]}
 /** Resolve acquisition to a pinned document ID before evaluating any occurrence.
  * Existing non-combat adapters retain their preexisting name lookup until migrated. */
 export function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourceCatalog:FeatRuleCatalog,binding:Pick<SelectorBinding,'requireCompendiumId'>){
@@ -153,7 +153,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
    actionId:'stat:'+binding.selector,source:{id:'stat:'+binding.selector,kind:'basic',name:'Statistic'},
    traits:{},options:binding.activeOptions,facts:{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
  const collected=registry.collect(elements,context,[...new Set([...optionMap.values()].filter(o=>o.startsWith('owned-option:')))]);
- return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues]};
+ return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues],options:collected.options};
 }
 export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBinding,base:number,existing:readonly NumericModifier[]=[],sourceCatalog?:FeatRuleCatalog){
  if(!Number.isSafeInteger(base))throw Error('Invalid base statistic');
