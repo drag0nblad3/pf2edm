@@ -4,6 +4,7 @@ import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/t
 import {lookupCreature} from '../../bestiary';
 import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {ownsPhysicalRoot} from './physicalWeaponModes';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
 import {exactPublishedRangedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';
@@ -16,15 +17,22 @@ export const publishedReloadSources=catalog.records.map(r=>[r.parentId.split(':'
 const rows=catalog.records.map(r=>({...r,key:r.parentId+'/item:'+r.ammoId,actionId:'reload:'+r.parentId+'/item:'+r.weaponId}));
 type Binding=typeof rows[number];
 const byAction=new Map(rows.map(row=>[row.actionId,row]));
-function ownsRoot(a:Combatant,b:Binding){
- const root=a.monsterSaveRoot;
- return a.side==='enemy'&&root?.revision===revision&&root.parentId===b.parentId&&root.actorId===a.id&&root.placementId===a.sourceEnemyId&&!!root.placementId;
-}
+const byRootStrike=new Map(rows.map(row=>[JSON.stringify([row.parentId,row.weaponId]),row]));
+const byRoot=new Map(rows.map(row=>[row.parentId,row]));
+// This cohort still admits one stock weapon per actor root. Repeated embedded
+// IDs across different roots are not duplicate action or resource identities.
+if(byAction.size!==rows.length||byRootStrike.size!==rows.length||byRoot.size!==rows.length)throw Error('Duplicate published reload source owner');
+function ownsRoot(a:Combatant,b:Binding){return ownsPhysicalRoot(a,{parentId:b.parentId,revision});}
+/** Global ID census remains a fail-closed compatibility fence, not dispatch. */
 export function isPublishedReloadWeaponId(weaponId:string){return rows.some(b=>b.weaponId===weaponId);}
-function ownerBinding(a:Combatant){return rows.find(b=>ownsRoot(a,b));}
+function ownerBinding(a:Combatant){
+ const b=byRoot.get(a.monsterSaveRoot?.parentId??'');
+ return b&&ownsRoot(a,b)?b:undefined;
+}
 export function publishedReloadEquipmentOwner(a:Combatant){return !!ownerBinding(a);}
 export function publishedReloadBinding(a:Combatant,weaponId:string){
- return rows.find(b=>b.weaponId===weaponId&&ownsRoot(a,b));
+ const b=byRootStrike.get(JSON.stringify([a.monsterSaveRoot?.parentId,weaponId]));
+ return b&&ownsRoot(a,b)?b:undefined;
 }
 function exactOwnedWeapon(a:Combatant,b:Binding):WeaponAttack|undefined{
  if(!ownsRoot(a,b))return;
@@ -135,7 +143,7 @@ export function publishedReloadHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,e
  }
  const authorized=new Map<string,Binding>();
  encounter.enemies.forEach((e,index)=>{
-  const b=rows.find(b=>b.parentId===e.compendiumId);
+  const b=byRoot.get(e.compendiumId??'');
   if(b)authorized.set('comb-en-'+e.id+'-'+index,b);
  });
  function reconcile(state:readonly Combatant[],txns:readonly Txn[]):string|undefined{
