@@ -174,7 +174,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Northwest)',
       spawnX: 6,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.leukodaemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:bb5Z4z4EHb5LbCLK',
@@ -182,7 +182,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Northeast)',
       spawnX: 15,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.leukodaemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:bb5Z4z4EHb5LbCLK',
@@ -190,7 +190,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Southwest)',
       spawnX: 7,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.leukodaemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:bb5Z4z4EHb5LbCLK',
@@ -198,7 +198,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Southeast)',
       spawnX: 14,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.leukodaemon,
     }),
   ],
   flagEffects: [
@@ -259,7 +259,7 @@ const RAW_S16_PRISM_GALLERY_ENCOUNTER: CombatEncounterData = {
       name: 'Deep-Echo Atrixyl (West)',
       spawnX: 7,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.deepAtrixyl,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:KxVSaTjRAUwTWeDX',
@@ -267,7 +267,7 @@ const RAW_S16_PRISM_GALLERY_ENCOUNTER: CombatEncounterData = {
       name: 'Deep-Echo Atrixyl (East)',
       spawnX: 16,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.deepAtrixyl,
     }),
   ],
   flagEffects: [
@@ -397,7 +397,7 @@ const RAW_S16_PILLARS_SUMMIT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Summit Prism-Cantor (Mirror Seer)',
       spawnX: 15,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianCultist,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.mirrorSeer,
     }),
   ],
   objectives: [

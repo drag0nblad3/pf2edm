@@ -373,7 +373,7 @@ export interface OptionalPuzzle {
   maxAttempts?: number;
   setsFlagOnSolve: string;
   noticesSeedId?: string;
-  lootReward?: { name: string; gpValue: number; description: string };
+  lootReward?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
   solveNarration: string;
   failNarration?: string;
 }

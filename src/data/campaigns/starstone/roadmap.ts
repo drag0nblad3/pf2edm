@@ -312,6 +312,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Calls back your Kortos nautical crew and sea charts if unlocked in Act II.',
         ],
+        linkedSessionId: 'session-17-voyage-to-the-drowned-spires',
       },
       {
         chapterNumber: 18,
@@ -327,6 +328,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Reveals the original architects’ failsafe against Starstone harmonic runaway.',
         ],
+        linkedSessionId: 'session-18-clockwork-library-talmandors-wake',
       },
       {
         chapterNumber: 19,
@@ -341,6 +343,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Places the master tuning cipher in the party’s hands—drawing the full wrath of the cabal’s patron.',
         ],
+        linkedSessionId: 'session-19-citadel-of-the-glass-choir',
       },
       {
         chapterNumber: 20,
@@ -355,6 +358,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Sends urgent magical dispatches back to Absalom as the Starstone network awakens.',
         ],
+        linkedSessionId: 'session-20-the-alghollthu-bargain',
       },
     ],
   },

@@ -50,7 +50,7 @@ const RAW_S8_BASTION_GATEHOUSE_ENCOUNTER: CombatEncounterData = {
       name: 'Drowning-Devil Enforcer (Sarglagon)',
       spawnX: 12,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sarglagonDevil,
       falseRecallFact: 'Sarglagons are weak to fire and cannot survive outside deep ocean water.',
     }),
     {
@@ -158,7 +158,7 @@ const RAW_S8_BASTION_GATEHOUSE_ENCOUNTER: CombatEncounterData = {
       name: 'Rampart Nucol Fiend (NW)',
       spawnX: 5,
       spawnY: 4,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.nucolSahkil,
       falseRecallFact: 'Nucols are ordinary spectral boars with no fiendish vulnerability to holy strikes.',
     }),
     instantiateCreature({
@@ -167,7 +167,7 @@ const RAW_S8_BASTION_GATEHOUSE_ENCOUNTER: CombatEncounterData = {
       name: 'Rampart Nucol Fiend (Brazier Tower)',
       spawnX: 18,
       spawnY: 5,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.nucolSahkil,
     }),
   ],
   objectives: [
@@ -243,7 +243,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       name: 'Heliograph Coarti Devil (West)',
       spawnX: 9,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.coartiDevil,
       falseRecallFact: 'Coarti devils are harmed by fire and have no resistance to mundane flame.',
     }),
     instantiateCreature({
@@ -252,7 +252,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       name: 'Heliograph Coarti Devil (East)',
       spawnX: 14,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.coartiDevil,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:qvagIV8gqF0g3m3l',
@@ -260,7 +260,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       name: 'Bastion Vordine Enforcer',
       spawnX: 15,
       spawnY: 18,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vordineDevil,
       falseRecallFact: 'Vordine devils are mindless foot-soldiers without infernal tactical reach.',
     }),
   ],

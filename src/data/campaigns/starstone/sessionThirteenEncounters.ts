@@ -11,6 +11,7 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 const sphinxRiverDocksMap = FUTURE_SESSION_BATTLEMAPS.sphinxRiverDocksMap;
 const sothisSpireMap = FUTURE_SESSION_BATTLEMAPS.sothisSpireMap;
+const colonnadeLawMap = FUTURE_SESSION_BATTLEMAPS.colonnadeLawMap;
 
 function buildSphinxRiverDocksFlipMatTiles(): GridTile[] {
   const tiles: GridTile[] = [];
@@ -202,7 +203,7 @@ const RAW_S13_COLONNADE_OF_LAW_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'bright',
   lightSources: [],
-  backgroundMapUrl: sphinxRiverDocksMap,
+  backgroundMapUrl: colonnadeLawMap,
   terrainTiles: buildSphinxRiverDocksFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
@@ -303,7 +304,7 @@ const RAW_S13_COURTYARD_STRIKE_ENCOUNTER: CombatEncounterData = {
       name: 'Consortium Prism Mirror Seer',
       spawnX: 13,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianCultist,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.mirrorSeer,
       falseRecallFact: 'Mirror Seers carry no illusion or reflective defenses.',
     }),
     instantiateCreature({

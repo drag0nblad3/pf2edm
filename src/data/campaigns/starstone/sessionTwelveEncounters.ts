@@ -305,7 +305,7 @@ const RAW_S12_ENVOY_PAVILION_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Quantium Mirror Seer Attendant',
       spawnX: 16,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.veiledAdept,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.mirrorSeer,
       falseRecallFact: 'Mirror Seers are mundane glassblowers without reflective wards or occult spells.',
     }),
   ],

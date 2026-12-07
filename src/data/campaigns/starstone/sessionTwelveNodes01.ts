@@ -163,7 +163,7 @@ export const nodes: Record<string, SessionNode> = {
         name: 'Auctioneer Lady Selvara',
         role: 'Sky-Bazaar Brass Auction Mistress',
         appearance: 'Sharp brass-rimmed spectacles, an ivory-and-copper gavel tucked into her sash, and an eagle eye for forged provenance.',
-        portraitUrl: NPC_GENERATED_PORTRAITS.oysterBaron,
+        portraitUrl: NPC_GENERATED_PORTRAITS.ladySelvara,
         perceptionDC: 27,
         willDC: 27,
         discoverySkills: [
@@ -206,7 +206,7 @@ export const nodes: Record<string, SessionNode> = {
         name: 'Shieldmarshal Inspector Dax',
         role: 'Embassy Row Security Warden',
         appearance: 'Burnished Grand Duchy star pinned to a dark wool greatcoat, heavy revolver balanced smoothly at his hip.',
-        portraitUrl: NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
+        portraitUrl: NPC_GENERATED_PORTRAITS.inspectorDax,
         perceptionDC: 27,
         willDC: 28,
         discoverySkills: [

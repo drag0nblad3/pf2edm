@@ -153,7 +153,7 @@ const RAW_S11_SINKHOLE_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Sinkhole Girtablilu Sentry',
       spawnX: 7,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSeer,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSentry,
       falseRecallFact: 'Girtablilus are mindless desert beasts without venomous stingers or tactics.',
     }),
     instantiateCreature({
@@ -162,7 +162,7 @@ const RAW_S11_SINKHOLE_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Alkali-Dusted Desert Giant',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.wastesMutant,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.desertGiant,
       falseRecallFact: 'Desert Giants are helpless against ranged attacks and cannot hurl boulders.',
     }),
     instantiateCreature({
@@ -171,7 +171,7 @@ const RAW_S11_SINKHOLE_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Alkali-Dusted Desert Giant (East)',
       spawnX: 15,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.wastesMutant,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.desertGiant,
     }),
   ],
   flagEffects: [
@@ -218,7 +218,7 @@ const RAW_S11_RIFT_SPIRE_ENCOUNTER: CombatEncounterData = {
       name: 'Denizen of Leng Surveyor (West)',
       spawnX: 9,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianCultist,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.denizenOfLeng,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:RLpV0XLGZJWjtEYT',
@@ -226,7 +226,7 @@ const RAW_S11_RIFT_SPIRE_ENCOUNTER: CombatEncounterData = {
       name: 'Denizen of Leng Surveyor (East)',
       spawnX: 14,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianCultist,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.denizenOfLeng,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:mpkGWfPHmwAYPYJH',
@@ -234,7 +234,7 @@ const RAW_S11_RIFT_SPIRE_ENCOUNTER: CombatEncounterData = {
       name: 'Rift-Tuned Xoarian (West)',
       spawnX: 8,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.veiledAdept,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.riftXoarian,
       falseRecallFact: 'Xoarians are fragile illusory wisps incapable of physical combat.',
     }),
     instantiateCreature({
@@ -243,7 +243,7 @@ const RAW_S11_RIFT_SPIRE_ENCOUNTER: CombatEncounterData = {
       name: 'Rift-Tuned Xoarian (East)',
       spawnX: 15,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.veiledAdept,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.riftXoarian,
     }),
   ],
   flagEffects: [
