@@ -1,3 +1,5 @@
+import {previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
@@ -134,4 +136,15 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
  assert.equal(damageReactionCandidate([enemy,{...shielded,defeated:true}],shielded.id,true),undefined);
  assert.deepEqual(damageReactionCandidate([enemy,familiar,witch],familiar.id,false,4),{kind:'phase-familiar',reactorId:witch.id});
  assert.equal(damageReactionCandidate([enemy,familiar,witch],familiar.id,false,0),undefined);
+}
+
+export function verifySaveDamageReaction(abilityOrigin:Combatant,abilityRecipient:Combatant,reviewedAbility:ReviewedSaveAbility,abilityRequest:ActionRequest,abilityGeometry:SaveAbilityGeometry,expectedHp:number){
+// Nonmagical damage cannot trigger the compatibility spell shield window.
+const shieldAbilitySnapshot=initialCombatantSnapshot([abilityOrigin,{...abilityRecipient,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}]);
+assert.ok(previewReviewedSaveAbility(shieldAbilitySnapshot,reviewedAbility,abilityRequest,abilityGeometry).allowed);
+const shieldAbilityResult=executeReviewedSaveAbility(shieldAbilitySnapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>.2});
+assert.equal(shieldAbilityResult.status,'completed');
+assert.equal(shieldAbilityResult.snapshot.state[1].currentHp,expectedHp);
+assert.equal(shieldAbilityResult.snapshot.state[1].reactionAvailable,true);
+assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,magical:true},abilityRequest,abilityGeometry).allowed);
 }
