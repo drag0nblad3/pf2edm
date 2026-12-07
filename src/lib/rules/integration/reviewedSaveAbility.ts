@@ -125,6 +125,14 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
 }
+/** The reroll spends one point only in the committed outcome, before damage.
+ * This same transition is used for the working preview and receipt mutation. */
+function paySaveHeroPoint(state:readonly Combatant[],targetId:string,spent:boolean):readonly Combatant[]{
+ if(!spent)return state;
+ const target=state.find(a=>a.id===targetId);
+ if(!target||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)throw Error('Hero Point no longer available');
+ return state.map(a=>a.id===targetId?{...a,heroPoints:a.heroPoints-1}:a);
+}
 function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
  const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
@@ -147,22 +155,29 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
-    const windows=g.defensiveWindows?createDamageWindows(r,decisions):undefined;
+    const fortuneEnabled=!isOwnedSaveAbility(d)&&g.outcomeWindows===true;
+    const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions):undefined;
     const batch=composeSaveBatch(state,actor.id,targets,{
-      check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess},string>=>{
+      check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess;heroPointSpent:boolean},string>=>{
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
         if(d.target.kind==='single-hostile'){
           const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
           if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
-        const check=resolveRolledEffectSave(target,d.save,roll(20),d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
-        const adjustment=applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&target.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[]);
-        return {kind:'resolved',check:{...check,...adjustment}};
+        const resolve=(natural:number)=>{
+          const check=resolveRolledEffectSave(target,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
+          return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&target.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
+        };
+        const first=resolve(roll(20));
+        const heroPointSpent=windows?.chooseSaveHeroPoint(target,first,fortuneEnabled)??false;
+        // Hero Point fortune uses the second result, even if it is worse.
+        const check=heroPointSpent?resolve(roll(20)):first;
+        return {kind:'resolved',check:{...check,heroPointSpent}};
       },
       rollDamage:roll=>d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total})),
       settle:(working,target,check,base,roll)=>{
-        const run=()=>settle(working,d,r,target.id,check.degree,base,g,roll,windows);
+        const run=()=>settle(paySaveHeroPoint(working,target.id,check.heroPointSpent),d,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
         return windows?windows.record(target.id,run):run();
       }
     },dieRollerFromRandom(random));
@@ -171,7 +186,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const id=entry.recipient.id,prefix='recipient:'+index+':';
       if(entry.kind==='skipped'){events.push(event(prefix+'skipped','check.after',{reason:entry.detail},id));continue;}
       const {check,settlement,basePackets,recoveryDice}=entry;
-      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...windows?.receipt(id)}});
+      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...(check.heroPointSpent?{heroPointSpent:true}:{}),...windows?.receipt(id)}});
       events.push(event(prefix+'save','check.degree',{subjectId:id,degree:check.degree,saveType:d.save},id));
       if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},id));
       if('boneArmor' in settlement)for(const hit of settlement.boneArmor?.hits??[]){
@@ -203,7 +218,9 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
     const windows=damageWindowsForReceipt(r,change.data);
-    const result=settle(state,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
+    const spent=change.data.heroPointSpent;
+    if(spent!==undefined&&(spent!==true||isOwnedSaveAbility(d)||!g.outcomeWindows))throw Error('Unexpected save fortune expenditure');
+    const result=settle(paySaveHeroPoint(state,change.entityId,spent===true),d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
       const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;
     },windows);
     windows?.finish();
