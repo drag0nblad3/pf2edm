@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import type {Combatant,GridTile} from '../src/types/pf2e';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {hero,enemy,foe,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+// Exact entry settlement with explicit movement geometry, both direct hazard
+// damage and the post-mitigation immunity case. The mover owns regeneration.
+{
+ const encounter={...geometry.encounter,id:'regen-move-hazard'};
+ const tile:GridTile={x:0,y:1,terrain:'hazard',hazardDC:30,hazardDamage:'4',hazardKind:'environmental'};
+ const tileMap=new Map([['0,1',tile]]);
+ const actor:Combatant={...hero,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0}};
+ const other={...enemy,x:5,y:5};
+ const grant={recipientId:actor.id,sourceId:'fixture:move-hazard',amount:5,deactivationTypes:['force'],activation:'active' as const};
+ const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[actor.id,1]])};
+ const ground={encounter,tileMap,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id},strike:{...geometry.strike,encounter,tileMap,regeneration:authority}};
+ const request=moveRequest('regen-hazard',actor.id,'stride',0,1,['0,0','0,1']);
+ for(const immune of [false,true]){
+  const initial=initialCombatantSnapshot([{...actor,immunities:immune?['force']:[]},other]);
+  const moved=dispatchCombatAction(initial,request,0,ground,{next:()=>.1});
+  assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+  const receipt=moved.snapshot.receipts[0];
+  assert.equal(receipt.changes.find(c=>c.type==='movement.entry-damage')?.data.regenerationBound,true);
+  assert.equal(moved.snapshot.state[0].y,1);
+  assert.equal(moved.snapshot.state[0].currentHp,immune?100:92);
+  const replay=replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},JSON.parse(JSON.stringify(moved.snapshot)),actor.id,1,ground);
+  assert.deepEqual(replay.committed.get(actor.id)?.suppressions,immune?[]:[{recipientId:actor.id,sourceId:grant.sourceId,throughTurnEnd:2}]);
+  const wrong={...moved.snapshot,receipts:[{...receipt,changes:receipt.changes.map(c=>c.type==='movement.entry-damage'?{...c,data:{...c.data,regenerationBound:false}}:c)}]};
+  assert.throws(()=>replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},wrong,actor.id,1,ground),/native receipt differs/);
+ }
+}
+
+// A genuine departure reaction uses the same typed Strike damage as an
+// ordinary attack. Resume retains the grant/slot inventory even if the
+// reaction is declined and no regeneration state has yet been created.
+{
+ const encounter={...geometry.encounter,id:'regen-move-reactive'};
+ const actor={...hero,currentHp:100,maxHp:100};
+ const grant={recipientId:actor.id,sourceId:'fixture:move-reaction',amount:5,deactivationTypes:['slashing'],activation:'active' as const};
+ const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[actor.id,1]])};
+ const ground={...geometry,encounter,strike:{...geometry.strike,encounter,regeneration:authority}};
+ const initial=initialCombatantSnapshot([actor,foe]);
+ const request=moveRequest('regen-move-reactive',actor.id,'stride',3,0);
+ const offered=dispatchCombatAction(initial,request,0,ground,new SeededRandom(42));
+ assert.ok(offered.snapshot.pending,JSON.stringify(offered.route));
+ const saved=JSON.parse(JSON.stringify(offered.snapshot)) as typeof initial;
+ const restore=(s:typeof initial)=>replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},s,actor.id,1,ground);
+ assert.equal(restore(saved).recipientTurnIndices.get(actor.id),1);
+ const prompt=pendingCombatPrompt(saved)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:reactive-strike');
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const missing={...ground,strike:{...ground.strike,regeneration:undefined}};
+ assert.equal(resumeCombatAction(saved,decline,saved.revision,missing,new SeededRandom(1)).snapshot.revision,saved.revision);
+ const blocked=resumeCombatAction(saved,decline,saved.revision,{...ground,strike:{...ground.strike,regeneration:{...authority,recipientTurnIndices:new Map([[actor.id,2]])}}},new SeededRandom(1));
+ assert.equal(blocked.snapshot.revision,saved.revision);
+ const hit=resumeCombatAction(saved,accept,saved.revision,ground,new SeededRandom(1));
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ assert.ok(hit.snapshot.state[0].currentHp<100);
+ assert.equal(hit.snapshot.receipts[0].changes.find(c=>c.type==='strike.damage')?.data.regenerationBound,true);
+ assert.equal(restore(hit.snapshot).committed.get(actor.id)?.suppressions[0].throughTurnEnd,2);
+ const plain=resumeCombatAction(saved,decline,saved.revision,ground,new SeededRandom(1));
+ assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='completed',JSON.stringify(plain.route));
+ assert.equal(plain.snapshot.state[0].currentHp,100);
+ assert.equal(restore(plain.snapshot).committed.size,0);
+}
+console.log('Native regeneration movement hazard, immunity, Reactive Strike and pending authority replay passed.');
