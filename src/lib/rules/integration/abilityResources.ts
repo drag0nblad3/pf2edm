@@ -161,3 +161,22 @@ export function applyAbilitySpendChange(state:readonly Combatant[],change:StateC
  const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,b.key,b.policy,{encounterId:d.encounterId,round:d.round});
  return state.map(c=>c.id===actor.id?{...c,abilityResources}:c);
 }
+
+/** Frequency and inactivity cooldown consumers share the encounter ledger.
+ * Last use is read from the same validated per-round entry, not a new field. */
+const oncePerRound:AbilityFrequency={kind:'scope',scope:'round',limit:1};
+export function roundUseIssue(actor:Combatant,key:string,clock:AbilityClock){
+ return abilityResourceIssue(actor.abilityResources,actor.id,key,oncePerRound,clock);
+}
+export function spendRoundUse(actor:Combatant,key:string,clock:AbilityClock):Combatant{
+ return {...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,key,oncePerRound,clock)};
+}
+export function lastRoundUse(actor:Combatant,key:string):number|undefined{
+ const ledger=actor.abilityResources;
+ if(!ledger)return;
+ const issue=validateAbilityResourceState(ledger,actor.id);
+ if(issue)throw Error(issue);
+ const entry=ledger.entries.find(e=>e.key===key);
+ if(entry&&!samePolicy(entry.policy,oncePerRound))throw Error('Unexpected round use policy');
+ return entry?.lastRound;
+}

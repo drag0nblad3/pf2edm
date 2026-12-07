@@ -150,11 +150,6 @@ export interface Combatant {
   thaumaturgeWandType?: 'cold'|'electricity'|'fire';
   wandBoostReadyRound?: number;
   lanternLit?: boolean;
-  /** Encounter-local chalice frequency and last successful drink. */
-  chaliceUsedRound?: number;
-  chaliceLastDrinkRound?: number;
-  chaliceDrained?: boolean;
-  exploitRound?: number;
   diverseLorePending?: {targetId:string;occurrenceId:string};
   exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};
   exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
