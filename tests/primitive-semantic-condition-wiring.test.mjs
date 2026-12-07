@@ -10,6 +10,7 @@ const row={id:'source',sourceFingerprint:'s',prose:[clause]};
 const withClause=patch=>({...row,prose:[{...clause,...patch}]});
 const withInput=patch=>withClause({steps:[{...op,input:{...op.input,...patch}}]});
 const good=probeConditionReference(row,occurrence,identity);
+assert.equal(probeConditionReference(row,{...occurrence,scope:{section:null,heightened:null,degree:'failure'}},identity).stage,'native-condition-leaf-bound');
 assert.equal(good.stage,'native-condition-leaf-bound');assert.equal(good.data.value,2);assert.equal(good.scope.degree,'failure');assert.equal(good.productionActivated,false);
 assert.equal(probeConditionReference(row,{...occurrence,sourceFingerprint:'changed'},identity).code,'stale-source-or-condition-identity');
 assert.equal(probeConditionReference(row,occurrence,{...identity,fingerprint:'changed'}).code,'stale-source-or-condition-identity');
