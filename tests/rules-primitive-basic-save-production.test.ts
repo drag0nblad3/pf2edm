@@ -54,3 +54,27 @@ for(const records of [[fixture,fixture],[{...fixture,ranks:[0]}],[{...fixture,ra
 console.log('Direct-save gateway reads validated independent data admission, rejecting stale fingerprints and unauthorized ranks');
 
 import './rules-primitive-heightened-save.cases';
+
+import {reconcileReviewedSaveWiring} from '../scripts/primitive-reviewed-save-wiring';
+const exact=reconcileReviewedSaveWiring(catalog,admissionData,profiles);
+assert.ok(exact.report.every(r=>r.status==='unchanged'));
+assert.deepEqual(exact.catalog,catalog);assert.deepEqual(exact.admissions,admissionData);
+const candidateProfile=profiles[0],id=candidateProfile.id;
+const legacyCatalog={...catalog,records:catalog.records.map(r=>r.id===id?Object.fromEntries(Object.entries(r).filter(([k])=>k!=='primitiveReviewFingerprint')):r)};
+const legacyAdmissions={...admissionData,records:admissionData.records.map(r=>r.id===id?{id,ranks:[candidateProfile.baseRank],kind:'legacy-reviewed-profile'}:r)};
+const original=JSON.stringify([legacyCatalog,legacyAdmissions]);
+const staged=reconcileReviewedSaveWiring(legacyCatalog,legacyAdmissions,[candidateProfile]);
+assert.equal(staged.report[0].status,'ready-to-stage');assert.equal(staged.report[0].additionalRanks,10-candidateProfile.baseRank);
+assert.deepEqual(staged.catalog,catalog);assert.deepEqual(staged.admissions,admissionData);
+assert.equal(JSON.stringify([legacyCatalog,legacyAdmissions]),original);
+const collision={...legacyCatalog,records:legacyCatalog.records.map(r=>r.id===id?{...r,rangeFt:999}:r)};
+const blocked=reconcileReviewedSaveWiring(collision,legacyAdmissions,[candidateProfile]);
+assert.equal(blocked.report[0].status,'blocked');assert.deepEqual(blocked.catalog,collision);assert.deepEqual(blocked.admissions,legacyAdmissions);
+const newCatalog={...catalog,records:catalog.records.filter(r=>r.id!==id)};
+const newAdmissions={...admissionData,records:admissionData.records.filter(r=>r.id!==id)};
+const added=reconcileReviewedSaveWiring(newCatalog,newAdmissions,[candidateProfile]);
+assert.equal(added.report[0].status,'ready-to-stage');assert.equal(added.catalog.records.length,catalog.records.length);
+assert.equal(added.report[0].additionalRanks,11-candidateProfile.baseRank);
+assert.equal(reconcileReviewedSaveWiring(added.catalog,added.admissions,[candidateProfile]).report[0].status,'unchanged');
+assert.throws(()=>reconcileReviewedSaveWiring(catalog,admissionData,[candidateProfile,candidateProfile]),/Duplicate/);
+console.log('Staged reviewed wiring is deterministic, idempotent, fail-closed on conflicting payloads and preserves unrelated records');
