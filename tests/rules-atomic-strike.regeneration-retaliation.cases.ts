@@ -77,15 +77,30 @@ const setup=(actor:Combatant,target=armor,extra:Combatant[]=[other])=>{
 console.log('Regeneration nested retaliation, combined damage and immunity replay passed.');
 
 
-// A vitality-changing condition must not masquerade as ordinary damage.
-// Until non-damage death policy is bound, reject the whole outcome rather
-// than commit Drained's zero-HP transition without regeneration protection.
+// Non-damage vitality changes use the existing Drained/Doomed primitive.
+// Drained can incapacitate an active recipient, but does not suppress it.
 {
- const actor={...hero,currentHp:100,maxHp:100};
+ const actor={...hero,currentHp:1,maxHp:100,level:1};
  const f=setup(actor);
- assert.throws(()=>settleSaveOutcome(f.initial.state,{packets:[],persistent:[],conditions:[{name:'Drained',value:1}]},{originId:armor.id,targetId:actor.id,turnOwnerId:actor.id,fallbackDamageType:'void',criticalDamage:false,magical:true,regeneration:f.authority},()=>1),/Unbound regeneration vitality mutation/);
- assert.equal(f.initial.state[0].currentHp,100);
- const frightened=settleSaveOutcome(f.initial.state,{packets:[],persistent:[],conditions:[{name:'Frightened',value:1}]},{originId:armor.id,targetId:actor.id,turnOwnerId:actor.id,fallbackDamageType:'void',criticalDamage:false,magical:true,regeneration:f.authority},()=>1);
+ const context={originId:armor.id,targetId:actor.id,turnOwnerId:actor.id,fallbackDamageType:'void',criticalDamage:false,magical:true,regeneration:f.authority};
+ const drained=settleSaveOutcome(f.initial.state,{packets:[],persistent:[],conditions:[{name:'Drained',value:1}]},context,()=>1);
+ const down=drained.state[0];
+ assert.equal(down.currentHp,0);
+ assert.equal(down.defeated,false);
+ assert.ok(down.conditions.some(c=>c.name==='Dying'));
+ assert.equal(down.regenerationState,undefined);
+ assert.equal(f.initial.state[0].currentHp,1);
+ const doomed=settleSaveOutcome(drained.state,{packets:[],persistent:[],conditions:[{name:'Doomed',value:3}]},context,()=>1);
+ assert.equal(doomed.state[0].defeated,false);
+ assert.ok(!doomed.state[0].conditions.some(c=>c.name==='Dying'));
+ const dead=settleSaveOutcome(doomed.state,{packets:[],persistent:[],conditions:[{name:'Doomed',value:4}]},context,()=>1);
+ assert.equal(dead.state[0].defeated,true); // existing unconditional Doomed threshold
+ const frightened=settleSaveOutcome(f.initial.state,{packets:[],persistent:[],conditions:[{name:'Frightened',value:1}]},context,()=>1);
  assert.ok(frightened.state[0].conditions.some(c=>c.name==='Frightened'));
+ const enemyFixture=setup({...hero,currentHp:100,maxHp:100},armor,[{...other,currentHp:1,level:1}]);
+ const victim=settleSaveOutcome(enemyFixture.initial.state,{packets:[],persistent:[],conditions:[{name:'Drained',value:1}]},{...context,targetId:other.id,regeneration:enemyFixture.authority},()=>1);
+ assert.equal(victim.state[2].currentHp,0);
+ assert.equal(victim.state[2].defeated,false);
+ assert.equal(victim.state[2].regenerationState,undefined);
 }
-console.log('Non-damage vitality bypass rejected while ordinary conditions remain supported.');
+console.log('Regeneration non-damage Drained and Doomed vitality policy passed.');

@@ -5,7 +5,7 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
-import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind,assertRegenerationMutation} from './nativeRegenerationAuthority';
+import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {reconcileCombatMutation} from './basicCombatState';
 import {planBoneArmor} from './ruggedTravel';
@@ -69,8 +69,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
  }
  if(plan.condition){
    const row=plan.condition;
-   const next=settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id});
-   assertRegenerationMutation(working,next,undefined,g.regeneration);
+   const next=settleRegenerationConditionOutcome(working,row.targetId,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
    working=next;
    event('condition.apply',{condition:row.condition.name},row.targetId);
  }

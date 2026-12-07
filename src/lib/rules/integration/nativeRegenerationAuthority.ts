@@ -1,3 +1,4 @@
+import {shiftKnockedOutInitiative} from './dyingState';
 import regenerationCensus from '../../../data/compendium/regeneration-census.json';
 import type {ActionDefinition,StateChange} from '../core/contracts';
 import type {Combatant,EnemyStatblock} from '../../../types/pf2e';
@@ -143,4 +144,25 @@ export function assertRegenerationMutation(before:readonly Combatant[],after:rea
   if(change&&regenerationDamageChangeCovers(change,id))continue;
   if(a.currentHp!==b.currentHp||a.defeated!==b.defeated||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Unbound regeneration vitality mutation');
  }
+}
+
+
+/** A trusted condition outcome uses vitality policy, not damage packets.
+ * The callback is the existing condition-list settlement, never request data.
+ * Doomed's unconditional death threshold retains its existing policy.
+ * A condition transition never suppresses regeneration or advances its clock. */
+export function settleRegenerationConditionOutcome(state:readonly Combatant[],targetId:string,turnOwnerId:string|undefined,authority:RegenerationDamageAuthority|undefined,settle:(protectedByRegeneration:boolean)=>Combatant[]):Combatant[]{
+ const target=state.find(a=>a.id===targetId);
+ if(!target)throw Error('Missing condition vitality recipient');
+ const issue=nativeRegenerationIssue(state,authority?.encounterId,authority);
+ if(issue)throw Error(issue);
+ const owned=!!authority?.grants.some(g=>g.recipientId===targetId);
+ const protectedByRegeneration=owned&&regenerationPreventsDeath(authority!.grants,target.regenerationState?.suppressions??[],targetId,authority!.clock);
+ const next=settle(protectedByRegeneration);
+ const recipient=next.find(a=>a.id===targetId);
+ if(!recipient||JSON.stringify(target.regenerationState??null)!==JSON.stringify(recipient.regenerationState??null))throw Error('Condition settlement changed regeneration authority');
+ // Only the validated condition recipient can change vitality; other
+ // independently bound grants must remain untouched.
+ assertRegenerationMutation(state.filter(a=>a.id!==targetId),next.filter(a=>a.id!==targetId),undefined,authority&&{...authority,grants:authority.grants.filter(g=>g.recipientId!==targetId)});
+ return owned&&target.currentHp>0&&recipient.currentHp===0&&!recipient.defeated?shiftKnockedOutInitiative(next,targetId,turnOwnerId).state:next;
 }

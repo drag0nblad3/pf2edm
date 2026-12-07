@@ -3,7 +3,7 @@ import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../
 import {planBoneArmor} from './ruggedTravel';
 import type {GridTile} from '../../../types/pf2e';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
-import {directRegenerationDamageAuthority,assertRegenerationMutation} from './nativeRegenerationAuthority';
+import {directRegenerationDamageAuthority,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
 import {settleSpellOutcomeConditions,partitionSpellOutcomeConditions} from './spellSaveOutcomes';
 import type {DieRoller} from '../resolution/checks';
 
@@ -38,8 +38,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  if(new Set(state.map(c=>c.id)).size!==state.length||!state.some(c=>c.id===context.originId)||!state.some(c=>c.id===context.targetId))throw Error('Invalid outcome actor identity');
  const split=partitionSpellOutcomeConditions(outcome.conditions);
  const origin=context.applicationId?{sourceId:context.originId,applicationId:context.applicationId}:undefined;
- const beforeDamage=settleSpellOutcomeConditions(state,context.targetId,split.before,origin);
- assertRegenerationMutation(state,beforeDamage,undefined,context.regeneration);
+ const beforeDamage=settleRegenerationConditionOutcome(state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(state,context.targetId,split.before,origin,protectedByRegeneration));
  state=beforeDamage;
  const protection=context.protectDamage?.(state,outcome.packets,roll);
  if(protection){assertRegenerationMutation(state,protection.state,undefined,context.regeneration);state=protection.state;}
@@ -51,7 +50,6 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
    extra:{phaseFamiliarResistance:protection?.phaseFamiliarResistance,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:origin,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
- const final=settleSpellOutcomeConditions(result.state,context.targetId,split.after,origin);
- assertRegenerationMutation(result.state,final,undefined,context.regeneration);
+ const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,split.after,origin,protectedByRegeneration));
  return {...result,state:final};
 }
