@@ -2,7 +2,8 @@ import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
 import {planBoneArmor} from './ruggedTravel';
 import type {GridTile} from '../../../types/pf2e';
-import {applyCombatDamage} from './combatDamage';
+import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
+import {directRegenerationDamageAuthority,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
 import {settleSpellOutcomeConditions,partitionSpellOutcomeConditions} from './spellSaveOutcomes';
 import type {DieRoller} from '../resolution/checks';
 
@@ -27,6 +28,7 @@ export interface SaveOutcomeSettlementContext {
  protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller)=>{state:Combatant[];packets:DamagePacket[];phaseFamiliarResistance?:number};
  /** Authoritative geometry for damage-triggered creature reactions. */
  tileMap?:Map<string,GridTile>;
+ regeneration?:RegenerationDamageAuthority;
 }
 /** Shared post-check, post-reaction settlement. Call within the existing
  * transaction working state, never as a second application after commit.
@@ -36,9 +38,10 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  if(new Set(state.map(c=>c.id)).size!==state.length||!state.some(c=>c.id===context.originId)||!state.some(c=>c.id===context.targetId))throw Error('Invalid outcome actor identity');
  const split=partitionSpellOutcomeConditions(outcome.conditions);
  const origin=context.applicationId?{sourceId:context.originId,applicationId:context.applicationId}:undefined;
- state=settleSpellOutcomeConditions(state,context.targetId,split.before,origin);
+ const beforeDamage=settleRegenerationConditionOutcome(state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(state,context.targetId,split.before,origin,protectedByRegeneration));
+ state=beforeDamage;
  const protection=context.protectDamage?.(state,outcome.packets,roll);
- if(protection)state=protection.state;
+ if(protection){assertRegenerationMutation(state,protection.state,undefined,context.regeneration);state=protection.state;}
  const packets=protection?.packets??outcome.packets;
  const amount=packets.reduce((sum,p)=>sum+p.amount,0);
  const target=state.find(c=>c.id===context.targetId)!;
@@ -46,6 +49,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
    extra:{phaseFamiliarResistance:protection?.phaseFamiliarResistance,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:origin,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
- },context.turnOwnerId,roll):{state:[...state],damage:0,hpDamage:0};
- return {...result,state:settleSpellOutcomeConditions(result.state,context.targetId,split.after,origin)};
+ },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
+ const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,split.after,origin,protectedByRegeneration));
+ return {...result,state:final};
 }

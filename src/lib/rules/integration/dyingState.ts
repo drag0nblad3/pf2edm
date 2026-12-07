@@ -111,17 +111,17 @@ export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnO
 
 /** A first knockout from non-damage HP loss uses the ordinary zero-HP
  * policy, but never damage mitigation, reactions or repeated Dying increases. */
-function settleVitalityKnockout(actor:Combatant,v:Vitality):Combatant{
- const dying=settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor));
+function settleVitalityKnockout(actor:Combatant,v:Vitality,regenerating=false):Combatant{
+ const dying=settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating);
  let conditions=addOrUpdateCondition(addOrUpdateCondition(actor.conditions,{name:'Unconscious'}),{name:'Prone'});
- const defeated=actor.side==='enemy'||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
- if(!defeated)conditions=addOrUpdateCondition(conditions,{name:'Dying',value:dying.dying});
+ const defeated=actor.side==='enemy'&&!regenerating||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
+ if(!defeated&&dying.dying>0)conditions=addOrUpdateCondition(conditions,{name:'Dying',value:dying.dying});
  return {...actor,conditions,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
 }
 
 /** Apply consequences of a condition-list mutation exactly once, after immunity
  * and stacking. Base maximum HP is unchanged; the effective cap is derived. */
-export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant):Combatant{
+export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant,regenerating=false):Combatant{
  const next={...actor,conditions};
  if(actor.defeated)return next;
  const before=combatVitality(actor);
@@ -131,12 +131,13 @@ export function settleVitalityConditions(actor:Combatant,conditions:Combatant['c
  const changed=peer&&!peer.defeated
   ? {...before,drained,maxHp:newCap,hp:Math.min(newCap,Math.max(0,sharedCurrentHp(actor,peer)-Math.max(0,oldCap-newCap)))}
   : setDrained(before,drained,actor.level??1);
- const adjusted=setDoomed(changed,doomed,dyingMaximum(actor));
+ const adjusted=setDoomed(changed,doomed,dyingMaximum(actor),regenerating);
  if(adjusted.dead)return {...next,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  // Losing HP to Drained is not damage and cannot trigger damage reactions.
  // Zero HP still incapacitates a creature; ordinary dying policy is explicit.
- if(adjusted.hp===0&&actor.currentHp>0)return settleVitalityKnockout(next,adjusted);
- return {...next,currentHp:adjusted.hp};
+ if(adjusted.hp===0&&actor.currentHp>0)return settleVitalityKnockout(next,adjusted,regenerating);
+ const settledConditions=adjusted.dying!==getConditionValue(next,'Dying')?adjusted.dying>0?addOrUpdateCondition(removeCondition(next.conditions,'Dying'),{name:'Dying',value:adjusted.dying}):removeCondition(next.conditions,'Dying'):next.conditions;
+ return {...next,conditions:settledConditions,currentHp:adjusted.hp};
 }
 /** One recipient application; linked pool mirrors HP loss, not condition values. */
 export function settleLinkedVitality(state:readonly Combatant[],targetId:string,apply:(actor:Combatant,peer?:Combatant)=>Combatant):Combatant[]{
@@ -163,7 +164,7 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
  * resistance, weakness, massive damage, on-hit trigger or damage reaction.
  * The enclosing transaction establishes source, target, amount and replay
  * identity. A source with a minimum HP cost must validate that separately. */
-export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,amount:number,turnOwnerId?:string){
+export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,amount:number,turnOwnerId?:string,regenerating=false){
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid direct HP loss');
  if(new Set(state.map(c=>c.id)).size!==state.length)throw Error('Duplicate vitality actor identity');
  const target=state.find(c=>c.id===targetId);
@@ -174,7 +175,7 @@ export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,am
  if(!hpLost)return {state:[...state],hpLost:0,shift:undefined};
  const next=settleLinkedVitality(state,targetId,(actor)=>{
   const hp=baseline-hpLost;
-  return hp===0&&actor.currentHp>0?settleVitalityKnockout(actor,combatVitality(actor)):{...actor,currentHp:hp};
+  return hp===0&&actor.currentHp>0?settleVitalityKnockout(actor,combatVitality(actor),regenerating):{...actor,currentHp:hp};
  });
  const knockedOut=next.find(c=>c.side==='pc'&&!c.masterCombatantId&&!c.defeated&&c.currentHp===0&&state.some(old=>old.id===c.id&&old.currentHp>0));
  const shifted=knockedOut?shiftKnockedOutInitiative(next,knockedOut.id,turnOwnerId):{state:next};

@@ -5,6 +5,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {validateExplicitSaveOutcomes,resolveExplicitSaveOutcome} from './spellSaveOutcomes';
+import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {composeSaveBatch,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -101,7 +102,7 @@ function planTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
 function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder):string|undefined{
- const issue=reviewedSaveAbilityIssue(d);
+ const issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??reviewedSaveAbilityIssue(d);
  if(issue)return issue;
  if(r.actionId!==d.id||new Set(state.map(a=>a.id)).size!==state.length)return 'Invalid action or actor identities';
  const actor=state.find(a=>a.id===r.actorId);
@@ -119,19 +120,20 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
-   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||target.regenerationState||d.damage.length>0&&!(isOwnedSaveAbility(d)&&g.defensiveWindows)&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
+   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&!(isOwnedSaveAbility(d)&&g.defensiveWindows)&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
 }
 function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
- const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),...(isOwnedSaveAbility(d)?{damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap}:{})},roll);
+ const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),...(isOwnedSaveAbility(d)?{damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap}:{})},roll);
  return {...transition,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
  * only. No board dispatch, AI selection or production catalog registration. */
 function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder){
+ const phaseKind=regenerationPhaseKind('save-ability-v1',g.regeneration);
  d=structuredClone(d);
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)throw Error(issue);
@@ -221,8 +223,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     return {status:flat.success?'continue':'disrupted',changes,events:[event('disruption','check.after',{success:flat.success})],trace:[]};
   },
   resolve:(state,_prepared,random)=>run(state,random),
-  resolvePhased:(state,_prepared,random)=>damagePhase('save-ability-v1',random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
-  resumeResolution:(state,_prepared,value,decision,random,history)=>resumeDamagePhase('save-ability-v1',random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)
+  resolvePhased:(state,_prepared,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
+  resumeResolution:(state,_prepared,value,decision,random,history)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)
 
  };
  return new ActionResolver(registry,ports,COMBAT_RULESET_VERSION);

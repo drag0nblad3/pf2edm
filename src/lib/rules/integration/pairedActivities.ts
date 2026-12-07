@@ -1,3 +1,4 @@
+import {planBoneArmor} from './ruggedTravel';
 import { hasActionGrant } from '../imports/actionGrants';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
 import { scopedModifierValue } from '../imports/scopedModifiers';
@@ -10,6 +11,7 @@ import { createActivity,startActivityStep,finishActivityStep,interruptActivity }
 import { canDualWield,combineStrikePackets,weaponReady,monkFlurryWeaponEligible } from '../../playerRules';
 import { cannotAct,hasCondition } from '../../combatEngine';
 import { STRIKE,applyStrikeChange,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
 
 export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike'] as const;
@@ -60,9 +62,10 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
+type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
+ const regenerationKey=staticRegenerationAuthorityKey(geometry.regeneration);
  const selections=(invocation:EffectInvocation)=>{
    const id=invocation.effect.data.activity as PairedActivityId,f=invocation.action.context.facts;
    return {id,actorId:invocation.action.context.actorId,targetId:invocation.action.context.targetIds[0],weapons:Array.isArray(f['activity.weapons'])?f['activity.weapons'].map(String):[]};
@@ -74,12 +77,14 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
  };
  function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=invocation.action.context.instance!;
+   const issue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
+   if(issue||saved.regenerationKey!==regenerationKey)throw Error(issue??'Paired activity regeneration authority changed');
    if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity)throw Error('Activity continuation identity mismatch');
    let working=[...state];
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
    const seen=new Set<string>();
    const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]})=>{
-     working=applyChanges(working,r.changes??[],applyStrikeChange,seen);
+     working=applyChanges(working,r.changes??[],(s,c)=>applyStrikeChange(s,c,geometry.regeneration),seen);
      changes.push(...(r.changes??[]));events.push(...(r.events??[]));trace.push(...(r.trace??[]));
    };
    const delta=(id:string,type:string,data:StateChange['data'])=>append({changes:[{id,type,entityId:saved.actorId,source:invocation.action.definition.source,data}],events:[],trace:[]});
@@ -143,6 +148,10 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    if(saved.hits.length){
      const first=saved.hits[0];
      const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
+     const target=find(working,saved.targetId);
+     // Plan the single damage-triggered reaction from the final combined
+     // packets, including bludgeoning contributed only by the second Strike.
+     plan.boneArmor=target&&plan.packets.some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,working,geometry.tileMap):undefined;
      const amount=plan.packets.reduce((n,p)=>n+p.amount,0);
      events.push({id:parent.id+':activity-damage:before',type:'damage.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{amount,packets:json(plan.packets),hits:saved.hits.length}});
      return finishCombined(windows.combinedDamage(working,invocation.action,parent,plan,random));
@@ -155,7 +164,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      // Parent has paid. No second validation of the ordinary resource cost.
      if(validate(state,invocation).length)throw Error('Paired activity no longer legal');
      const plan=buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
-     const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[]};
+     const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[],...(regenerationKey?{regenerationKey}:{})};
      return run(state,invocation,saved,random);
    },
    resume(state,invocation,value,decision,random){
