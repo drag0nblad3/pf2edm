@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import catalog from '../src/data/compendium/runtime-monster-reload.json';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
 import {classifyReloadStock} from '../scripts/primitive-reload-stock-wiring.mjs';
-import {publishedReloadSources,publishedReloadRequest,publishedReloadCheckpointIssue,publishedReloadHistoryIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
+import {publishedReloadSources,publishedReloadRequest,publishedReloadCheckpointIssue,publishedReloadHistoryIssue,projectPublishedReloadGrip} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
-import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources.ts';
 
 const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),manifest=JSON.parse(readFileSync(new URL('../data/pf2e-source/manifest.json',import.meta.url),'utf8'));
@@ -23,6 +24,12 @@ for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSource
  const encounter={id:'reload:'+id,title:'Fixture',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:16,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
  const actors=initializeCombatants([sheet],encounter,[]),origin=actors.find(a=>a.sourceEnemyId==='reload'),target={...actors.find(a=>a.side==='pc'),reactionAvailable:false,currentHp:1000,maxHp:1000};
  const weapon=origin.weapons.find(w=>w.id===weaponId);assert.ok(weapon);
+ const profile=catalog.records.find(r=>r.parentId===root.id);assert.ok(profile);
+ const sourceHeld=root.items.filter(i=>i.system?.equipped?.carryType==='held').map(i=>[i.sourceId,i.system.equipped.handsHeld]).sort();
+ assert.deepEqual(profile.physicalItems.filter(i=>i.initialHands>0).map(i=>[i.itemId,i.initialHands]).sort(),sourceHeld);
+ for(const item of profile.physicalItems){const carried=root.items.find(i=>i.sourceId===item.itemId);assert.ok(carried);assert.equal(carried.system.equipped.handsHeld,item.initialHands);if(item.strikeId){const strike=root.items.find(i=>i.sourceId===item.strikeId);assert.equal(strike.name,carried.name);assert.equal(item.hands,carried.system.usage.value==='held-in-two-hands'?2:1);}}
+ if(profile.physicalItems.some(i=>!i.strikeId)){assert.equal(origin.heldWeaponHands,undefined);assert.equal(projectPublishedReloadGrip(origin,encounter),undefined);}
+ else{const expected=Object.fromEntries(profile.physicalItems.filter(i=>i.initialHands).map(i=>[i.strikeId,i.initialHands]));assert.deepEqual(origin.heldWeaponHands,expected);assert.equal(origin.freeHands,2-Object.values(expected).reduce((n,h)=>n+h,0));assert.equal(projectPublishedReloadGrip(origin,encounter),undefined);}
  // Explicit synthetic current grip, not a claim that NPC acquisition
  // projects the Foundry held inventory or that a prior draw was automated.
  const actor={...origin,heldWeaponHands:{[weaponId]:hands},shieldHeld:false,freeHands:2-hands,actionsRemaining:3,attacksThisTurn:0};
@@ -31,6 +38,18 @@ for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSource
  assert.ok(reload);
  const allowed=(snapshot,request)=>{const p=previewBasicAction(snapshot,request,geometry);return p.route==='resolver'&&p.result.allowed;};
  assert.equal(allowed(before,reload),false);
+ if(origin.heldWeaponHands&&hands===1&&origin.freeHands===0){
+  const sourceActor={...origin,actionsRemaining:3,attacksThisTurn:0};const sourceBefore=initialCombatantSnapshot([sourceActor,target]);
+  const shot=dispatchCombatAction(sourceBefore,strikeRequest('source-shot:'+id,actor.id,target.id,weaponId),0,geometry,{next:()=>0.01});assert.equal(shot.route.result.status,'completed');
+  assert.equal(allowed(shot.snapshot,reload),false);
+  const sibling=Object.keys(origin.heldWeaponHands).find(w=>w!==weaponId);assert.ok(sibling);
+  const stow=equipmentRequest('source-stow:'+id,actor.id,'basic:stow',{kind:'weapon',weaponId:sibling});assert.equal(allowed(shot.snapshot,stow),true,JSON.stringify(previewBasicAction(shot.snapshot,stow,geometry)));
+  const stowed=dispatchCombatAction(shot.snapshot,stow,shot.snapshot.revision,geometry,{next:()=>{throw Error('Unexpected stow roll');}});assert.equal(stowed.route.result.status,'completed');
+  const afterStow=stowed.snapshot.state.find(a=>a.id===actor.id);assert.equal(afterStow.freeHands,1);assert.equal(afterStow.actionsRemaining,1);
+  assert.equal(allowed(stowed.snapshot,equipmentRequest('bypass:'+id,actor.id,'basic:reload',{kind:'weapon',weaponId})),false);
+  const reloaded=dispatchCombatAction(stowed.snapshot,reload,stowed.snapshot.revision,geometry,{next:()=>{throw Error('Unexpected reload roll');}});assert.equal(reloaded.route.result.status,'completed');
+  const done=reloaded.snapshot.state.find(a=>a.id===actor.id);assert.equal(done.actionsRemaining,0);assert.equal(done.weapons.find(w=>w.id===weaponId).loaded,true);assert.equal(publishedReloadHistoryIssue(reloaded.snapshot,encounter,1),undefined);
+ }
  assert.equal(allowed(initialCombatantSnapshot([{...actor,heldWeaponHands:undefined},target]),strike),false);
  assert.equal(allowed(initialCombatantSnapshot([{...actor,monsterSaveRoot:undefined},target]),strike),false);
  assert.equal(allowed(before,strike),true,JSON.stringify(previewBasicAction(before,strike,geometry)));
