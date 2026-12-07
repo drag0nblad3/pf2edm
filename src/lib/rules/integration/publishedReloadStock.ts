@@ -4,7 +4,7 @@ import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/t
 import {lookupCreature} from '../../bestiary';
 import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock} from './physicalWeaponModes';
+import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,publishedPhysicalThrowHistoryIssue} from './physicalWeaponModes';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
 import {exactPublishedRangedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';
@@ -150,7 +150,7 @@ export function publishedReloadHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,e
  const hasEvidence=(state:readonly Combatant[],txns:readonly Txn[])=>state.some(a=>a.abilityResources?.entries.some(e=>rows.some(b=>b.key===e.key)))||txns.some(t=>t.changes.some(marker));
  if(!encounter){
   if(hasEvidence(snapshot.state,history)||snapshot.pending&&hasEvidence(snapshot.pending.workingState,[snapshot.pending]))return 'Published ammunition history requires encounter authority';
-  return;
+  return publishedPhysicalThrowHistoryIssue(snapshot,encounter,round);
  }
  const authorized=new Map<string,Binding>();
  encounter.enemies.forEach((e,index)=>{
@@ -198,7 +198,6 @@ export function publishedReloadHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,e
     exactOwnedWeapon(actor,b)?.loaded!==value.loaded)return 'Published ammunition ledger differs from retained transaction history';
   }
  }
- const issue=reconcile(snapshot.state,history);
- if(issue)return issue;
- if(snapshot.pending)return reconcile(snapshot.pending.workingState,[...history,snapshot.pending]);
+ const issue=reconcile(snapshot.state,history)??(snapshot.pending?reconcile(snapshot.pending.workingState,[...history,snapshot.pending]):undefined);
+ return issue??publishedPhysicalThrowHistoryIssue(snapshot,encounter,round);
 }
