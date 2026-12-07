@@ -6,6 +6,7 @@ on:
       - 'scripts/primitive-affliction-stage-approvals.json'
       - 'src/lib/rules/integration/reviewedAfflictionStages.ts'
       - 'src/lib/rules/integration/reviewedAfflictionTransactions.ts'
+      - 'src/lib/rules/integration/reviewedAfflictionCheckpoint.ts'
       - 'scripts/primitive-reviewed-basic-save-profiles.ts'
       - 'scripts/primitive-reviewed-save-wiring.ts'
       - 'tests/rules-primitive-heightened-save.cases.ts'
