@@ -15,7 +15,7 @@ export function canonicalWork(row){
  const entries=array(row.entries).filter(e=>array(e.issues).length);
  if(!entries.length)return row.stage==='blocked'?[{status:'blocked',reasons:['no-native-entry-evidence']}]:[];
  return entries.map(e=>({entry:e.id,stage:e.stage,status:['native-shape-bound','existing-profile-match','draft-bound'].includes(e.stage)?'review-required':'blocked',owner:e.owner??e.lane,
-  reasons:sorted(e.issues.map(i=>e.lane+':'+i.code)),...(e.evidence?{evidenceLocator:e.evidence}:{} )}));
+  reasons:sorted(e.issues.map(i=>e.lane+':'+i.code))}));
 }
 export function referenceWork(row){
  if(row.stage==='supporting'||row.owner?.stage==='existing-native-grant')return;
@@ -89,7 +89,7 @@ export async function run(root,out){
   const outcomes='outcome-census.json';
   for(const row of read(outcomes).candidates){
    summary.observe('linked-outcome-block',row.status);
-   const work=fixtureWork(row.status,['compiled-unbound'],[...(row.full?[]:['incomplete-degree-table']),...array(row.unresolvedDegrees).map(d=>'unresolved-degree:'+d),...array(row.missingDegrees).map(d=>'missing-degree:'+d),...array(row.plan?.issues).map(i=>i.primitive+':'+i.code)]);
+   const work=fixtureWork(row.status,row.full?['compiled-unbound']:[],[...(row.full?[]:['incomplete-degree-table']),...array(row.unresolvedDegrees).map(d=>'unresolved-degree:'+d),...array(row.missingDegrees).map(d=>'missing-degree:'+d),...array(row.plan?.issues).map(i=>i.primitive+':'+i.code)]);
    await push('linked-outcome-block',outcomes,{id:row.rowId,layer:row.layerKey,segment:row.segment,sourceFingerprint:row.sourceFingerprint},work);
   }
  }finally{stream.end();await once(stream,'finish');}
