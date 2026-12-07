@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {groupWorklist,pendingInline} from '../scripts/primitive-inline-reference-handoff.mjs';
+const s={id:'a',sourceFingerprint:'a'.repeat(64),type:'feat',level:1,name:'A'};
+const edge={sourceId:'a',sourceDefinition:'g',kind:'inline-uuid',stage:'canonical-identity-bound',owner:{stage:'semantic-review',code:'inline-reference-intent'},path:['system','description','value',0],reference:'Compendium.test',targetId:'b',targetFingerprint:'b'.repeat(64)};
+const source=new Map([['a',s]]);
+assert.equal(pendingInline(edge),true);
+assert.equal(pendingInline({...edge,kind:'structured-reference'}),false);
+assert.equal(pendingInline({...edge,stage:'unresolved-identity'}),false);
+const result=groupWorklist([edge,{...edge,path:[...edge.path.slice(0,-1),42]}],source);
+assert.equal(result.occurrences,2);assert.equal(result.definitions,1);assert.equal(result.lowDefinitions,1);
+assert.notEqual(result.rows[0].occurrences[0].id,result.rows[0].occurrences[1].id);
+assert.throws(()=>groupWorklist([edge,edge],source),/Duplicate/);
+assert.throws(()=>groupWorklist([edge],new Map()),/provenance/);
+console.log('Inline worklist identity and grouping passed');
