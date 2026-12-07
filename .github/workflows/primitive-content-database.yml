@@ -15,6 +15,13 @@ on:
       - 'tests/primitive-affliction-native-dispatch.test.mjs'
       - 'tests/primitive-melee-damage-traits.test.mjs'
       - 'tests/primitive-published-ranged-traits.test.mjs'
+      - 'scripts/build-published-maneuver-sources.mjs'
+      - 'src/data/compendium/runtime-monster-maneuvers.json'
+      - 'src/lib/rules/integration/publishedManeuverSources.ts'
+      - 'src/lib/rules/integration/monsterGrab.ts'
+      - 'src/lib/rules/integration/packAnimals.ts'
+      - 'src/lib/rules/imports/monsterSaveModifiers.ts'
+      - 'tests/primitive-published-maneuvers.test.mjs'
       - 'src/lib/rules/integration/strikeTraitAdmission.ts'
       - 'src/lib/rules/integration/combatConditionModifiers.ts'
       - 'src/lib/rules/integration/strikeDamage.ts'
@@ -88,6 +95,8 @@ jobs:
       - run: bun tests/primitive-affliction-native-dispatch.test.mjs
       - run: bun tests/primitive-melee-damage-traits.test.mjs
       - run: bun tests/primitive-published-ranged-traits.test.mjs
+      - run: node scripts/build-published-maneuver-sources.mjs --check
+      - run: bun tests/primitive-published-maneuvers.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/primitive-canonical-wiring.test.mjs
       - run: bun tests/primitive-execution-wiring.test.mjs
