@@ -135,12 +135,12 @@ export function regenerationDamageChangeCovers(change:StateChange,id:string):boo
  * Unsupported HP/death changes (including a condition that changes vitality)
  * must not silently bypass the regeneration primitive. Ordinary healing
  * and vitality costs need explicit lifecycle contracts before admission. */
-export function assertRegenerationMutation(before:readonly Combatant[],after:readonly Combatant[],change:StateChange,authority?:RegenerationDamageAuthority){
+export function assertRegenerationMutation(before:readonly Combatant[],after:readonly Combatant[],change:StateChange|undefined,authority?:RegenerationDamageAuthority){
  if(!authority?.grants.length)return;
  for(const id of new Set(authority.grants.map(g=>g.recipientId))){
   const a=before.find(c=>c.id===id),b=after.find(c=>c.id===id);
   if(!a||!b)throw Error('Regeneration mutation changed recipient roster');
-  if(regenerationDamageChangeCovers(change,id))continue;
+  if(change&&regenerationDamageChangeCovers(change,id))continue;
   if(a.currentHp!==b.currentHp||a.defeated!==b.defeated||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Unbound regeneration vitality mutation');
  }
 }

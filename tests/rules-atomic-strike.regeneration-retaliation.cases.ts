@@ -1,3 +1,4 @@
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import assert from 'node:assert/strict';
 import type {Combatant,SpellEntry} from '../src/types/pf2e';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -74,3 +75,17 @@ const setup=(actor:Combatant,target=armor,extra:Combatant[]=[other])=>{
  assert.deepEqual(replay.committed.get(other.id)?.suppressions,[]);
 }
 console.log('Regeneration nested retaliation, combined damage and immunity replay passed.');
+
+
+// A vitality-changing condition must not masquerade as ordinary damage.
+// Until non-damage death policy is bound, reject the whole outcome rather
+// than commit Drained's zero-HP transition without regeneration protection.
+{
+ const actor={...hero,currentHp:100,maxHp:100};
+ const f=setup(actor);
+ assert.throws(()=>settleSaveOutcome(f.initial.state,{packets:[],persistent:[],conditions:[{name:'Drained',value:1}]},{originId:armor.id,targetId:actor.id,turnOwnerId:actor.id,fallbackDamageType:'void',criticalDamage:false,magical:true,regeneration:f.authority},()=>1),/Unbound regeneration vitality mutation/);
+ assert.equal(f.initial.state[0].currentHp,100);
+ const frightened=settleSaveOutcome(f.initial.state,{packets:[],persistent:[],conditions:[{name:'Frightened',value:1}]},{originId:armor.id,targetId:actor.id,turnOwnerId:actor.id,fallbackDamageType:'void',criticalDamage:false,magical:true,regeneration:f.authority},()=>1);
+ assert.ok(frightened.state[0].conditions.some(c=>c.name==='Frightened'));
+}
+console.log('Non-damage vitality bypass rejected while ordinary conditions remain supported.');

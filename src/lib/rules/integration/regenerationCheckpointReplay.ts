@@ -44,7 +44,7 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
  };
  // Only ordinary actions bound to the shared native regeneration path.
  const grantIds=new Set(geometry.regeneration?.grants.map(g=>g.recipientId));
- if(!ground||request.actorId!==geometry.turnOwnerId||
+ if(!ground||ground.encounter.id!==geometry.encounterId||ground.strike&&ground.strike.encounter.id!==geometry.encounterId||request.actorId!==geometry.turnOwnerId||
    request.actionId==='basic:strike'&&!ground.strike)
   fail('unbound historical or pending action');
  const g:GroundGeometry={...ground,...(ground.movementConsequences?{movementConsequences:{...ground.movementConsequences,turnOwnerId:geometry.turnOwnerId}}:{}),...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration,nowSeconds:encounterRoundSeconds(geometry.encounterStartSeconds,geometry.round)??ground.strike.nowSeconds}}:{})};
