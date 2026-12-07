@@ -101,9 +101,12 @@ for(const [name,rank,archiveId,condition,tradition] of [
    const restored=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:result.snapshot,presentedReceipts:0,ownerId:caster.id}),identity).snapshot;
    assert.equal(executeDirectSaveSpell(restored,request,0,spellGeometry,{next:()=>{throw Error('Replay must not roll');}}).status,'replayed');
  }
- assert.equal(reviewedAtomicDirectSaveSource(heightenSpell(spell,4)),undefined);
+ const heightened=heightenSpell(spell,4);
+ assert.equal(reviewedAtomicDirectSaveSource(heightened),archiveId);
+ assert.equal(reviewedAtomicDirectSaveSource({...heightened,rank:11}),undefined);
+ assert.equal(reviewedAtomicDirectSaveSource({...heightened,saveOutcomes:{...heightened.saveOutcomes!,success:{damageMultiplier:0,conditions:[]}}}),undefined);
 }
-console.log('Published Enfeeble 1–3 and Stupefy 2–3: exact admission, all degrees, durations, debit and checkpoint replay passed.');
+console.log('Published Enfeeble 1–3 and Stupefy 2–3 plus rank 4 admission: exact admission, all degrees, durations, debit and checkpoint replay passed.');
 
 const sustainedDef:CompiledEffectDefinition={...sequenceEffect,duration:{kind:'sustained',maximumSeconds:60}};
 const sustainActivation={id:'sustain-application',originId:liveHero.id,recipientId:liveHero.id,clock:{kind:'combat' as const,encounterId:'fixture',turnOwnerId:liveHero.id,phase:'during-turn' as const,nowSeconds:100}};
