@@ -154,6 +154,9 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     const timer = setTimeout(() => {
       if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
       const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
+      if(boardStrikeGeometry().strike?.regeneration?.grants.length&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike'].includes(decision.type)){
+        pushLog({actorName:activeCombatant.name,side:'enemy',action:'Native action unavailable',detail:'Unsupported legacy action '+decision.type+'; ending turn.'});handleEndTurn();return;
+      }
       if (decision.type === 'end') {
         handleEndTurn();
         return;

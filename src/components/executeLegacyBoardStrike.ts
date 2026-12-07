@@ -206,6 +206,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       }
     }
 
+    if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)return false;
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
