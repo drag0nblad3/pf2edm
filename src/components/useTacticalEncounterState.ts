@@ -1,6 +1,6 @@
 import {reconstructEncounterStart,replayBoundEncounterRegeneration,regenerationSnapshotBoundary,replayEncounterRegeneration} from '../lib/rules/integration/encounterStartReplay';
 import type {CombatantSnapshot} from '../lib/rules/integration/basicCombatActions';
-import type {RegenerationCheckpointBinding} from '../lib/rules/integration/encounterCheckpoint';
+import type {EncounterCheckpoint,RegenerationCheckpointBinding} from '../lib/rules/integration/encounterCheckpoint';
 import { expectedAncestryAuthority } from '../lib/rules/integration/ancestryAuthority';
 import { encounterRoundSeconds, encounterTimeScope } from '../lib/rules/integration/encounterTime';
 import { projectBattlefieldTiles } from '../lib/rules/integration/battlefieldObjects';
@@ -31,7 +31,7 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
   const [trustedDiehard]=useState(()=>expectedDiehardAcquisitions(party));
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
-  const [restoreRegeneration]=useState<RegenerationCheckpointBinding|undefined>(()=>nativeRegeneration?checkpoint=>replayEncounterRegeneration(party,encounter,worldFlags,subtierTemplate,checkpoint,reviewedInitiativeAuthority,trustedStartSeconds):undefined);
+  const [restoreRegeneration]=useState<RegenerationCheckpointBinding|undefined>(()=>nativeRegeneration?(checkpoint:EncounterCheckpoint)=>replayEncounterRegeneration(party,encounter,worldFlags,subtierTemplate,checkpoint,reviewedInitiativeAuthority,trustedStartSeconds):undefined);
   const [restoration,setRestoration]=useState(()=>{
     try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,undefined,restoreRegeneration):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
