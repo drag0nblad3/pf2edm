@@ -652,8 +652,7 @@ assert.equal(cappedHymn[1].conditions.some(c=>c.name==='Hymn of Healing'),false)
 assert.equal(cappedHymn[1].tempHp,0);
 assert.equal(startHymnTurn(cappedHymn,[hymnTarget.id])[1].currentHp,13);
 
-// The generic Sustain action owns the declared temporary HP benefit. A
-// replaced pool cannot return when the old effect expires.
+// Replaced temporary HP pools cannot return on expiry.
 import {planSustainCondition,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
 const hymnGeneric=sustainConditionChoices(quickHymn,'singer');
 assert.equal(hymnGeneric.length,1);
@@ -661,6 +660,6 @@ assert.equal(hymnGeneric[0].name,'Hymn of Healing');
 const genericHymn=planSustainCondition(quickHymn,'singer','singer',hymnGeneric[0].targetId,hymnGeneric[0].name,hymnGeneric[0].applicationId);
 assert.ok(genericHymn);
 assert.equal(genericHymn[1].tempHp,4);
-assert.equal(genericHymn[1].temporaryHpExpiresAtStartOf,'singer');
+assert.equal(genericHymn[1].temporaryHpTurnDuration?.actorId,'singer');
 assert.equal(genericHymn[1].temporaryHpExpiresWith?.name,'Hymn of Healing');
 assert.equal(tickConditionDurations(genericHymn,['singer'],'start').combatants[1].tempHp,0);
