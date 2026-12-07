@@ -189,3 +189,14 @@ assert.equal(registry.collect([{...weakness,data:{type:'*',value:2}}],mitigation
 assert.equal(registry.collect([{...resistance,data:{type:'fire',value:-1}}],mitigationScope).issues.length,1);
 assert.equal(registry.collect([{...resistance,predicate:{option:'inactive'}}],mitigationScope).damageDefenses.length,0);
 assert.equal(registry.collect([resistance,resistance],mitigationScope).damageDefenses.length,1);
+
+// Damage ownership is exact and independent of the display label.
+const bleedFeat=bleedOwner.feats![0];
+assert.ok(bleedFeat.publishedFeatSourceId);
+const ownedBleed=(feats:Combatant['feats'],level=5)=>collectStrikeDamageRiders(
+ {...bleedOwner,feats,level},frightened,fist,[bleedOwner,frightened],{critical:true,offGuard:false}).riders;
+assert.equal(ownedBleed([{...bleedFeat,name:'Renamed'}]).length,1);
+assert.equal(ownedBleed([{...bleedFeat,publishedFeatSourceId:undefined}]).length,0);
+assert.equal(ownedBleed([{...bleedFeat,publishedFeatSourceId:'feats:wrong'}]).length,0);
+assert.equal(ownedBleed([bleedFeat],4).length,0);
+assert.equal(ownedBleed([bleedFeat,{...bleedFeat,id:'duplicate-acquisition'}]).length,1);

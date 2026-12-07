@@ -11,7 +11,13 @@ import {investigatorWeapon} from '../src/lib/playerRules';
 import {sneakAttackWeaponEligible} from '../src/lib/rules/integration/sneakAttack';
 import type {EnemyAbility} from '../src/types/pf2e';
 
-const feat=(name:string,sourceBook?:string):ImportedFeat=>({id:name,name,level:1,category:'Class',summary:'',ruleStatus:'resolved',actions:'passive',...(sourceBook?{sourceBook}:{})});
+import riderCatalog from '../src/data/compendium/runtime-strike-rider-rules.json';
+const feat=(name:string,sourceBook?:string):ImportedFeat=>{
+ const record=riderCatalog.records.find(r=>r.name===name);
+ const level=Number(/\/level-(\d+)\//.exec(record?.file??'')?.[1]??1);
+ return {id:name,name,level,category:'Class',summary:'',ruleStatus:'resolved',actions:'passive',
+   ...(sourceBook?{sourceBook}:{}),...(!sourceBook&&record?{publishedFeatSourceId:record.id}:{})};
+};
 const weapon={id:'knife',name:'Knife',group:'knife',attackBonus:10,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as WeaponAttack;
 const hero={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:6,actionsRemaining:3,currentHp:40,maxHp:40,tempHp:0,conditions:[],weapons:[weapon],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false} as unknown as Combatant;
 const target={...hero,id:'target',side:'enemy' as const,x:1};
@@ -21,7 +27,7 @@ const tiles=new Map<string,GridTile>();
 const die=(s:number)=>Math.min(s,4);
 const plan=(a:Combatant,w=weapon,crit=false,offGuard=false,state:Combatant[]=[a,target],t=target)=>planStrikeDamage(a,t,w,state,1,crit,offGuard,false,{tileMap:tiles},die);
 const bare={...weapon,traits:['Unarmed']};
-const lethal={...hero,feats:[feat('Bloody Blows'),feat('Coating of Slime')]};
+const lethal={...hero,level:9,feats:[feat('Bloody Blows'),feat('Coating of Slime')]};
 assert.deepEqual(plan(lethal,bare,false).persistentOnHit,[]);
 assert.deepEqual(plan(lethal,bare,true).persistentOnHit.map(p=>[p.type,p.formula]),[['bleed','1d4'],['acid','1d4']]);
 assert.deepEqual(plan(lethal,{...bare,traits:['Unarmed','Nonlethal']},true).persistentOnHit.map(p=>p.type),['acid']);
@@ -38,7 +44,7 @@ assert.deepEqual(plan({...surgeon,skillRanks:{medicine:8}},weapon,false,true).pe
 assert.deepEqual(plan(surgeon,weapon,true,true).persistentOnHit.map(p=>p.formula),['2d6']);
 assert.deepEqual(plan(surgeon,weapon,false,false).persistentOnHit,[]);
 assert.deepEqual(plan(surgeon,{...weapon,group:'sword'},false,true).persistentOnHit,[]);
-const poison={...hero,feats:[feat('Envenomed Edge')]};
+const poison={...hero,level:13,feats:[feat('Envenomed Edge')]};
 assert.deepEqual(plan(poison,weapon,true).persistentOnHit.map(p=>[p.type,p.formula]),[['poison','1d4']]);
 assert.deepEqual(plan(poison,{...weapon,damageType:'bludgeoning'},true).persistentOnHit,[]);
 const pack={...hero,feats:[feat('Pack Attack'),feat('Pack Attack')]};

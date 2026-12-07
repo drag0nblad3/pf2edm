@@ -3,7 +3,7 @@ import type {RuleContext,RuleIssue,RuleSource,RuleElement,RuleDamageDice} from '
 import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
-import type {FeatRuleCatalog} from './runtimeModifiers';
+import {sourceRecords,type FeatRuleCatalog} from './runtimeModifiers';
 import {checkedDie} from '../resolution/checks';
 import {alterDamageDice,type DamageDiceAlteration} from '../resolution/damageAlterations';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
@@ -34,7 +34,18 @@ export interface StrikeRiderContext {
 export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],scope:StrikeRiderContext){
  const issues:RuleIssue[]=[],elements:RuleElement[]=[];
  if(catalog.schemaVersion!==1||catalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(catalog.revision))throw Error('Unverified rider catalog');
- const owned=catalog.records.filter(record=>record.type==='feat'&&!record.parentId&&record.system.actionType.value==='passive'&&['ORC','OGL'].includes(record.publication.license)&&owner.feats?.some(f=>norm(f.name)===norm(record.name)&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive')));
+ const ownedIds=new Set<string>();
+ for(const feat of owner.feats??[]){
+   if((feat.actions!==undefined&&feat.actions!=='passive')||feat.level>owner.level)continue;
+   const records=sourceRecords(feat,catalog,{requireCompendiumId:true});
+   if(records.length===1)ownedIds.add(records[0].id);
+ }
+ const owned=catalog.records.filter(record=>{
+   const publishedLevel=/\/level-(\d+)\//.exec(record.file)?.[1];
+   return ownedIds.has(record.id)&&record.type==='feat'&&!record.parentId&&
+     record.system.actionType.value==='passive'&&['ORC','OGL'].includes(record.publication.license)&&
+     (publishedLevel===undefined||Number(publishedLevel)<=owner.level);
+ });
  if(!owned.length)return {riders:[] as StrikeDamageRider[],issues};
  const traits=new Set(weapon.traits.map(norm)),unarmed=traits.has('unarmed');
  const options=new Map<string,string>(),active:string[]=[];
