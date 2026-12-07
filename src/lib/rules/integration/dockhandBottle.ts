@@ -1,5 +1,5 @@
 import type {Combatant,WeaponAttack,GridTile} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest} from '../core/contracts';
+import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import {weaponReadyEffect} from './weaponReadiness';
 import {dockhandRootId} from './dockhandSwig';
 import {abilityResourceIssue,type AbilityClock} from './abilityResources';
@@ -67,6 +67,12 @@ export function spendCarriedThrow(actor:Combatant,clock:AbilityClock,weaponId:st
  const binding=isPublishedPhysicalThrowId(w.id)?publishedPhysicalThrowBinding(actor,w.id):legacyCarriedThrowBinding(w);
  if(!binding)throw Error('Unbound physical weapon');
  return spendPhysicalThrow(actor,binding,clock);
+}
+export function carriedThrowReceipt(weaponId:string,clock:AbilityClock):Pick<StateChange,'type'|'data'>|undefined{
+ if(!isReviewedThrownWeaponId(weaponId))return;
+ const {encounterId,round}=clock;
+ if(isPublishedPhysicalThrowId(weaponId))return {type:'strike.physical-throw',data:{weaponId,encounterId,round}};
+ return {type:weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',data:{encounterId,round}};
 }
 export const DOCKHAND_DRAW_BOTTLE='creature:dockhand-draw-bottle';
 const stockKey=()=>npcStockKey('bottle');
