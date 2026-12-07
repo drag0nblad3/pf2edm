@@ -1,3 +1,4 @@
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import assert from 'node:assert/strict';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -40,3 +41,25 @@ const atEnd=settleRegenerationActorBoundary(healed.snapshot.state,[grant],actor.
 const atStart=settleRegenerationActorBoundary(atEnd,[grant],actor.id,encounter.id,2,'start');
 assert.equal(atStart[0].currentHp,healed.snapshot.state[0].currentHp);
 console.log('Native ordinary healing preserves regeneration suppression and checkpoint ownership.');
+
+
+// End-of-source-turn expiration must restore the effective cap before the
+// next recipient regenerates. Removing Drained never itself restores HP.
+{
+ const owner={...hero,id:'expiry-owner'};
+ const recipient={...actor,level:5,currentHp:55,maxHp:60,conditions:[{name:'Drained' as const,value:1,durationRounds:1,expiresOnId:owner.id,expiresAt:'end' as const}]};
+ const clock={...authority,recipientTurnIndices:new Map([[recipient.id,0]])};
+ const start=initialCombatantSnapshot([owner,recipient]);
+ const g={turnOwnerId:owner.id,round:1,encounterId:encounter.id,regeneration:clock};
+ const result=executeEndTurn(start,endTurnRequest('regen-expiry',owner.id),g,0,{next:()=>.5});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const healed=result.snapshot.state[1];
+ assert.equal(healed.currentHp,60);
+ assert.ok(!healed.conditions.some(c=>c.name==='Drained'));
+ assert.equal(healed.regenerationState?.lastStart,1);
+ assert.equal(healed.actionsRemaining,3);
+ const replay=replayRegenerationCheckpoint(encounter.id,start.state,[grant],{},result.snapshot,recipient.id,1,{...ground,strike:{...ground.strike,turnOwnerId:owner.id,regeneration:clock}});
+ assert.equal(replay.recipientTurnIndices.get(recipient.id),1);
+ assert.equal(replay.committed.get(recipient.id)?.lastStart,1);
+}
+console.log('Regeneration observes prior-source condition expiration before next-turn healing.');
