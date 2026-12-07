@@ -1,4 +1,4 @@
-import type {Combatant,CombatEncounterData,GridTile,LightSource,DarknessZone,CombatLogEntry} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone,CombatLogEntry} from '../../../types/pf2e';
 import {getTargetVisibilityState,resolveRolledEffectSave} from '../../combatEngine';
 import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
 import {basicDamage} from '../../spellEffects';
@@ -14,7 +14,7 @@ interface Ports {
  round:number;
  encounter:CombatEncounterData;
  tileMap:Map<string,GridTile>;
- lightSources:LightSource[];
+ lightSources:MapLightSource[];
  darknessZones:DarknessZone[];
  blocked:()=>boolean;
  tryNativeAbility:(choice:PlayerSaveChoice)=>boolean;

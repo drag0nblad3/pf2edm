@@ -6,10 +6,10 @@ export function presentPlayerAbilityReceipt(receipt:Receipt,actor:Combatant,stat
  if(!receipt.changes.some(c=>c.type==='ability.debit'))return false;
  {
         const source=receipt.changes.find(c=>c.type==='ability.debit')!.source;
-        const saves=receipt.events.filter(e=>e.type==='check.degree');
+        const saves=receipt.events.filter(e=>e.type==='check.degree'&&e.actionId===receipt.request.actionId);
         for(const save of saves){
           const target=state.find(c=>c.id===save.targetIds[0]);
-          const damage=receipt.events.find(e=>e.type==='damage.after'&&e.targetIds[0]===save.targetIds[0]);
+          const damage=receipt.events.find(e=>e.type==='damage.after'&&e.actionId===receipt.request.actionId&&e.targetIds[0]===save.targetIds[0]);
           if(!target)continue;
           const amount=Number(damage?.data.amount??0);
           spawnFloat(target.x,target.y,'-'+amount,amount?'hit':'miss');
