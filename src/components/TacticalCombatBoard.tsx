@@ -38,6 +38,7 @@ import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 
 import { encounterRoundSeconds } from '../lib/rules/integration/encounterTime';
+import {endTurnRequest,previewEndTurn,executeEndTurn} from '../lib/rules/integration/nativeTurnBoundary';
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
@@ -764,7 +765,7 @@ function useTacticalBoardController({
     pushLog({actorName:actor.name,side:actor.side,action:'Retch',degree:result.degree,detail:'Fortitude save vs DC '+result.dc+'; '+(result.remaining?'Sickened '+result.remaining+' remains.':'Sickened removed.')});
     return true;
   };
-  const handleEndTurn = () => {
+  const finishTurn = (legacyRecovery=false) => {
     if (checkpointBlocked||!turnOwner || battleOutcome !== 'active'||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current) return;
     setMoveMode('none');
     setPendingSpellCast(null);
@@ -774,13 +775,26 @@ function useTacticalBoardController({
     setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setMedicineChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
+    const geometry={turnOwnerId:turnOwner.id,round,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds};
+    const request=endTurnRequest('board:turn:'+(++pilotSequence.current),turnOwner.id);
+    if(!legacyRecovery&&previewEndTurn(combatantSnapshot,request,geometry).allowed){
+      const result=executeEndTurn(combatantSnapshot,request,geometry,combatantSnapshot.revision,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+      if(result.status==='completed'){
+        const boundary=result.receipt.changes.find(c=>c.type==='lifecycle.turn-boundary')!;
+        pilotBusyRef.current=true;pilotOwnerRef.current=undefined;
+        setCombatantSnapshot(previous=>previous.revision===combatantSnapshot.revision?result.snapshot:previous);
+        const index=Number(boundary.data.nextIndex);turnIndexRef.current=index;setTurnIndex(index);setRound(()=>Number(boundary.data.nextRound));
+      }else if(result.status==='rejected')setPilotError(result.issues.map(i=>i.message).join('; '));
+      return;
+    }
     executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, auraGeometry:{encounter,lightSources,darknessZones}, encounterStartSeconds:trustedStartSeconds, turnIndex, round, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
   };
 
   /**
    * Dying Recovery Check or Hero Point Stabilize
    */
-  const handleDyingRecovery = (spendHeroPoint: boolean) => executeBoardDyingRecovery({ activeCombatant, setCombatants, pushLog, handleEndTurn }, spendHeroPoint);
+  const handleEndTurn=()=>finishTurn();
+  const handleDyingRecovery = (spendHeroPoint: boolean) => executeBoardDyingRecovery({ activeCombatant, setCombatants, pushLog, handleEndTurn:()=>finishTurn(true) }, spendHeroPoint);
 
   /**
    * Resolve Pending PC Reaction (Shield Block / Champion's Reaction)
