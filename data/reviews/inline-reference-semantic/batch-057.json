@@ -373,7 +373,7 @@
       ],
       "mechanical-dependency",
       "composition.acquisition / spell.cast",
-      "Pathfinder Condition Removal service offers listed Dispel Magic, Cleanse Affliction, Restoration or Stone to Flesh; actual selected service and condition eligibility, not learning spells or all casts."
+      "Penitent Pathfinder boon costs 20 AcP; choose one listed Dispel Magic, Cleanse Affliction, Restoration or Stone to Flesh service, Society healer casts on owner and automatically succeeds at removing the qualifying condition, no gold cost. Dispel Magic removes one ongoing spell effect; not learned spells, automatic all-spell cast or normal counteract roll."
     ]
   ]
 }
