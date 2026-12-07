@@ -296,9 +296,9 @@
       [
         15122
       ],
-      "mechanical-constraint",
+      "corroborating-rule-reference",
       "composition.damage-adjustment / composition.predicate",
-      "Tanuki additional 1d6 precision damage only against already Off-Guard target; no condition grant."
+      "Existing DamageDice grants 1d6 precision strike damage with target:condition:off-guard and diverse-training:toshiro predicates, matching Toshiro branch. Bind actual selected tanuki variant and target state rather than manual TOTM toggle alone; do not grant damage to all variants or apply Off-Guard."
     ],
     [
       [
