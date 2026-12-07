@@ -1,3 +1,7 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionDefinition,EffectDefinition,StateChange,RuleSource} from '../core/contracts';
+import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
+import {equalJson,isJson} from '../core/predicates';
 import {recordUse,advanceRecharge,rechargeReady,commitRecharge,type UseRecord,type RechargeTimer} from '../resolution/resources';
 import type {DieRoller} from '../resolution/checks';
 
@@ -104,4 +108,56 @@ export function abilityResourceCheckpointIssue(state:AbilityResourceState|undefi
  if(issue)return issue;
  if(!positive(round)||state.entries.some(e=>e.lastRound>round))return 'Ability resource debit is after the checkpoint round';
  if(encounterId!==undefined&&state.encounterId!==encounterId)return 'Ability resource encounter differs from authoritative checkpoint';
+}
+
+
+/** Encounter-local resource expenditure is a composable effect, not a
+ * second ledger. Bind the policy to the registered action and exact owner. */
+export const ABILITY_SPEND_EFFECT='resource.spend-ability';
+type ResourceLookup=(actionId:string)=>ActionDefinition|undefined;
+type ResourceEligible=(actor:Combatant,source:RuleSource)=>boolean;
+export function abilitySpendEffect(id:string,key:string,policy:AbilityFrequency):EffectDefinition{
+ if(!id||!key||!validAbilityFrequency(policy)||policy==='unlimited'||policy.kind!=='scope')
+  throw Error('Expected a reviewed scoped expenditure');
+ return {id,type:ABILITY_SPEND_EFFECT,data:{key,policy}};
+}
+function spendBinding(lookup:ResourceLookup,actionId:string,effectId:string,source:RuleSource){
+ const action=lookup(actionId),effect=action?.effects.find(e=>e.id===effectId&&e.type===ABILITY_SPEND_EFFECT);
+ if(!action||!effect||!isJson(action.source)||!isJson(source)||!equalJson(action.source,source)||
+    effect.scope==='target'||!exact(effect.data,['key','policy'])||!id(effect.data.key)||
+    !validAbilityFrequency(effect.data.policy)||effect.data.policy==='unlimited'||effect.data.policy.kind!=='scope')
+  throw Error('Unbound ability expenditure');
+ return {key:effect.data.key,policy:effect.data.policy};
+}
+export function createAbilitySpendHandler(lookup:ResourceLookup,eligible:ResourceEligible,clock:AbilityClock,turnOwnerId:string|undefined):EffectHandler<Combatant[]>{
+ function check(state:readonly Combatant[],v:EffectInvocation){
+  const {context,definition}=v.action;
+  if(context.actorId!==turnOwnerId||context.instance?.mode!=='ordinary'||v.targetId!==undefined||
+     !isJson(definition)||!equalJson(definition,lookup(definition.id) as unknown as import('../core/contracts').Json))
+   throw Error('Unbound acting resource owner');
+  const actor=state.find(c=>c.id===context.actorId);
+  if(!actor||!eligible(actor,definition.source))throw Error('Resource owner unavailable');
+  const b=spendBinding(lookup,definition.id,v.effect.id,definition.source);
+  const issue=abilityResourceIssue(actor.abilityResources,actor.id,b.key,b.policy,clock);
+  if(issue)throw Error(issue);
+  return {actor,definition,instance:context.instance!};
+ }
+ return {type:ABILITY_SPEND_EFFECT,validate(state,v){
+  try{check(state,v);return [];}catch(e){return [{code:'ability-resource-unavailable',ruleId:v.effect.id,message:String(e)}];}
+ },begin(state,v){
+  const {actor,definition,instance}=check(state,v);
+  return {status:'continue',changes:[{id:v.occurrenceId,entityId:actor.id,type:ABILITY_SPEND_EFFECT,source:definition.source,
+   data:{actionId:definition.id,effectId:v.effect.id,instanceId:instance.id,encounterId:clock.encounterId,round:clock.round}}],events:[],trace:[]};
+ }};
+}
+export function applyAbilitySpendChange(state:readonly Combatant[],change:StateChange,lookup:ResourceLookup,eligible:ResourceEligible):Combatant[]{
+ const d=change.data;
+ if(change.type!==ABILITY_SPEND_EFFECT||!exact(d,['actionId','effectId','instanceId','encounterId','round'])||
+   !id(d.actionId)||!id(d.effectId)||!id(d.instanceId)||!id(d.encounterId)||!positive(d.round)||
+   change.id!==JSON.stringify([d.instanceId,d.effectId]))throw Error('Invalid ability expenditure receipt');
+ const b=spendBinding(lookup,d.actionId,d.effectId,change.source);
+ const actor=state.find(c=>c.id===change.entityId);
+ if(!actor||!eligible(actor,change.source))throw Error('Resource owner unavailable');
+ const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,b.key,b.policy,{encounterId:d.encounterId,round:d.round});
+ return state.map(c=>c.id===actor.id?{...c,abilityResources}:c);
 }

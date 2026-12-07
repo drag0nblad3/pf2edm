@@ -23,8 +23,9 @@ import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
 import { applyGuardReload } from './guardWeapons';
 import { applyDockhandBottleDraw } from './dockhandBottle';
-import { applyDockhandSwigChange } from './dockhandSwig';
-import { applyWispFeedChange, applyWispGoDarkChange } from './wispAbilities';
+import { ABILITY_SPEND_EFFECT, applyAbilitySpendChange } from './abilityResources';
+import { applyDockhandSwigChange, DOCKHAND_SWIG, ownsSwig } from './dockhandSwig';
+import { applyWispFeedChange, applyWispGoDarkChange, WISP_FEED, ownsFeed, hasReviewedWispGlow } from './wispAbilities';
 import { afterWispMove } from './wispVisibility';
 import { applyStrikeChange } from './atomicStrike';
 import { planCombatActionDebit } from './combatActionDebit';
@@ -33,11 +34,11 @@ import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
 import type { Combatant } from '../../../types/pf2e';
 import { hasCondition, isShieldBroken, addOrUpdateCondition, removeCondition } from '../../combatEngine';
-import type { RuleIssue, StateChange } from '../core/contracts';
+import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { reconcileReachBoundConditions } from '../combat/conditionState';
-import { devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
+import { registry, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
 // The synchronous pilot owns combatant state only. Legacy reaction windows,
 // encounter geometry, and persistence remain outside this boundary.
@@ -112,7 +113,13 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
 export function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)))).map(reconcileCombatTemporaryHp);
 }
+/** Reviewed source eligibility is independent of the ledger policy. */
+export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
+ return source.id===DOCKHAND_SWIG?ownsSwig(actor):
+   source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
+}
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+  if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='clockwork.defense')return applyClockworkDefense(state,change);
