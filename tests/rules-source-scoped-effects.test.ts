@@ -33,7 +33,7 @@ const encounter=refreshScopedEffect([],a,{kind:'encounter',encounterId:'fight'})
 assert.equal(advanceScopedEffects(encounter,{kind:'encounter-end',encounterId:'other'}).active.length,1);
 assert.equal(advanceScopedEffects(encounter,{kind:'encounter-end',encounterId:'fight'}).expired.length,1);
 
-const feat:ImportedFeat={id:'mountain',name:'Mountain Strategy',level:1,category:'Ancestry',summary:'',ruleStatus:'resolved',actions:'passive'};
+const feat:ImportedFeat={id:'mountain',publishedFeatSourceId:'feats:UFn85K7uDsZj5Hep',name:'Mountain Strategy',level:1,category:'Ancestry',summary:'',ruleStatus:'resolved',actions:'passive'};
 const hero={id:'hero',name:'Hero',side:'pc',currentHp:30,maxHp:30,tempHp:3,actionsRemaining:3,reactionAvailable:true,conditions:[],initiative:15,defeated:false,feats:[feat]} as unknown as Combatant;
 const foe={...hero,id:'foe',name:'Foe',side:'enemy' as const,feats:[],traits:['animal']};
 const other={...foe,id:'other'};
@@ -50,7 +50,7 @@ assert.equal(bonus(marked,foe),2);
 assert.equal(bonus(marked,other),0);
 assert.equal(bonus({...marked,id:'different'},foe),0);
 assert.equal(bonus({...marked,feats:[]},foe),0);
-assert.equal(bonus({...marked,feats:[{...feat,sourceBook:'Homebrew'}]},foe),0);
+assert.equal(bonus({...marked,feats:[{...feat,sourceBook:'Homebrew',publishedFeatSourceId:undefined}]},foe),0);
 assert.equal(bonus(marked,{...foe,traits:['giant']}),2); // mark and trait never double
 assert.equal(bonus(hit(hero,false,true),foe),0);
 assert.equal(bonus(hit(hero,true,false),foe),0); // critical save failure is not an attack

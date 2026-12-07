@@ -178,7 +178,8 @@ console.log('Explicit grip, Two-Hand, Fatal Aim, Fatal and Deadly damage dice pa
  
 // Reviewed inherited target-dependent damage enters the actual Strike planner
 // once, before critical doubling and in the same stack as Forceful.
-const acquired=(name:string,sourceBook?:string)=>({id:name,name,level:1,category:'Ancestry' as const,summary:'',ruleStatus:'resolved' as const,actions:'passive' as const,...(sourceBook?{sourceBook}:{})});
+import strikeCatalog from '../src/data/compendium/runtime-strike-feat-rules.json';
+const acquired=(name:string,sourceBook?:string)=>({id:name,name,level:1,category:'Ancestry' as const,summary:'',ruleStatus:'resolved' as const,actions:'passive' as const,...(sourceBook?{sourceBook}:{publishedFeatSourceId:strikeCatalog.records.find(r=>r.name===name)?.id})});
 const tribal={...actor,feats:[acquired('Mountain Strategy'),acquired('Demonbane Warrior'),acquired('Strix Defender'),acquired('Undead Slayer')]};
 const twoDice={...weapon,damageDice:2};
 const damageAgainst=(traits:string[]|undefined,w:WeaponAttack=twoDice,crit=false,a:Combatant=tribal)=>planStrikeDamage(a,{...target,traits},w,[a,target],1,crit,false,false,undefined,die);

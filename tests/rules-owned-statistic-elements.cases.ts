@@ -228,3 +228,16 @@ assert.equal(registry.collect([chainedConsumer,chained,producer],{...scope,optio
 const negated={...consumer,predicate:{not:{option:'owned-option:absent'}}};
 assert.equal(registry.collect([negated],scope).modifiers.length,0);
 assert.equal(registry.collect([negated],scope,['owned-option:absent']).modifiers.length,1);
+
+
+// All reviewed flat Strike contributions share the pinned acquisition gate.
+import {inheritedStrikeDamage} from '../src/lib/rules/imports/strikeFeatModifiers';
+const demonFeat=classifyImportedFeat('Demonbane Warrior','Ancestry',1);
+const demonActor={...fighter,feats:[demonFeat]};
+const demonTarget={...frightened,traits:['demon']};
+const demonBonus=(feats:Combatant['feats'])=>inheritedStrikeDamage({...demonActor,feats},demonTarget,basicWeapon).candidates.filter(m=>m.applicable!==false).reduce((sum,m)=>sum+m.value,0);
+assert.equal(demonFeat.publishedFeatSourceId,'feats:ng9H9flz4H6agiiV');
+assert.equal(demonBonus([demonFeat]),basicWeapon.damageDice);
+assert.equal(demonBonus([{...demonFeat,name:'Renamed'}]),basicWeapon.damageDice);
+assert.equal(demonBonus([{...demonFeat,publishedFeatSourceId:undefined}]),0);
+assert.equal(demonBonus([{...demonFeat,publishedFeatSourceId:'feats:wrong'}]),0);
