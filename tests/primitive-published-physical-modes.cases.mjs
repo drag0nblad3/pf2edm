@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import catalog from '../src/data/compendium/runtime-monster-reload.json';
+import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,sharedPhysicalWeaponModes,recoverTraitOnlyThrownStrikes} from '../scripts/primitive-reload-stock-wiring.mjs';
+import {traitOnlyThrownRange} from '../scripts/build-pf2e-bestiary.mjs';
+import {publishedReloadBinding,publishedReloadHistoryIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
+import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding} from '../src/lib/rules/integration/physicalWeaponModes.ts';
+import {instantiateCreature} from '../src/lib/bestiary.ts';
+import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
+
+export function verifyPhysicalModes(roots,strikeCounts,sheet){
+ const verified=[];
+ for(const [parentId,physicalId,meleeId,thrownId] of [
+  ['pathfinder-npc-core:FBq4bqtKUBpJUCMU','s67Nnro2zsvUm1Io','WOzz2GaTFiLGMKlV','8qgPSrq5yQ1u9viJ'],
+  ['pathfinder-npc-core:MNb1Hjd2gKimnfvV','Q5SFRwPF55cicZ7k','nFYahNWZUkU0gnJ9','6sHclJAOjSOIHd1o'],
+ ]){
+  const root=roots.find(r=>r.id===parentId);assert.ok(root);
+  const item=root.items.find(i=>i.sourceId===physicalId);
+  const candidate=classifyReloadStock(root,root.items.find(i=>i.sourceId==='WFByucZQz0Q9slLk'));
+  assert.equal(candidate.stage,'stock-binding-candidate');
+  const review=reviewReloadInventory(root,candidate,strikeCounts),mapping=review.mapping.find(i=>i.itemId===physicalId),modes=mapping.sharedModes;
+  assert.equal(modes.rangeIncrementFt,10);
+  const recovered=recoverTraitOnlyThrownStrikes(root).filter(row=>row.strikeId===parentId+'/item:'+thrownId);
+  assert.equal(recovered.length,1);
+  const thrownSource=root.items.find(i=>i.sourceId===thrownId);
+  assert.equal(recovered[0].strike.rangeIncrementFt,10);
+  assert.equal(recovered[0].strike.isRanged,true);
+  assert.equal(recovered[0].strike.attackBonus,thrownSource.system.bonus.value);
+  assert.deepEqual(recovered[0].strike.damageComponents,Object.values(thrownSource.system.damageRolls).map(p=>({formula:p.damage,type:p.damageType,category:p.category})));
+  assert.equal(recovered[0].productionActivated,false);
+  assert.equal(traitOnlyThrownRange({...thrownSource.system,range:{increment:20}}),undefined);
+  assert.equal(traitOnlyThrownRange({...thrownSource.system,traits:{value:['thrown-10','thrown-20']}}),undefined);
+  assert.equal(traitOnlyThrownRange({...thrownSource.system,traits:{value:['thrown-10','range-increment-20']}}),undefined);
+  assert.equal(traitOnlyThrownRange({...thrownSource.system,traits:{value:['thrown-0']}}),undefined);
+  assert.deepEqual(modes.modes.map(m=>[m.kind,m.strikeId,m.imported]),[['melee',meleeId,true],['thrown',thrownId,false]]);
+  assert.deepEqual(review.blockers,[],parentId);assert.equal(mapping.approvedModeSupplement,true);
+  assert.ok(review.physicalItems.some(i=>i.itemId===physicalId&&i.strikeId===meleeId));
+  assert.equal(catalog.records.some(r=>r.parentId===parentId),true);
+  const wrongCount=new Map(strikeCounts);wrongCount.set('WFByucZQz0Q9slLk',3);
+  assert.ok(reviewReloadInventory(root,candidate,wrongCount).blockers.some(b=>b.reason==='global-strike-id-collision'));
+  const matches=physicalStrikeCandidates(root,item),wrong=structuredClone(matches);
+  wrong.find(i=>i.sourceId===thrownId).system.traits.value=wrong.find(i=>i.sourceId===thrownId).system.traits.value.map(v=>v==='thrown-10'?'thrown-20':v);
+  assert.equal(sharedPhysicalWeaponModes(root,item,wrong,[]),undefined);
+  assert.equal(sharedPhysicalWeaponModes(root,item,[...matches,matches[0]],[]),undefined);
+  const wrongDamage=structuredClone(matches);Object.values(wrongDamage[0].system.damageRolls)[0].damageType='fire';
+  assert.equal(sharedPhysicalWeaponModes(root,item,wrongDamage,[]),undefined);
+  // Actual acquired root and paid canonical draw, no fixture-stamped source.
+  const enemy=instantiateCreature({compendiumId:parentId,id:'mode-fixture',spawnX:1,spawnY:1});
+  const encounter={id:'mode:'+parentId,title:'Fixture',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:16,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
+  const actors=initializeCombatants([sheet],encounter,[]),origin=actors.find(a=>a.sourceEnemyId==='mode-fixture');
+  assert.ok(origin);assert.deepEqual(origin.heldWeaponHands,{});
+  const thrown=origin.weapons.find(w=>w.id===thrownId),melee=origin.weapons.find(w=>w.id===meleeId);assert.ok(melee&&thrown);
+  assert.equal(thrown.attackBonus,thrownSource.system.bonus.value);
+  assert.equal(publishedReloadBinding(origin,'WFByucZQz0Q9slLk').parentId,parentId);
+  const target={...actors.find(a=>a.side==='pc'),x:2,y:1,reactionAvailable:false,currentHp:1000,maxHp:1000};
+  const actor={...origin,actionsRemaining:3,attacksThisTurn:0};
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+  let snapshot=initialCombatantSnapshot([actor,target]);
+  const allowed=request=>{const p=previewBasicAction(snapshot,request,geometry);return p.route==='resolver'&&p.result.allowed;};
+  const take=(request,random={next:()=>{throw Error('Unexpected draw roll');}})=>{
+   assert.equal(allowed(request),true,JSON.stringify(previewBasicAction(snapshot,request,geometry)));
+   const before=snapshot.revision,result=dispatchCombatAction(snapshot,request,before,geometry,random);
+   assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+   snapshot=result.snapshot;assert.deepEqual(dispatchCombatAction(snapshot,request,before,geometry,{next:()=>{throw Error('Replay rolled');}}).snapshot,snapshot);
+  };
+  const meleeRequest=strikeRequest('melee:'+parentId,actor.id,target.id,meleeId),thrownRequest=strikeRequest('throw:'+parentId,actor.id,target.id,thrownId);
+  const draw=equipmentRequest('draw-mode:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:meleeId});
+  assert.equal(allowed(meleeRequest),false);assert.equal(allowed(thrownRequest),false);
+  assert.equal(allowed(equipmentRequest('alias-draw:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:thrownId})),false);
+  take(draw);
+  const owner=snapshot.state.find(a=>a.id===actor.id);assert.equal(owner.actionsRemaining,2);assert.deepEqual(owner.heldWeaponHands,{[meleeId]:1});
+  const binding={parentId,revision:catalog.revision,itemId:physicalId,meleeId,thrownId,quantity:1,explicitGrip:true};
+  const clock={encounterId:encounter.id,round:1};
+  assert.deepEqual(publishedPhysicalThrowBinding(owner),binding);
+  assert.equal(ownsPhysicalRoot(owner,binding),true);assert.equal(physicalModeKey(binding),item.id);
+  assert.equal(physicalModeGripIssue(owner,binding),undefined);assert.equal(physicalModeStockIssue(owner,binding,clock),undefined);
+  assert.equal(physicalModeReady(owner,binding,melee),true);assert.equal(physicalModeReady(owner,binding,thrown),true);
+  assert.equal(physicalModeReady({...owner,heldWeaponHands:{}},binding,melee),false);
+  assert.ok(physicalModeGripIssue({...owner,heldWeaponHands:{[meleeId]:1,[thrownId]:1}},binding));
+  assert.ok(physicalModeGripIssue({...owner,heldWeaponHands:{[meleeId]:1,WFByucZQz0Q9slLk:1},shieldHeld:true},binding));
+  const foreign={...binding,parentId:parentId==='pathfinder-npc-core:FBq4bqtKUBpJUCMU'?'pathfinder-npc-core:MNb1Hjd2gKimnfvV':'pathfinder-npc-core:FBq4bqtKUBpJUCMU'};
+  assert.equal(ownsPhysicalRoot(owner,foreign),false);assert.throws(()=>spendPhysicalThrow(owner,foreign,clock));
+  assert.throws(()=>spendPhysicalThrow({...owner,weapons:[...owner.weapons,thrown]},binding,clock));
+  assert.equal(publishedPhysicalThrowBinding({...owner,weapons:owner.weapons.map(w=>w.id===thrownId?{...w,attackBonus:w.attackBonus+1}:w)}),undefined);
+  const spent=spendPhysicalThrow(owner,binding,clock);
+  assert.deepEqual(spent.heldWeaponHands,{});assert.equal(spent.freeHands,2);
+  assert.equal(spent.abilityResources.entries.find(e=>e.key===item.id).uses.length,1);
+  assert.equal(physicalModeReady(spent,binding,melee),false);assert.equal(physicalModeReady(spent,binding,thrown),false);
+  assert.ok(physicalModeStockIssue(spent,binding,clock));
+  const forged={...spent,heldWeaponHands:{[meleeId]:1},weapons:spent.weapons.map(w=>w.id===thrownId?{...w,loaded:true}:w)};
+  assert.equal(physicalModeReady(forged,binding,melee),false);assert.throws(()=>spendPhysicalThrow(forged,binding,clock));
+  assert.equal(owner.weapons.find(w=>w.id===thrownId).loaded,true);assert.equal(owner.abilityResources,undefined);
+  take(meleeRequest,{next:()=>0.01});
+  const afterMelee=snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(afterMelee.actionsRemaining,1);assert.equal(afterMelee.abilityResources,undefined);
+  assert.equal(physicalModeReady(afterMelee,binding,thrown),true);
+  take(thrownRequest,{next:()=>0.01});
+  const afterThrow=snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(afterThrow.actionsRemaining,0);assert.equal(afterThrow.attacksThisTurn,2);
+  assert.deepEqual(afterThrow.heldWeaponHands,{});assert.equal(afterThrow.freeHands,2);
+  assert.equal(afterThrow.abilityResources.entries.find(e=>e.key===item.id).uses.length,1);
+  assert.equal(snapshot.receipts.at(-1).changes.filter(c=>c.type==='strike.physical-throw').length,1);
+  assert.equal(publishedReloadHistoryIssue(snapshot,encounter,1),undefined);
+  assert.ok(publishedReloadHistoryIssue(snapshot,undefined,1));
+  const erased=structuredClone(snapshot);erased.receipts.at(-1).changes=erased.receipts.at(-1).changes.filter(c=>c.type!=='strike.physical-throw');
+  assert.ok(publishedReloadHistoryIssue(erased,encounter,1));
+  snapshot={...snapshot,state:snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:3}:a)};
+  assert.equal(allowed({...meleeRequest,id:'spent-melee:'+parentId}),false);
+  assert.equal(allowed({...thrownRequest,id:'spent-throw:'+parentId}),false);
+  assert.equal(allowed({...draw,id:'spent-draw:'+parentId}),false);
+  verified.push({parentId,physicalId,meleeId,thrownId});
+ }
+ assert.equal(verified.length,2);
+ console.log('PUBLISHED_PHYSICAL_MODE_EXECUTION '+JSON.stringify(verified));
+}
