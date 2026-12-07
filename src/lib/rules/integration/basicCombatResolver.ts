@@ -9,7 +9,7 @@ import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
-import { createClockworkDefenseHandler } from './clockworkSoldier';
+import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
 import { createMorayJawsHandler } from './morayJaws';
@@ -37,7 +37,7 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedSource, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import { actorFor, payment, actionIssues, mutate, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon } from './basicCombatState';
@@ -48,18 +48,21 @@ const localEffects=new EffectRegistry<Combatant[]>();
    const a=actorFor(state,invocation.action.context.actorId);
    return a&&agileGripAvailable(a)&&!cannotAct(a)&&geometry?.strike?.turnOwnerId===a.id?[]:[{code:'grip-unavailable',ruleId:AGILE_SHIELD_GRIP,source:agileGripSource,message:'Requires a held shield with boss or spikes in one hand'}];
  },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'shield.agile-grip',source:agileGripSource,data:{}}],events:[],trace:[]})});
-localEffects.register({type:'shield.devoted-guardian',validate:(state,invocation)=>{
-   const a=actorFor(state,invocation.action.context.actorId),t=actorFor(state,invocation.action.context.targetIds[0]);
-   return a?.lastRaiseShieldAction===true&&devotedGuardianReady(a,t)&&geometry?.strike?.turnOwnerId===a.id?[]:[{code:'devoted-guardian-unavailable',ruleId:DEVOTED_GUARDIAN,source:devotedSource,message:'Requires an adjacent ally immediately after Raise a Shield on your turn'}];
- },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'shield.devoted-guardian',source:devotedSource,data:{targetId:invocation.action.context.targetIds[0]}}],events:[],trace:[]})});
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
-localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId)=>{
+localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
+  if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
+   const g=geometry?.strike,target=targetId&&actorFor(state,targetId);
+   const valid=!!g&&!!actor&&g.turnOwnerId===actorId&&!!target&&
+    (actionId===DEVOTED_GUARDIAN?devotedGuardianReady(actor,target)&&(phase==='execute'||actor.lastRaiseShieldAction===true):
+      clockworkDefenseRecipient(state,actorId,target.id,g));
+   return valid?[]:[{code:'condition-target-unavailable',ruleId:actionId,message:'Reviewed source, adjacent recipient and required action window unavailable'}];
+  }
   if(actionId!==DOCKHAND_SWIG&&actionId!==WISP_FEED)return actionIssues(state,actionId,actorId);
   const g=geometry?.strike;
   const clock=g&&{encounterId:g.encounter.id,round:g.round};
@@ -70,7 +73,6 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
 if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
- localEffects.register(createClockworkDefenseHandler(geometry.strike));
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createWolfKnockdownHandler(geometry.strike));
  localEffects.register(createMonsterGrabHandler(geometry.strike));
