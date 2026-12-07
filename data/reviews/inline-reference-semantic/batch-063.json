@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        3302,
+        3309
+      ],
+      [
+        3320,
+        3322
+      ],
+      [
+        3336,
+        3360
+      ],
+      [
+        3362,
+        3371
+      ],
+      [
+        3373,
+        3374
+      ],
+      [
+        3377,
+        3378
+      ],
+      [
+        3379,
+        3390
+      ],
+      [
+        3391,
+        3392
+      ],
+      [
+        3396,
+        3397
+      ]
+    ],
+    "occurrences": 57,
+    "lowOccurrences": 57,
+    "definitions": 19,
+    "groupManifestSha256": "df0b1d8e2b43ffd45d66770f5bd7801f0d5580de0bcf8a89578bc5ca178d31d2"
+  },
+  "decisions": [
+    [
+      [
+        3302
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Underwater Marauder is the feat of the water skill junction, not an unconditional benefit of merely choosing Water Gate."
+    ],
+    [
+      [
+        3303
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Warrior muse rule 0 GrantItem names Martial Performance; do not acquire the same feat twice."
+    ],
+    [
+      [
+        3304
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Fear is the warrior muse spell; preserve the muse spell acquisition mechanism, not an immediate cast."
+    ],
+    [
+      [
+        3305
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Bands rule 1 GrantItem names Break Free; the Transcendence header and embedded action identify the same owned activity, not another activation."
+    ],
+    [
+      [
+        3306
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Mirror owner becomes concealed specifically to its Exploit Vulnerability target; no blanket concealment."
+    ],
+    [
+      [
+        3307,
+        3308
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-restriction",
+      "Mirror concealment cannot qualify the owner to Hide or Sneak because location remains obvious."
+    ],
+    [
+      [
+        3320
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Seer rule 0 GrantItem names Apparition Sense; the invocation grants the feat once."
+    ],
+    [
+      [
+        3321
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Flame Order rule 1 GrantItem names Fire Lung; preserve its existing class/order predicate and avoid a second grant."
+    ],
+    [
+      [
+        3336,
+        3337
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Forensic methodology rules 1 and 2 grant Forensic Acumen and Battle Medicine. Preserve the separate Battle Medicine success healing and one-hour immunity modifications; duplicate grant is not needed."
+    ],
+    [
+      [
+        3338
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Avenger requires Avenger Dedication as its level 2 class feat; a grant alone is not proof of slot consumption."
+    ],
+    [
+      [
+        3339
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.suppression",
+      "Avenger explicitly does not gain Surprise Attack; suppress the inherited feature, not its unrelated effects."
+    ],
+    [
+      [
+        3340
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Avenger rule 2 GrantItem names Hunt Prey; the prose restates acquisition, not execution."
+    ],
+    [
+      [
+        3341
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Off-Guard is a target predicate for critical specialization on a critical success with the favored weapon, not a condition applied by this clause."
+    ],
+    [
+      [
+        3342,
+        3343,
+        3344,
+        3345,
+        3346,
+        3347,
+        3348,
+        3349,
+        3350,
+        3351,
+        3352,
+        3353,
+        3354
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Rain-Scribes additional curriculum explicitly identifies each spell at its listed rank; preserve curriculum eligibility, not automatic casting or unrestricted acquisition."
+    ],
+    [
+      [
+        3355
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Spellshot Dedication must occupy the level 2 class feat; structured acquisition alone does not prove slot consumption."
+    ],
+    [
+      [
+        3356
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Spellshot rule 1 grants Thoughtful Reload; the header identifies the same reload action."
+    ],
+    [
+      [
+        3357
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Spellshot rule 2 grants Energy Shot as initial deed; no additional activation."
+    ],
+    [
+      [
+        3358
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Recall Ammunition is the advanced Spellshot deed; grant at the advanced deed milestone, not at initial selection."
+    ],
+    [
+      [
+        3359
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Dispelling Bullet is the greater Spellshot deed; grant at the greater deed milestone, not at initial selection."
+    ],
+    [
+      [
+        3362
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Harm illustrates the general vitality/void damage and targeting substitution while excluding healing; it does not make Harm a required spell or a separate rule."
+    ],
+    [
+      [
+        3363,
+        3364,
+        3365
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Toxicologist explicitly identifies distinct progression features at levels 5, 11 and 13; preserve their level-gated ownership and avoid executing both the parent summary and child feature as independent effects."
+    ],
+    [
+      [
+        3366
+      ],
+      "mechanical-dependency",
+      "composition.resource-cost / composition.source-reference",
+      "Quick Alchemy is an explicit consumer of versatile vials, not a grant of Quick Alchemy or an automatic use."
+    ],
+    [
+      [
+        3367,
+        3368,
+        3369,
+        3370
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Grim Fascination requires selection of one level 1 option; ChoiceSet and selected GrantItem represent the choice. Preserve candidate membership; do not grant all four."
+    ],
+    [
+      [
+        3373
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Emotional Acceptance rule 0 GrantItem names Restore the Mind; the Psyche action header identifies the same grant."
+    ],
+    [
+      [
+        3377
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Animal Order rule 1 GrantItem names Animal Companion; preserve its acquisition predicate and avoid duplicate grants."
+    ],
+    [
+      [
+        3379,
+        3380,
+        3381,
+        3382,
+        3383,
+        3384,
+        3385,
+        3386,
+        3387,
+        3388,
+        3389
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Oracle Mystery instructs selection of one mystery. The listed links identify choice candidates despite flavor descriptions; ChoiceSet plus selected GrantItem must not grant every option."
+    ],
+    [
+      [
+        3391
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Starlit Span ignores ally-provided lesser cover on ranged attacks only while Arcane Cascade is active; the link does not activate the stance."
+    ],
+    [
+      [
+        3396
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Intimidating Glare is the fire skill junction feat, contingent on acquiring that junction rather than merely choosing Fire Gate."
+    ]
+  ]
+}
