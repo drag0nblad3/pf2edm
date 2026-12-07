@@ -1,8 +1,11 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionRequest,Json,ReactionDecision} from '../core/contracts';
+import type {ActionRequest,Json,ReactionDecision,RandomSource} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {END_TURN,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from './nativeTurnBoundary';
+import {dispatchCombatAction,resumeCombatAction,RAISE_SHIELD,STAND} from './basicCombatActions';
+import type {GroundGeometry} from './groundMovement';
+import type {ExecutionResult} from '../core/resolverContracts';
 import {projectRegenerationReceiptClock} from './regenerationReceiptClock';
 import {regenerationCheckpointIssue,type RegenerationCheckpointAuthority,type RegenerationGrant,type RegenerationActorState} from './regeneration';
 
@@ -14,17 +17,50 @@ function states(actors:readonly Combatant[]){
  for(const a of actors)if(a.regenerationState)result.set(a.id,structuredClone(a.regenerationState));
  return result;
 }
-function replayTurn(snapshot:Snapshot,request:ActionRequest,geometry:NativeTurnGeometry,draws:unknown,decisions:readonly ReactionDecision[]){
+type ReplayBinding={
+ begin:(snapshot:Snapshot,request:ActionRequest,random:RandomSource)=>ExecutionResult<Combatant[]>;
+ resume:(snapshot:Snapshot,decision:ReactionDecision,random:RandomSource)=>ExecutionResult<Combatant[]>;
+};
+function replayAction(snapshot:Snapshot,request:ActionRequest,binding:ReplayBinding,draws:unknown,decisions:readonly ReactionDecision[]){
  if(!Array.isArray(draws)||draws.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0||v>=1))fail('invalid dice tape');
  const tape=draws as number[];let cursor=0;
  const random={next:()=>{if(cursor>=tape.length)fail('missing dice draw');return tape[cursor++];}};
- let result=executeEndTurn(snapshot,request,geometry,snapshot.revision,random);
+ let result=binding.begin(snapshot,request,random);
  for(const decision of decisions){
   if(result.status!=='pending')fail('unexpected reaction decision');
-  result=resumeEndTurn(result.snapshot,decision,geometry,result.snapshot.revision,random);
+  result=binding.resume(result.snapshot,decision,random);
  }
  if(cursor!==tape.length)fail('unused dice draws');
  return result;
+}
+function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?:GroundGeometry):ReplayBinding{
+ if(request.actionId===END_TURN)return {
+  begin:(s,q,r)=>executeEndTurn(s,q,geometry,s.revision,r),
+  resume:(s,d,r)=>resumeEndTurn(s,d,geometry,s.revision,r)
+ };
+ // Only these ordinary non-damaging actions are admitted initially.
+ // A Strike targeting a regeneration grant still needs settlement authority.
+ const grantIds=new Set(geometry.regeneration?.grants.map(g=>g.recipientId));
+ if(!ground||![RAISE_SHIELD,STAND,'basic:strike'].includes(request.actionId)||request.actorId!==geometry.turnOwnerId||
+   request.actionId==='basic:strike'&&(!ground.strike||[request.actorId,...request.targetIds].some(id=>grantIds.has(id))))
+  fail('unbound historical or pending action');
+ const g:GroundGeometry={...ground,...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId}}:{})};
+ const verify=(before:Snapshot,out:ReturnType<typeof dispatchCombatAction>)=>{
+  if(out.route.route!=='resolver')fail('native dispatch declined replay');
+  const result=out.route.result;
+  // Do not admit nested retaliation or another secondary path touching
+  // a regeneration recipient, even when it was not the selected target.
+  const after=result.status==='pending'?result.pending.workingState:result.snapshot.state;
+  for(const id of grantIds){
+   const a=before.state.find(c=>c.id===id),b=after.find(c=>c.id===id);
+   if(!a||!b||a.currentHp!==b.currentHp||a.tempHp!==b.tempHp||a.defeated!==b.defeated||
+     !same(a.regenerationState??null,b.regenerationState??null)||
+     !same(a.conditions,b.conditions))fail('regeneration recipient requires native damage authority');
+  }
+  return result;
+ };
+ return {begin:(s,q,r)=>verify(s,dispatchCombatAction(s,q,s.revision,g,r)),
+  resume:(s,d,r)=>verify(s,resumeCombatAction(s,d,s.revision,g,r))};
 }
 
 /** Exact bounded checkpoint reconstruction. Trusted encounter-start actors,
@@ -36,7 +72,7 @@ function replayTurn(snapshot:Snapshot,request:ActionRequest,geometry:NativeTurnG
 export function replayRegenerationCheckpoint(
  encounterId:string,initialActors:readonly Combatant[],grants:readonly RegenerationGrant[],
  geometry:Omit<NativeTurnGeometry,'turnOwnerId'|'round'|'encounterId'|'regeneration'>,
- saved:Snapshot,savedOwnerId:string,savedRound:number
+ saved:Snapshot,savedOwnerId:string,savedRound:number,ground?:GroundGeometry
 ):RegenerationCheckpointAuthority{
  const roster=initialActors.filter(a=>!a.masterCombatantId).map(a=>a.id);
  if(!roster.length||initialActors.some(a=>a.regenerationState))fail('requires independent encounter-start state');
@@ -45,23 +81,23 @@ export function replayRegenerationCheckpoint(
  const authority=()=>projectRegenerationReceiptClock(encounterId,roster,grants,current,owner,round);
  const geometryFor=():NativeTurnGeometry=>({...geometry,turnOwnerId:owner,round,encounterId,regeneration:authority()});
  for(const receipt of saved.receipts){
-  if(receipt.request.actionId!==END_TURN||receipt.status!=='completed')fail('unbound historical action');
-  const changes=receipt.changes.filter(c=>c.type==='lifecycle.turn-boundary');
-  if(changes.length!==1)fail('missing native boundary receipt');
-  const result=replayTurn(current,receipt.request,geometryFor(),changes[0].data.tape,receipt.decisions??[]);
-  if(result.status!=='completed'||!same(result.receipt,receipt))fail('native receipt differs from replay');
+  const result=replayAction(current,receipt.request,replayBinding(receipt.request,geometryFor(),ground),receipt.randomDraws,receipt.decisions??[]);
+  if((result.status!=='completed'&&result.status!=='disrupted')||!same(result.receipt,receipt))fail('native receipt differs from replay');
   current=result.snapshot;
-  const next=current.state[Number(changes[0].data.nextIndex)];
-  if(!next||typeof changes[0].data.nextRound!=='number')fail('invalid next initiative');
-  owner=next.id;round=Number(changes[0].data.nextRound);
+  if(receipt.request.actionId===END_TURN){
+   const changes=receipt.changes.filter(c=>c.type==='lifecycle.turn-boundary');
+   if(changes.length!==1)fail('missing native boundary receipt');
+   const next=current.state[Number(changes[0].data.nextIndex)];
+   if(!next||typeof changes[0].data.nextRound!=='number')fail('invalid next initiative');
+   owner=next.id;round=Number(changes[0].data.nextRound);
+  }
  }
  const clock=authority();
  if(owner!==savedOwnerId||round!==savedRound||!same(current.state,saved.state))fail('committed state differs from replay');
  const committed=states(current.state);
  let pending:ReadonlyMap<string,RegenerationActorState>|undefined;
  if(saved.pending){
-  if(saved.pending.request.actionId!==END_TURN)fail('unbound pending action');
-  const result=replayTurn(current,saved.pending.request,geometryFor(),saved.pending.random.draws,saved.pending.decisions);
+  const result=replayAction(current,saved.pending.request,replayBinding(saved.pending.request,geometryFor(),ground),saved.pending.random.draws,saved.pending.decisions);
   if(result.status!=='pending'||!result.snapshot.pending)fail('pending action did not replay to a window');
   // The recorded draw stream and cursor must match. A generator's future
   // source checkpoint is validated by the outer checkpoint codec; replay

@@ -5,11 +5,11 @@ import {bindEncounterRegeneration} from '../src/lib/rules/integration/nativeRege
 import census from '../src/data/compendium/regeneration-census.json';
 import type {Combatant} from '../src/types/pf2e';
 import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,standRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {hero,enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {hero,enemy,geometry as ordinaryGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-actions.cases';
 
 // Native boundary owns regeneration when an independent encounter authority
@@ -131,4 +131,29 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
   assert.equal(verified.committed.get(recipient.id)?.lastStart,1);
   assert.equal(done.snapshot.state.find(a=>a.id===recipient.id)?.currentHp,55);
  }
+}
+
+// Mixed native receipt history uses one resolver-level draw transcript.
+// No regeneration authority is inferred for a Strike on a grant recipient.
+{
+ const encounterId='regen-mixed',third:Combatant={...enemy,id:'regen-third',x:5,y:5,currentHp:50,maxHp:100};
+ const target={...enemy,currentHp:100,maxHp:100};
+ const origin:Combatant={...hero,conditions:[{name:'Prone'}]};
+ const initial=initialCombatantSnapshot([origin,target,third]);
+ const grant={recipientId:third.id,sourceId:'fixture:regen-mixed',amount:5,deactivationTypes:['fire'],activation:'active' as const};
+ const geom={...ordinaryGeometry,encounter:{...ordinaryGeometry.encounter,id:encounterId},strike:{...ordinaryGeometry.strike,encounter:{...ordinaryGeometry.encounter,id:encounterId}}};
+ const stood=dispatchCombatAction(initial,standRequest('regen-mixed-stand',hero.id),0,geom,new SeededRandom(1));
+ assert.equal(stood.route.route,'resolver');
+ assert.equal(stood.snapshot.revision,1);
+ assert.deepEqual(stood.snapshot.receipts[0].randomDraws,[]);
+ const attack=dispatchCombatAction(stood.snapshot,strikeRequest('regen-mixed-strike',hero.id,target.id,'sword'),1,geom,new SeededRandom(42));
+ assert.ok(attack.route.route==='resolver'&&attack.route.result.status==='completed',JSON.stringify(attack.route));
+ assert.ok(attack.snapshot.receipts[1].randomDraws!.length>0);
+ const restore=(s:typeof initial)=>replayRegenerationCheckpoint(encounterId,initial.state,[grant],{},s,hero.id,1,geom);
+ assert.equal(restore(attack.snapshot).recipientTurnIndices.get(third.id),0);
+ const bad={...attack.snapshot,receipts:attack.snapshot.receipts.map((r,i)=>i===1?{...r,randomDraws:[]}:r)};
+ assert.throws(()=>restore(bad),/native receipt differs|missing dice draw/);
+ const request=attack.snapshot.receipts[1].request;
+ const forged={...attack.snapshot,receipts:[attack.snapshot.receipts[0],{...attack.snapshot.receipts[1],request:{...request,targetIds:[third.id]}}]};
+ assert.throws(()=>restore(forged),/unbound historical/);
 }
