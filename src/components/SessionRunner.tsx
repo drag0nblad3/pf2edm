@@ -326,7 +326,7 @@ function useSessionRunnerController({
     () => savedProgress?.hotspotResults ?? {}
   );
   const [squeezeProgress,setSqueezeProgress]=useState<Record<string,SqueezeProgress>>(()=>savedProgress?.squeezeProgress??{});
-  // Behind-the-screen roll details for secret hotspot checks (DM Mode only, not saved)
+  // Secret check details are not saved.
   const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>({});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
     () => savedProgress?.discoveredMarkerIds ?? []
@@ -446,7 +446,7 @@ function useSessionRunnerController({
   // Debrief Copy feedback
   const [copiedHandoff, setCopiedHandoff] = useState(false);
 
-  // Auto-save active session progress so switching tabs, pausing, or refreshing never restarts the session
+  // Autosave expedition progress.
   useEffect(() => {
     if(!restrictedAuthority.ok)return;
     try {

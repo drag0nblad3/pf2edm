@@ -31,5 +31,5 @@ export function useCampaignPersistence(onRestored:()=>void){
    setStore(migrated);onRestored();setBackupNotice('Device backup restored.');
   }catch(error){setBackupNotice(error instanceof Error?error.message:'Restore failed.');}
  };
- return {store,setStore,storageWarning,backupNotice,setBackupNotice,exportDevice,importDevice};
+ return {store,setStore,storageWarning,backupNotice,exportDevice,importDevice};
 }
