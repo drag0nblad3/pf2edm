@@ -1,5 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionRequest,RandomSource} from '../core/contracts';
+import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {blastElements,blastDamageDice,knownKineticElements,consumeGuidance,guidanceBonus,type BlastElement} from '../../playerRules';
@@ -22,7 +22,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
  if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||a.freeHands===0||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
  if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>(c.mode==='melee'?5:profile.range)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Impulse target out of reach';
  if(state.some(x=>x.regenerationState||x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect or regeneration authority not available';
- if(attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
+ if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
  const line=(reactor:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(reactor.x,reactor.y,p.x,p.y,g.tileMap).blocked;
  if(reactiveStrikeCandidates(a,a,state,'manipulate',line).length||c.mode==='ranged'&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Impulse attack reaction not migrated';
 }
@@ -40,7 +40,7 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  const amount=hit?Math.max(1,rollFormula(elementalBlastDice(a,blastDamageDice)+'d'+profile.die,roll).total+(c.mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),c.cost===2?(a.conMod??0):0))*(critical?2:1):0;
  return {state:working,label,check:{natural,total,ac,degree},damage:hit?[{targetId:t.id,type:c.damageType,amount,isCrit:critical,magical:true}]:[]};
 }
-export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource){
+export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],issue:s=>issue(s,r,c,g),plan:(s,rng)=>plan(s,r,c,g,rng)},random);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,c,g),plan:(s,rng)=>plan(s,r,c,g,rng)},random,decision);
 }

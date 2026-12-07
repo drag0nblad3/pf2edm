@@ -1,0 +1,84 @@
+{
+  "baselineOccurrences": 79739,
+  "baselineLowOccurrences": 25591,
+  "baselineDefinitions": 26264,
+  "reviewedDefinitions": 986,
+  "reviewedGroups": 130,
+  "nextGroup": 130,
+  "reviewedOccurrences": 13994,
+  "reviewedLowOccurrences": 4692,
+  "dispositions": {
+    "corroborating-rule-reference": 9116,
+    "mechanical-dependency": 2296,
+    "unresolved-intent": 674,
+    "descriptive-reference": 407,
+    "mechanical-constraint": 1501
+  },
+  "lowDispositions": {
+    "corroborating-rule-reference": 2896,
+    "mechanical-dependency": 982,
+    "unresolved-intent": 281,
+    "descriptive-reference": 85,
+    "mechanical-constraint": 448
+  },
+  "mechanicalAndUnresolvedFamilies": {
+    "condition.apply / effect.duration": 404,
+    "sense.illumination / effect.duration": 261,
+    "composition.grant / action.reaction": 373,
+    "composition.grant / trigger-exception": 166,
+    "action.subordinate": 181,
+    "sense.illumination / variant": 137,
+    "condition.apply": 236,
+    "effect.duration / condition.remove": 85,
+    "effect.owner / variant": 85,
+    "composition.grant / action.escape": 105,
+    "composition.choice / action-restriction": 143,
+    "composition.choice / condition.apply": 143,
+    "composition.action-restriction": 212,
+    "composition.transform / action.impersonate": 83,
+    "effect.check-modifier": 285,
+    "effect.owner / effect.duration": 157,
+    "composition.suppression": 242,
+    "composition.immunity-window": 59,
+    "condition.apply / permanent-owner": 29,
+    "composition.zone / condition.apply": 40,
+    "composition.grant": 82,
+    "composition.event-trigger": 115,
+    "composition.choice": 241,
+    "composition.predicate": 81,
+    "composition.check-adjustment": 312,
+    "vitality.recovery": 125,
+    "detection.observer-state": 89
+  },
+  "pendingOccurrences": 65745,
+  "pendingLowOccurrences": 20899,
+  "batch002": {
+    "reviewedOccurrences": 4112,
+    "reviewedLowOccurrences": 1176,
+    "dispositions": {
+      "corroborating-rule-reference": 2623,
+      "mechanical-dependency": 625,
+      "mechanical-constraint": 830,
+      "unresolved-intent": 34
+    },
+    "lowDispositions": {
+      "corroborating-rule-reference": 678,
+      "mechanical-dependency": 260,
+      "mechanical-constraint": 223,
+      "unresolved-intent": 15
+    },
+    "mechanicalAndUnresolvedFamilies": {
+      "composition.grant": 82,
+      "composition.event-trigger": 115,
+      "composition.action-restriction": 69,
+      "composition.choice": 241,
+      "effect.check-modifier": 128,
+      "composition.predicate": 81,
+      "composition.suppression": 96,
+      "condition.apply": 151,
+      "composition.check-adjustment": 312,
+      "vitality.recovery": 125,
+      "detection.observer-state": 89
+    }
+  }
+}

@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1331,
+        1333
+      ],
+      [
+        1337,
+        1339
+      ],
+      [
+        1341,
+        1345
+      ],
+      [
+        1346,
+        1349
+      ],
+      [
+        1353,
+        1355
+      ],
+      [
+        1356,
+        1359
+      ],
+      [
+        1367,
+        1373
+      ],
+      [
+        1375,
+        1379
+      ],
+      [
+        1380,
+        1382
+      ],
+      [
+        1383,
+        1384
+      ],
+      [
+        1385,
+        1386
+      ],
+      [
+        1390,
+        1408
+      ],
+      [
+        1409,
+        1410
+      ],
+      [
+        1412,
+        1430
+      ]
+    ],
+    "occurrences": 181,
+    "lowOccurrences": 67,
+    "definitions": 65,
+    "groupManifestSha256": "147fccdecb529fd49de62097ebd67b5fc246a3136e3c9e2dc38058dd1f1a34e3"
+  },
+  "decisions": [
+    [
+      [
+        1331,
+        1332
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.predicate",
+      "Immediately escape from every magical source causing Immobilized or Grabbed unless higher rank than this spell; then Stride ignoring difficult terrain and circumstance/status Speed penalties during that move. Not ordinary Escape check."
+    ],
+    [
+      [
+        1337
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.predicate",
+      "Existing translation applies Concealed and excludes that concealment as qualifying for Hide or Sneak; other qualifying sources remain valid."
+    ],
+    [
+      [
+        1338
+      ],
+      "mechanical-constraint",
+      "composition.counteract / vitality.recovery",
+      "Rank-ten Blackfrost cannot fall below stage one or heal its damage until Cleanse Affliction or equivalent succeeds; no automatic cast, and subsequent disease removal still required."
+    ],
+    [
+      [
+        1341,
+        1342
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Critical ritual failure applies Clumsy 2 and Stupefied 2 to secondary casters only while within 30 feet of another secondary caster during one week; dynamic proximity, not unconditional weeklong conditions."
+    ],
+    [
+      [
+        1343
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Detect Metal can detect metal obscured by lower-rank illusion only; distinguishes absence of metal from disguising one metal as another. No global removal of Hidden."
+    ],
+    [
+      [
+        1344
+      ],
+      "descriptive-reference",
+      "detection.observer-state",
+      "Invisibility is an illustrative lower-rank illusion, not required spell cast or effect."
+    ],
+    [
+      [
+        1346,
+        1347,
+        1348
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Existing translated sequence applies Invisible and Undetected to other creatures, updates only successful detecting observer to Hidden, and ends owning effect after hostile action completion."
+    ],
+    [
+      [
+        1353,
+        1354
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Existing translation branches from prior Friendly to Helpful, otherwise Friendly toward caster; bars hostile actions against origin. Not globally altered attitude."
+    ],
+    [
+      [
+        1356,
+        1357
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Choose High Jump or Long Jump, optionally claw Strike at apex/end when adjacent, two attacks if jump meets vertical/horizontal threshold; increase MAP only after all subordinate Strikes."
+    ],
+    [
+      [
+        1358
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Greater Hat of Disguise casts rank-two Illusory Disguise on wearer with optional headwear appearance alteration during disguise setup; item activation, not learned spell."
+    ],
+    [
+      [
+        1367
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Summon Elemental inherits Summon Animal summoning mechanics, replacing creature eligibility with common elemental level one or lower."
+    ],
+    [
+      [
+        1368
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Thrown zombie shambler takes same damage as struck target and lands Prone; surviving creature acts normally thereafter. Do not apply Prone to struck target by this reference."
+    ],
+    [
+      [
+        1369,
+        1370,
+        1371,
+        1372
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Titan Wrestler raises relative size limit for Disarm, Grapple, Shove and Trip to two sizes larger, three if legendary Athletics; not free subordinate actions."
+    ],
+    [
+      [
+        1375
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Ranger's Bramble inherits Entangling Flora zone, with additional rank-scaled bleed on critical failure; not separate spell cast."
+    ],
+    [
+      [
+        1376
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure inherits Immobilized and adds explicitly scaled bleed, independently of immobilization release."
+    ],
+    [
+      [
+        1377
+      ],
+      "mechanical-constraint",
+      "condition.remove / composition.predicate",
+      "Escaping bramble explicitly does not end bleed; separate effect ownership and recovery, not extra Escape action."
+    ],
+    [
+      [
+        1378
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Thunderous Strike cone basic Fortitude critical failure adds Prone to sonic damage; target of subordinate melee Strike must be in cone or effect fails."
+    ],
+    [
+      [
+        1380
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Once per day seeing another creature cast Translocate permits innate rank-five dimension door within one round to follow that creature up to own maximum distance; not automatic teleport."
+    ],
+    [
+      [
+        1381
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.grant",
+      "Wolf form gains Knockdown on jaws only; goblinoid and true forms have separate statistics, each individual has one of each alternate form."
+    ],
+    [
+      [
+        1383
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Weekly required 24-hour burial applies Paralyzed to vrykolakas while buried; failure to return triggers zero HP and possession contingency instead."
+    ],
+    [
+      [
+        1385
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Dirge of Doom enemies in area Frightened 1 and cannot reduce below one while within area; no repeated additive application."
+    ],
+    [
+      [
+        1390
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "During Cowardly Flight movement, optional Reload and sukgung Strike against triggering creature explicitly allowed; linked Fleeing describes constrained activity, not generic unlimited condition application."
+    ],
+    [
+      [
+        1391
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.predicate",
+      "Heavy prevents forced movement and Prone while immobile, but any move action suspends immunity until next turn start."
+    ],
+    [
+      [
+        1392,
+        1393,
+        1394
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Reincarnate success new body 1 HP and no prepared spells; Clumsy, Drained and Enfeebled 2 for one week, no reduction or removal until week ends."
+    ],
+    [
+      [
+        1395
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Gloomwalker grants concealment in dim light even against low-light or darkvision observers; not global concealment in other light."
+    ],
+    [
+      [
+        1396,
+        1397,
+        1398
+      ],
+      "mechanical-dependency",
+      "composition.knowledge-state",
+      "Painsight knows whether seen creature has Doomed, Dying or Wounded and their values; no application or removal of those conditions."
+    ],
+    [
+      [
+        1399
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Drover's Band success Slowed 1 for one round."
+    ],
+    [
+      [
+        1400
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Drover's Band failure Controlled by origin for one hour but cannot follow obviously self-destructive commands."
+    ],
+    [
+      [
+        1401
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Translated Sound Burst failure full damage and Deafened one round; no duplicate condition."
+    ],
+    [
+      [
+        1402
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Sound Burst critical failure double damage, Deafened one minute and Stunned 1, not one-minute stunned."
+    ],
+    [
+      [
+        1403
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Worm's Repast failure Off-Guard only while taking its persistent damage; bind to specific persistent damage instance."
+    ],
+    [
+      [
+        1404
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Critical failure inherits failure and adds Slowed 1 only while its persistent damage remains; double initial damage only."
+    ],
+    [
+      [
+        1405
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Awaken Portal accepts dormant Teleportation Circle as target alongside gates/portals; ritual required at both endpoints, possible special cost and GM exclusions. Not automatic cast of circle."
+    ],
+    [
+      [
+        1406
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Awaken Portal failed activation imposes Stupefied 1 on primary caster for 24 hours."
+    ],
+    [
+      [
+        1407
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Shove critical failure knocks acting creature Prone, not target."
+    ],
+    [
+      [
+        1409
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Summon Plant or Fungus inherits Summon Animal mechanics with common plant or fungus level minus one eligibility."
+    ],
+    [
+      [
+        1412,
+        1413
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Existing translation sequence applies Frightened 3 and Fleeing with one-round attachment; retain unresolved duration binding specifically to Fleeing, not ordinary fear recovery."
+    ],
+    [
+      [
+        1414,
+        1415,
+        1416
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Existing translated sequence applies Invisible and initial Undetected, successful detection changes only detecting observer to Hidden; hostile action completion ends owning effect."
+    ],
+    [
+      [
+        1417,
+        1418
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Translated Ancestral Touch failure/critical failure respectively applies Frightened 1/2 and full/double damage."
+    ],
+    [
+      [
+        1419
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Reaper's Lantern save triggers on casting for existing occupants and later entry, remembers each creature's original outcome on reentry. Cast link does not grant additional cast."
+    ],
+    [
+      [
+        1420
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Undead failing Reaper's Lantern Fortitude save Enfeebled 1 while inside area; preserve remembered save on reentry, distinct living healing penalty."
+    ],
+    [
+      [
+        1421
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Oneiric Mire critical Will failure Immobilized in addition to Speed penalty; Escape or successful end-turn retry removes effects, critical success permanently disbelieves but difficult terrain remains."
+    ],
+    [
+      [
+        1422
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Shadow Shift grants Concealed in dim light or darkness even against observers seeing clearly there."
+    ],
+    [
+      [
+        1423
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Summon Construct inherits Summon Animal mechanics but common construct level minus one eligibility."
+    ],
+    [
+      [
+        1424
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Destroying Stony Hag Eye while hag is viewing through it Blinds hag for one hour; no blindness if not looking."
+    ],
+    [
+      [
+        1425
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Stony Hag Eye activation failed Fortitude DC22 applies Slowed 1 one minute; critical failure if already slowed permanently petrifies, touching eye removes petrification."
+    ],
+    [
+      [
+        1426
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Corpse Communion critical failure Stupefied 3 plus loss of ritual knowledge and increased relearning DC; no specified temporary duration."
+    ],
+    [
+      [
+        1427
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Heartbond critical success grants each bonded participant at-will divine innate Message, limited to other participant; not automatic cast or general target access."
+    ],
+    [
+      [
+        1428,
+        1429
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Critical failure affects all ritual participants with Clumsy 2 and Stupefied 2 while within 30 feet of another participant during one week, distinct from secondary-only variant."
+    ]
+  ]
+}

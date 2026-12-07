@@ -1,3 +1,5 @@
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {checkPublishedLineAndHeightenedCone} from './integration-published-line-cone.cases';
 import assert from 'node:assert/strict';
 import type {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
@@ -7,7 +9,7 @@ import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
 import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
-import {areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,resumeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import type {Combatant,CombatEncounterData,DegreeOfSuccess} from '../src/types/pf2e';
 export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePacks>,wolf:ReturnType<typeof searchCreatures>[number],expectedDegree:(die:number,modifier:number,dc:number)=>DegreeOfSuccess){
 // Rank-one Breathe Fire: actual prepared source, directional geometry and one
@@ -101,7 +103,23 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  assert.equal(friendly.snapshot.receipts[0].changes.filter(c=>c.type==='spell.debit').length,1);
  assert.ok(friendly.snapshot.receipts[0].events.some(e=>e.type==='damage.after'&&e.targetIds[0]===ally.id&&e.data.damageType==='fire'));
  assert.equal(executeDirectSaveSpell(friendly.snapshot,mixedRequest,0,mixedGeometry,noRoll).status,'replayed');
- console.log('Independent rank-one Breathe Fire: exact area recipients, friendly fire, empty-area debit, shared damage and replay.');
+ const shielded=initialCombatantSnapshot(mixed.map(a=>a.id===ally.id?{...a,reactionAvailable:true,saves:{...a.saves,reflex:-10},conditions:[{name:'Magic Shield',value:5}]}:a));
+ const reactGeometry={...mixedGeometry,defensiveWindows:true};
+ const waiting=executeDirectSaveSpell(shielded,mixedRequest,0,reactGeometry,new SeededRandom(42));
+ assert.equal(waiting.status,'pending',JSON.stringify(waiting));
+ const prompt=pendingCombatPrompt(waiting.snapshot)!;
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+ const accepted=resumeDirectSaveSpell(waiting.snapshot,mixedRequest,accept,reactGeometry,new SeededRandom(1));
+ const declined=resumeDirectSaveSpell(waiting.snapshot,mixedRequest,combatPromptDecision(prompt,null),reactGeometry,new SeededRandom(2));
+ assert.equal(accepted.status,'completed',JSON.stringify(accepted));
+ assert.equal(declined.status,'completed',JSON.stringify(declined));
+ assert.equal(accepted.snapshot.state.find(a=>a.id===mixedCaster.id)?.actionsRemaining,1);
+ assert.equal(accepted.snapshot.receipts[0].changes.filter(c=>c.type==='spell.debit').length,1);
+ assert.equal(accepted.snapshot.state.find(a=>a.id===ally.id)?.reactionAvailable,false);
+ assert.ok(accepted.snapshot.state.find(a=>a.id===ally.id)!.currentHp>=declined.snapshot.state.find(a=>a.id===ally.id)!.currentHp);
+ assert.deepEqual(accepted.snapshot.state.filter(a=>a.side==='enemy'),declined.snapshot.state.filter(a=>a.side==='enemy'));
+ assert.equal(resumeDirectSaveSpell(accepted.snapshot,mixedRequest,accept,reactGeometry,new SeededRandom(3)).status,'replayed');
+ console.log('Independent rank-one Breathe Fire: exact area recipients, friendly fire, empty-area debit, shared damage, Shield reaction and replay.');
 
 }
 

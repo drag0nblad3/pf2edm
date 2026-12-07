@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1224,
+        1231
+      ],
+      [
+        1232,
+        1240
+      ],
+      [
+        1243,
+        1244
+      ],
+      [
+        1245,
+        1249
+      ],
+      [
+        1251,
+        1253
+      ],
+      [
+        1254,
+        1256
+      ],
+      [
+        1259,
+        1261
+      ],
+      [
+        1264,
+        1270
+      ],
+      [
+        1271,
+        1275
+      ],
+      [
+        1276,
+        1282
+      ],
+      [
+        1283,
+        1285
+      ],
+      [
+        1286,
+        1291
+      ],
+      [
+        1292,
+        1293
+      ],
+      [
+        1296,
+        1297
+      ],
+      [
+        1300,
+        1302
+      ],
+      [
+        1303,
+        1304
+      ],
+      [
+        1307,
+        1309
+      ],
+      [
+        1311,
+        1316
+      ],
+      [
+        1319,
+        1330
+      ]
+    ],
+    "occurrences": 1257,
+    "lowOccurrences": 72,
+    "definitions": 180,
+    "groupManifestSha256": "041606fed756b646fa031bcf1bf4a5470ef99d0ea497be47b9c5c55012ad1a8c"
+  },
+  "decisions": [
+    [
+      [
+        1224,
+        1237
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Divine Wrath failure already translates full damage plus Sickened 1, no duplicate application."
+    ],
+    [
+      [
+        1225,
+        1226,
+        1238,
+        1239
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.predicate",
+      "Divine Wrath critical failure already translates full damage, Sickened 2 and Slowed 1 conditional on owning Sickened instance; preserve dependency lifetime and no duplicate condition."
+    ],
+    [
+      [
+        1227,
+        1228,
+        1229,
+        1230
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Freedom of Movement automatic Escape success against effects causing Immobilized, Grabbed or Restrained except higher-rank magical effect; not automatic Escape or immunity."
+    ],
+    [
+      [
+        1232,
+        1233
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Vision of Death success/failure translated half/full damage and Frightened 1/2 respectively."
+    ],
+    [
+      [
+        1234,
+        1235
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Vision of Death critical failure double damage, Frightened 4 and Fleeing while frightened; retain condition-dependent lifetime."
+    ],
+    [
+      [
+        1236,
+        1248
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.target-eligibility",
+      "Control Water water-trait creatures present at cast must attempt Fortitude save with Slow outcomes; not separately cast Slow or all occupants."
+    ],
+    [
+      [
+        1243
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Honeyed Words +4 status Deception to Lie or oppose truth detection, add level even untrained; implausibility adjustment is separate, not blanket Deception bonus."
+    ],
+    [
+      [
+        1245,
+        1246,
+        1247,
+        1319,
+        1320,
+        1321
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Invisibility translated Invisible, Undetected to all other creatures, successful detection grants observer-specific Hidden, ends after hostile action completion; preserve owning effect."
+    ],
+    [
+      [
+        1251,
+        1252
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Fear critical failure translated sequence Frightened 3 and Fleeing one round, no duplicate application."
+    ],
+    [
+      [
+        1254,
+        1255
+      ],
+      "descriptive-reference",
+      "composition.attitude",
+      "Unfriendly instead of Indifferent illustrates one-step worse initial attitude; not fixed attitude grant, preserve ten-minute check misfortune and relative encounter state."
+    ],
+    [
+      [
+        1259,
+        1260,
+        1289,
+        1290
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "See Invisibility translated visual override on invisible creatures and objects for origin, treating them as Concealed to that observer only."
+    ],
+    [
+      [
+        1264,
+        1267
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Geas noncompliance applies Sickened 1 and increases each consecutive day capped at 4, only renewed compliance removes; unwilling target subversion uses same schedule."
+    ],
+    [
+      [
+        1265
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Only sufficiently powerful magic such as Wish removes willing-target Geas, not automatic ritual."
+    ],
+    [
+      [
+        1266
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Critical ritual failure makes origin unwilling target, permitting Cleanse Affliction counteract, not ordinary willing-target removal."
+    ],
+    [
+      [
+        1268
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Commune critical failure Stupefied 4 one week cannot be removed by any means."
+    ],
+    [
+      [
+        1269
+      ],
+      "descriptive-reference",
+      "composition.target-eligibility",
+      "Invisibility Potion is example of nondeceptive illusion aura normally detected, not a required potion or granted spell; translated detection eligibility already includes this category."
+    ],
+    [
+      [
+        1271
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Phantasmal Treasure success Fascinated toward illusion until end of recipient turn; end on successful disbelief."
+    ],
+    [
+      [
+        1272
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Touching, Seeking or speaking to relevant illusion allows disbelief attempt; no automatic Seek."
+    ],
+    [
+      [
+        1273
+      ],
+      "mechanical-dependency",
+      "composition.action-restriction / action.subordinate",
+      "Critical failure for minute requires each action focused on treasure, move if distant or Interact when adjacent, conversation possible with apparent person; not forced generic Interact every action."
+    ],
+    [
+      [
+        1274
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Deja Vu when repeated action impossible permits chosen action instead and applies Stupefied 1 through own turn end."
+    ],
+    [
+      [
+        1276
+      ],
+      "descriptive-reference",
+      "vitality.recovery",
+      "Disintegrate example of obliterating graveknight armor; general permanent-destruction routes include forge and volcano, no mandatory cast."
+    ],
+    [
+      [
+        1277
+      ],
+      "mechanical-dependency",
+      "composition.spawn / detection.observer-state",
+      "Carryall creates invisible or ghostly force platform, not creature invisibility; preserve five-Bulk cargo, movement, and termination gates."
+    ],
+    [
+      [
+        1278
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Flense undead target critical spell attack doubles slashing damage and applies Enfeebled 1 one minute; destruction leaves bones."
+    ],
+    [
+      [
+        1279
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Mist mutual concealment of occupants and outside creatures relative to occupants, not global condition, Dismiss ends zone."
+    ],
+    [
+      [
+        1280
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Entangling Flora start-turn Reflex failure speed penalty until exit, critical failure additionally Immobilized one round; preserve difficult terrain and source-specific removal."
+    ],
+    [
+      [
+        1281
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Escape removes source Entangling Flora penalties, not automatic check or whole zone termination."
+    ],
+    [
+      [
+        1283,
+        1284
+      ],
+      "corroborating-rule-reference",
+      "composition.choice / composition.action-restriction",
+      "Command translated exclusive command choice includes flee-as-Fleeing and drop-Prone, Will save and Delay/reaction restriction; no unconditional conditions."
+    ],
+    [
+      [
+        1286
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Torturous Trauma critical basic Fortitude failure Fatigued until origin next turn start; organless creatures unaffected."
+    ],
+    [
+      [
+        1287
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Dirge of Doom foes in area Frightened 1 with floor 1 while in area; dynamic membership and source-specific floor."
+    ],
+    [
+      [
+        1288
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Charitable Urge success Stunned 1 while resisting urge."
+    ],
+    [
+      [
+        1292
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Rank-seven Consecrate inherits Planar Seal except no counteract of teleportation by deity worshippers, cost 200 gp times rank."
+    ],
+    [
+      [
+        1296
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Reaper's Lantern failed undead Fortitude applies Enfeebled 1 while in area; living failed healing halved, retain original save outcome on reentry."
+    ],
+    [
+      [
+        1300,
+        1301
+      ],
+      "mechanical-dependency",
+      "composition.counteract / condition.remove",
+      "Restore Senses counteracts one chosen magical effect imposing Blinded or Deafened, not birth/wound/toxin absence of sense or blanket purge."
+    ],
+    [
+      [
+        1303
+      ],
+      "descriptive-reference",
+      "composition.choice",
+      "Geas illustrative negotiated service payment for Binding Circle, not required cast, ownership or compulsory ritual."
+    ],
+    [
+      [
+        1307,
+        1308
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Touch of Obedience success/failure translated Stupefied 1/2 through origin next turn end; no duplicate application."
+    ],
+    [
+      [
+        1311
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Loose Time's Arrow grants Quickened restricted to extra Step or Stride."
+    ],
+    [
+      [
+        1312
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Shockwave success translated Off-Guard until recipient next turn start."
+    ],
+    [
+      [
+        1313
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Shockwave failure knocks recipient Prone."
+    ],
+    [
+      [
+        1314
+      ],
+      "mechanical-dependency",
+      "condition.apply / movement.footprint",
+      "Expeditious Excavation failure falls Prone in nearest available chosen space or falls into pit if recipient prefers; preserve choice and geometry."
+    ],
+    [
+      [
+        1315
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Stupefy success translated Stupefied 1 until origin next turn start."
+    ],
+    [
+      [
+        1322,
+        1323,
+        1324
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.suppression",
+      "Clear Mind choose single effect imposing Fleeing, Frightened or Stupefied; on near-miss counteract suppress until origin next turn start without elapsing effect clock, excludes curse/disease/natural state."
+    ],
+    [
+      [
+        1325,
+        1326,
+        1327
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.target-eligibility",
+      "Rank-four Clear Mind adds Confused, Controlled and Slowed to eligible conditions, not condition applications or all-effect purge."
+    ],
+    [
+      [
+        1328
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.target-eligibility",
+      "Rank-six Clear Mind adds Doomed to rank-four list, preserve single effect choice and suppression rules."
+    ],
+    [
+      [
+        1329
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.target-eligibility",
+      "Rank-eight Clear Mind adds Doomed and Stunned to rank-four list, no new conditions."
+    ]
+  ]
+}
