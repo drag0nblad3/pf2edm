@@ -20,6 +20,7 @@ import {ownedResourceCheckpointIssue,type OwnedResourceCheckpointAuthority} from
 import type {EffectGroup} from '../effects/effectGroups';
 import {wispVisibilityIssue} from './wispVisibility';
 import {validateAbilityResourceState,abilityResourceCheckpointIssue} from './abilityResources';
+import {isValidEffectDuration} from '../effects/durations';
 import {scopedInventoryIssue} from '../effects/sourceScopedEffects';
 import {npcCombatStockIssue} from './npcCombatInventory';
 import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
@@ -114,6 +115,9 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    if(c.preparedAidAssuranceSkill!==undefined&&(!AID_ASSURANCE_SKILLS.some(s=>s===c.preparedAidAssuranceSkill)||!c.preparedAidForId||c.id===c.preparedAidForId||!value.some(t=>t.id===c.preparedAidForId&&t.side===c.side)||!preparedAidAssurance(c,c.preparedAidAssuranceSkill)))throw Error('Invalid prepared Aid Assurance');
    const restrictedIssue=restrictedSpellCheckpointIssue(c,expectedRestrictedSpells);if(restrictedIssue)throw Error(restrictedIssue);
    const wispIssue=wispVisibilityIssue(c as Combatant,ids);if(wispIssue)throw Error(wispIssue);
+   if(c.temporaryHpTurnDuration!==undefined&&(!isValidEffectDuration(c.temporaryHpTurnDuration)||
+     c.temporaryHpTurnDuration.kind!=='turns'||Object.keys(c.temporaryHpTurnDuration).length!==4||
+     !string(c.temporaryHpSource)||c.tempHp<=0))throw Error('Malformed temporary HP duration');
    if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id);if(issue)throw Error(issue);}
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){

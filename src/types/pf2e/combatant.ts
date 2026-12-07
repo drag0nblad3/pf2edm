@@ -53,7 +53,7 @@ export interface Combatant {
   temporaryHpSource?: string;
   /** When present, the selected pool expires with this exact live condition application. */
   /** Source turn boundary of the currently selected temporary HP pool. */
-  temporaryHpExpiresAtStartOf?: string;
+  temporaryHpTurnDuration?: Extract<import('../../lib/rules/effects/durations').EffectDuration,{kind:'turns'}>;
   temporaryHpExpiresWith?: {name:ConditionName;sourceId?:string;applicationId?:string};
   hymnTempHpSourceId?:string;
   ac: number;
@@ -154,8 +154,6 @@ export interface Combatant {
   chaliceUsedRound?: number;
   chaliceLastDrinkRound?: number;
   chaliceDrained?: boolean;
-  /** Temporary HP granted by a particular chalice, expiring at its owner's next turn end. */
-  chaliceTempHp?: {sourceId:string;turnEndsRemaining:1|2};
   exploitRound?: number;
   diverseLorePending?: {targetId:string;occurrenceId:string};
   exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};

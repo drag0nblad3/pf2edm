@@ -1,5 +1,4 @@
-import {grantCombatTemporaryHp,CHALICE_TEMP_HP_SOURCE} from './combatTemporaryHp';
-export {expireChaliceTempHp} from './combatTemporaryHp';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,DegreeOfSuccess,RecallQuestionKey} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -202,7 +201,7 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   }};
 }
 
-export const DRINK_CHALICE=CHALICE_TEMP_HP_SOURCE;
+export const DRINK_CHALICE='class:drink-from-the-chalice';
 const chaliceSource={id:DRINK_CHALICE,kind:'class' as const,name:'Drink from the Chalice'};
 const chaliceTraits=['magical','manipulate','thaumaturge'];
 export const drinkChaliceDefinition:ActionDefinition={id:DRINK_CHALICE,source:chaliceSource,automation:'automated',traits:{action:chaliceTraits.map(id=>({id}))},
@@ -236,7 +235,7 @@ export function applyChaliceChange(state:readonly Combatant[],change:StateChange
  const next=state.map(c=>c.id===actor.id?{...c,chaliceUsedRound:round,chaliceLastDrinkRound:round,chaliceDrained:drained}:c);
  if(d.mode==='drain')return applyCombatHealing(next,target.id,3*actor.level).state;
  const amount=Math.max(3,actor.level);
- return next.map(c=>c.id===target.id&&amount>=c.tempHp?{...grantCombatTemporaryHp(c,amount,DRINK_CHALICE+':'+actor.id,true),chaliceTempHp:{sourceId:actor.id,turnEndsRemaining:2}}:c);
+ return next.map(c=>c.id===target.id&&amount>=c.tempHp?grantCombatTemporaryHp(c,amount,DRINK_CHALICE+':'+actor.id,true,undefined,undefined,{kind:'turns',actorId:actor.id,boundary:'end',remaining:2}):c);
 }
 export function createChaliceHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const driver=createManipulateReactionDriver(geometry,mutate);
