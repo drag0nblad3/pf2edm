@@ -12,20 +12,45 @@ for(const record of profiles){
  const published=catalog.records.find(r=>r.id===record.id);assert.ok(published);
  assert.deepEqual(published,record,'Committed profile differs from generated approved primitives');
  const source=archive.get(record.id),hit=lookupCompendiumSpell(source.name)!;assert.equal(hit.sourceId,record.id);
- const acquired=resolveSpellEntry(source.name,record.baseRank,'arcane',record.baseRank*2);
+ const acquired=resolveSpellEntry(source.name,record.baseRank,source.system.traits.traditions.includes('arcane')?'arcane':'primal',record.baseRank*2);
  for(let rank=record.baseRank;rank<=10;rank++){
   const patch=record.ranks[String(rank)],spell=heightenSpell(acquired,rank);
   assert.deepEqual(spell.damageComponents,patch.damageComponents);assert.deepEqual(spell.saveOutcomes,patch.saveOutcomes);
-  assert.equal(spell.rangeFt,record.rangeFt);assert.equal(spell.areaRadiusFt,record.area.v);
+  assert.equal(spell.rangeFt,record.rangeFt);assert.equal(spell.areaRadiusFt,record.area?.v);
   assert.equal(reviewedAtomicDirectSaveSource(spell,rank*2),record.id);
-  assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType}]},rank*2),undefined);
+  assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType??'fire'}]},rank*2),undefined);
   validated++;
  }
  const approval=primitiveBasicSaveApprovals.find(a=>a.id===record.id)!;
  assert.throws(()=>generateReviewedBasicSaveProfile({...source,system:{...source.system,description:{value:'Changed rule'}}},approval),/fingerprint/);
- assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening/);
+ assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening|Unsupported approved profile/);
+ if(approval.explicitConditions){
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:{...approval.explicitConditions,failure:[{id:'conditions:forged',name:'Prone'}]}}),/Unknown condition/);
+  if(!approval.basicWithRiders&&!approval.rankedPersistent&&!approval.explicitPersistent)assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),/Unsupported source mechanics|Unsupported approved profile/);
+  else assert.notDeepEqual(generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),record,'Omitted riders cannot match the independent committed profile');
+ }
+ const flat=approval.basicFlatPersistent;
+ if(flat){
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:{...flat,increment:'2'}}),/Heightening differs/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:undefined}),/Heightening differs/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:{...flat,packetId:approval.packetId!}}),/Unsupported independently reviewed flat persistent packet/);
+ }
+ if(approval.additionalInitial){
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,additionalInitial:[]}),/Heightening differs/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,additionalInitial:[{packetId:approval.packetId!,type:approval.type!,baseFormula:approval.baseFormula!,increment:approval.increment!}]}),/Unsupported or duplicate/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,emptyHeighteningKeys:[]}),/Heightening differs/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,emptyHeighteningKeys:['0','2','3']}),/Unsupported or duplicate/);
+ }
+ if(approval.rankedPersistent){
+  assert.notDeepEqual(generateReviewedBasicSaveProfile(source,{...approval,rankedPersistent:{}}),record,'Omitted rank-scaled rider cannot match committed profile');
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,rankedPersistent:{criticalSuccess:[{formula:'1d4',type:'fire',increment:'1d4'}]}}),/Unsupported persistent rider/);
+ }
+ if(approval.explicitPersistent){
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitPersistent:{...approval.explicitPersistent,criticalSuccess:[{formula:'1',type:'bleed'}]}}),/Unsupported persistent rider/);
+  assert.notDeepEqual(generateReviewedBasicSaveProfile(source,{...approval,explicitPersistent:{}}),record,'Omitted persistent riders cannot match committed profile');
+ }
 }
-assert.equal(validated,16);
+assert.equal(validated,125);
 console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact all-rank gateway admissions and acquisition');
 
  // Source-specific policy now lives entirely in reviewed data. A different
@@ -33,7 +58,7 @@ console.log('S2 primitive-to-canonical production profiles: '+validated+' rank r
 import {parseReviewedDirectSaveAdmissions,directSaveAdmissionMatches,reviewedAtomicDirectSaveRanks} from '../src/lib/rules/integration/reviewedDirectSaveRanks';
 import admissionData from '../src/data/compendium/reviewed-direct-save-admission.json';
 const admissions=parseReviewedDirectSaveAdmissions(admissionData);
-assert.equal(admissions.size,18);
+assert.equal(admissions.size,20);
 for(const a of primitiveBasicSaveApprovals){
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,a.fingerprint),true);
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,'0'.repeat(64)),false);
@@ -50,3 +75,27 @@ for(const records of [[fixture,fixture],[{...fixture,ranks:[0]}],[{...fixture,ra
 console.log('Direct-save gateway reads validated independent data admission, rejecting stale fingerprints and unauthorized ranks');
 
 import './rules-primitive-heightened-save.cases';
+
+import {reconcileReviewedSaveWiring} from '../scripts/primitive-reviewed-save-wiring';
+const exact=reconcileReviewedSaveWiring(catalog,admissionData,profiles);
+assert.ok(exact.report.every(r=>r.status==='unchanged'));
+assert.deepEqual(exact.catalog,catalog);assert.deepEqual(exact.admissions,admissionData);
+const candidateProfile=profiles[0],id=candidateProfile.id;
+const legacyCatalog={...catalog,records:catalog.records.map(r=>r.id===id?Object.fromEntries(Object.entries(r).filter(([k])=>k!=='primitiveReviewFingerprint')):r)};
+const legacyAdmissions={...admissionData,records:admissionData.records.map(r=>r.id===id?{id,ranks:[candidateProfile.baseRank],kind:'legacy-reviewed-profile'}:r)};
+const original=JSON.stringify([legacyCatalog,legacyAdmissions]);
+const staged=reconcileReviewedSaveWiring(legacyCatalog,legacyAdmissions,[candidateProfile]);
+assert.equal(staged.report[0].status,'ready-to-stage');assert.equal(staged.report[0].additionalRanks,10-candidateProfile.baseRank);
+assert.deepEqual(staged.catalog,catalog);assert.deepEqual(staged.admissions,admissionData);
+assert.equal(JSON.stringify([legacyCatalog,legacyAdmissions]),original);
+const collision={...legacyCatalog,records:legacyCatalog.records.map(r=>r.id===id?{...r,rangeFt:999}:r)};
+const blocked=reconcileReviewedSaveWiring(collision,legacyAdmissions,[candidateProfile]);
+assert.equal(blocked.report[0].status,'blocked');assert.deepEqual(blocked.catalog,collision);assert.deepEqual(blocked.admissions,legacyAdmissions);
+const newCatalog={...catalog,records:catalog.records.filter(r=>r.id!==id)};
+const newAdmissions={...admissionData,records:admissionData.records.filter(r=>r.id!==id)};
+const added=reconcileReviewedSaveWiring(newCatalog,newAdmissions,[candidateProfile]);
+assert.equal(added.report[0].status,'ready-to-stage');assert.equal(added.catalog.records.length,catalog.records.length);
+assert.equal(added.report[0].additionalRanks,11-candidateProfile.baseRank);
+assert.equal(reconcileReviewedSaveWiring(added.catalog,added.admissions,[candidateProfile]).report[0].status,'unchanged');
+assert.throws(()=>reconcileReviewedSaveWiring(catalog,admissionData,[candidateProfile,candidateProfile]),/Duplicate/);
+console.log('Staged reviewed wiring is deterministic, idempotent, fail-closed on conflicting payloads and preserves unrelated records');

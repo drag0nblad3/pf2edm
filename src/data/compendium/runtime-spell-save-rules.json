@@ -4,6 +4,7 @@
   "records": [
     {
       "id": "spells:3GXU3ugrwLv0P7AH",
+      "primitiveReviewFingerprint": "03dd5f567896ca72c5bd0312cf09a8d425d223dfcb099ddeaf6310fb8d1a6968",
       "name": "Ignite Fireworks",
       "file": "spells/spells/rank-2/ignite-fireworks.json",
       "publication": {
@@ -1065,6 +1066,7 @@
     },
     {
       "id": "spells:dgMauNKWeRIu8pMN",
+      "primitiveReviewFingerprint": "8f31675bc7ff7e8c63da85a7225d5370334c9332092eb4ca6c83bca2b5dd8d45",
       "name": "Glass Sand",
       "file": "spells/spells/rank-3/glass-sand.json",
       "publication": {
@@ -1405,6 +1407,7 @@
     },
     {
       "id": "spells:nplNt08TvokZUxtR",
+      "primitiveReviewFingerprint": "328dd13612c4f7a5f3af7b8011ad5a3a2657df526f1c54a63603346607481d7f",
       "name": "Agonizing Despair",
       "file": "spells/spells/rank-3/agonizing-despair.json",
       "publication": {
@@ -1766,6 +1769,7 @@
     },
     {
       "id": "spells:J7Y7tl0bbdz7TcCc",
+      "primitiveReviewFingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4",
       "name": "Enfeeble",
       "file": "spells/spells/rank-1/enfeeble.json",
       "publication": {
@@ -2223,6 +2227,7 @@
     },
     {
       "id": "spells:CQb8HtQ1BPeZmu9h",
+      "primitiveReviewFingerprint": "f3f1fbee90384e79ef8ee2e37da8d76feac481502bcc53ea8fd7ee4e46eac6ad",
       "name": "Stupefy",
       "file": "spells/spells/rank-2/stupefy.json",
       "publication": {
@@ -2636,6 +2641,7 @@
     },
     {
       "id": "spells:wzLkNU3AAqOSKFPR",
+      "primitiveReviewFingerprint": "9b5ce4fc5f3528d72164a84e08f96bc7ef58bfc9ffd9e554096e1930bee33809",
       "name": "Noise Blast",
       "file": "spells/spells/rank-2/noise-blast.json",
       "publication": {
@@ -5834,6 +5840,7 @@
     },
     {
       "id": "spells:Aap7nGpC7neTWm78",
+      "primitiveReviewFingerprint": "f659ac33d70e683bd0bd6ce10ae76762f32cc8c4b236023736d3958ab74568bf",
       "name": "Animal Allies",
       "file": "spells/spells/rank-1/animal-allies.json",
       "publication": {
@@ -6433,6 +6440,7 @@
     },
     {
       "id": "spells:rnNGALRtsjspFTws",
+      "primitiveReviewFingerprint": "7b1744f9f55e29e7f8d2689c47496f732e2396354a5ff1410203f5c1b2a33980",
       "name": "Acidic Burst",
       "file": "spells/spells/rank-1/acidic-burst.json",
       "publication": {
@@ -7095,6 +7103,7 @@
     },
     {
       "id": "spells:y6rAdMK6EFlV6U0t",
+      "primitiveReviewFingerprint": "ba7cad55354853ba8e1fff8c98ee7f0ee43200e684ef8f0b1e71d34a2334e742",
       "name": "Breathe Fire",
       "file": "spells/spells/rank-1/breathe-fire.json",
       "publication": {
@@ -7396,6 +7405,7 @@
     },
     {
       "id": "spells:alG1y2mnNZGRywad",
+      "primitiveReviewFingerprint": "47b9238465405381d49b77a289c0a1bc87904d7c49fb98f58716c0d8c7dabb0b",
       "name": "Gravity Wave",
       "file": "spells/spells/rank-3/gravity-wave.json",
       "publication": {
@@ -9065,6 +9075,7 @@
     },
     {
       "id": "spells:cB17yFc9456Pyfec",
+      "primitiveReviewFingerprint": "c06c6796ef20eac89aa76fc8be7655f8a229b74cc44aed4149cb077bbac2d76e",
       "name": "Vomit Swarm",
       "file": "spells/spells/rank-2/vomit-swarm.json",
       "publication": {
@@ -9428,6 +9439,7 @@
     },
     {
       "id": "spells:S708JF3E0kuhuRzG",
+      "primitiveReviewFingerprint": "db339f87185b5165fb1612930350fdb0c82403f76dcf55c837eb42972ab45675",
       "name": "Bone Spray",
       "file": "spells/spells/rank-2/bone-spray.json",
       "publication": {

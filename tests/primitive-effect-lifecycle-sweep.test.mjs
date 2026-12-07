@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {probeEffectLifecycle} from '../scripts/primitive-effect-lifecycle-sweep.mjs';
+const source={id:'spell-effects:fixture',kind:'spell',name:'Fixture',origin:'fixture'};
+const modifier={id:source.id+'/rule:0',kind:'modifier',type:'status',value:1,selectors:['will'],predicate:{all:[]},requiresEffectTraits:false};
+const finite={source,duration:{kind:'origin-start-or-elapsed',seconds:12,rounds:2},members:[modifier]};
+assert.equal(probeEffectLifecycle(finite).stage,'live-lifecycle-executed');
+const conditional={...modifier,predicate:{all:[{option:'effect:trait:fear'}]},requiresEffectTraits:true};
+assert.equal(probeEffectLifecycle({...finite,members:[conditional]}).stage,'live-lifecycle-executed');
+const condition={id:source.id+'/rule:1',kind:'condition',name:'dazzled',conditionSourceId:'conditions:fixture',reference:'Compendium.pf2e.conditionitems.Item.fixture',match:'exact-source'};
+assert.equal(probeEffectLifecycle({...finite,members:[modifier,condition]}).stage,'core-lifecycle-executed');
+assert.equal(probeEffectLifecycle({...finite,duration:{kind:'encounter'}}).stage,'core-lifecycle-executed');
+assert.equal(probeEffectLifecycle({...finite,duration:{kind:'until-removed'}}).stage,'core-lifecycle-executed');
+assert.equal(probeEffectLifecycle({...finite,members:[{...modifier,value:0}]}).stage,'fixture-blocked');
+console.log('Native effect lifecycle sweep regression fixtures passed');
