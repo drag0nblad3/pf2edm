@@ -52,6 +52,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/primitive-content-database.test.mjs tests/primitive-mechanical-catalog.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs tests/primitive-batch-backlog.test.mjs tests/primitive-outcome-census.test.mjs tests/primitive-rank-binding.test.mjs
       - uses: oven-sh/setup-bun@v2
+      - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/rules-primitive-native-binding.test.ts
       - run: bun tests/rules-primitive-source-bundle.cases.ts
       - run: bun tests/rules-reviewed-lifecycle-effects.cases.ts
@@ -62,6 +63,7 @@ jobs:
       - name: Fetch pinned upstream glossary source (verified by compiler)
         run: curl --fail --silent --show-error --retry 3 --max-time 60 https://raw.githubusercontent.com/foundryvtt/pf2e/7d3884d3ef447afbb4434ec4d0802cceaa615ac7/static/lang/en.json -o "$RUNNER_TEMP/pf2e-en.json"
       - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content" --localization "$RUNNER_TEMP/pf2e-en.json"
+      - run: bun scripts/primitive-catalog-wiring.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/catalog-wiring"
       - run: node scripts/primitive-compilation-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/compilation-census.json"
       - run: node scripts/primitive-outcome-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/outcome-census.json"
       - run: bun scripts/primitive-outcome-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/outcome-census.json" "$RUNNER_TEMP/primitive-content/outcome-native-sweep.json"
