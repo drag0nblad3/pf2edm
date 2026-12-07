@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {readCommittedCampaign} from './browser-save-reader.mjs';
 
 // Native browser boundary: a selection alone cannot create a restricted
 // acquisition. Cancel does not create a fallback sheet. Explicit GM approval
@@ -16,10 +17,8 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'networkidle',timeout:60000});
  await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
- const readCampaign=()=>page.evaluate(storageKey=>{
-   const store=JSON.parse(localStorage.getItem(storageKey)??'null');
-   return store?.campaigns?.find(c=>c.id===store.activeCampaignId);
- },key);
+ await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
+ const readCampaign=()=>page.evaluate(readCommittedCampaign,{key});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Pathfinder Roster',exact:true}).click();
  await page.getByRole('button',{name:'Build Character',exact:true}).click();
  await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);
@@ -47,10 +46,7 @@ try{
  assert.equal((await readCampaign()).roster.some(c=>c.name===name),false);
  page.once('dialog',async d=>{reviewText=d.message();await d.accept();});
  await create.click();
- await page.waitForFunction(({key,name})=>{
-   const store=JSON.parse(localStorage.getItem(key)??'null');
-   return store?.campaigns?.find(c=>c.id===store.activeCampaignId)?.roster?.some(c=>c.name===name);
- },{key,name},{timeout:20000});
+ await page.waitForFunction(readCommittedCampaign,{key,name},{timeout:20000});
  const saved=await readCampaign();
  const sheet=saved.roster.find(c=>c.name===name);
  const approval=saved.restrictedSpellJournal.approvals.find(a=>a.ownerId===sheet.id);

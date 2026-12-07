@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "start": 130,
+    "endExclusive": 250,
+    "occurrences": 3734,
+    "lowOccurrences": 1155,
+    "definitions": 397,
+    "groupManifestSha256": "a7148d14dcd9606fe2afe22803e44ebd7262e6642acfa394a70ba82b2569406b"
+  },
+  "decisions": [
+    [
+      [
+        130,
+        159
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Bane child repeats -1 status attacks for enemies failing Will in area; preserve source-specific expansion/retry and area exit rather than unlimited child lifetime."
+    ],
+    [
+      [
+        131,
+        133
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Phantom Pain failure applies sickened 1 with initial and persistent damage; translated condition and recovery event terminate this spell's persistent damage."
+    ],
+    [
+      [
+        132,
+        134
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Critical failure inherits failure and substitutes sickened 2; matching translated branch, not an additional condition."
+    ],
+    [
+      [
+        135,
+        177
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Mist creates relational concealment: creatures within mist concealed and outside creatures concealed to observers within; preserve dismissible cloud lifetime, not global condition."
+    ],
+    [
+      [
+        136
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Soothe child duplicates +2 status saves versus mental effects during spell; healing is a separate cast settlement."
+    ],
+    [
+      [
+        137
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Levitate child repeats -2 circumstance attacks while floating and stabilization through remainder of turn; source Interact and movement still need handling."
+    ],
+    [
+      [
+        138
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Fleet Step child repeats +30-foot status Speed for one minute, with land-speed selector; preserve source duration and avoid duplicate modifier."
+    ],
+    [
+      [
+        139
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Grease area mode applies prone when standing creature fails Reflex or Acrobatics against spell DC; preserve area and movement distinctions."
+    ],
+    [
+      [
+        140
+      ],
+      "mechanical-dependency",
+      "composition.zone / action.subordinate",
+      "Grease invokes Balance check or Reflex save during entry movement; Step and Crawl exempt; use source DC and movement trigger."
+    ],
+    [
+      [
+        141
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Dizzying Colors success dazzled for one round matches translated outcome."
+    ],
+    [
+      [
+        142
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Failure stunned 1 in unresolved compound outcome; separate blinded and dazzled durations."
+    ],
+    [
+      [
+        143
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Failure blinded one round; separate stunned 1 and dazzled one minute."
+    ],
+    [
+      [
+        144,
+        156
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Noise Blast failure deafened one round, matching translated full damage and condition."
+    ],
+    [
+      [
+        145,
+        157
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Critical failure stunned 1 alongside double damage and one-minute deafened, matching translated compound outcome."
+    ],
+    [
+      [
+        146
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation",
+      "Runic Weapon child repeats potency and striking tiers at base, sixth and ninth ranks via selected owned weapon; source target binding and temporary upgrade lifecycle required."
+    ],
+    [
+      [
+        147
+      ],
+      "mechanical-dependency",
+      "vitality.recovery",
+      "Death Knell successful target save increases existing dying value by one; use dying settlement, not independent condition application."
+    ],
+    [
+      [
+        148
+      ],
+      "corroborating-rule-reference",
+      "damage.temporary-hp / effect.check-modifier",
+      "Child repeats caster 10 temporary HP and +1 status attack/damage for ten minutes; apply only if spell actually kills target."
+    ],
+    [
+      [
+        149
+      ],
+      "mechanical-dependency",
+      "detection.observer-state",
+      "Glitterdust substitutes concealed for invisible on targets whose invisibility is negated, including later invisibility during suppression window."
+    ],
+    [
+      [
+        150
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Invisible identifies state suppressed by Glitterdust on applicable Reflex outcome, including newly gained invisibility; not an application."
+    ],
+    [
+      [
+        151
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Failure dazzled one minute and invisibility negation one minute; distinct scoped outcomes."
+    ],
+    [
+      [
+        152
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Critical failure blinded one round and dazzled ten minutes; invisibility negation ten minutes."
+    ],
+    [
+      [
+        153
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune",
+      "Ill Omen child repeats roll twice keep worse on first eligible attack/skill check on failure or all during duration on critical failure; outcome selects child state, not arbitrary choice."
+    ],
+    [
+      [
+        154
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Web critical failure immobilizes until recipient next turn starts then speed penalty for one round; Escape removes owned immobilization."
+    ],
+    [
+      [
+        155
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Web child represents -10 circumstance all Speeds; preserve outcome-specific timing and exit/escape cleanup; no unconditional grant."
+    ],
+    [
+      [
+        158
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Courageous Anthem child repeats +1 status attacks/damage/fear saves for allies and caster; Discordant Voice conditional on actual origin feature, not base benefit."
+    ],
+    [
+      [
+        160
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Execute is an example of death effect reducing phantom to zero HP; general Susceptible to Death rule still applies to all qualifying death effects."
+    ],
+    [
+      [
+        161,
+        162,
+        163
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Clear Mind lists Fleeing, Frightened and Stupefied as eligible effects to counteract, not conditions to apply; exclude curse, disease and natural state; rank-minus-two fallback suppression pauses duration."
+    ],
+    [
+      [
+        164,
+        165,
+        166
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Fourth-rank Clear Mind adds Confused, Controlled and Slowed to eligibility list, retaining base exclusions and suppression fallback."
+    ],
+    [
+      [
+        167
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Sixth-rank Clear Mind additionally admits Doomed; no direct application."
+    ],
+    [
+      [
+        168
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Eighth-rank Clear Mind adds Stunned plus Doomed and fourth-rank list; preserve effect selection."
+    ],
+    [
+      [
+        169
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Fourth-rank Darkness (At Will) translated relational concealment through zone for darkvision but not greater darkvision."
+    ],
+    [
+      [
+        170,
+        179
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Gust of Wind failure knocks creature prone; flying targets instead use critical failure outcome."
+    ],
+    [
+      [
+        171
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Invisible defines subject eligibility for observer's see-invisibility perception; do not remove global invisibility."
+    ],
+    [
+      [
+        172
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Concealed to recipient is translated substitute visibility state, not global condition."
+    ],
+    [
+      [
+        173
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise",
+      "Lesser Darkvision Elixir child Sense repeats darkvision for ten minutes after drinking; retain consumed-item lifecycle."
+    ],
+    [
+      [
+        174
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Minor Elixir of Life child represents +1 item saves vs disease/poison for ten minutes; origin fixes minor variant, do not select higher tiers or repeat healing."
+    ],
+    [
+      [
+        175
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Haste grants Quickened in translated operation with extra action restricted to Strike/Stride."
+    ],
+    [
+      [
+        176
+      ],
+      "corroborating-rule-reference",
+      "action.quickened-permission",
+      "Haste child GrantItem repeats Quickened; parent specifies Strike/Stride only and heightened target count; avoid duplicate extra action."
+    ],
+    [
+      [
+        178
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Touching illusion or using Seek to examine permits disbelief; not automatic Seek; successful disbelief recovers half prior illusion damage and prevents more."
+    ],
+    [
+      [
+        180
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Thunderstrike clumsy 1 for one round only when metal-armored or metal creature takes damage from spell; preserve metal predicate."
+    ],
+    [
+      [
+        181,
+        182
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Unfriendly versus Indifferent illustrates one-step initial attitude worsening; general attitude shift and skill misfortune remain required, not fixed attitude assignment."
+    ],
+    [
+      [
+        183,
+        246
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Enlarge translated Clumsy 1 only when size eligibility passes; preserve own duration and variant target."
+    ],
+    [
+      [
+        184,
+        247
+      ],
+      "unresolved-intent",
+      "movement.footprint / variant",
+      "Enlarge child absolute reach override and melee-strike damage may not match source relative reach increase and melee damage; reconcile size/rank/owner targeting before treating entire child as redundant."
+    ],
+    [
+      [
+        185
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Vitality Lash critical Fortitude failure enfeebled 1 until caster next turn begins, alongside damage."
+    ],
+    [
+      [
+        186
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Jinkin Tinker can be performed while Hiding; preserve six participants, one-hour activity, range and curse mechanics, not automatic Hide."
+    ],
+    [
+      [
+        187
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Eager Rend requires living creature already Grabbed by the mauler itself, not a new grab."
+    ],
+    [
+      [
+        188
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Eager Rend critical basic Fortitude failure applies enfeebled 1 to held target along with damage."
+    ],
+    [
+      [
+        189,
+        190,
+        191
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Tethered Soul permits Disarm, Grapple or Steal targeting embedded gem; replaces ordinary outcomes with mental damage and stun on success/critical success; no automatic invocation."
+    ],
+    [
+      [
+        192
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Tethered Soul success on permitted action stuns mauler 1 alongside 4d6 mental damage."
+    ],
+    [
+      [
+        193
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Tethered Soul critical success stuns mauler 2 alongside 8d6 mental damage."
+    ],
+    [
+      [
+        194
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "At-will Ray of Enfeeblement success enfeebled 1 matches translated outcome."
+    ],
+    [
+      [
+        195
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "At-will Ray of Enfeeblement failure enfeebled 2 matches translated outcome."
+    ],
+    [
+      [
+        196
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "At-will Ray of Enfeeblement critical failure enfeebled 3 matches translated outcome."
+    ],
+    [
+      [
+        197
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Stupefy success stupefied 1 until caster next turn starts, translated."
+    ],
+    [
+      [
+        198
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Stupefy failure stupefied 2 for one minute, translated."
+    ],
+    [
+      [
+        199
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Stupefy critical failure stupefied 3 for one minute, translated."
+    ],
+    [
+      [
+        200,
+        201,
+        202,
+        203,
+        204
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Sound Body base lists Blinded, Dazzled, Deafened, Enfeebled and Sickened as eligible counteract effects; rank-minus-two fallback suppression until caster next turn pauses duration, not application."
+    ],
+    [
+      [
+        205,
+        206
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Fourth-rank Sound Body adds Drained and Slowed to eligibility list."
+    ],
+    [
+      [
+        207
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Sixth-rank Sound Body adds Petrified to fourth-rank eligibility list."
+    ],
+    [
+      [
+        208
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Eighth-rank Sound Body adds Stunned and Petrified to fourth-rank eligibility list."
+    ],
+    [
+      [
+        209,
+        218
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Bless explicitly permits counteracting Bane; retain counteract check rather than cast Bane or automatically cancel."
+    ],
+    [
+      [
+        210
+      ],
+      "corroborating-rule-reference",
+      "effect.aura",
+      "Remaster Bless child repeats +1 status attack aura and ten-foot Sustain expansion; retain source membership, owner signature, duration and nonduplication."
+    ],
+    [
+      [
+        211
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Base Tailwind child repeats +10-foot status Speed for one hour."
+    ],
+    [
+      [
+        212
+      ],
+      "corroborating-rule-reference",
+      "effect.duration",
+      "Rank-two Tailwind child repeats same bonus with eight-hour duration; choose alternative rather than grant both."
+    ],
+    [
+      [
+        213
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Haunting Hymn basic Fortitude critical failure deafens affected target for one minute."
+    ],
+    [
+      [
+        214
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Calm child represents only success -1 status attack penalty; failure and critical failure suppression/hostility restrictions are separate source mechanics."
+    ],
+    [
+      [
+        215
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Faerie Fire suppresses concealed for visible creatures caught at casting for duration; not blanket concealment."
+    ],
+    [
+      [
+        216
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Invisible identifies alternative visibility branch: affected invisible creatures become concealed instead of undetected."
+    ],
+    [
+      [
+        217
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Undetected is the state replaced by concealed for invisible affected creatures; not application of undetected."
+    ],
+    [
+      [
+        219
+      ],
+      "unresolved-intent",
+      "effect.aura / variant",
+      "Legacy Bless source expands five feet with concentrate action; remaster child expands ten feet via Sustain; only modifier agrees, reconcile variant radius/lifecycle."
+    ],
+    [
+      [
+        220
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Self-only Invisibility translated Invisible application, expires after hostile action completes."
+    ],
+    [
+      [
+        221
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Self-only Invisibility initially makes subject undetected to others; translated relational detection."
+    ],
+    [
+      [
+        222
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Self-only Invisibility successful detection changes status to hidden for discovering observer, translated."
+    ],
+    [
+      [
+        223
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / variant",
+      "Legacy Magic Weapon specifies +1 striking only; remaster Runic Weapon child adds sixth/ninth rank upgrades absent from legacy prose; reconcile variant before expansion."
+    ],
+    [
+      [
+        224
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Illusory Retreat applies invisible to dragon mage for 1d4 rounds, with explicitly referenced rank-two spell behavior."
+    ],
+    [
+      [
+        225
+      ],
+      "mechanical-dependency",
+      "composition.source-reference",
+      "Illusory Retreat explicitly imports second-rank Invisibility effects with custom 1d4-round duration, illusion decoy and half-Speed movement restriction; preserve linked spell semantics."
+    ],
+    [
+      [
+        226
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Enthrall failure fascinates target toward caster; disagreement permits new Will save, successful repeat gives one-hour immunity, hostility or successful social check ends effect."
+    ],
+    [
+      [
+        227
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Entangling Flora start-turn critical Reflex failure immobilizes one round, plus speed penalty until exit; not unconditional area entry application."
+    ],
+    [
+      [
+        228
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.escape",
+      "Entangling Flora affected creatures can Escape to remove owned effects; resolve against source mechanics and avoid removing unrelated conditions."
+    ],
+    [
+      [
+        229
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Entangling Flora child repeats -10 circumstance all Speeds; source start-turn outcome, exit and Escape cleanup constrain unlimited child."
+    ],
+    [
+      [
+        230
+      ],
+      "unresolved-intent",
+      "damage.temporary-hp / variant",
+      "Legacy False Life uses 6 + spellcasting modifier plus 3 per heightened rank; remaster False Vitality child uses flat base 10. Preserve formula variant."
+    ],
+    [
+      [
+        231
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Slow success slowed 1 for one round, translated."
+    ],
+    [
+      [
+        232
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Slow failure slowed 1 for one minute, translated."
+    ],
+    [
+      [
+        233
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Slow critical failure slowed 2 for one minute, translated."
+    ],
+    [
+      [
+        234
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Constant Freedom of Movement automatically succeeds at chosen Escape check unless magical effect higher rank; no free Escape invocation."
+    ],
+    [
+      [
+        235,
+        236,
+        237
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Immobilized, Grabbed and Restrained identify eligible effects for Escape automatic success, subject to magical higher-rank exception; not unconditional immunity."
+    ],
+    [
+      [
+        238
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Constant legacy Freedom of Movement links ten-minute Unfettered Movement child with land-speed penalty suppression only; reconcile permanent lifecycle and Escape exception, don't use child's expiry."
+    ],
+    [
+      [
+        239
+      ],
+      "mechanical-dependency",
+      "composition.action-restriction",
+      "Command run-away option invokes fleeing behavior on failed outcome; not an unrestricted Fleeing application."
+    ],
+    [
+      [
+        240
+      ],
+      "mechanical-dependency",
+      "composition.choice",
+      "Command drop-prone option requires compelled target to become prone only on selected failed-save command."
+    ],
+    [
+      [
+        241
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Summon Instrument child grants appropriate handheld instrument, rank five virtuoso; source owner-only play, expiry and replacement of previous instance still required."
+    ],
+    [
+      [
+        242
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Disrupt Undead critical Fortitude failure enfeebled 1 for one round alongside vitality damage."
+    ],
+    [
+      [
+        243
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "At-will Dominate success stunned 1, matching translated outcome."
+    ],
+    [
+      [
+        244
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "At-will Dominate failure Controlled with end-turn Will repeat and termination on success; translated condition and event."
+    ],
+    [
+      [
+        245
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Barkskin child Oaken Resilience repeats rank-scaled bludgeoning/piercing resistance and fire weakness; preserve optional post-fire Dismiss without retroactive reduction."
+    ],
+    [
+      [
+        248
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Evil Eye applies sickened 1 on failed Will or 2 on critical failure; condition floor 1 while active and caster sees target."
+    ],
+    [
+      [
+        249
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moon Frenzy end on moonset or sunrise returns humanoid and applies fatigued for rolled 2d4 hours; event and random duration."
+    ]
+  ]
+}
