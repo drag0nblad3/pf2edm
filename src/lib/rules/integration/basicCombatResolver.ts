@@ -20,8 +20,8 @@ import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import { ASTRAL_BLINK, createAstralBlinkHandler } from './astralBlink';
 import { HEFT_CRATE } from './battlefieldObjects';
 import { createHeftCrateHandler } from './dockhandHeftCrate';
-import { createGuardReloadHandler } from './guardWeapons';
-import { createDockhandBottleDrawHandler } from './dockhandBottle';
+import { GUARD_RELOAD, guardReloadIssue } from './guardWeapons';
+import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
 import { DOCKHAND_SWIG, dockhandSwigIssue } from './dockhandSwig';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
 import { WISP_DARK } from './wispVisibility';
@@ -40,7 +40,8 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
-import { actorFor, payment, actionIssues, mutate, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon } from './basicCombatState';
+import {createWeaponReadyHandler} from './weaponReadiness';
+import { actorFor, payment, actionIssues, mutate, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
@@ -81,8 +82,10 @@ if(geometry?.strike){
  localEffects.register(createMorayJawsHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));
  localEffects.register(createBosunCommandHandler(geometry.strike));
- localEffects.register(createDockhandBottleDrawHandler(geometry.strike));
- localEffects.register(createGuardReloadHandler(geometry.strike));
+ localEffects.register(createWeaponReadyHandler(id=>registry.action(id),reviewedReadinessWeapon,
+  (state,actor,id,clock)=>id===GUARD_RELOAD?guardReloadIssue(actor,state,clock,geometry.strike!.tileMap):
+   id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):'Unknown readiness source',
+  {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
  localEffects.register(createAstralBlinkHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));

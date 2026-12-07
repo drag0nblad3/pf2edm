@@ -1,7 +1,6 @@
 import type {Combatant,WeaponAttack,GridTile} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest,RuleIssue,StateChange} from '../core/contracts';
-import type {EffectHandler} from '../core/effectRegistry';
-import type {StrikeGeometry} from './atomicStrike';
+import type {ActionDefinition,ActionRequest} from '../core/contracts';
+import {weaponReadyEffect} from './weaponReadiness';
 import {dockhandRootId} from './dockhandSwig';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abilityResources';
 import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
@@ -98,23 +97,8 @@ export function bottleDrawIssue(actor:Combatant,state:readonly Combatant[],clock
 export function bottleRangedWindowUnsupported(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):boolean{
  return npcRangedThreat(actor,state,tiles);
 }
-export const dockhandBottleDrawDefinition:ActionDefinition={id:DOCKHAND_DRAW_BOTTLE,source,automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:DOCKHAND_DRAW_BOTTLE+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:DOCKHAND_DRAW_BOTTLE+':effect',type:DOCKHAND_DRAW_BOTTLE,data:{}}]};
+export const dockhandBottleDrawDefinition:ActionDefinition={id:DOCKHAND_DRAW_BOTTLE,source,automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:DOCKHAND_DRAW_BOTTLE+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[weaponReadyEffect(DOCKHAND_DRAW_BOTTLE+':effect')]};
 export function dockhandBottleDrawRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:DOCKHAND_DRAW_BOTTLE,targetIds:[]};}
-export function createDockhandBottleDrawHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
- const clock={encounterId:g.encounter.id,round:g.round};
- const issue=(state:readonly Combatant[],id:string)=>{
-  const actor=state.find(c=>c.id===id);return !actor||g.turnOwnerId!==id?'Not the acting enemy':bottleDrawIssue(actor,state,clock,g.tileMap);
- };
- return {type:DOCKHAND_DRAW_BOTTLE,validate(state,i):RuleIssue[]{const error=issue(state,i.action.context.actorId);return error?[{code:'draw-unavailable',ruleId:DOCKHAND_DRAW_BOTTLE,message:error,source}]:[];},
- begin(state,i){const id=i.action.context.actorId,error=issue(state,id);if(error)throw Error(error);
- return {status:'continue',changes:[{id:i.occurrenceId,type:'dockhand.bottle-draw',entityId:id,source,data:{...clock,weaponId:reviewedCarriedThrow(state.find(c=>c.id===id)!)!.id}}],events:[],trace:[{phase:'effect',ruleId:DOCKHAND_DRAW_BOTTLE,outcome:'applied',detail:'One carried thrown weapon held',source}]};}};
-}
-export function applyDockhandBottleDraw(state:readonly Combatant[],change:StateChange):Combatant[]{
- const actor=state.find(c=>c.id===change.entityId),d=change.data;
- const id=d.weaponId??DOCKHAND_BOTTLE_ID;
- if(!actor||typeof id!=='string'||change.type!=='dockhand.bottle-draw'||reviewedCarriedThrow(actor)?.id!==id||reviewedCarriedThrow(actor)?.loaded!==false||typeof d.encounterId!=='string'||typeof d.round!=='number'||carriedThrowStockIssue(actor,{encounterId:d.encounterId,round:d.round},id))throw Error('Invalid carried weapon draw');
- return state.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===id?{...w,loaded:true}:w)}:c);
-}
 /** Consume once, before the attack roll or visibility flat check. */
 export function spendDockhandBottle(actor:Combatant,clock:AbilityClock):Combatant{
  if(reviewedDockhandBottle(actor)?.loaded!==true||bottleStockIssue(actor,clock))throw Error('No drawn Bottle to throw');

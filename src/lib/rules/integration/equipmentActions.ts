@@ -1,3 +1,4 @@
+import {setCombatWeaponLoaded} from './weaponReadiness';
 import { equipImplement } from './thaumaturge';
 import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
 import { createReactionDriver } from '../resolution/reactions.mjs';
@@ -165,7 +166,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
  if(id==='basic:reload'||isCrossbowAce(id)){
    if(!weapon||!weapon.isRanged||weapon.reload!==1||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
-   return state.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===weapon.id?{...w,loaded:true}:w)}:c);
+   return setCombatWeaponLoaded(state,actor.id,weapon.id);
  }
  const next=selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
  if(!next)throw Error('Equipment change unavailable');
