@@ -23,6 +23,7 @@ import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
 import { applyGuardReload } from './guardWeapons';
 import { applyDockhandBottleDraw } from './dockhandBottle';
+import { nativePrimitiveHealing } from './nativePrimitiveHealing';
 import { ABILITY_SPEND_EFFECT, applyAbilitySpendChange } from './abilityResources';
 import { applyDockhandSwigChange, DOCKHAND_SWIG, ownsSwig } from './dockhandSwig';
 import { applyWispFeedChange, applyWispGoDarkChange, WISP_FEED, ownsFeed, hasReviewedWispGlow } from './wispAbilities';
@@ -118,7 +119,12 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
  return source.id===DOCKHAND_SWIG?ownsSwig(actor):
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
+// Reuse the compiler's native healing port, not a second dice/HP implementation.
+export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
+ (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
+   state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+  if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
