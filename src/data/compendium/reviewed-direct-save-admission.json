@@ -137,9 +137,18 @@
     {
       "id": "spells:wzLkNU3AAqOSKFPR",
       "ranks": [
-        2
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
-      "kind": "legacy-reviewed-profile"
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "9b5ce4fc5f3528d72164a84e08f96bc7ef58bfc9ffd9e554096e1930bee33809"
     },
     {
       "id": "spells:S708JF3E0kuhuRzG",
@@ -151,9 +160,17 @@
     {
       "id": "spells:alG1y2mnNZGRywad",
       "ranks": [
-        3
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
-      "kind": "legacy-reviewed-profile"
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "47b9238465405381d49b77a289c0a1bc87904d7c49fb98f58716c0d8c7dabb0b"
     },
     {
       "id": "spells:cB17yFc9456Pyfec",
