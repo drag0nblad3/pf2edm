@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,RuleCost,RuleSource,StateChange} from '../core/contracts';
 import type {PreparedAction} from '../core/actionResolver';
 import {equalJson,isJson} from '../core/predicates';
-import type {RegenerationDamageAuthority} from './regeneration';
+import type {RegenerationDamageAuthority} from './combatDamage';
 import {nativeRegenerationIssue,settleRegenerationHpLoss} from './nativeRegenerationAuthority';
 
 /** Explicit reviewed cost policy. A source that can reduce its owner to zero,
