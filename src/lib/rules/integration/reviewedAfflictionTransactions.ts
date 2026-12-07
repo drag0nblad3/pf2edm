@@ -38,8 +38,7 @@ const requestFor=(p:ReviewedAfflictionStageProfile,b:ReviewedAfflictionBoundary)
  * committed transition. Initial exposure still requires independent owner
  * authority. Saved receipts must undergo native replay validation at load. */
 function assertCurrent(value:ReviewedAfflictionEncounter,applicationKey:string){
- const changes=value.snapshot.receipts.filter(r=>r.request.actionId===actionId)
-   .flatMap(r=>r.changes.filter(c=>c.type==='affliction.stage'&&c.data.applicationKey===applicationKey));
+ const changes=value.snapshot.receipts.flatMap(r=>r.changes.filter(c=>(c.type==='affliction.stage'||c.type==='affliction.exposure')&&c.data.applicationKey===applicationKey));
  const last=changes.at(-1);
  if(last&&!equalJson(last.data.after,json(value.application)))throw Error('Affliction application differs from last committed transition');
 }
