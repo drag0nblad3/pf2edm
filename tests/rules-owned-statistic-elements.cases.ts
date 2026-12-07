@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack } from '../src/types/pf2e';
 import { resolveContextualFeatCheck } from '../src/lib/rules/imports/runtimeModifiers';
-import { inheritedEffectSaveModifiers } from '../src/lib/rules/imports/inheritedCheckEffects';
+import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../src/lib/rules/imports/inheritedCheckEffects';
 import { resolveEffectSave,getEffectiveSave } from '../src/lib/combatEngine';
 const pc={id:'hero',side:'pc',saves:{fortitude:7,reflex:6,will:5},conditions:[],feats:[]} as unknown as Combatant;
 // The production acquisition boundary preserves source ID. Renaming an owned
@@ -95,3 +95,17 @@ assert.equal(direct.modifiers.length,1);
 assert.equal(direct.modifiers[0].value,-2);
 assert.equal(direct.issues.length,0);
 console.log('Owned production statistic elements: source acquisition, predicates, duplicates, stacking, AC, save and attack scope passed.');
+
+import degreeCatalog from '../src/data/compendium/runtime-check-feat-rules.json';
+// Registry degree collection must use acquisition identity, not the display label.
+const degreeRecord=degreeCatalog.records.find(r=>r.name==='Undaunted')!;
+const exactDegreeOwner={id:'hero',feats:[{id:'fixture:undaunted',name:degreeRecord.name,level:1,actions:'passive' as const,publishedFeatSourceId:degreeRecord.id}]};
+const renamedDegreeOwner={...exactDegreeOwner,feats:exactDegreeOwner.feats!.map(f=>({...f,name:'Renamed'}))};
+assert.equal(inheritedEffectSaveDegree(renamedDegreeOwner,'will','success',['emotion']).degree,'criticalSuccess');
+for(const feats of [[],exactDegreeOwner.feats!.map(f=>({...f,publishedFeatSourceId:undefined})),
+ exactDegreeOwner.feats!.map(f=>({...f,publishedFeatSourceId:'feats:unknown'})),
+ exactDegreeOwner.feats!.map(f=>({...f,actions:1 as const}))]){
+ assert.equal(inheritedEffectSaveDegree({...exactDegreeOwner,feats},'will','success',['emotion']).degree,'success');
+}
+assert.equal(inheritedEffectSaveDegree({...exactDegreeOwner,level:0},'will','success',['emotion']).degree,'success');
+assert.equal(inheritedEffectSaveDegree(renamedDegreeOwner,'will','success',['fear']).degree,'success');

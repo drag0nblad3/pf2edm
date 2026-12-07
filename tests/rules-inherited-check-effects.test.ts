@@ -33,17 +33,6 @@ for(const [name,trait,improves] of [['Grove-Harbored','wood',false],['Grove-Harb
  assert.equal(bonus(actor,'fortitude',[trait]),1);
  assert.equal(inheritedEffectSaveDegree(actor,'fortitude','success',[trait]).degree,improves?'criticalSuccess':'success');
 }
-// Registry degree collection must use acquisition identity, not the display label.
-const exactDegreeOwner=owner('Undaunted');
-const renamedDegreeOwner={...exactDegreeOwner,feats:exactDegreeOwner.feats!.map(f=>({...f,name:'Renamed'}))};
-assert.equal(inheritedEffectSaveDegree(renamedDegreeOwner,'will','success',['emotion']).degree,'criticalSuccess');
-for(const feats of [[],exactDegreeOwner.feats!.map(f=>({...f,publishedFeatSourceId:undefined})),
- exactDegreeOwner.feats!.map(f=>({...f,publishedFeatSourceId:'feats:unknown'})),
- exactDegreeOwner.feats!.map(f=>({...f,actions:1 as const}))]){
- assert.equal(inheritedEffectSaveDegree({...exactDegreeOwner,feats},'will','success',['emotion']).degree,'success');
-}
-assert.equal(inheritedEffectSaveDegree({...exactDegreeOwner,level:0},'will','success',['emotion']).degree,'success');
-assert.equal(inheritedEffectSaveDegree(renamedDegreeOwner,'will','success',['fear']).degree,'success');
 const combined=owner('Undaunted','Forlorn','Undaunted');
 assert.equal(bonus(combined,'will',['emotion']),1);
 assert.equal(inheritedEffectSaveDegree(combined,'will','success',['emotion']).matchingSources.length,2);
