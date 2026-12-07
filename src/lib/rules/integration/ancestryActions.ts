@@ -14,6 +14,7 @@ import { explicitConditionImmunity, explicitEffectTraitImmunities } from './crea
 import { activityChildInvocation, movementChildFacts } from './activityChild';
 import { planGroundMovement, type GroundGeometry, type GroundPlan } from './groundMovement';
 import type { StrikeGeometry } from './atomicStrike';
+import {GOBLIN_SONG_IMMUNITY,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance, guidanceBonus } from '../../playerRules';
 import { graspingReachWeaponEligible, ownsAncestryFeat } from '../../ancestryFeatEffects';
 
@@ -116,7 +117,7 @@ function goblinSongIssues(state: readonly Combatant[], actorId: string, targetId
     if (!target || target.id === actor.id || target.defeated) return 'Invalid Goblin Song target';
     if (creatureDistanceFt(actor, target) > 30) return 'Goblin Song target must be within 30 feet';
     if (checkCreatureLine(actor, target, geometry.tileMap).blocked) return 'Goblin Song requires clear line of effect';
-    if (actor.goblinSongImmuneByActorId?.includes(target.id)) return `${target.name} is temporarily immune to your Goblin Song`;
+    if (sourceImmunityBlocks(target,GOBLIN_SONG_IMMUNITY,actor.id,combatImmunityClock(geometry))) return `${target.name} is temporarily immune to your Goblin Song`;
   }
   return undefined;
 }
@@ -188,9 +189,7 @@ export function createGoblinSongHandler(geometry: StrikeGeometry): EffectHandler
           immuneTargets.push(tid);
         }
       }
-      if (immuneTargets.length) {
-        changes.push({ id: invocation.occurrenceId + ':immune', type: 'ancestry.goblin-song-immune', entityId: actor.id, source: goblinSongSource, data: { targetIds: immuneTargets } });
-      }
+      for(const targetId of immuneTargets)changes.push(sourceImmunityChange(invocation.occurrenceId+':immune:'+targetId,goblinSongSource,actor.id,targetId,combatImmunityClock(geometry)));
       return { status: 'continue', changes, events, trace: [{ phase: 'effect', ruleId: GOBLIN_SONG, outcome: 'applied', detail: `Performance ${total} (${c.targetIds.length} target${c.targetIds.length === 1 ? '' : 's'})`, source: goblinSongSource }] };
     },
   };
@@ -415,12 +414,6 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: addOrUpdateCondition(c.conditions, condition, c.hasBravery) } : c));
-  }
-  if (change.type === 'ancestry.goblin-song-immune') {
-    const ids = Array.isArray(d.targetIds) ? d.targetIds.filter((v): v is string => typeof v === 'string') : [];
-    return state.map((c) =>
-      c.id === change.entityId ? { ...c, goblinSongImmuneByActorId: [...new Set([...(c.goblinSongImmuneByActorId ?? []), ...ids])] } : c,
-    );
   }
   if (change.type === 'ancestry.grasping-reach') {
     const actor = find(state, change.entityId);

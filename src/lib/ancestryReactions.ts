@@ -1,3 +1,5 @@
+import {CRINGE_IMMUNITY,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
+import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
 import {isMassiveDamage,effectiveMaxHp} from './rules/effects/vitality';
 import type {Combatant,DailyResources,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
@@ -72,10 +74,10 @@ export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:Ancestry
  * Trigger: a creature you are aware of critically succeeds on a Strike against you and would deal damage.
  * Attacker takes a circumstance penalty equal to your level + 2 to Strike damage after doubling,
  * then is immune to your Cringe for 24 hours. */
-export function cringeEligible(defender:Combatant,attacker:Combatant,criticalStrike:boolean,damageAmount:number,awareOfAttacker:boolean):boolean{
+export function cringeEligible(defender:Combatant,attacker:Combatant,criticalStrike:boolean,damageAmount:number,awareOfAttacker:boolean,clock?:DurationClockContext):boolean{
  if(!criticalStrike||!Number.isFinite(damageAmount)||damageAmount<=0||!awareOfAttacker)return false;
  if(!canSpendAncestryReaction(defender)||!ownsAncestryFeat(defender,'kobold','Cringe'))return false;
- if(defender.cringeImmuneByActorId?.includes(attacker.id))return false;
+ if(sourceImmunityBlocks(attacker,CRINGE_IMMUNITY,defender.id,clock))return false;
  const immunities=new Set((attacker.immunities??[]).map(i=>i.trim().toLowerCase()));
  const traits=new Set((attacker.traits??[]).map(t=>t.trim().toLowerCase()));
  if(immunities.has('emotion')||immunities.has('mental')||immunities.has('visual')||traits.has('mindless'))return false;

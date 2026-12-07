@@ -27,10 +27,6 @@ export interface Combatant {
   orcFerocityChoice?: boolean;
   /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
   cringePenaltyAmount?: number;
-  /** Attackers immune to this creature's Cringe for 24 hours (tracked per encounter). */
-  cringeImmuneByActorId?: string[];
-  /** Targets temporarily immune to this creature's Goblin Song for 1 hour (tracked per encounter). */
-  goblinSongImmuneByActorId?: string[];
   /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
   graspingReachWeaponId?: string;
   dragonbloodBreathReadyRound?:number;

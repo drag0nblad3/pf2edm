@@ -1,3 +1,4 @@
+import {sourceImmunityBlocks,GOBLIN_SONG_IMMUNITY,CRINGE_IMMUNITY} from '../src/lib/rules/integration/combatSourceImmunity';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, WeaponAttack } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
@@ -307,13 +308,11 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const frightenedA = { ...afterA, conditions: [...afterA.conditions, { name: 'Frightened' as const, value: 2 }] };
   assert.equal(resolveEffectiveSave(frightenedA, 'will').total, 3);
 
-  // Critical success -> 10 rounds; Critical failure -> target added to goblinSongImmuneByActorId.
   const critRes = dispatchCombatAction(snap0, goblinSongRequest('gs-crit', goblin.id, ['e1']), 0, geometryFor(tiles, goblin.id), seqRandom([d20Roll(20)]));
   assert.equal(critRes.snapshot.state.find((c) => c.id === 'e1')?.conditions.find((c) => c.name === 'Goblin Song')?.durationRounds, 10);
 
   const cfRes = dispatchCombatAction(snap0, goblinSongRequest('gs-cf', goblin.id, ['e2']), 0, geometryFor(tiles, goblin.id), seqRandom([d20Roll(1)]));
-  assert.ok(cfRes.snapshot.state.find((c) => c.id === goblin.id)?.goblinSongImmuneByActorId?.includes('e2'));
-  // Re-targeting immune creature is rejected.
+  assert.ok(sourceImmunityBlocks(cfRes.snapshot.state.find(c=>c.id==='e2')!,GOBLIN_SONG_IMMUNITY,goblin.id));
   const retry = dispatchCombatAction(cfRes.snapshot, goblinSongRequest('gs-retry', goblin.id, ['e2']), cfRes.snapshot.revision, geometryFor(tiles, goblin.id), seqRandom([d20Roll(15)]));
   assert.equal(retry.route.route === 'resolver' ? retry.route.result.status : 'legacy', 'rejected');
 
@@ -469,9 +468,9 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const afterKobold = settled.snapshot.state.find((c) => c.id === kobold.id)!;
   assert.equal(afterKobold.currentHp, 25, 'Cringe reduced doubled 20 crit damage by 5 to 15');
   assert.equal(afterKobold.reactionAvailable, false);
-  assert.ok(afterKobold.cringeImmuneByActorId?.includes(attacker.id));
+  assert.ok(sourceImmunityBlocks(settled.snapshot.state.find(c=>c.id===attacker.id)!,CRINGE_IMMUNITY,kobold.id));
 
-  // Second crit from the same attacker (even with refreshed reaction) cannot trigger Cringe due to 24h immunity.
+  // Second crit cannot reopen Cringe.
   const refreshed = initialCombatantSnapshot(settled.snapshot.state.map((c) => (c.id === kobold.id ? { ...c, reactionAvailable: true } : { ...c, actionsRemaining: 3, attacksThisTurn: 0 })));
   const second = dispatchCombatAction(refreshed, strikeRequest('cr-2', attacker.id, kobold.id, 'axe'), 0, geometryFor(tiles, attacker.id, true), seqRandom([d20Roll(20), dRoll(8, 6)]));
   assert.equal(second.route.route, 'resolver');

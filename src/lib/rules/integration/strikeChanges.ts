@@ -1,3 +1,4 @@
+import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -28,6 +29,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data;
+ if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type==='strike.debit'){
    const debit=planCombatActionDebit(state,change.entityId,Number(d.cost),Number(d.map),d.kind==='strike'?'strike':'ordinary');
    if(!debit)throw Error('Strike debit unavailable');
@@ -40,10 +42,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.cringe-choice'){
    const actor=state.find(c=>c.id===change.entityId);
-   const attackerId=typeof d.attackerId==='string'?d.attackerId:undefined;
    const penalty=Number(d.penalty);
-   if(!actor||!attackerId||!Number.isSafeInteger(penalty)||penalty<1||actor.cringeImmuneByActorId?.includes(attackerId))throw Error('Invalid Cringe choice');
-   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:penalty,cringeImmuneByActorId:[...(c.cringeImmuneByActorId??[]),attackerId]}:c);
+   if(!actor||!Number.isSafeInteger(penalty)||penalty!==Math.max(1,actor.level)+2||actor.cringePenaltyAmount!==undefined)throw Error('Invalid Cringe choice');
+   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:penalty}:c);
  }
  if(change.type==='strike.cringe-clear'){
    const actor=state.find(c=>c.id===change.entityId);

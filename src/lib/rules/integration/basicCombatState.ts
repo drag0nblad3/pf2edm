@@ -1,3 +1,4 @@
+import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import {applySpecialMovementChange} from './specialMovementChecks';
 import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
 import {applyMovementEntryDamage} from './movementEntryConsequences';
@@ -131,6 +132,7 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
  (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
