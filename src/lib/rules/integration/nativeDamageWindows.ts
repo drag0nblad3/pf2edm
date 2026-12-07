@@ -1,4 +1,4 @@
-import type {Combatant,DamagePacket} from '../../../types/pf2e';
+import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import {damageReactionCandidate} from './damageReactionEligibility';
@@ -17,19 +17,31 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0){
  let index=0;
  const receipts=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
+ /** A save choice and a later damage reaction share one ordered cursor.
+  * The caller supplies the actual resolved check, never a UI-provided total.
+  * Only the owning check adapter may authorize fortune eligibility. */
+ function offer(kind:'save'|'damage',reactorId:string,actionId:string,targetId:string,type:RuleEvent['type'],data:RuleEvent['data']){
+  const windowId=request.id+':'+kind+'-window:'+(offset+index);
+  const event:RuleEvent={id:windowId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type,data};
+  const choice:ReactionChoice={id:JSON.stringify([windowId,reactorId,actionId.startsWith('reaction:')?actionId.slice(9):actionId]),eventId:windowId,reactorId,actionId};
+  const decision=decisions[index++];
+  if(!decision)throw new NativeDamageWindow(event,choice);
+  if(decision.windowId!==windowId||decision.choiceId!==null&&decision.choiceId!==choice.id)throw Error('Native response changed');
+  return decision.choiceId===choice.id;
+ }
  return {
+  chooseSaveHeroPoint(target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},fortuneAvailable:boolean){
+   if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
+   if(!Number.isSafeInteger(check.natural)||check.natural<1||check.natural>20||!Number.isSafeInteger(check.rollTotal)||!Number.isSafeInteger(check.dc)||!['criticalSuccess','success','failure','criticalFailure'].includes(check.degree))throw Error('Invalid save check for fortune');
+   return offer('save',target.id,'fortune:hero-point',target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
+  },
   protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller){
    const amount=packets.reduce((n,p)=>n+p.amount,0);
    const candidate=damageReactionCandidate(state,targetId,magical,amount);
    let working=[...state],phaseFamiliarResistance:number|undefined;
    if(candidate){
     const windowId=request.id+':damage-window:'+(offset+index);
-    const event:RuleEvent={id:windowId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:candidate.kind,amount,label}};
-    const choice:ReactionChoice={id:JSON.stringify([windowId,candidate.reactorId,candidate.kind]),eventId:windowId,reactorId:candidate.reactorId,actionId:'reaction:'+candidate.kind};
-    const decision=decisions[index++];
-    if(!decision)throw new NativeDamageWindow(event,choice);
-    if(decision.windowId!==windowId||decision.choiceId!==null&&decision.choiceId!==choice.id)throw Error('Damage response changed');
-    if(decision.choiceId===choice.id){
+    if(offer('damage',candidate.reactorId,'reaction:'+candidate.kind,targetId,'damage.before',{window:candidate.kind,amount,label})){
      if(candidate.kind==='phase-familiar'){
       const change=phaseFamiliarReactionChange(working,targetId,candidate.reactorId,roll(20),windowId+':protect');
       working=applyPhaseFamiliarReactionChange(working,change);
@@ -74,7 +86,7 @@ export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSourc
 export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
  const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
  if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
- const windows=history?.events.filter(e=>e.type==='damage.before'&&e.id.startsWith(decision.transactionId+':damage-window:'))??[];
+ const windows=history?.events.filter(e=>(e.type==='damage.before'&&e.id.startsWith(decision.transactionId+':damage-window:'))||(e.type==='check.after'&&e.data.window==='hero'&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }
@@ -83,4 +95,23 @@ export function damageWindowsForReceipt(request:ActionRequest,data:Readonly<Reco
  if(data.damageDecisions===undefined)return;
  if(typeof data.damageOffset!=='number'||!Number.isSafeInteger(data.damageOffset)||data.damageOffset<0||!Array.isArray(data.damageDecisions))throw Error('Invalid damage window receipt');
  return createDamageWindows(request,data.damageDecisions as unknown as readonly DamageDecision[],data.damageOffset);
+}
+
+/** Shared receipt mutation for a selected Hero Point fortune result. */
+export function paySaveHeroPoint(state:readonly Combatant[],targetId:string,spent:boolean):readonly Combatant[]{
+ if(!spent)return state;
+ const target=state.find(a=>a.id===targetId);
+ if(!target||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)throw Error('Hero Point no longer available');
+ return state.map(a=>a.id===targetId?{...a,heroPoints:a.heroPoints-1}:a);
+}
+
+/** The authoritative check owner supplies its normal resolver; always use
+ * the second d20 when fortune is accepted. The same modifiers and degree
+ * transformations are applied to both checks. */
+export function resolveSaveWithHeroPoint<C extends {natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess}>(
+ target:Combatant,resolve:(natural:number)=>C,roll:DieRoller,windows:ReturnType<typeof createDamageWindows>|undefined,fortuneEnabled:boolean
+):C&{heroPointSpent:boolean}{
+ const first=resolve(roll(20));
+ const heroPointSpent=windows?.chooseSaveHeroPoint(target,first,fortuneEnabled)??false;
+ return {...(heroPointSpent?resolve(roll(20)):first),heroPointSpent};
 }
