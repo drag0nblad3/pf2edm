@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        13726,
+        13758
+      ],
+      [
+        13759,
+        13760
+      ],
+      [
+        13761,
+        13782
+      ],
+      [
+        13783,
+        13786
+      ],
+      [
+        13787,
+        13800
+      ]
+    ],
+    "occurrences": 70,
+    "lowOccurrences": 70,
+    "definitions": 36,
+    "groupManifestSha256": "ab43171588f80af336168a5fe46f7d2b8fbc36fa57bc47e175369e434b871493"
+  },
+  "decisions": [
+    [
+      [
+        13726
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Select one Society character with <=12 XP; permit two Home Region boons simultaneously, not grant both."
+    ],
+    [
+      [
+        13727,
+        13729
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Child +1 to saves or skill checks respectively matches increase of existing Level Bump from 1 to 2. Bind eligible lower-level PC with Level Bump and two-mentor cap; not unconditional modifier."
+    ],
+    [
+      [
+        13728
+      ],
+      "mechanical-constraint",
+      "vitality.healing / composition.predicate",
+      "Hero Point expenditure heals owner and visible allies within 30 feet; dying allies qualify even if unable to see due to Unconscious. No new unconscious condition."
+    ],
+    [
+      [
+        13730
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.requirement",
+      "Radiant Wayfinder enhances one possessed wayfinder to reveal Hidden via its specific activation, not automatically reveal all creatures."
+    ],
+    [
+      [
+        13731
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Optional marked-use upgrade critical Track failure against animal to failure; consume checkbox only on use."
+    ],
+    [
+      [
+        13732,
+        13733,
+        13734,
+        13735
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.choice",
+      "Trained Nature grants one chosen Natural Medicine, Quick Identification, Recognize Spell or Train Animal bonus skill feat; if selected already free retraining, not all four."
+    ],
+    [
+      [
+        13736,
+        13737
+      ],
+      "mechanical-constraint",
+      "composition.resource-cost / composition.choice",
+      "Resurrect option costs 25 Fame or Raise Dead costs 50 Fame; separate alternative service and times, not two purchases."
+    ],
+    [
+      [
+        13738,
+        13739
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / composition.choice",
+      "Purchase Resurrect ritual for 25 Fame with day wait or Raise Dead for 50 Fame when urgent; actual service, not learned spell or automatic resurrection."
+    ],
+    [
+      [
+        13740,
+        13741,
+        13742,
+        13743,
+        13744,
+        13745,
+        13746,
+        13747,
+        13748
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Membership boon grants access to listed feats, spells or Bellflower Toolbelt for selected membership; retain actual faction eligibility and acquisition costs, not automatic spell/feat/item grants."
+    ],
+    [
+      [
+        13749,
+        13750
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Engraved lid personalizes compass including Wayfinder; no statistical mutation, additional item grant or activation from link."
+    ],
+    [
+      [
+        13751
+      ],
+      "unresolved-intent",
+      "vitality.recovery / effect.check-modifier",
+      "Child HP formula matches 3 times mentor reputation tier but parent raises current and max HP, lower-level Level Bump gate and two-mentor cap; bind actual origin and avoid healing repeatedly on recalculation."
+    ],
+    [
+      [
+        13752
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / damage.temporary-hp",
+      "Child +2 circumstance Performance, +1 Fortitude and TempHP20 for ten minutes match payload; bind one-use boon when Dying >=2, don't grant twice from duplicate evidence."
+    ],
+    [
+      [
+        13753
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Accessible Wayfinders may be purchased up to character level+2, not grant item or rarity access."
+    ],
+    [
+      [
+        13754,
+        13755
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.resource-cost",
+      "Upgrade possessed standard Wayfinder to eligible feature-bearing Wayfinder for difference in cost, not extra free item."
+    ],
+    [
+      [
+        13756,
+        13757
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.check-adjustment",
+      "Owner/allies count effective level one lower for Raise Dead/Resurrect required rank and diamond cost only, not actual level change or free cast."
+    ],
+    [
+      [
+        13759,
+        13761
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.requirement",
+      "Select one possessed Wayfinder, grant boon-specific ability only when that item invested and possessed, not all Wayfinders."
+    ],
+    [
+      [
+        13762,
+        13763,
+        13764
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.choice",
+      "Spend action to reduce one chosen existing Clumsy, Enfeebled or Sickened by one; actual selected condition, preserve use limit and item gate."
+    ],
+    [
+      [
+        13765,
+        13766,
+        13767,
+        13768
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "In forest, optional free action mark boon to upgrade critical failure of Hide, Sneak, Sense Direction or Track; consume one use, no automatic checks."
+    ],
+    [
+      [
+        13769,
+        13770
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Step then Drop Prone at new location; +2 circumstance to triggering Reflex save, change to success if sufficient to resist trap originally, not reroll or independent action."
+    ],
+    [
+      [
+        13771
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / effect.duration",
+      "Child +10 status land Speed one-round turn-start doesn't encode Hero Point reroll trigger or owner next-turn end; avert-death free Stand on next consciousness separate."
+    ],
+    [
+      [
+        13772
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.choice",
+      "+1 circumstance Recall Knowledge about chosen creature type(s), +2 if Revered with Vigilant Seal; choose one list1 or two list2, not all types."
+    ],
+    [
+      [
+        13773
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Mark one-use boon and spend action to cast Lay on Hands heightened for level without Focus Point, not learn spell or ordinary focus expenditure."
+    ],
+    [
+      [
+        13774,
+        13775
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "+1 circumstance Diplomacy Request Assistance or Make Impression while adventuring in Razmiran; no generic Diplomacy bonus."
+    ],
+    [
+      [
+        13776
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Child +1 circumstance Diplomacy lacks Razmiran and Request/Make Impression gates; bind only qualifying action and adventure."
+    ],
+    [
+      [
+        13777
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Child untrained level and trained +2 Society Lore modifiers match payload but trained predicate may exclude higher proficiency and needs actual marked-use ledger, free named-topic exceptions, not unrestricted toggle."
+    ],
+    [
+      [
+        13778
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.requirement",
+      "Level >=7 and master Survival with slotted boon gains Planar Survival feat benefits, not automatic feat grant to everyone."
+    ],
+    [
+      [
+        13779,
+        13780
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.choice",
+      "Twice per adventure spend action to reduce one of Frightened or Stupefied by one; shared use pool, not both."
+    ],
+    [
+      [
+        13781
+      ],
+      "unresolved-intent",
+      "check.degree-adjustment / composition.event-trigger",
+      "Child Medicine upgrade predicate omits Administer First Aid; bind eight-day service prerequisite, optional free action before check, not consumed on original critical success and one copy/adventure."
+    ],
+    [
+      [
+        13783
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "+1 circumstance Request during primarily Linnorm Kings adventure; lodging and nonstacking purchase discount distinct."
+    ],
+    [
+      [
+        13784
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Child +1 circumstance Diplomacy action:request matches modifier; bind adventure region, not unconditional access or discounts."
+    ],
+    [
+      [
+        13785
+      ],
+      "unresolved-intent",
+      "composition.check-adjustment / composition.event-trigger",
+      "Earn Income one-use boon preserves critical failure payout as failure, but source task level is blank placeholder; require chronicle-supplied task level rather than inventing it."
+    ],
+    [
+      [
+        13787
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.event-trigger",
+      "After qualifying River Kingdoms/Razmiran adventure, mark checkbox for Earn Income task up to level+1; three uses unlock future effect, not automatic check."
+    ],
+    [
+      [
+        13788
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.predicate",
+      "Child unholy resistance based on origin Vigilant Seal reputation tier matches payload; bind slotted boon owner and adjacent allies dynamically."
+    ],
+    [
+      [
+        13789,
+        13790,
+        13791
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Baba Yaga patron path grants access to Spirit Object and Glacial Heart through respective options; no-patron option still permits frozen queen lesson and Glacial Heart only. No automatic hex grant or cast."
+    ],
+    [
+      [
+        13792
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "+1 circumstance Sense Motive when other party's appearance obscured by mask/disguise including magic, not all Perception."
+    ],
+    [
+      [
+        13793
+      ],
+      "unresolved-intent",
+      "composition.acquisition / composition.source-reference",
+      "Fey Influence linked after narrative stating future scenario effect, no explicit feat access or grant. Resolve actual future scenario entitlement; don't auto-grant."
+    ],
+    [
+      [
+        13794
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / composition.predicate",
+      "AdjustModifier upgrades level-bump attack-roll to 2, matches parent; eligible lower-level PC with Level Bump and two-mentor cap remain required."
+    ],
+    [
+      [
+        13795
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Chronicle grants all user's Society characters access to Rain of Embers Stance; still choose feat normally, not automatically learn or enter stance."
+    ],
+    [
+      [
+        13796,
+        13797,
+        13798,
+        13799
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell.cast",
+      "Pathfinder Condition Removal service offers listed Dispel Magic, Cleanse Affliction, Restoration or Stone to Flesh; actual selected service and condition eligibility, not learning spells or all casts."
+    ]
+  ]
+}
