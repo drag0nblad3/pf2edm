@@ -1,7 +1,7 @@
 import {drawingHero,drawBlade,equipmentGeometry,dual} from './rules-atomic-strike.outcome-and-paired-actions.cases';
 import {routeNativePlannedAttack,type NativeAttackBinding} from '../src/lib/rules/integration/nativePlannedAttack';
 import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
+import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,type ReviewedSaveAbility,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
@@ -150,6 +150,32 @@ assert.equal(shieldAbilityResult.status,'completed');
 assert.equal(shieldAbilityResult.snapshot.state[1].currentHp,expectedHp);
 assert.equal(shieldAbilityResult.snapshot.state[1].reactionAvailable,true);
 assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,magical:true},abilityRequest,abilityGeometry).allowed);
+ // The same native window is now available for a magical monster save
+ // outcome, without applying damage or consuming actions before the choice.
+ const magical={...reviewedAbility,magical:true,damage:[{formula:'10',type:'fire'}]};
+ const shielded=initialCombatantSnapshot([abilityOrigin,{...abilityRecipient,currentHp:100,maxHp:100,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}]);
+ const geom={...abilityGeometry,defensiveWindows:true};
+ const req={...abilityRequest,id:'monster-save-damage-window'};
+ assert.ok(previewReviewedSaveAbility(shielded,magical,req,geom).allowed);
+ const offered=executeReviewedSaveAbility(shielded,magical,req,0,geom,{next:()=>.2});
+ assert.equal(offered.status,'pending',JSON.stringify(offered));
+ assert.deepEqual(offered.snapshot.state,shielded.state);
+ const prompt=pendingCombatPrompt(offered.snapshot)!;
+ assert.equal(prompt.reactorId,abilityRecipient.id);
+ assert.equal(prompt.choices[0].actionId,'reaction:magic-shield-block');
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const blocked=resumeReviewedSaveAbility(offered.snapshot,magical,req,accept,geom,{next:()=>.2});
+ const ordinary=resumeReviewedSaveAbility(offered.snapshot,magical,req,decline,geom,{next:()=>.2});
+ assert.equal(blocked.status,'completed',JSON.stringify(blocked));
+ assert.equal(ordinary.status,'completed',JSON.stringify(ordinary));
+ assert.equal(blocked.snapshot.state[0].actionsRemaining,1);
+ assert.equal(ordinary.snapshot.state[0].actionsRemaining,1);
+ assert.equal(blocked.snapshot.state[1].currentHp,ordinary.snapshot.state[1].currentHp+5);
+ assert.equal(blocked.snapshot.state[1].reactionAvailable,false);
+ assert.equal(ordinary.snapshot.state[1].reactionAvailable,true);
+ assert.ok(blocked.snapshot.state[1].conditions.some(c=>c.name==='Shield Spell Immunity'));
+ assert.ok(ordinary.snapshot.state[1].conditions.some(c=>c.name==='Magic Shield'));
+ assert.deepEqual(resumeReviewedSaveAbility(blocked.snapshot,magical,req,accept,geom,{next:()=>{throw Error('Replay must not roll');}}).snapshot,blocked.snapshot);
 }
 
 // A real turn boundary may suspend for a linked familiar's persistent damage.
