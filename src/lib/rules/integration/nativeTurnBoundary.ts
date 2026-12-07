@@ -5,7 +5,8 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {planPersistentDamageBatch} from './persistentDamage';
-import {applyCombatDamage,type CombatDamageInput} from './combatDamage';
+import {nativeRegenerationIssue,createNativeRegenerationLifecycle} from './nativeRegenerationAuthority';
+import {applyCombatDamage,type CombatDamageInput,type RegenerationDamageAuthority} from './combatDamage';
 import {oracleCurseFireDamage} from '../../oracleClass';
 import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -20,7 +21,7 @@ import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 export const END_TURN='basic:end-turn';
 const source={id:END_TURN,kind:'basic',name:'End Turn'} as const;
 const definition:ActionDefinition={id:END_TURN,source,automation:'automated',traits:{},costs:[],target:{min:0,max:0,kind:'self'},effects:[{id:END_TURN+':boundary',type:'lifecycle.turn-boundary',data:{}}]};
-export type NativeTurnGeometry=TurnBoundaryGeometry&{turnOwnerId:string;round:number};
+export type NativeTurnGeometry=TurnBoundaryGeometry&{turnOwnerId:string;round:number;regeneration?:RegenerationDamageAuthority};
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 function endingUnits(state:readonly Combatant[],id:string){
  return state.filter(c=>c.id===id||c.masterCombatantId===id&&!c.defeated).sort((a,b)=>Number(b.id===id)-Number(a.id===id));
@@ -31,12 +32,12 @@ function capabilityIssue(state:readonly Combatant[],r:ActionRequest,g:NativeTurn
     !actor||actor.masterCombatantId||!Number.isSafeInteger(g.round)||g.round<1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid turn boundary';
  const recovery=r.choices?.recovery;
  if(recovery!==undefined&&(!['check','heroic'].includes(String(recovery))||actor.defeated||!hasCondition(actor,'Dying')))return 'Invalid dying recovery choice';
- // Native regeneration turn starts require a separate authoritative grant census.
- if(state.some(c=>c.regenerationState))return 'Regeneration lifecycle authority not available';
+ return nativeRegenerationIssue(state,g.sizeGeometry?.encounter.id??g.auraGeometry?.encounter.id,g.regeneration);
 }
 export function endTurnRequest(id:string,actorId:string,recovery?:'check'|'heroic'):ActionRequest{return {id,actorId,actionId:END_TURN,targetIds:[],...(recovery?{choices:{recovery}}:{})};}
 function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,roll:DieRoller,decisions:readonly DamageDecision[]=[]){
  const windows=createDamageWindows(r,decisions);
+ const regeneration=createNativeRegenerationLifecycle(g.regeneration,r.actorId);
  const why=capabilityIssue(state,r,g);if(why)throw Error(why);
  let working=[...state];
  const units=endingUnits(state,r.actorId),ids=new Set(units.map(c=>c.id));
@@ -53,7 +54,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
      event('turn.recover',owner.id,{label:'Heroic Recovery',detail:'Spent remaining Hero Points to stabilize without increasing Wounded.'});
    }else{
      const dc=heritageRecoveryCheckDC(owner,getConditionValue(owner,'Dying'),owner.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
-     const natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc),result=settleDyingRecovery(owner,degree);
+     const natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc),result=settleDyingRecovery(owner,degree,regeneration.preventsDeath(owner));
      working=working.map(c=>c.id===owner.id?result.actor:c);
      event('turn.recover',owner.id,{label:'Recovery Check',natural,dc,degree,dying:result.value,detail:'Flat check '+natural+' vs DC '+dc+'; '+degree+' (Dying '+result.value+').' });
    }
@@ -64,7 +65,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   const protection=windows.protect(working,targetId,false,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],label,roll);
   working=protection.state;
   const boneArmor=g.sizeGeometry&&(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}]).some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,working,g.sizeGeometry.tileMap):undefined;
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,phaseFamiliarResistance:protection.phaseFamiliarResistance}},r.actorId,roll);
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,phaseFamiliarResistance:protection.phaseFamiliarResistance}},r.actorId,roll,regeneration.damageAuthority());
   working=result.state;
   event('damage.after',targetId,{label,amount:result.damage,hpLost:result.hpDamage,damageType:input.damageType,packets:json(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}])});
   for(const check of result.persistentRecovery??[])event('check.after',targetId,{label:'Persistent '+check.type+' recovery',natural:check.recovery.natural,dc:check.recovery.dc,success:check.recovery.success});
@@ -85,20 +86,20 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
  windows.finish();
  event('turn.end',r.actorId,{round:g.round});
- const boundary=settleTurnBoundary(working,r.actorId,g.round,ids,g);
+ const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,regeneration.beforeStart);
  // Preserve the exact same hold, temporary HP and reach reconciliation as ordinary combat mutations.
  const final=reconcileCombatMutation(state,boundary.state);
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
  const next=final[boundary.nextIdx];
  if(next&&!next.defeated)event('turn.start',next.id,{round:boundary.nextRound});
- return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound};
+ return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt()};
 }
 function resolver(r:ActionRequest,g:NativeTurnGeometry){
  const registry=new RuleRegistry();registry.registerAction(definition);
  const issues=(state:readonly Combatant[])=>{const message=capabilityIssue(state,r,g);return message?[{code:'turn-boundary-unavailable',ruleId:END_TURN,message}]:[];};
  const run=(state:readonly Combatant[],rng:RandomSource,decisions:readonly DamageDecision[])=>{
   const result=settle(state,r,g,dieRollerFromRandom(rng),decisions);
-  const change:StateChange={id:r.id+':boundary',entityId:r.actorId,type:'lifecycle.turn-boundary',source,data:{nextIndex:result.nextIndex,nextRound:result.nextRound}};
+  const change:StateChange={id:r.id+':boundary',entityId:r.actorId,type:'lifecycle.turn-boundary',source,data:{nextIndex:result.nextIndex,nextRound:result.nextRound,regenerationClock:json(result.regenerationClock)}};
   return {changes:[change],events:result.events,trace:[]};
  };
  const ports:ResolverPorts<Combatant[]>={
@@ -112,7 +113,7 @@ function resolver(r:ActionRequest,g:NativeTurnGeometry){
    if(change.type!=='lifecycle.turn-boundary'||change.entityId!==r.actorId||change.id!==r.id+':boundary')throw Error('Invalid turn boundary change');
    const tape=[...(change.data.tape as readonly number[])];
    const result=settle(state,r,g,dieRollerFromRandom({next:()=>{const value=tape.shift();if(value===undefined)throw Error('Missing turn damage draw');return value;}}),change.data.decisions as unknown as readonly DamageDecision[]);
-   if(tape.length||result.nextIndex!==change.data.nextIndex||result.nextRound!==change.data.nextRound)throw Error('Turn boundary replay mismatch');
+   if(tape.length||result.nextIndex!==change.data.nextIndex||result.nextRound!==change.data.nextRound||JSON.stringify(result.regenerationClock)!==JSON.stringify(change.data.regenerationClock))throw Error('Turn boundary replay mismatch');
    return result.state;
   }
  };
