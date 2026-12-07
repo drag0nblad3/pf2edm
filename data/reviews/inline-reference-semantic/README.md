@@ -31,4 +31,4 @@ python3 scripts/validate-inline-reference-level-one-alternates.py /path/to/archi
 
 Local supplemental validation passed with exact GM strings retrieved from the pinned archive records; full CLI raw-shard replay, historical expansion and exact-head CI remain unverified. No activation promotions.
 
-Current checkpoint: 74 description batches and two supplemental packets; 50,887/79,739 reviewed, 17,929 low priority. Levels -1 (414), 0 (760), and 1 (6,223) complete. Next: reconstruct level-2 pending union. See summary-through-level-one.json and source-level-queue-through-level-one.json.
+Current checkpoint: 75 description batches and two supplemental packets; 50,971/79,739 reviewed, 18,013 low priority. Levels -1, 0, 1 complete in recorded queue. Level 2: 1,614/2,924 description references reviewed; 1,310 remain, outside-description census unverified. Resume ordinal 5000. New batch selected anchors, membership digest, target fingerprints and exact coverage verified locally; prior level-one head workflows successful, new-head CI and historical replay unverified. See summary-through-batch-075.json and source-level-queue-through-batch-075.json.
