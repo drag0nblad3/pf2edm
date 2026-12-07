@@ -10,6 +10,7 @@ import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,
 import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
 import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
+import {isPublishedReloadWeaponId} from '../lib/rules/integration/publishedReloadStock';
 import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
@@ -205,9 +206,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     }
 
     if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
-    // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
-    if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)return false;
-    // Offer the reaction before payment or rolling.
+    if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
       if(currentAC.circumstanceBonus<2){

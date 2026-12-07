@@ -1,0 +1,115 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "parentId": "pathfinder-monster-core:63gNd2JNUDcAjYzo",
+      "weaponId": "2vwlAmF93myITMjw",
+      "carriedId": "z8yxU7lZDb999lzO",
+      "ammoId": "lAj5MLMgEuc6F4ov",
+      "quantity": 20,
+      "hands": 1,
+      "physicalItems": [
+        {
+          "itemId": "z8yxU7lZDb999lzO",
+          "strikeId": "2vwlAmF93myITMjw",
+          "hands": 1,
+          "initialHands": 1
+        },
+        {
+          "itemId": "dfI2P4F5e79COf0I",
+          "strikeId": "WLWmgPx0MfGb1F5z",
+          "hands": 1,
+          "initialHands": 1
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:PcHQDmPTztw32PhL",
+      "weaponId": "38uEEYKxUvG8TDFw",
+      "carriedId": "5IzoN6IwHOIwWFf6",
+      "ammoId": "kiScwKTHJeIoNHIA",
+      "quantity": 20,
+      "hands": 2,
+      "physicalItems": [
+        {
+          "itemId": "5IzoN6IwHOIwWFf6",
+          "strikeId": "38uEEYKxUvG8TDFw",
+          "hands": 2,
+          "initialHands": 2
+        },
+        {
+          "itemId": "mAdLAm3BwhJOTVkd",
+          "strikeId": "vTjkwNzpCJmsbg6R",
+          "hands": 1,
+          "initialHands": 0
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:s2TkernjfKVEhlJY",
+      "weaponId": "GIxGQeMwhYMa5aqt",
+      "carriedId": "EM5YrIoWsyM75aDz",
+      "ammoId": "69p7AArKc2ZHuBbA",
+      "quantity": 10,
+      "hands": 1,
+      "physicalItems": [
+        {
+          "itemId": "EM5YrIoWsyM75aDz",
+          "strikeId": "GIxGQeMwhYMa5aqt",
+          "hands": 1,
+          "initialHands": 1
+        },
+        {
+          "itemId": "hnGO1Sk75NymDiEf",
+          "strikeId": "b9p4QWRBH39ePPdV",
+          "hands": 1,
+          "initialHands": 1
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:2k0JX3RFTVRf0KS2",
+      "weaponId": "ib3hNOxGFodAt0fV",
+      "carriedId": "QjEyKTWMow56zMo9",
+      "ammoId": "WL2UAhD3FFsA1ymO",
+      "quantity": 20,
+      "hands": 1,
+      "physicalItems": [
+        {
+          "itemId": "QjEyKTWMow56zMo9",
+          "strikeId": "ib3hNOxGFodAt0fV",
+          "hands": 1,
+          "initialHands": 1
+        },
+        {
+          "itemId": "AjXsoPJm95iu25i9",
+          "strikeId": "uB2gaJscmmSbNNVZ",
+          "hands": 1,
+          "initialHands": 1
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:C1gYuDSwTkTIkAcC",
+      "weaponId": "4jo5EjR59Kycpzcy",
+      "carriedId": "DIGUkGCzMwTzIpZl",
+      "ammoId": "7Drv1i3ARfXHxjzO",
+      "quantity": 20,
+      "hands": 1,
+      "physicalItems": [
+        {
+          "itemId": "DIGUkGCzMwTzIpZl",
+          "strikeId": "4jo5EjR59Kycpzcy",
+          "hands": 1,
+          "initialHands": 1
+        },
+        {
+          "itemId": "Ekw2Tr3Hf3t3Wqo4",
+          "strikeId": null,
+          "hands": 2,
+          "initialHands": 2
+        }
+      ]
+    }
+  ]
+}

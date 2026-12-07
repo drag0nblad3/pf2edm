@@ -27,6 +27,7 @@ import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
 import { GUARD_RELOAD, reviewedGuardCrossbow, guardBoltIssue } from './guardWeapons';
+import {publishedReloadWeapon,publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, reviewedCarriedThrow, carriedThrowStockIssue } from './dockhandBottle';
 import { WEAPON_READY_EFFECT, applyWeaponReadyChange } from './weaponReadiness';
 import { nativePrimitiveHealing } from './nativePrimitiveHealing';
@@ -133,7 +134,7 @@ export function mutate(state: Readonly<Combatant[]>, change: StateChange,regener
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
 export function reviewedReadinessWeapon(actor:Combatant,id:string){
- return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):id===DOCKHAND_DRAW_BOTTLE?reviewedCarriedThrow(actor):undefined;
+ return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):id===DOCKHAND_DRAW_BOTTLE?reviewedCarriedThrow(actor):publishedReloadWeapon(actor,id);
 }
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
  return source.id===DOCKHAND_SWIG?ownsSwig(actor):
@@ -156,7 +157,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
-    (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):'Unknown readiness source');
+    (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):publishedReloadIssue(actor,id,clock));
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
   if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change,regeneration);
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);

@@ -333,7 +333,7 @@ export class ActionResolver<S> {
     apply(this.ports.finalize?.(snapshot.state,state,input,action,status)??[]);
     events.push(this.event(input, status === 'completed' ? 'action.completed' : 'action.disrupted'));
     if(this.ports.settleLifecycle){
-      const lifecycle=this.ports.settleLifecycle(state,input,{changes,events,trace});
+      const lifecycle=this.ports.settleLifecycle(state,input,{changes,events,trace},{snapshot,random:tape,status});
       apply(lifecycle.changes);events.push(...lifecycle.events);trace.push(...lifecycle.trace);
     }
     const committed = commitResolution(snapshot, state, input, { changes, events, trace }, status, decisions, tape.checkpoint().draws);

@@ -3,6 +3,7 @@ import {hasReviewedMonsterDamageDefense} from './monsterDamageDefenses';
 import {boneScavengerRootId} from '../integration/ruggedTravel';
 import {kroothRoot} from '../integration/krooth';
 import {isReviewedGrabRoot} from '../integration/monsterGrab';
+import {isPublishedManeuverRoot} from '../integration/publishedManeuverSources';
 import {isReviewedScentRoot} from '../integration/packAnimals';
 import {bosunRootId} from '../integration/bosunPike';
 import {streetWatcherRootId} from '../integration/keenEyes';
@@ -16,6 +17,8 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {effectTraitScope} from './effectTraitScope';
 import {translatePredicate} from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
+import reloadCatalog from '../../../data/compendium/runtime-monster-reload.json';
+const isPublishedReloadRoot=(id:string)=>reloadCatalog.revision===catalog.revision&&reloadCatalog.records.some(r=>r.parentId===id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
@@ -31,7 +34,7 @@ export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],world
  const flags=new Set(worldFlags);
  enemies.forEach((enemy,index)=>{
   if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
-  if(!enemy.compendiumId||(!byParent.has(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId))||!enemy.id)return;
+  if(!enemy.compendiumId||(!byParent.has(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&!isPublishedManeuverRoot(enemy.compendiumId)&&!isPublishedReloadRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId))||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
   const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
   roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
@@ -42,7 +45,7 @@ type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'
 function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||
-   root.placementId!==actor.sourceEnemyId||!root.placementId||(!byParent.has(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId))||
+   root.placementId!==actor.sourceEnemyId||!root.placementId||(!byParent.has(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&!isPublishedManeuverRoot(root.parentId)&&!isPublishedReloadRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId))||
    (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
  return root;
 }

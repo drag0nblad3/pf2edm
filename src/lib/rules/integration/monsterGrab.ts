@@ -1,3 +1,4 @@
+import {publishedManeuverWeapon,isPublishedManeuverWeapon} from './publishedManeuverSources';
 import {equalJson,isJson} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {MORAY_HOLD_SOURCE,morayHoldModifiers,type HoldModifierGrant,type HoldModifierSelector} from './heldDamageDefinitions';
@@ -25,9 +26,10 @@ const profiles={
  XUM2GwLpvy7pxzQZ:{parent:'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',name:'Tentacle',reach:10,attack:14,dice:2,die:8,bonus:4,type:'bludgeoning',traits:['finesse','reach-10','sweep']},
 } as const;
 export const isReviewedGrabRoot=(id:string)=>Object.values(profiles).some(p=>p.parent===id);
-export const isReviewedGrabWeapon=(id:string)=>Object.prototype.hasOwnProperty.call(profiles,id);
+export const isReviewedGrabWeapon=(id:string)=>Object.prototype.hasOwnProperty.call(profiles,id)||isPublishedManeuverWeapon(id,'grab');
 export function reviewedGrabWeapon(a:Combatant,w:WeaponAttack):boolean{
- if(!isReviewedGrabWeapon(w.id))return false;
+ if(publishedManeuverWeapon(a,w,'grab'))return true;
+ if(!Object.prototype.hasOwnProperty.call(profiles,w.id))return false;
  const p=profiles[w.id as keyof typeof profiles],r=a.monsterSaveRoot,delta=w.attackBonus-p.attack;
  return a.side==='enemy'&&r?.parentId===p.parent&&r.revision===revision&&r.actorId===a.id&&r.placementId===a.sourceEnemyId&&!!r.placementId&&
  a.abilities?.filter(v=>v.name==='Grab').length===1&&a.abilities.some(v=>v.name==='Grab'&&v.type==='manual'&&v.actions===1&&v.traits?.length===0&&v.description==='Published rule (manual unless separately automated): [Reference: Grab]')&&

@@ -17,7 +17,7 @@ export const reviewedMonsterDamageRows=rows;
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[];resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
+export interface DamageSourceContext {magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
@@ -26,7 +26,14 @@ const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fi
 const knownDamage=(s:string)=>damageTypes.has(s);
 const isPhysical=(s:string)=>['bludgeoning','piercing','slashing','bleed'].includes(s);
 import {temporaryPsychicDefenses} from '../integration/psychicDefenses';
-const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all'].includes(s)||materialTokens.has(s);
+const sourceSelectors=['magical','non-magical','holy','unholy'];
+const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all',...sourceSelectors].includes(s)||materialTokens.has(s);
+/** Positive source context, not an additional damage type. Shared by both
+ * native IWR routes. Missing facts are not evidence of a negative trait. */
+export function damageSourceTraitTags(context?:DamageSourceContext):string[]{
+ if(context?.sanctification!==undefined&&context.sanctification!=='holy'&&context.sanctification!=='unholy')throw Error('Invalid sanctification source context');
+ return [...(context?.magical===false?['non-magical']:context?.magical===true?['magical']:[]),...(context?.sanctification?[context.sanctification]:[])];
+}
 const selector=(s:string)=>s==='all'?'all-damage':s;
 const sourceTag=(s:string)=>'material:'+s;
 const defenseId=(kind:string,index:number)=>kind+':'+index;
@@ -59,7 +66,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  if(simpleWeak.some(w=>materialTokens.has(w.type))&&normalized.some(p=>isPhysical(p.type))&&materials===undefined)return;
  const simpleRes=(target.resistances??[]).map(r=>({...r,type:canonical(r.type)}));
  if([...simpleWeak,...simpleRes].some(x=>!supportedSelector(x.type)||!Number.isSafeInteger(x.value)||x.value<0))return;
- const tags=[...(context?.magical===false?['non-magical']:[]),...(context?.magical===true?['magical']:[]),...(context?.ghostTouch===true?['ghost-touch']:[])];
+ const tags=[...damageSourceTraitTags(context),...(context?.ghostTouch===true?['ghost-touch']:[])];
  const components:DamageComponent[]=normalized.flatMap((p,i)=>{
   const precision=p.precision??0;
   const partTags=isPhysical(p.type)?(materials??[]).map(sourceTag):[];
