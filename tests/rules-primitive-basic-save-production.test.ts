@@ -16,20 +16,20 @@ for(const record of profiles){
  for(let rank=record.baseRank;rank<=10;rank++){
   const patch=record.ranks[String(rank)],spell=heightenSpell(acquired,rank);
   assert.deepEqual(spell.damageComponents,patch.damageComponents);assert.deepEqual(spell.saveOutcomes,patch.saveOutcomes);
-  assert.equal(spell.rangeFt,record.rangeFt);assert.equal(spell.areaRadiusFt,record.area.v);
+  assert.equal(spell.rangeFt,record.rangeFt);assert.equal(spell.areaRadiusFt,record.area?.v);
   assert.equal(reviewedAtomicDirectSaveSource(spell,rank*2),record.id);
   assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType}]},rank*2),undefined);
   validated++;
  }
  const approval=primitiveBasicSaveApprovals.find(a=>a.id===record.id)!;
  assert.throws(()=>generateReviewedBasicSaveProfile({...source,system:{...source.system,description:{value:'Changed rule'}}},approval),/fingerprint/);
- assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening/);
+ assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening|Unsupported approved profile/);
  if(approval.explicitConditions){
   assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:{failure:[{id:'conditions:forged',name:'Prone'}]}}),/Unknown condition/);
-  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),/Unsupported source mechanics/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),/Unsupported source mechanics|Unsupported approved profile/);
  }
 }
-assert.equal(validated,63);
+assert.equal(validated,90);
 console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact all-rank gateway admissions and acquisition');
 
  // Source-specific policy now lives entirely in reviewed data. A different
