@@ -9,6 +9,7 @@ import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/p
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,canRouteDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {spellTargetCount,resolveSpellTargetSelection} from '../src/lib/rules/integration/spellTargetSelection';
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {settleMidTurnStun} from '../src/lib/rules/integration/combatTurnSettlement';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
@@ -111,7 +112,11 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   }
   if(expanded&&spell.targetType==='multiEnemy'){
    const peer=actors.find(a=>a.side==='enemy'&&a.id!==target.id&&a.x===targetX+1);
-   if(peer&&spell.targetCount&&spell.targetCount>=2)request=directSaveSpellRequest('batch:'+row.id,selection,[target.id,peer.id]);
+   const count=spellTargetCount(spell);
+   if(peer&&count&&count.min<=2&&count.max>=2){
+    const ids=[target.id,peer.id];
+    if(resolveSpellTargetSelection(caster,spell,ids,actors,spell.rangeFt,encounter,g.tileMap).ok)request=directSaveSpellRequest('batch:'+row.id,selection,ids);
+   }
   }
   if(!request){add(materialized,'targeting','no-authorized-target-plan');continue;}
   const preview=previewDirectSaveSpell(snapshot,request,g);
