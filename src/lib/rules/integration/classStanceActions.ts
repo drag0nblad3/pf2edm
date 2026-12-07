@@ -8,16 +8,17 @@ import {grantCombatTemporaryHp} from './combatTemporaryHp';
  * helpers in ../../earlyClassFeatures.ts.
  */
 import type { Combatant } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, RuleIssue, StateChange } from '../core/contracts';
-import type { EffectHandler } from '../core/effectRegistry';
+import type { ActionDefinition, ActionRequest, RuleIssue, RuleSource, StateChange } from '../core/contracts';
+import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import { enterStance } from '../effects/stances';
+import {EVERSTAND_STANCE,everstandSource,everstandPlan,POINT_BLANK_STANCE,pointBlankSource,pointBlankPlan} from './fighterStances';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {
-  CLASS_STANCES, MONK_STANCES, classStanceActionId, classStanceFromActionId, isMonkStance, stanceEntryProblem, inexorableIronTempHp,
+  CLASS_STANCES, MONK_STANCES, classStanceActionId, isMonkStance, stanceEntryProblem, inexorableIronTempHp,
   type ClassStanceName,
 } from '../../earlyClassFeatures';
 
-export const CLASS_STANCE_EFFECT = 'stance.class';
+export const STANCE_ENTER_EFFECT = 'stance.enter';
 const sourceFor = (stance: ClassStanceName) => ({
   id: isMonkStance(stance) ? MONK_STANCES[stance].sourceId : 'feats:arcane-cascade',
   kind: 'feat' as const,
@@ -32,7 +33,7 @@ export const classStanceDefinitions: readonly ActionDefinition[] = CLASS_STANCES
     id, source: sourceFor(stance), automation: 'automated', traits: { action: [{ id: 'stance' }] },
     costs: [{ id: id + ':action', resource: 'actions', amount: 1 }],
     target: { min: 0, max: 0, kind: 'self' },
-    effects: [{ id: id + ':enter', type: CLASS_STANCE_EFFECT, data: { stance } }],
+    effects: [{ id: id + ':enter', type: STANCE_ENTER_EFFECT, data: { stanceId: id } }],
   } as ActionDefinition;
 });
 
@@ -49,36 +50,58 @@ export function classStancePlan(actor: Combatant, stance: ClassStanceName, inEnc
   return !plan.ok && problem ? { ok: false as const, reason: problem } : plan;
 }
 
-const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
-
-export function createClassStanceHandler(turnOwnerId: string | undefined): EffectHandler<Combatant[]> {
-  const issues = (state: readonly Combatant[], actorId: string, stance: ClassStanceName): RuleIssue[] => {
-    const actor = actorFor(state, actorId);
-    const plan = actor ? classStancePlan(actor, stance, turnOwnerId === actor.id) : undefined;
-    return plan?.ok ? [] : [{ code: 'stance-unavailable', ruleId: classStanceActionId(stance), source: sourceFor(stance), message: plan && !plan.ok ? plan.reason : 'Actor unavailable' }];
-  };
-  const stanceOf = (data: unknown): ClassStanceName => {
-    const stance = (data as { stance?: unknown } | undefined)?.stance;
-    const found = typeof stance === 'string' ? CLASS_STANCES.find(s => s === stance) : undefined;
-    if (!found) throw Error('Unknown class stance');
-    return found;
-  };
-  return {
-    type: CLASS_STANCE_EFFECT,
-    validate: (state, invocation) => issues(state, invocation.action.context.actorId, stanceOf(invocation.effect.data)),
-    begin: (_state, invocation) => {
-      const stance = stanceOf(invocation.effect.data);
-      return { status: 'continue', changes: [{ id: invocation.occurrenceId, entityId: invocation.action.context.actorId, type: CLASS_STANCE_EFFECT, source: sourceFor(stance), data: { stance } }], events: [], trace: [] };
-    },
-  } as EffectHandler<Combatant[]>;
+type StanceBinding={
+ source:RuleSource;
+ plan:(actor:Combatant,inEncounter:boolean)=>ReturnType<typeof enterStance>;
+ entry?:{grip:'two-handed-shield'}|{temporaryHp:'inexorable-iron'};
+};
+/** Existing reviewed entry requirements are boundary adapters; one primitive
+ * owns stance entry, exclusion, lockout and the replayable state change.
+ * Entry benefits are trusted binding data, never request choices. */
+const stanceBindings=new Map<string,StanceBinding>([
+ [EVERSTAND_STANCE,{source:everstandSource,plan:everstandPlan,entry:{grip:'two-handed-shield'}}],
+ [POINT_BLANK_STANCE,{source:pointBlankSource,plan:pointBlankPlan}],
+ ...CLASS_STANCES.map((stance):[string,StanceBinding]=>[
+   classStanceActionId(stance),{source:sourceFor(stance),plan:(actor,inEncounter)=>classStancePlan(actor,stance,inEncounter),
+     entry:{temporaryHp:'inexorable-iron'}}]),
+]);
+export const combatStanceActionIds=[...stanceBindings.keys()];
+export function combatStancePlan(actor:Combatant,id:string,inEncounter:boolean){
+ return stanceBindings.get(id)?.plan(actor,inEncounter);
 }
-
-/** Applies an entered class stance: shared stance slot plus Inexorable Iron temp HP. */
-export function applyClassStanceChange(actor: Combatant, change: StateChange): Combatant {
-  const stance = classStanceFromActionId(classStanceActionId((change.data as { stance: ClassStanceName }).stance));
-  if (!stance) throw Error('Unknown class stance');
-  const plan = classStancePlan(actor, stance, true);
-  if (!plan.ok) throw Error(plan.reason);
-  const entered = { ...actor, stanceState: plan.state };
-  return grantCombatTemporaryHp(entered,inexorableIronTempHp(entered),'arcane-cascade:'+entered.id);
+function bindingFor(data:StateChange['data'],source:RuleSource,actionId?:string){
+ const id=data.stanceId;
+ if(Object.keys(data).length!==1||typeof id!=='string'||actionId!==undefined&&actionId!==id)throw Error('Invalid stance entry data');
+ const binding=stanceBindings.get(id);
+ if(!binding||binding.source.id!==source.id||binding.source.kind!==source.kind)throw Error('Unknown or mismatched stance source');
+ return {id,binding};
+}
+export function createStanceEnterHandler(turnOwnerId:string|undefined):EffectHandler<Combatant[]>{
+ const validate=(state:readonly Combatant[],i:EffectInvocation):RuleIssue[]=>{
+   const {actorId}=i.action.context,source=i.action.definition.source;
+   const fail=(message:string)=>[{code:'stance-unavailable',ruleId:i.effect.id,source,message}];
+   try{
+     const {binding}=bindingFor(i.effect.data,source,i.action.definition.id);
+     const actor=state.find(c=>c.id===actorId);
+     const plan=actor?binding.plan(actor,turnOwnerId===actorId):undefined;
+     return plan?.ok?[]:fail(plan&&!plan.ok?plan.reason:'Actor unavailable');
+   }catch{return fail('Unknown or mismatched stance source');}
+ };
+ return {type:STANCE_ENTER_EFFECT,validate,begin(state,i){
+   const issues=validate(state,i);if(issues.length)throw Error(issues[0].message);
+   const {id,binding}=bindingFor(i.effect.data,i.action.definition.source,i.action.definition.id);
+   return {status:'continue',changes:[{id:i.occurrenceId,entityId:i.action.context.actorId,
+     type:STANCE_ENTER_EFFECT,source:binding.source,data:{stanceId:id}}],events:[],trace:[]};
+ }};
+}
+export function applyStanceEnterChange(actor:Combatant,change:StateChange):Combatant{
+ if(change.type!==STANCE_ENTER_EFFECT||change.entityId!==actor.id)throw Error('Invalid stance entry change');
+ const {binding}=bindingFor(change.data,change.source);
+ const plan=binding.plan(actor,true);
+ if(!plan.ok)throw Error(plan.reason);
+ const entered={...actor,stanceState:plan.state};
+ const entry=binding.entry;
+ if(entry&&'grip'in entry)return {...entered,shieldAgileGrip:false,freeHands:0};
+ if(entry&&'temporaryHp'in entry)return grantCombatTemporaryHp(entered,inexorableIronTempHp(entered),'arcane-cascade:'+entered.id);
+ return entered;
 }

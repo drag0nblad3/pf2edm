@@ -4,10 +4,10 @@ import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
 import { reconcileCombatTemporaryHp } from './combatTemporaryHp';
 import { settleStandConditions } from './conditionRecoveryActions';
-import { pointBlankPlan, everstandPlan, agileGripAvailable } from './fighterStances';
+import { agileGripAvailable } from './fighterStances';
 import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaumaturgeActions';
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
-import { CLASS_STANCE_EFFECT, applyClassStanceChange } from './classStanceActions';
+import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceActions';
 import { applyAncestryActionChange } from './ancestryActions';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { applyEquipmentChange } from './equipmentActions';
@@ -163,21 +163,11 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
       }
       case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
       case 'condition.stand': return {...c,conditions:settleStandConditions(c.conditions)};
-      case 'stance.everstand': {
-        const planned=everstandPlan(c,true);
-        if(!planned.ok)throw Error(planned.reason);
-        return {...c,stanceState:planned.state,shieldAgileGrip:false,freeHands:0};
-      }
       case 'shield.agile-grip': {
         if(!agileGripAvailable(c))throw Error('Agile Shield Grip unavailable');
         return {...c,shieldAgileGrip:!c.shieldAgileGrip};
       }
-      case CLASS_STANCE_EFFECT: return applyClassStanceChange(c,change);
-      case 'stance.point-blank': {
-        const planned=pointBlankPlan(c,true);
-        if(!planned.ok)throw Error(planned.reason);
-        return {...c,stanceState:planned.state};
-      }
+      case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case 'parry.activate': {
         const weapon=duelingParryWeapon(c);
         if(!weapon||weapon.id!==change.data.weaponId)throw Error('Parry weapon unavailable');

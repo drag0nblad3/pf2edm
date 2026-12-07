@@ -1,10 +1,9 @@
 import {createBoardMovementHandler} from './boardMovementHandler';
 import {ordinaryCombatEffects} from './ordinaryCombatEffects';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
-import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
+import { POINT_BLANK_STANCE, EVERSTAND_STANCE, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
-import { classStanceActionIds, createClassStanceHandler, classStancePlan } from './classStanceActions';
-import { classStanceFromActionId } from '../../earlyClassFeatures';
+import { classStanceActionIds, createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import { GOBLIN_SONG, GRASPING_REACH, SCAMPER, ancestryActionIds, createGoblinSongHandler, createCatfolkDanceHandler, createGraspingReachHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
@@ -44,20 +43,10 @@ import { actorFor, payment, actionIssues, mutate } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
- localEffects.register({type:'stance.everstand',validate:(state,invocation)=>{
-   const a=actorFor(state,invocation.action.context.actorId);
-   const plan=a?everstandPlan(a,geometry?.strike?.turnOwnerId===a.id):undefined;
-   return plan?.ok?[]:[{code:'stance-unavailable',ruleId:EVERSTAND_STANCE,source:everstandSource,message:plan&&!plan.ok?plan.reason:'Actor unavailable'}];
- },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'stance.everstand',source:everstandSource,data:{}}],events:[],trace:[]})});
  localEffects.register({type:'shield.agile-grip',validate:(state,invocation)=>{
    const a=actorFor(state,invocation.action.context.actorId);
    return a&&agileGripAvailable(a)&&!cannotAct(a)&&geometry?.strike?.turnOwnerId===a.id?[]:[{code:'grip-unavailable',ruleId:AGILE_SHIELD_GRIP,source:agileGripSource,message:'Requires a held shield with boss or spikes in one hand'}];
  },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'shield.agile-grip',source:agileGripSource,data:{}}],events:[],trace:[]})});
- localEffects.register({type:'stance.point-blank',validate:(state,invocation)=>{
-   const a=actorFor(state,invocation.action.context.actorId);
-   const plan=a?pointBlankPlan(a,geometry?.strike?.turnOwnerId===a.id):undefined;
-   return plan?.ok?[]:[{code:'stance-unavailable',ruleId:POINT_BLANK_STANCE,source:pointBlankSource,message:plan&&!plan.ok?plan.reason:'Actor unavailable'}];
- },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'stance.point-blank',source:pointBlankSource,data:{}}],events:[],trace:[]})});
 localEffects.register({type:'shield.devoted-guardian',validate:(state,invocation)=>{
    const a=actorFor(state,invocation.action.context.actorId),t=actorFor(state,invocation.action.context.targetIds[0]);
    return a?.lastRaiseShieldAction===true&&devotedGuardianReady(a,t)&&geometry?.strike?.turnOwnerId===a.id?[]:[{code:'devoted-guardian-unavailable',ruleId:DEVOTED_GUARDIAN,source:devotedSource,message:'Requires an adjacent ally immediately after Raise a Shield on your turn'}];
@@ -113,7 +102,7 @@ localEffects.register({
 // Share non-movement handlers with the existing registry through its ports.
 // The separate movement registry is geometry-scoped, not a second state owner.
 const movementHandler=createBoardMovementHandler(geometry);
-localEffects.register(createClassStanceHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createStanceEnterHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
@@ -124,9 +113,11 @@ const isMovement=(action:PreparedAction)=>classStanceActionIds.includes(action.d
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
-    if(d.id===EVERSTAND_STANCE){const a=actorFor(state,r.actorId);facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&everstandPlan(a,geometry?.strike?.turnOwnerId===a.id).ok;}
-     {const stance=classStanceFromActionId(d.id);const a=stance&&actorFor(state,r.actorId);if(stance){facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&classStancePlan(a,stance,geometry?.strike?.turnOwnerId===a.id).ok;}}
-     if(d.id===POINT_BLANK_STANCE){const a=actorFor(state,r.actorId);facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&pointBlankPlan(a,geometry?.strike?.turnOwnerId===a.id).ok;}
+    if(combatStanceActionIds.includes(d.id)){
+      const a=actorFor(state,r.actorId);
+      facts['trait.inEncounter']=!!geometry?.strike;
+      facts['trait.stanceAvailable']=!!a&&combatStancePlan(a,d.id,geometry?.strike?.turnOwnerId===a.id)?.ok===true;
+    }
     if(d.id===DRINK_CHALICE&&(r.choices?.mode==='sip'||r.choices?.mode==='drain'))facts['chalice.mode']=r.choices.mode;
     if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
