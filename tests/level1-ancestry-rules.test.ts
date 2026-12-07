@@ -400,11 +400,9 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
     heldWeaponHands: { 'rs-sword': 1 },
   });
   const cells = scamperReachableCells(kobold, encounter, tiles, [kobold, foeAdj]);
-  // With +5 ft status Speed (30 ft = 6 squares), (8,2) wouldn't work because enemy is at (3,2); going left to (0,2) is 10 ft, or (2,8) is 30 ft!
   assert.ok(cells.has('2,8'), 'Scamper +5 ft status Speed reaches 30 ft away');
   assert.ok(!cells.has('3,3'), 'Scamper forbids ending adjacent to an enemy');
 
-  // Dispatch Scamper from (2,2) to (2,8) — leaving (2,2) triggers enemy Reactive Strike!
   // Reactive Strike attackBonus 9 + nat 10 = 19: beats base AC 18, MISSES Scamper AC 20 (+2 circumstance)!
   const snap0 = initialCombatantSnapshot([kobold, foeAdj]);
   const started = dispatchCombatAction(snap0, scamperRequest('sc-1', kobold.id, 2, 8), 0, geometryFor(tiles, kobold.id), seqRandom([d20Roll(10)]));
@@ -412,7 +410,6 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.equal(started.route.result.status, 'pending');
   const pending = started.route.result.status === 'pending' ? started.route.result.pending : undefined;
   assert.ok(pending?.choices.some((c) => c.actionId === 'reaction:reactive-strike'));
-  // While pending inside Scamper, kobold's workingState has Scamper condition (+2 circumstance AC vs Reactive Strike).
   const midKobold = pending!.workingState.find((c) => c.id === kobold.id)!;
   assert.equal(getEffectiveAC(midKobold, foeAdj, pending!.workingState, tiles).ac, 20);
 
