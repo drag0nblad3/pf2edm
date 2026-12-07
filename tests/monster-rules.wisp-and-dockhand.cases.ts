@@ -174,3 +174,8 @@ for(const definition of [dockhandSwigDefinition,wispFeedDefinition]){
  assert.equal(definition.effects.at(-1)?.type,ABILITY_SPEND_EFFECT);
 }
 assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type===ABILITY_SPEND_EFFECT).length,1);
+
+assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type==='primitive.native-healing').length,1);
+const nativeFeedHeal=fearReignite.snapshot.receipts[0].changes.find(c=>c.type==='primitive.native-healing')!;
+assert.equal(nativeFeedHeal.data.amount,2);
+assert.deepEqual(nativeFeedHeal.data.dice,[{sides:4,value:1},{sides:4,value:1}]);

@@ -8,8 +8,6 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
-import {dieRollerFromRandom} from '../resolution/checks';
-import {applyCombatHealing} from './combatHealing';
 import type {StrikeGeometry} from './atomicStrike';
 import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark,clearWispDark} from './wispVisibility';
 
@@ -61,7 +59,7 @@ export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:A
   !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed frightened or dying opponent within 15 feet';
  return abilityResourceIssue(actor.abilityResources,actor.id,feedKey,frequency,clock);
 }
-export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:WISP_FEED+':effect',type:WISP_FEED,data:{}},abilitySpendEffect(WISP_FEED+':frequency',feedKey,frequency)]};
+export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:WISP_FEED+':effect',type:WISP_FEED,data:{}},{id:WISP_FEED+':heal',type:'primitive.native-healing',data:{recipient:'origin',formula:'2d4',magical:false}},abilitySpendEffect(WISP_FEED+':frequency',feedKey,frequency)]};
 export function wispFeedRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:WISP_FEED,targetIds:[]};}
 export function createWispFeedHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const clock={encounterId:geometry.encounter.id,round:geometry.round};
@@ -70,17 +68,16 @@ export function createWispFeedHandler(geometry:StrikeGeometry):EffectHandler<Com
   return !actor||geometry.turnOwnerId!==actorId?'Not the acting Wisp':wispFeedIssue(actor,state,clock,geometry.tileMap);
  };
  return {type:WISP_FEED,validate(state,i):RuleIssue[]{const issue=check(state,i.action.context.actorId);return issue?[{code:'feed-unavailable',ruleId:WISP_FEED,message:issue,source}]:[];},
-  begin(state,i,random){
+  begin(state,i){
    const actorId=i.action.context.actorId,issue=check(state,actorId);
    if(issue)throw Error(issue);
-   const roll=dieRollerFromRandom(random),amount=roll(4)+roll(4);
-   return {status:'continue',changes:[{id:i.occurrenceId,type:'wisp.feed',entityId:actorId,source,data:{...clock,amount}}],events:[],trace:[{phase:'effect',ruleId:WISP_FEED,outcome:'applied',detail:'Feed on Fear: '+amount+' healing',source}]};
+   return {status:'continue',changes:[{id:i.occurrenceId,type:'wisp.feed',entityId:actorId,source,data:{}}],events:[],trace:[{phase:'effect',ruleId:WISP_FEED,outcome:'applied',detail:'Feed on Fear: glow reignited if dark',source}]};
   }};
 }
 export function applyWispFeedChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),d=change.data;
- if(change.type!=='wisp.feed'||!actor||!ownsFeed(actor)||!hasReviewedWispGlow(actor)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<2||d.amount>8)throw Error('Invalid Feed on Fear mutation');
- return applyCombatHealing(state.map(c=>c.id===actor.id?{...c,conditions:clearWispDark(c.conditions)}:c),actor.id,d.amount).state;
+ if(change.type!=='wisp.feed'||change.source.id!==WISP_FEED||!actor||!ownsFeed(actor)||!hasReviewedWispGlow(actor)||Object.keys(d).length)throw Error('Invalid Feed on Fear glow mutation');
+ return state.map(c=>c.id===actor.id?{...c,conditions:clearWispDark(c.conditions)}:c);
 }
 
 const darkSource={id:WISP_DARK,kind:'creature' as const,name:'Go Dark'};
