@@ -16,7 +16,7 @@ import type {NativeConditionReview} from '../src/lib/rules/integration/nativePri
 import approvals from './primitive-basic-save-approvals.json';
 
 type ReviewedCondition={id:string;name:SpellSaveOutcomeCondition['name'];value?:number;duration?:{value:number;unit:'round'|'rounds'|'minute'|'minutes'}};
-type Approval={id:string;fingerprint:string;baseRank:number;statistic:string;area:string|null;size:number;range:number;packetId?:string;type?:string;baseFormula?:string;interval?:number;increment?:string;conditionOnly?:true;explicitConditions?:Partial<Record<DegreeOfSuccess,ReviewedCondition[]>>};
+type Approval={id:string;fingerprint:string;baseRank:number;statistic:string;area:string|null;size:number;range:number;packetId?:string;type?:string;baseFormula?:string;interval?:number;increment?:string;conditionOnly?:true;basicWithRiders?:true;explicitPersistent?:Partial<Record<DegreeOfSuccess,DamageComponent[]>>;explicitConditions?:Partial<Record<DegreeOfSuccess,ReviewedCondition[]>>};
 const conditionCatalog=new Map<string,string>(readFileSync(new URL('../data/pf2e-source/conditions-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const c=JSON.parse(line);return [c.id,c.name];}));
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 const multipliers=[0,.5,1,2] as const;
@@ -27,7 +27,7 @@ export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
  requireThat(isRecord(source)&&source.id===a.id&&source.type==='spell'&&source.parentId===null&&createHash('sha256').update(JSON.stringify(source)).digest('hex')===a.fingerprint,'Stale or unreviewed source fingerprint');
  if(!isRecord(source)||!isRecord(source.system))throw Error('Missing source system');
  const s=source.system;
- const basic=a.explicitConditions===undefined,conditionOnly=a.conditionOnly===true,direct=a.area===null;
+ const basic=a.basicWithRiders===true||a.explicitConditions===undefined&&a.explicitPersistent===undefined,conditionOnly=a.conditionOnly===true,direct=a.area===null;
  requireThat(Number.isSafeInteger(a.baseRank)&&a.baseRank>=1&&a.baseRank<=10&&(conditionOnly?!basic&&direct&&a.packetId===undefined&&a.type===undefined&&a.baseFormula===undefined&&a.interval===undefined&&a.increment===undefined:typeof a.interval==='number'&&Number.isSafeInteger(a.interval)&&a.interval>=1&&a.interval<=10&&typeof a.packetId==='string'&&typeof a.type==='string'&&typeof a.baseFormula==='string'&&typeof a.increment==='string')&&['fortitude','reflex','will'].includes(a.statistic)&&(direct?a.size===0:['burst','cone','line','emanation'].includes(a.area!))&&Number.isSafeInteger(a.range)&&a.range>0,'Unsupported approved profile');
  const raw=s as {time:{value:string};level:{value:number};defense:{save:unknown};area:unknown;range:{value:string};target:{value:string};duration:{value:string;sustained:boolean};cost:{value:string};requirements:string;rules:unknown[];counteraction:boolean;overlays?:object;heightening?:{type:string;interval:number;damage:Record<string,string>;area?:number};traits:{value:string[]}};
  requireThat(raw.time.value==='2'&&raw.level.value===a.baseRank&&same(raw.defense.save,{basic,statistic:a.statistic})&&same(raw.area,direct?null:{type:a.area,value:a.size})&&raw.range.value===(direct||a.area==='burst'?a.range+' feet':'')&&raw.target.value===(direct?'1 creature':'')&&raw.duration.value===(conditionOnly?'varies':'')&&!raw.duration.sustained&&!raw.cost.value&&!raw.requirements&&!raw.rules.length&&!raw.counteraction&&(!raw.overlays||!Object.keys(raw.overlays).length)&&!raw.traits.value.some(t=>['cantrip','focus','attack','incapacitation'].includes(t)),'Unsupported source mechanics');
@@ -48,11 +48,11 @@ export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
   const saveOutcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:conditionOnly?0:.5,conditions:[]},failure:{damageMultiplier:conditionOnly?0:1,conditions:[]},criticalFailure:{damageMultiplier:conditionOnly?0:2,conditions:[]}};
   const identities:Record<string,SpellSaveOutcomeCondition['name']>={};
   if(basic)steps.push({primitive:'damage.combat-application',input:{recipient:'recipient',formula:packet.formula,type:packet.source.type,multiplierBinding:'basic-save-degree'}});
-  else {
+  if(!basic||a.basicWithRiders){
    const branches:Record<string,unknown[]>={};
-   requireThat(Object.keys(a.explicitConditions!).every(k=>degrees.includes(k as DegreeOfSuccess)),'Unknown degree review');
+   requireThat([...Object.keys(a.explicitConditions??{}),...Object.keys(a.explicitPersistent??{})].every(k=>degrees.includes(k as DegreeOfSuccess)),'Unknown degree review');
    for(const [i,degree] of degrees.entries()){
-    const branch:unknown[]=conditionOnly?(degree==='criticalSuccess'?[{primitive:'composition.branch',input:{recipient:'recipient',outcome:'unaffected'}}]:[]):[multipliers[i]===0?{primitive:'composition.branch',input:{recipient:'recipient',outcome:'unaffected'}}:{primitive:'damage.combat-application',input:{recipient:'recipient',multiplier:multipliers[i],damageBinding:'owning-action-damage'}}];
+    const branch:unknown[]=basic?[]:conditionOnly?(degree==='criticalSuccess'?[{primitive:'composition.branch',input:{recipient:'recipient',outcome:'unaffected'}}]:[]):[multipliers[i]===0?{primitive:'composition.branch',input:{recipient:'recipient',outcome:'unaffected'}}:{primitive:'damage.combat-application',input:{recipient:'recipient',multiplier:multipliers[i],damageBinding:'owning-action-damage'}}];
     for(const c of a.explicitConditions?.[degree]??[]){
      requireThat(degree!=='criticalSuccess'&&conditionCatalog.get(c.id)===c.name,'Unknown condition or conflicting unaffected outcome');
      identities[c.id]=c.name;
@@ -64,17 +64,28 @@ export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
      branch.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:c.id,name:c.name,value:c.value??null,duration:rounds===undefined?null:{value:rounds,unit:'rounds'}}});
      saveOutcomes[degree].conditions.push({name:c.name,...(c.value===undefined?{}:{value:c.value}),...(rounds===undefined?{}:{durationRounds:rounds,expiresOn:'caster' as const,expiresAt:'start' as const})});
     }
-    requireThat(branch.length,'Incomplete independently reviewed degree');
-    branches[degree]=branch;
+    for(const p of a.explicitPersistent?.[degree]??[]){
+     requireThat(degree!=='criticalSuccess'&&Object.keys(p).length===2&&typeof p.formula==='string'&&typeof p.type==='string','Unsupported persistent rider');
+     branch.push({primitive:'damage.persistent-apply',input:{recipient:'recipient',formula:p.formula,type:p.type}});
+     (saveOutcomes[degree].persistent??=[]).push({formula:p.formula,type:p.type});
+    }
+    if(basic){
+     if(branch.length)steps.push({primitive:'composition.branch',input:{on:'recipient-save-degree',when:{degree},then:branch}});
+    }else{
+     requireThat(branch.length,'Incomplete independently reviewed degree');
+     branches[degree]=branch;
+    }
    }
-   steps.push({primitive:'composition.branch',input:{on:'recipient-save-degree',branches}});
+   if(!basic)steps.push({primitive:'composition.branch',input:{on:'recipient-save-degree',branches}});
   }
   if(!isJson(steps)||typeof source.name!=='string')throw Error('Invalid source composition');
   const action:Omit<ActionDefinition,'effects'|'automation'>={id:'review:'+a.id,source:{id:a.id,name:source.name,kind:'spell'},target:direct?{kind:'single',min:1,max:1}:{kind:'multi',min:1,max:4},traits:{},costs:[]};
   const review:PrimitiveActionReview={sourceId:a.id,sourceFingerprint:a.fingerprint,steps:steps as Json,fullActionReview:'approved',action};
   const plan=compilePrimitiveSteps(steps,{namespace:action.id});
   const durations:NonNullable<NativeConditionReview['durations']>=Object.fromEntries(plan.operations.filter(o=>o.type==='condition.apply'&&o.data.duration).map(o=>[o.id,{kind:'explicit' as const,policy:{roundPolicy:'origin-start-or-elapsed' as const}}]));
-  const result=bindReviewedPrimitiveSaveProfile(review,review,{expected:{saveType:a.statistic as SaveKey,damageComponents,saveOutcomes},rollPolicy:'shared',castOnOriginTurn:true,recipientsExcludeOrigin:direct,conditions:{identities,durations},...(!basic&&!conditionOnly?{owningDamage:damageComponents}:{})});
+  // The numeric recovery DC is a shape-binding witness only. The profile
+  // stores no DC; native settlement uses the actual originating cast DC.
+  const result=bindReviewedPrimitiveSaveProfile(review,review,{expected:{saveType:a.statistic as SaveKey,damageComponents,saveOutcomes},rollPolicy:'shared',castOnOriginTurn:true,recipientsExcludeOrigin:direct,conditions:{identities,durations,...(Object.values(identities).includes('Sickened')?{recoveryDC:18}:{})},...(!basic&&!conditionOnly?{owningDamage:damageComponents}:{})});
   if(!result.ok)throw Error(result.reason);
   ranks[String(rank)]={...(conditionOnly?{}:{damageComponents:result.profile.damageComponents,damageFormula:expectedFormula,damageType:a.type}),saveOutcomes:result.profile.saveOutcomes};
  }
