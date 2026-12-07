@@ -13,3 +13,4 @@ import './rules-atomic-strike.damage-protection.cases';
 import './rules-atomic-strike.regeneration-boundary.cases';
 import './rules-atomic-strike.regeneration-owned-actions.cases';
 import './rules-atomic-strike.regeneration-movement.cases';
+import './rules-atomic-strike.regeneration-activities.cases';
