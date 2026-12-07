@@ -11,7 +11,7 @@ import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rul
 import {tickConditionDurations as clockworkTick} from '../src/lib/rules/combat/conditionState';
 import {giantRatRootId,giantMorayRootId,hasReviewedPackScent} from '../src/lib/rules/integration/packAnimals';
 import {reviewedGrabWeapon,monsterGrabRequest,monsterGrabIssue,chooseGrabRenewal} from '../src/lib/rules/integration/monsterGrab';
-import {mistConstrictRequest,chooseMistConstrict,applyMistConstrict} from '../src/lib/rules/integration/monsterConstrict';
+import {mistConstrictRequest,chooseMistConstrict,applyHeldBasicSaveDamage,HELD_BASIC_SAVE_DAMAGE} from '../src/lib/rules/integration/monsterConstrict';
 import {kroothRoot,KROOTH_TAIL,painFrenzyActive,reviewedKroothTail} from '../src/lib/rules/integration/krooth';
 import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
@@ -53,9 +53,10 @@ for(const [natural,expected] of [[0,10],[0.99,2],[0.6,5]] as const){
  assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.actionsRemaining,2);
  assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.attacksThisTurn,1);
  assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
- const delta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type==='mist.constrict')!;
+ const delta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===HELD_BASIC_SAVE_DAMAGE)!;
  assert.ok(delta);
- assert.equal(applyMistConstrict(initial.state,JSON.parse(JSON.stringify(delta))).find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
+ assert.throws(()=>applyHeldBasicSaveDamage(initial.state,{...delta,source:{...delta.source,id:'foreign'}}));
+ assert.equal(applyHeldBasicSaveDamage(initial.state,JSON.parse(JSON.stringify(delta))).find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
  assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,mistG,{next:()=>0}).snapshot,result.snapshot);
 }
 console.log('Kelpie shared Grab and Mist Stalker Constrict, save degrees, held target, replay and no MAP passed.');
@@ -101,6 +102,7 @@ assert.ok(worryResult.route.route==='resolver'&&worryResult.route.result.status=
 assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.currentHp,94);
 assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.actionsRemaining,2);
 assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.attacksThisTurn,3);
+assert.ok(worryResult.snapshot.receipts.flatMap(r=>r.changes).some(c=>c.type===HELD_BASIC_SAVE_DAMAGE));
 assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
 assert.deepEqual(dispatchCombatAction(worryResult.snapshot,worryReq,0,direG,{next:()=>0.99}).snapshot,worryResult.snapshot);
 const restrainedWolf:Combatant={...worryWolf,conditions:[{name:'Restrained',sourceId:'other-holder'}]};
