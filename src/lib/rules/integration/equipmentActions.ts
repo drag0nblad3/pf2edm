@@ -181,8 +181,7 @@ export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geo
 }
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 type ReactionPhase=ReturnType<typeof beginStrikePhase>;
-/** A crit can precede a nested Shield Block window. Preserve disruption across
- * all nested phases rather than trying to infer it from the final damage. */
+/** Preserve critical disruption across nested Shield Block windows. */
 function markManipulateReaction(result:ReactionPhase,alreadyCritical=false){
  const critical=alreadyCritical||result.changes.some(c=>c.type==='strike.check'&&c.data.degree==='criticalSuccess');
  return result.status==='window'?{...result,continuation:json({kind:'manipulate-strike-v1',critical,inner:result.continuation})}:
