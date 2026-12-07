@@ -214,6 +214,6 @@ assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,publishedFeat
 assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,publishedFeatSourceId:'feats:wrong'}]}),0);
 assert.equal(druidFireResistance({...fireActor,feats:[fireFeat,{...fireFeat,id:'duplicate'}]}),2);
 const mentalFeat=classifyImportedFeat('Mental Buffer','Class',1);
-const mentalActor={...fireActor,className:'Psychic',feats:[mentalFeat],psychicPsyche:{activeTurns:1}};
+const mentalActor={...fireActor,className:'Psychic',feats:[mentalFeat],psychicPsyche:{activeTurns:1,castThisTurn:false,window:false,recoveryTurns:0}};
 assert.equal(inheritedResistance(mentalActor,'feats:UtRW3hYBTFG8HQLh'),4);
 assert.equal(inheritedResistance({...mentalActor,feats:[{...mentalFeat,publishedFeatSourceId:'feats:wrong'}]},'feats:UtRW3hYBTFG8HQLh'),0);
