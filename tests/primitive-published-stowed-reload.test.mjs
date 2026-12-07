@@ -7,6 +7,7 @@ import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,repre
 import {traitOnlyThrownRange} from '../scripts/build-pf2e-bestiary.mjs';
 import {publishedReloadRequest,publishedReloadHistoryIssue,publishedPhysicalWeaponIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary.ts';
+import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow} from '../src/lib/rules/integration/physicalWeaponModes.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
@@ -79,6 +80,43 @@ for(const [parentId,physicalId,meleeId,thrownId] of [
  assert.equal(sharedPhysicalWeaponModes(root,item,[...matches,matches[0]],[]),undefined);
  const wrongDamage=structuredClone(matches);Object.values(wrongDamage[0].system.damageRolls)[0].damageType='fire';
  assert.equal(sharedPhysicalWeaponModes(root,item,wrongDamage,[]),undefined);
+ // A reviewed source pair has one canonical grip. This fixture uses the
+ // recovered exact profile but does not register an unauthorized live root.
+ const enemy=instantiateCreature({compendiumId:parentId,id:'mode-fixture',spawnX:1,spawnY:1});
+ const encounter={id:'mode:'+parentId,title:'Fixture',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:16,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
+ const origin=initializeCombatants([sheet],encounter,[]).find(a=>a.sourceEnemyId==='mode-fixture');
+ assert.ok(origin);
+ const thrown={...recovered[0].strike,group:'other',propertyRunes:[],loaded:true};
+ const melee=origin.weapons.find(w=>w.id===meleeId);assert.ok(melee);
+ const owner={...origin,monsterSaveRoot:{revision:catalog.revision,parentId,actorId:origin.id,placementId:origin.sourceEnemyId},
+  weapons:[...origin.weapons,thrown],heldWeaponHands:{[meleeId]:1},shieldHeld:false,freeHands:1};
+ const binding={parentId,revision:catalog.revision,itemId:physicalId,meleeId,thrownId,quantity:1,explicitGrip:true};
+ const clock={encounterId:encounter.id,round:1};
+ assert.equal(ownsPhysicalRoot(owner,binding),true);
+ assert.equal(physicalModeKey(binding),item.id);
+ assert.equal(physicalModeGripIssue(owner,binding),undefined);
+ assert.equal(physicalModeStockIssue(owner,binding,clock),undefined);
+ assert.equal(physicalModeReady(owner,binding,melee),true);
+ assert.equal(physicalModeReady(owner,binding,thrown),true);
+ assert.equal(physicalModeReady({...owner,heldWeaponHands:{}},binding,melee),false);
+ assert.ok(physicalModeGripIssue({...owner,heldWeaponHands:{[meleeId]:1,[thrownId]:1}},binding));
+ assert.ok(physicalModeGripIssue({...owner,heldWeaponHands:{[meleeId]:1,WFByucZQz0Q9slLk:1},shieldHeld:true},binding));
+ const foreign={...binding,parentId:parentId==='pathfinder-npc-core:FBq4bqtKUBpJUCMU'?'pathfinder-npc-core:MNb1Hjd2gKimnfvV':'pathfinder-npc-core:FBq4bqtKUBpJUCMU'};
+ assert.equal(ownsPhysicalRoot(owner,foreign),false);
+ assert.throws(()=>spendPhysicalThrow(owner,foreign,clock));
+ assert.throws(()=>spendPhysicalThrow({...owner,weapons:[...owner.weapons,thrown]},binding,clock));
+ const spent=spendPhysicalThrow(owner,binding,clock);
+ assert.deepEqual(spent.heldWeaponHands,{});
+ assert.equal(spent.freeHands,2);
+ assert.equal(spent.abilityResources.entries.find(e=>e.key===item.id).uses.length,1);
+ assert.equal(physicalModeReady(spent,binding,melee),false);
+ assert.equal(physicalModeReady(spent,binding,thrown),false);
+ assert.ok(physicalModeStockIssue(spent,binding,clock));
+ const forged={...spent,heldWeaponHands:{[meleeId]:1},weapons:spent.weapons.map(w=>w.id===thrownId?{...w,loaded:true}:w)};
+ assert.equal(physicalModeReady(forged,binding,melee),false);
+ assert.throws(()=>spendPhysicalThrow(forged,binding,clock));
+ assert.equal(owner.weapons.find(w=>w.id===thrownId).loaded,true);
+ assert.equal(owner.abilityResources,undefined);
 }
 // Verify the whole pinned low-level recovery cohort, independently of the
 // two paired-mode examples. The runtime snapshot must remain unchanged.
