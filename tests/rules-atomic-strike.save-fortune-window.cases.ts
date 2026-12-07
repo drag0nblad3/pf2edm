@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
 import type {ActionRequest,ReactionDecision,ResolutionOutput,RandomSource,EventResolution} from '../src/lib/rules/core/contracts';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from '../src/lib/rules/integration/nativeDamageWindows';
 import {hero,enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
-const target={...hero,heroPoints:1,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]};
+const target:Combatant={...hero,heroPoints:1,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]};
 const request:ActionRequest={id:'mixed-save-protection',actionId:'fixture:save',actorId:enemy.id,targetIds:[target.id]};
 const source={id:request.actionId,kind:'basic' as const,name:'Save fixture'};
 const check={natural:3,rollTotal:3,dc:17,degree:'failure' as const};
