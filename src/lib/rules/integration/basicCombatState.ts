@@ -148,8 +148,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
-  if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change);
-  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change);
+  if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
+  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);

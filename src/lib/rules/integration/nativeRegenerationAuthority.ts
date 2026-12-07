@@ -114,7 +114,7 @@ export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageA
 // Admission follows the registered effect contract, not the display name of
 // the source. Only effects using the shared damage mutation and replay
 // contract are admitted; unbound damage remains rejected.
-const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload','primitive.native-healing','resource.spend-ability']);
+const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload','primitive.native-healing','resource.spend-ability','damage.held-target','check.strike-followup']);
 export function regenerationBasicActionSupported(definition:ActionDefinition|undefined):boolean{
  return !!definition&&definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type));
 }
@@ -125,7 +125,8 @@ export function regenerationBasicActionSupported(definition:ActionDefinition|und
  * transition; checkpoint reconstruction re-derives it from geometry. */
 export function regenerationDamageChangeCovers(change:StateChange,id:string):boolean{
  if(change.data.regenerationBound!==true)return false;
- if(change.type==='movement.entry-damage')return change.entityId===id;
+ if(change.type==='movement.entry-damage'||change.type==='damage.held-target')return change.entityId===id;
+ if(change.type==='check.strike-followup')return change.data.targetId===id;
  if(change.type!=='strike.damage')return false;
  if(change.entityId===id)return true;
  const plan=change.data.boneArmor as unknown as import('./ruggedTravel').BoneArmorPlan|undefined;
