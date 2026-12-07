@@ -1,0 +1,1409 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        4009,
+        4010
+      ],
+      [
+        4027,
+        4034
+      ],
+      [
+        4047,
+        4048
+      ],
+      [
+        4070,
+        4074
+      ],
+      [
+        4076,
+        4082
+      ],
+      [
+        4095,
+        4099
+      ],
+      [
+        4101,
+        4107
+      ],
+      [
+        4108,
+        4115
+      ],
+      [
+        4122,
+        4133
+      ],
+      [
+        4140,
+        4150
+      ],
+      [
+        4156,
+        4170
+      ],
+      [
+        4193,
+        4204
+      ],
+      [
+        4206,
+        4218
+      ],
+      [
+        4219,
+        4222
+      ],
+      [
+        4245,
+        4248
+      ],
+      [
+        4259,
+        4267
+      ],
+      [
+        4269,
+        4278
+      ],
+      [
+        4279,
+        4286
+      ],
+      [
+        4290,
+        4293
+      ],
+      [
+        4315,
+        4320
+      ],
+      [
+        4327,
+        4329
+      ],
+      [
+        4342,
+        4352
+      ],
+      [
+        4359,
+        4381
+      ],
+      [
+        4382,
+        4400
+      ],
+      [
+        4407,
+        4414
+      ],
+      [
+        4416,
+        4427
+      ],
+      [
+        4436,
+        4445
+      ],
+      [
+        4454,
+        4478
+      ],
+      [
+        4496,
+        4498
+      ],
+      [
+        4501,
+        4502
+      ],
+      [
+        4512,
+        4528
+      ],
+      [
+        4535,
+        4544
+      ],
+      [
+        4545,
+        4551
+      ],
+      [
+        4553,
+        4557
+      ],
+      [
+        4570,
+        4573
+      ],
+      [
+        4574,
+        4576
+      ],
+      [
+        4577,
+        4583
+      ],
+      [
+        4596,
+        4606
+      ],
+      [
+        4619,
+        4620
+      ],
+      [
+        4621,
+        4624
+      ],
+      [
+        4647,
+        4655
+      ],
+      [
+        4673,
+        4675
+      ],
+      [
+        4677,
+        4693
+      ],
+      [
+        4697,
+        4702
+      ],
+      [
+        4704,
+        4709
+      ],
+      [
+        4770,
+        4772
+      ],
+      [
+        4847,
+        4850
+      ],
+      [
+        4858,
+        4860
+      ],
+      [
+        4881,
+        4885
+      ],
+      [
+        4913,
+        4914
+      ],
+      [
+        4927,
+        4929
+      ],
+      [
+        4939,
+        4940
+      ],
+      [
+        4968,
+        4969
+      ],
+      [
+        4977,
+        4978
+      ]
+    ],
+    "occurrences": 351,
+    "lowOccurrences": 351,
+    "definitions": 127,
+    "groupManifestSha256": "4de88e87ca4bf7c1c866f5cc50e702a1d5aaa12ef8f810dcaad7c582ff685e7f"
+  },
+  "decisions": [
+    [
+      [
+        4009
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Esoteric Lore grants Dubious Knowledge."
+    ],
+    [
+      [
+        4027,
+        4193,
+        4673
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Named initial school spell is acquired for the selected school."
+    ],
+    [
+      [
+        4028
+      ],
+      "mechanical-constraint",
+      "composition.predicate",
+      "Cursebound value governs curse effects, not an additional application."
+    ],
+    [
+      [
+        4029
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Enfeebled equals cursebound value."
+    ],
+    [
+      [
+        4030,
+        4031
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Choose exactly one empathy feat."
+    ],
+    [
+      [
+        4032
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Grounded critical blast target becomes prone; airborne target instead descends."
+    ],
+    [
+      [
+        4033
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "Skill junction grants the named Athletics feat."
+    ],
+    [
+      [
+        4047,
+        4097,
+        4342,
+        4512,
+        4570,
+        4596,
+        4619
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Blood magic effect link is a candidate representation; verify its selected branch and target before binding, not independent application."
+    ],
+    [
+      [
+        4070,
+        4131,
+        4273,
+        4279,
+        4409,
+        4574,
+        4699,
+        4706
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Patron's hex cantrip is granted to witch."
+    ],
+    [
+      [
+        4071,
+        4072,
+        4274,
+        4275
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Familiar learns one of the two named spells."
+    ],
+    [
+      [
+        4073,
+        4098,
+        4101,
+        4169,
+        4272,
+        4276,
+        4277,
+        4283,
+        4344,
+        4350,
+        4380,
+        4384,
+        4466,
+        4571,
+        4598,
+        4604,
+        4605,
+        4686
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Explicit class feature grants the named feat or action; ownership, not execution."
+    ],
+    [
+      [
+        4076,
+        4077,
+        4078
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Illustrative examples of eligible first-level healing formulas, not fixed grants."
+    ],
+    [
+      [
+        4079,
+        4080,
+        4081,
+        4538,
+        4539,
+        4540
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "Named child progression feature at its listed 5th, 11th or 13th level, not level-one grant."
+    ],
+    [
+      [
+        4095
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Optional Fey blood magic concealment for one round."
+    ],
+    [
+      [
+        4096
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-restriction",
+      "Obvious concealment cannot enable Hide."
+    ],
+    [
+      [
+        4102,
+        4163,
+        4269,
+        4270,
+        4382,
+        4383,
+        4474,
+        4475,
+        4621,
+        4677,
+        4678,
+        4679
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Named eidolon action belongs to its stated owner and progression tier; do not execute merely on acquisition."
+    ],
+    [
+      [
+        4103
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure applies Slowed 1 and prevents reactions."
+    ],
+    [
+      [
+        4104
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure adds Confused for one round, not extendable."
+    ],
+    [
+      [
+        4105
+      ],
+      "mechanical-dependency",
+      "spell.cast / resource.spend",
+      "17th-level eidolon daily ninth-rank decree, tenth rank at 19th; summoner unaffected."
+    ],
+    [
+      [
+        4106,
+        4122,
+        4140,
+        4219,
+        4245,
+        4327,
+        4379,
+        4407,
+        4535,
+        4543,
+        4572,
+        4697
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Named feat granted by the chosen class option."
+    ],
+    [
+      [
+        4108,
+        4109,
+        4110,
+        4111,
+        4112,
+        4113,
+        4114
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Armor modification options, respect suit and Overdrive restrictions, not simultaneous grants."
+    ],
+    [
+      [
+        4123,
+        4141,
+        4328,
+        4408,
+        4536
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Selected mystery owns the associated curse definition, not unconditional application of curse stages."
+    ],
+    [
+      [
+        4124,
+        4125
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Empiricism explicitly grants named feat and free action."
+    ],
+    [
+      [
+        4126,
+        4127,
+        4128,
+        4144,
+        4145,
+        4146
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Named check gates optional mythic proficiency expenditure and specified critical-success recharge; apply daily limit."
+    ],
+    [
+      [
+        4129,
+        4130
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Deity determines eligible font spell; choose if both available."
+    ],
+    [
+      [
+        4132,
+        4280,
+        4410,
+        4575,
+        4700,
+        4707
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Familiar learns named patron spell, not a witch prepared spell grant."
+    ],
+    [
+      [
+        4142
+      ],
+      "mechanical-constraint",
+      "composition.choice / composition.resource-cost",
+      "Daily horn selection defaults to minor elixir, replace only with eligible item at permitted level."
+    ],
+    [
+      [
+        4143,
+        4203,
+        4221,
+        4263,
+        4264,
+        4318,
+        4343,
+        4351,
+        4683
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Named transcendence action is unlocked by the corresponding implement, not automatically activated."
+    ],
+    [
+      [
+        4147,
+        4315,
+        4399
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Selected grave option provides named grave spell."
+    ],
+    [
+      [
+        4148,
+        4378,
+        4550
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Named champion or guardian reaction is granted to the owner."
+    ],
+    [
+      [
+        4149,
+        4284,
+        4689
+      ],
+      "mechanical-constraint",
+      "composition.predicate",
+      "Named stance must be active for conditional benefits."
+    ],
+    [
+      [
+        4156,
+        4416
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Backlash representation link needs verification against multiple severity outcomes; not unconditional application."
+    ],
+    [
+      [
+        4157,
+        4158
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Apply referenced backlash condition only at the indicated severity."
+    ],
+    [
+      [
+        4159,
+        4160,
+        4161
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "Shaman familiar progression grants at specified levels rather than all at level one."
+    ],
+    [
+      [
+        4162
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Grapple illustrates the incorporeal strength-check restriction; no grant or additional action."
+    ],
+    [
+      [
+        4164
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Angel eidolon ritual prohibition is a restriction, not a grant."
+    ],
+    [
+      [
+        4165
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.predicate",
+      "Aura protects against off-guard from lower-level creatures."
+    ],
+    [
+      [
+        4166,
+        4167,
+        4168
+      ],
+      "mechanical-dependency",
+      "spell.cast / resource.spend",
+      "17th-level innate spells each have daily-use restriction."
+    ],
+    [
+      [
+        4194
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Using cursebound ability initially applies cursebound 1 or increases existing value."
+    ],
+    [
+      [
+        4195,
+        4196
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Concealment and Sure Strike illustrate curse suppression prohibition; preserve other spell benefits."
+    ],
+    [
+      [
+        4197
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Cleanse Affliction and similar abilities cannot affect curse."
+    ],
+    [
+      [
+        4198
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "First-level cursebound feat determined by selected mystery."
+    ],
+    [
+      [
+        4199,
+        4200,
+        4201,
+        4202
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.target-eligibility",
+      "Named maneuver gains size allowance and +1 circumstance checks and saves while belt immanence applies."
+    ],
+    [
+      [
+        4206,
+        4207,
+        4208,
+        4209,
+        4210,
+        4211,
+        4212,
+        4213,
+        4214,
+        4215,
+        4216,
+        4217
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Uzunjati curriculum defines eligible spells by listed rank, not immediate casting."
+    ],
+    [
+      [
+        4220,
+        4461,
+        4462,
+        4653,
+        4654,
+        4698
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Named spell or cantrip learned through class feature."
+    ],
+    [
+      [
+        4246
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Supreme Incarnation prerequisite for selecting avatar form."
+    ],
+    [
+      [
+        4247
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.choice",
+      "Choose a primary apparition avatar form each time Avatar is cast."
+    ],
+    [
+      [
+        4259
+      ],
+      "mechanical-constraint",
+      "composition.immunity",
+      "Avatar form immune to Immobilized."
+    ],
+    [
+      [
+        4260
+      ],
+      "mechanical-constraint",
+      "detection.observer-state",
+      "Loaded sheath is hidden on bearer, not a grant of general Hidden state to actor."
+    ],
+    [
+      [
+        4261,
+        4770,
+        4849,
+        4939,
+        4968
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Linked effect is candidate implementation; verify its rules and scope against parent rather than apply independently."
+    ],
+    [
+      [
+        4262,
+        4847
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Extra damage conditional on off-guard target; not an off-guard application."
+    ],
+    [
+      [
+        4265,
+        4266,
+        4290,
+        4291,
+        4292,
+        4545,
+        4546,
+        4547,
+        4548,
+        4549,
+        4553,
+        4554,
+        4555,
+        4556
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Exclusive class specialization options, acquire only selected branch."
+    ],
+    [
+      [
+        4271
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Eidolon immobilized until Interact detaches it, also ending remaining roots effects."
+    ],
+    [
+      [
+        4281,
+        4359,
+        4597
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Mandatory second-level dedication, not immediate level-one acquisition."
+    ],
+    [
+      [
+        4282
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Force Barrage illustrates shield's magical defense."
+    ],
+    [
+      [
+        4285
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Raised tome qualifies if relevant feat allows shield-like use."
+    ],
+    [
+      [
+        4316,
+        4317
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Rune feature explicitly grants tracing or invocation action."
+    ],
+    [
+      [
+        4319
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.suppression",
+      "Atone is recovery path after anathema, not automatic ritual casting."
+    ],
+    [
+      [
+        4345,
+        4652
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.event-trigger",
+      "Refocus has specified class-specific recovery method and amount."
+    ],
+    [
+      [
+        4346,
+        4348,
+        4349
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Named grave cantrip grants, bound to feature's stated acquisition."
+    ],
+    [
+      [
+        4347
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Additional grim fascination spell must respect selected option."
+    ],
+    [
+      [
+        4360,
+        4361
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.transform",
+      "Optional substitution of Updraft for Tempest Surge, scoped to stated storm option."
+    ],
+    [
+      [
+        4362
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Universalist school choice, not all options granted."
+    ],
+    [
+      [
+        4363,
+        4364,
+        4365
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Specific elemental examples demonstrate restrictions on unattuned elements; no separate grants."
+    ],
+    [
+      [
+        4366,
+        4367,
+        4368,
+        4369,
+        4370,
+        4371,
+        4372,
+        4373,
+        4374,
+        4375,
+        4376,
+        4377,
+        4476,
+        4477,
+        4496,
+        4497,
+        4513,
+        4514,
+        4515,
+        4516,
+        4517,
+        4518,
+        4519,
+        4520,
+        4521,
+        4522,
+        4523,
+        4524,
+        4525,
+        4526,
+        4527
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "School or bloodline spell list uses specified element, variant and rank, including initial/advanced distinction and fire-only restrictions."
+    ],
+    [
+      [
+        4385
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Bands of Force item bonus transfers to eidolon saves as described."
+    ],
+    [
+      [
+        4386,
+        4387,
+        4388
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Action count conditions affect shared actions; most severe applicable effect, not stacked duplicate."
+    ],
+    [
+      [
+        4389,
+        4390
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Examples of restrictions that do not automatically transfer to other participant."
+    ],
+    [
+      [
+        4391,
+        4392
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Summoner retains shared-action control despite eidolon control-loss effect."
+    ],
+    [
+      [
+        4393,
+        4394,
+        4395,
+        4396,
+        4577,
+        4578,
+        4579,
+        4580
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Reload and initial/advanced/greater deeds granted at stated progression tier."
+    ],
+    [
+      [
+        4397
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Command an Animal check gates optional mythic spend."
+    ],
+    [
+      [
+        4398
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / vitality.recovery",
+      "First daily critical Make an Impression on wild animal recharges point."
+    ],
+    [
+      [
+        4411,
+        4412
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Enemy-relative familiar concealment or hidden state qualifies hex trigger."
+    ],
+    [
+      [
+        4413
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Cast or Sustain hex frightens qualifying adjacent enemy 1."
+    ],
+    [
+      [
+        4417
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate backlash immobilizes in addition to mild effects."
+    ],
+    [
+      [
+        4418
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.escape",
+      "Escape against deviation DC ends specified entrapment."
+    ],
+    [
+      [
+        4419,
+        4420
+      ],
+      "mechanical-dependency",
+      "condition.adjust / effect.duration",
+      "Severe backlash Stupefied 3 for 10 minutes then 1 until daily preparations."
+    ],
+    [
+      [
+        4421,
+        4422,
+        4423,
+        4424,
+        4425,
+        4426
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Classification-specific deviant feat choices, not universal grants."
+    ],
+    [
+      [
+        4436,
+        4438,
+        4439,
+        4441,
+        4444,
+        4454,
+        4455,
+        4456,
+        4457,
+        4458
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Conscious mind cantrips and surface/deeper/deepest spells at their specified progression."
+    ],
+    [
+      [
+        4437,
+        4440
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Apply Stunned 1 on stated critical failure or amped failure respectively."
+    ],
+    [
+      [
+        4442,
+        4443
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Amped Shatter Mind failure Stupefied 1 or critical failure 2 until start of next turn."
+    ],
+    [
+      [
+        4459
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Each Sustain allows one additional ally to receive benefit."
+    ],
+    [
+      [
+        4460,
+        4467
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Eidolon +2 circumstance save bonus against effects causing specified condition."
+    ],
+    [
+      [
+        4463,
+        4464,
+        4465,
+        4647,
+        4648,
+        4649,
+        4650,
+        4684,
+        4685
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Named checks gate mythic expenditure or specified once-daily critical-success recovery; distinguish spend from recharge."
+    ],
+    [
+      [
+        4468,
+        4469,
+        4470
+      ],
+      "mechanical-constraint",
+      "action.subordinate / movement.footprint",
+      "Air eidolon doubles distance of specified jump actions."
+    ],
+    [
+      [
+        4471,
+        4472,
+        4473
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Earth eidolon specified maneuver DC bonuses and saves against effects causing prone."
+    ],
+    [
+      [
+        4501
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.zone",
+      "Lantern Recall Knowledge status bonus limited to creatures within aura."
+    ],
+    [
+      [
+        4537
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Combine Elixirs allows specified drawback suppression, not unconditional removal."
+    ],
+    [
+      [
+        4541,
+        4542
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Doctrine selected exclusively."
+    ],
+    [
+      [
+        4581
+      ],
+      "mechanical-constraint",
+      "composition.predicate",
+      "Cursebound value determines curse penalty."
+    ],
+    [
+      [
+        4582
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Clumsy condition uses specified curse value."
+    ],
+    [
+      [
+        4599
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Battle Magic school mandatory for class archetype."
+    ],
+    [
+      [
+        4600,
+        4601,
+        4602
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.suppression",
+      "Class archetype explicitly removes named default class features."
+    ],
+    [
+      [
+        4603
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.choice",
+      "Sure Strike spell exchange constrained by same rank and once-per-round timing."
+    ],
+    [
+      [
+        4622,
+        4623
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Drain Life failure applies Drained 1 or critical failure 2, with stated temporary HP."
+    ],
+    [
+      [
+        4651
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Wizard Dedication illustrates sources sharing same spellbook."
+    ],
+    [
+      [
+        4674
+      ],
+      "mechanical-constraint",
+      "composition.resource-cost / composition.source-reference",
+      "Drain Bonded Item uses per spell rank per day rather than one total."
+    ],
+    [
+      [
+        4680
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Drained affects Constitution-based impulse attack and DC."
+    ],
+    [
+      [
+        4681,
+        4682
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Explanation of basic impulse functions; no new acquisition clause here."
+    ],
+    [
+      [
+        4687
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Deadly Simplicity granted only for eligible favored weapon or unarmed attack."
+    ],
+    [
+      [
+        4688
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Divine Defense clause applies at 13th level if feat acquired."
+    ],
+    [
+      [
+        4690,
+        4691
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Optional follow-up single action after critical Disarm or successful fabric Grapple; use specific movement outcome."
+    ],
+    [
+      [
+        4692
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Fabric Trip can target creatures two sizes larger."
+    ],
+    [
+      [
+        4701
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Qualifying enemy within 10 feet of familiar becomes off-guard until next turn, one per round."
+    ],
+    [
+      [
+        4704
+      ],
+      "mechanical-constraint",
+      "composition.predicate / composition.suppression",
+      "Cursebound stage governs weakness and suppression of spell resistance/immunity."
+    ],
+    [
+      [
+        4705
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Cursebound value times level reduces magical HP restoration."
+    ],
+    [
+      [
+        4708
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Hex trigger grants concealment to allies sharing familiar space until next turn."
+    ],
+    [
+      [
+        4771
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Adjacent enemy Will DC17 failure Frightened 1, one-hour immunity."
+    ],
+    [
+      [
+        4848
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Failed melee attack while mutagen active makes owner Clumsy 1 until next turn end."
+    ],
+    [
+      [
+        4858
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Immobilized while surrounded in foam."
+    ],
+    [
+      [
+        4859
+      ],
+      "mechanical-constraint",
+      "composition.grant / action.escape",
+      "Foam Escape DC15 or other specified removal options."
+    ],
+    [
+      [
+        4881
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Failure Slowed 1 while Sickened."
+    ],
+    [
+      [
+        4882
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure Blinded for one round."
+    ],
+    [
+      [
+        4883
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure Sickened 2 and Slowed 1 while sickened."
+    ],
+    [
+      [
+        4884
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Track item bonus while odor persists."
+    ],
+    [
+      [
+        4913
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical Reflex failure Dazzled until end of next turn."
+    ],
+    [
+      [
+        4927,
+        4928
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Higher flat-check DC for Concealed or Hidden supersedes plating flat check."
+    ],
+    [
+      [
+        4977
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Unactivated spoiled syrup inflicts Enfeebled 1 for 24 hours."
+    ]
+  ]
+}
