@@ -9,7 +9,7 @@ import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity,startActivityStep,finishActivityStep,interruptActivity } from '../resolution/activities.mjs';
 import { canDualWield,combineStrikePackets,weaponReady,monkFlurryWeaponEligible } from '../../playerRules';
 import { cannotAct,hasCondition } from '../../combatEngine';
-import { STRIKE,applyStrikeChange,finishStrikeDamage,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
+import { STRIKE,applyStrikeChange,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
 
 export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike'] as const;
@@ -51,7 +51,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  if(id==='hunted-shot'&&(!first.isRanged||first.reload!==0||first.id!==second.id))return ['Hunted Shot requires one reload-0 ranged weapon'];
  if((id==='hunted-shot'||id==='twin-takedown')&&a.huntedPreyId!==t.id)return ['Target must be hunted prey'];
  for(const w of [first,second]){
-   const issues=strikePilotIssues(state,a.id,t.id,w.id,geometry,'subordinate',0,false,STRIKE,id==='twin-feint');
+   const issues=strikePilotIssues(state,a.id,t.id,w.id,geometry,'subordinate',0,false,STRIKE,true);
    if(issues.length)return issues;
  }
  // Some critical specializations have immediate or choice-dependent effects
@@ -60,7 +60,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];pikeHit?:boolean;child?:{id:string;continuation:Json}};
+type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
  const selections=(invocation:EffectInvocation)=>{
@@ -103,6 +103,16 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
        if(dest&&target)append({changes:[{id:parent.id+':pike-shift',type:FORCED_STEP_EFFECT,entityId:target.id,source:invocation.action.definition.source,data:{...dest,originX:target.x,originY:target.y,originZ:target.zFt,actorId:saved.actorId}}]});
      }
    };
+   const finishCombined=(r:StrikeWindowResult):EventResolution=>{
+     append(r);
+     if(r.status==='pending'){saved.combined=r.continuation;return {...r,changes,events,trace,continuation:json(saved)};}
+     delete saved.combined;
+     return {status:r.status==='disrupted'||saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+   };
+   if(response&&saved.combined!==undefined){
+     if(saved.child||saved.activity.status==='running'||!saved.hits.length)throw Error('Invalid combined damage continuation');
+     return finishCombined(windows.resume(working,invocation.action,saved.combined,response,random));
+   }
    if(response){
      if(!saved.child||!saved.activity.active)throw Error('Missing active child');
      const r=windows.resume(working,invocation.action,saved.child.continuation,response,random);
@@ -119,14 +129,14 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
        saved.activity=done.activity;map(done.applyMapAdvance);break;
      }
      const weapon=actor?.weapons.find(w=>w.id===saved.weapons[index]);
-     if(!actor||!target||!weapon||strikePilotIssues(working,actor.id,target.id,weapon.id,geometry,'subordinate',0,false,STRIKE,saved.id==='pike-and-strike'||saved.id==='twin-feint').length){
+     if(!actor||!target||!weapon||strikePilotIssues(working,actor.id,target.id,weapon.id,geometry,'subordinate',0,false,STRIKE,true).length){
        const interrupted=interruptActivity(saved.activity,saved.activity.revision);
        saved.activity=interrupted.activity;map(interrupted.applyMapAdvance);break;
      }
      const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0,collectDamage:saved.id!=='pike-and-strike'&&saved.id!=='twin-feint',offGuard:saved.id==='twin-feint'&&index===1}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0,collectDamage:saved.id!=='pike-and-strike'&&saved.id!=='twin-feint',combinedDamageWindow:true,offGuard:saved.id==='twin-feint'&&index===1}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }
@@ -135,7 +145,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
      const amount=plan.packets.reduce((n,p)=>n+p.amount,0);
      events.push({id:parent.id+':activity-damage:before',type:'damage.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{amount,packets:json(plan.packets),hits:saved.hits.length}});
-     append(finishStrikeDamage(working,parent,plan,random));
+     return finishCombined(windows.combinedDamage(working,invocation.action,parent,plan,random));
    }
    return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
  }
