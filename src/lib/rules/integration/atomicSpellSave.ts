@@ -20,7 +20,7 @@ import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spell
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {checkLineAndCover,getTargetVisibilityState,hasCondition} from '../../combatEngine';
+import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {rollFormula} from '../../pf2eRules';
 import {rollSpellDamagePackets,addSpellStatusDamage,sorcerousPotency} from '../../spellEffects';
 import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
@@ -28,8 +28,8 @@ import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
-import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
-import {damageReactionCandidate} from './damageReactionEligibility';
+import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,paySaveHeroPoint,resolveSaveWithHeroPoint,type DamageDecision} from './nativeDamageWindows';
+import {recipientCapabilityIssue} from './atomicSpellSaveRecipients';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {composeSaveBatch} from './saveOutcomeBatch';
@@ -98,14 +98,6 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  }
-function recipientCapabilityIssue(state:readonly Combatant[],caster:Combatant,targetId:string,g:StrikeGeometry,area:boolean):string|undefined{
- const target=actorFor(state,targetId);
- if(!target||target.defeated||state.filter(c=>c.id===targetId).length!==1||(!area&&(target.side!=='enemy'||caster.id===target.id)))return 'Invalid recipient';
- const familiar=g.defensiveWindows&&!g.reviewedAuras&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId;
- if(!familiar&&(target.masterCombatantId||target.companionKind||state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon')))return 'Linked target not migrated';
- if((!g.defensiveWindows||g.reviewedAuras)&&(target.reactionAvailable&&hasCondition(target,'Magic Shield')||damageReactionCandidate(state,target.id,true)))return 'Defensive reaction window not migrated';
- if(!area&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden/undetected target selection not migrated';
-}
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string,windows?:ReturnType<typeof createDamageWindows>){
  const caster=actorFor(state,casterId)!;
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
@@ -129,7 +121,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const targets=targetPlan(state,request,spell,g);
      issue=targets.ok?castCapabilityIssue(state,selection,spell,plan.casterIndex,g,area):targets.reason;
      if(!issue&&targets.ok&&caster)for(const recipient of targets.plan.targets){
-       issue=recipientCapabilityIssue(state,caster,recipient.id,g,area);
+       issue=recipientCapabilityIssue(state,caster,recipient.id,g,area,spell);
        if(issue)break;
      }
    }
@@ -147,8 +139,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const perTarget=(id:string,key:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(suffix(key,id),type,data),targetIds:[id]});
      const sc=caster.spellcasters![plan.casterIndex],dc=resolveSpellDC(caster,sc.spellDC,sc.ability).total;
      const save=spell.saveType;
-     const windows=g.defensiveWindows&&!g.reviewedAuras?createDamageWindows(request,decisions):undefined;
-     const batch=composeSaveBatch<ReturnType<typeof resolveSpellSave>,'immune'|'visibility',ReturnType<typeof settle>>(state,caster.id,planned.plan.targets,{
+     const fortuneEnabled=g.outcomeWindows===true&&!g.reviewedAuras;
+     const defensiveEnabled=g.defensiveWindows===true&&!g.reviewedAuras;
+     const windows=defensiveEnabled||fortuneEnabled?createDamageWindows(request,decisions):undefined;
+     const batch=composeSaveBatch<ReturnType<typeof resolveSpellSave>&{heroPointSpent:boolean},'immune'|'visibility',ReturnType<typeof settle>>(state,caster.id,planned.plan.targets,{
        check:(preEffect,origin,recipient,_plan,die)=>{
          const immune=spellEffectImmunity(recipient,spell);
          if(immune.length||isImmuneToSpell(recipient,spell,origin.id,g.encounter.id)){
@@ -162,11 +156,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc,_plan.coverBonus?[{source:'area:cover',type:'circumstance',value:_plan.coverBonus}]:[],{effectClock})};
+         return {kind:'resolved',check:resolveSaveWithHeroPoint(recipient,natural=>resolveSpellSave(origin,recipient,spell,save,natural,dc,_plan.coverBonus?[{source:'area:cover',type:'circumstance',value:_plan.coverBonus}]:[],{effectClock}),die,windows,fortuneEnabled)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
-         const run=()=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,windows);
+         const run=()=>settle(paySaveHeroPoint(working,recipient.id,result.heroPointSpent),spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();
        }
      },roll);
@@ -177,7 +171,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        const target=actorFor(state,entry.recipient.id)!;
        const {check:result,basePackets:base,recoveryDice,settlement:preview}=entry;
        bloodDegree=result.degree;
-       changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...windows?.receipt(target.id)}});
+       changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...(result.heroPointSpent?{heroPointSpent:true}:{}),...windows?.receipt(target.id)}});
        events.push(perTarget(target.id,'save','check.degree',{subjectId:target.id,degree:result.degree}));
        if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push(perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}));
        if('boneArmor' in preview)for(const hit of preview.boneArmor?.hits??[]){
@@ -212,7 +206,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type==='spell.save-outcome'){
        const tape=[...(change.data.recoveryDice as readonly number[])];
        const windows=damageWindowsForReceipt(request,change.data);
-       const result=settle(state,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
+       const spent=change.data.heroPointSpent;
+       if(spent!==undefined&&(spent!==true||!g.outcomeWindows||g.reviewedAuras))throw Error('Unexpected save fortune expenditure');
+       const result=settle(paySaveHeroPoint(state,change.entityId,spent===true),spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
          const n=tape.shift();
          if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
          return n;
