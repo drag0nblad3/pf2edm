@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
 import { readSessionProgressRaw } from '../lib/campaigns/storageKeys';
@@ -203,7 +204,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
     const hasCandidate=party.some(p=>p.spellcasters.some(hasRestrictedSpellCandidate));
     if(!saved&&hasCandidate){
       try {
-        const existing=readSessionProgressRaw(localStorage,campaign.id,session.id)!==null;
+        const existing=readSessionProgressRaw(campaignStorage,campaign.id,session.id)!==null;
         if(existing)return {ok:false as const,reason:'unreadable-restricted-session-progress'};
       } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
     }

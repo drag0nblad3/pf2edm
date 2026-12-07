@@ -1,3 +1,4 @@
+import {campaignStorage} from './indexedSaveStorage';
 import type {LeadTimeWindow} from './explorationTime';
 import type { CharacterNote, ConditionInstance, ConsumableItem, ConversationScene, DailyResources, SessionModule, SpellcasterProfile, StoryChoiceRecord } from '../../types/pf2e';
 import type { SqueezeProgress } from '../rules/exploration/squeeze';
@@ -95,7 +96,7 @@ export interface SavedSessionProgress {
 
 export function loadSessionProgress(campaignId: string, session: SessionModule): SavedSessionProgress | null {
   try {
-    const raw = readSessionProgressRaw(localStorage, campaignId, session.id);
+    const raw = readSessionProgressRaw(campaignStorage, campaignId, session.id);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedSessionProgress;
     if (
@@ -115,24 +116,24 @@ export function loadSessionProgress(campaignId: string, session: SessionModule):
 export function clearSessionProgress(campaignId: string, sessionId: string) {
   try {
     const scopedKey = sessionProgressKey(campaignId, sessionId);
-    localStorage.removeItem(scopedKey);
+    campaignStorage.removeItem(scopedKey);
     const legacyKey = legacySessionProgressKey(campaignId, sessionId);
-    if (legacyKey !== null) localStorage.removeItem(legacyKey);
+    if (legacyKey !== null) campaignStorage.removeItem(legacyKey);
     const subPrefix = `${scopedKey}:`;
     const legacyPrefix = legacyKey === null ? null : `${legacyKey}:`;
-    const keysToRemove = matchingStorageKeys(localStorage, key => key.startsWith(subPrefix) || (legacyPrefix !== null && key.startsWith(legacyPrefix)));
-    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    const keysToRemove = matchingStorageKeys(campaignStorage, key => key.startsWith(subPrefix) || (legacyPrefix !== null && key.startsWith(legacyPrefix)));
+    keysToRemove.forEach((k) => campaignStorage.removeItem(k));
   } catch {
     // ignore storage errors
   }
 }
 
 export function saveSessionProgress(campaignId: string, session: SessionModule, payload: SavedSessionProgress): void {
-  localStorage.setItem(sessionProgressKey(campaignId, session.id), JSON.stringify(payload));
+  campaignStorage.setItem(sessionProgressKey(campaignId, session.id), JSON.stringify(payload));
   // Only prune obsolete combat checkpoints after the parent save succeeds.
   const parentKey = sessionProgressKey(campaignId, session.id);
   const combatPrefix = combatProgressPrefix(parentKey);
   const currentKey = combatProgressKey(parentKey, payload.currentNodeId, session.schemaVersion);
-  const obsolete = matchingStorageKeys(localStorage, key => key.startsWith(combatPrefix) && key !== currentKey);
-  for (const key of obsolete) localStorage.removeItem(key);
+  const obsolete = matchingStorageKeys(campaignStorage, key => key.startsWith(combatPrefix) && key !== currentKey);
+  for (const key of obsolete) campaignStorage.removeItem(key);
 }
