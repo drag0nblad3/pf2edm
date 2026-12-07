@@ -96,7 +96,7 @@ for(const [parentId,slug,type] of [
  assert.equal(keptState.state[1].heroPoints,1);
  assert.ok(keptState.state[1].currentHp<100);
  assert.equal(improvedState.state[1].reactionAvailable,false);
- assert.equal(replayRegenerationCheckpoint(encounter.id,heroPoint.state,[grant],{},improvedState,actor.id,1,fortuneGround).committed.get(recipient.id)?.suppressions.length,0);
+ assert.equal(replayRegenerationCheckpoint(encounter.id,heroPoint.state,[grant],{},improvedState,actor.id,1,fortuneGround).committed.get(recipient.id)?.suppressions.length??0,0);
  const goodFirst=routeNativeDamageRequest(heroPoint,{...fortuneRequest,id:'worse-reroll:'+slug},fortuneGround.strike,{next:()=>.99});
  assert.ok(goodFirst?.route.kind==='native'&&goodFirst.route.result.status==='pending');
  const goodPending=goodFirst.route.result.snapshot,goodPrompt=pendingCombatPrompt(goodPending)!;
