@@ -5,7 +5,7 @@ import {bindEncounterRegeneration} from '../src/lib/rules/integration/nativeRege
 import census from '../src/data/compendium/regeneration-census.json';
 import type {Combatant} from '../src/types/pf2e';
 import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,standRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeRequest,standRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
@@ -186,4 +186,36 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
  assert.equal(dispatchCombatAction(start,request,0,foreign,new SeededRandom(42)).snapshot.revision,0);
  const wrongClock={...geom,strike:{...geom.strike,regeneration:{...authority,recipientTurnIndices:new Map<string,number>()}}};
  assert.equal(dispatchCombatAction(start,request,0,wrongClock,new SeededRandom(42)).snapshot.revision,0);
+}
+
+// Headless static grant fixture: a real defensive window must keep the
+// same independent authority and suppress only damage surviving hardness.
+{
+ const encounterId='regen-strike-window',recipient:Combatant={...hero,currentHp:100,maxHp:100,conditions:[{name:'Magic Shield',value:100}]};
+ const attacker={...enemy,currentHp:100,maxHp:100};
+ const grant={recipientId:recipient.id,sourceId:'fixture:regen-shield',amount:5,deactivationTypes:['slashing'],activation:'active' as const};
+ const authority={encounterId,grants:[grant],recipientTurnIndices:new Map([[recipient.id,0]])};
+ const encounter={...ordinaryGeometry.encounter,id:encounterId};
+ const geom={...ordinaryGeometry,encounter,strike:{...ordinaryGeometry.strike,encounter,turnOwnerId:enemy.id,defensiveWindows:true,regeneration:authority}};
+ const initial=initialCombatantSnapshot([attacker,recipient]);
+ const request=strikeRequest('regen-shield-window',enemy.id,recipient.id,'sword');
+ const offered=dispatchCombatAction(initial,request,0,geom,new SeededRandom(42));
+ assert.ok(offered.snapshot.pending,JSON.stringify(offered.route));
+ const prompt=pendingCombatPrompt(offered.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:magic-shield-block');
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const saved=JSON.parse(JSON.stringify(offered.snapshot)) as typeof initial;
+ const restore=(s:typeof initial)=>replayRegenerationCheckpoint(encounterId,initial.state,[grant],{},s,enemy.id,1,geom);
+ assert.equal(restore(saved).pending?.size,0);
+ const absent={...geom,strike:{...geom.strike,regeneration:undefined}};
+ const denied=resumeCombatAction(saved,decline,saved.revision,absent,new SeededRandom(123));
+ assert.equal(denied.snapshot.revision,saved.revision);
+ assert.ok(denied.snapshot.pending);
+ const blocked=resumeCombatAction(saved,accept,saved.revision,geom,new SeededRandom(123));
+ const plain=resumeCombatAction(saved,decline,saved.revision,geom,new SeededRandom(123));
+ assert.ok(blocked.route.route==='resolver'&&blocked.route.result.status==='completed',JSON.stringify(blocked.route));
+ assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='completed',JSON.stringify(plain.route));
+ assert.equal(blocked.snapshot.state[1].currentHp,100);
+ assert.deepEqual(restore(blocked.snapshot).committed.get(recipient.id)?.suppressions,[]);
+ assert.equal(restore(plain.snapshot).committed.get(recipient.id)?.suppressions[0].throughTurnEnd,1);
 }

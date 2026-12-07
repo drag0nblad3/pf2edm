@@ -5,7 +5,7 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {planPersistentDamageBatch} from './persistentDamage';
-import {nativeRegenerationIssue,createNativeRegenerationLifecycle} from './nativeRegenerationAuthority';
+import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {applyCombatDamage,type CombatDamageInput,type RegenerationDamageAuthority} from './combatDamage';
 import {oracleCurseFireDamage} from '../../oracleClass';
 import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
@@ -95,6 +95,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt()};
 }
 function resolver(r:ActionRequest,g:NativeTurnGeometry){
+ const regenerationKey=staticRegenerationAuthorityKey(g.regeneration);
+ const phaseKind=regenerationKey?'turn-damage-v2:'+regenerationKey:'turn-damage-v2';
  const registry=new RuleRegistry();registry.registerAction(definition);
  const issues=(state:readonly Combatant[])=>{const message=capabilityIssue(state,r,g);return message?[{code:'turn-boundary-unavailable',ruleId:END_TURN,message}]:[];};
  const run=(state:readonly Combatant[],rng:RandomSource,decisions:readonly DamageDecision[])=>{
@@ -107,8 +109,8 @@ function resolver(r:ActionRequest,g:NativeTurnGeometry){
   validate:state=>issues(state),effectSupport:state=>issues(state),pay:()=>[],
   onStart:()=>({status:'continue',changes:[],events:[],trace:[]}),
   resolve(){throw Error('Turn boundary requires phased resolution');},
-  resolvePhased:(state,_action,rng)=>damagePhase('turn-damage-v2',rng,(tape,decisions)=>run(state,tape,decisions)),
-  resumeResolution:(state,_action,value,choice,rng,history)=>resumeDamagePhase('turn-damage-v2',rng,value,choice,history,(tape,decisions)=>run(state,tape,decisions)),
+  resolvePhased:(state,_action,rng)=>damagePhase(phaseKind,rng,(tape,decisions)=>run(state,tape,decisions)),
+  resumeResolution:(state,_action,value,choice,rng,history)=>resumeDamagePhase(phaseKind,rng,value,choice,history,(tape,decisions)=>run(state,tape,decisions)),
   mutate(state,change){
    if(change.type!=='lifecycle.turn-boundary'||change.entityId!==r.actorId||change.id!==r.id+':boundary')throw Error('Invalid turn boundary change');
    const tape=[...(change.data.tape as readonly number[])];
