@@ -43,24 +43,41 @@
         9,
         10
       ],
-      "kind": "legacy-reviewed-profile"
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "328dd13612c4f7a5f3af7b8011ad5a3a2657df526f1c54a63603346607481d7f"
     },
     {
       "id": "spells:J7Y7tl0bbdz7TcCc",
       "ranks": [
         1,
         2,
-        3
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
-      "kind": "legacy-reviewed-profile"
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4"
     },
     {
       "id": "spells:CQb8HtQ1BPeZmu9h",
       "ranks": [
         2,
-        3
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
-      "kind": "legacy-reviewed-profile"
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "f3f1fbee90384e79ef8ee2e37da8d76feac481502bcc53ea8fd7ee4e46eac6ad"
     },
     {
       "id": "spells:4gBIw4IDrSfFHik4",
