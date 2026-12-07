@@ -630,7 +630,7 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
+  const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeDamageFeat}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
   const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
@@ -712,7 +712,7 @@ function useTacticalBoardController({
     const r=runEnginePlan('Whispers of Weakness (1◆)',s=>planWhispersOfWeakness(s,activeCombatant.id,turnOwner.id,target.id));
     if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Whispers of Weakness (1◆)',detail:r.detail+' Cursebound +1.'});
   };
-  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall:(actorId,targetId)=>setRecallSelection({targetId,hunterId:actorId}), spawnVfx });
+  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall:(actorId,targetId)=>setRecallSelection({targetId,hunterId:actorId}), spawnVfx });
 
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler

@@ -1,3 +1,4 @@
+import {routeNativeAuthoredDamageFeat} from '../lib/rules/integration/nativeAuthoredDamageFeat';
 import {routeNativeDamageRequest} from '../lib/rules/integration/nativeDamageRequest';
 import {routeNativeAuthoredDamageItem} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {routeNativeBlast,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
@@ -64,7 +65,13 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     }
     return true;
  };
- return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem};
+ const tryNativeDamageFeat=(featId:string,targetId:string)=>{
+    const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
+    const route=routeNativeAuthoredDamageFeat(combatantSnapshot,'board:feat-damage:'+(++pilotSequence.current),activeCombatant.id,targetId,featId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported')return false;
+    publishNativeActivity(route.result);return true;
+ };
+ return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeDamageFeat};
 }
 
 /** Reconstruct only known native binders from the original committed state

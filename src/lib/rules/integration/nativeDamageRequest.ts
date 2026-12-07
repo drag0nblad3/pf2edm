@@ -1,3 +1,4 @@
+import {routeNativeAuthoredDamageFeat} from './nativeAuthoredDamageFeat';
 import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAuthoredDamageItem';
 import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from './nativeElementalBlast';
@@ -25,6 +26,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId)throw Error('Invalid pending damage item');
    route=routeNativeAuthoredDamageItem(snapshot,id,actorId,targetId,itemId,g,random,decision);
+ }else if(actionId.startsWith('custom-feat:')){
+   const featId=choices?.featId;
+   if(typeof featId!=='string'||actionId!=='custom-feat:'+featId)throw Error('Invalid custom feat source');
+   route=routeNativeAuthoredDamageFeat(snapshot,id,actorId,targetId,featId,g,random,decision);
  }else if(actionId===ELEMENTAL_BLAST){
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
