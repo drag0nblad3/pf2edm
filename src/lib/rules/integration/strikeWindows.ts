@@ -218,8 +218,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const plan=phase.plan;
- // Keep the original packets; settlement recomputes deterministic IWR once
- // and applies the approved hardness afterwards. Do not mitigate reduced packets again.
+ // Keep original packets: settle IWR once, then apply hardness.
  if(!accepted){const a=target(state,plan.attackerId);const mitigated=resolveDamagePackets(t,plan.packets,a?.exploitedVulnerability?.targetId===t.id?a.exploitedVulnerability:undefined,plan.damageSource);
    const next=event(phase.input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};

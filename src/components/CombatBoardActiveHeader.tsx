@@ -24,7 +24,6 @@ import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
 import { buildCombatantInspect } from './InspectOverlay';
 import { CombatAvatarThumb } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
-
 export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewContext}) {
   const { encounter, inspect, longPressProps, restored, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, rageChoice, setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, lightSources, darknessZones, centerCameraOn, pendingSpellCast, pendingReaction, pendingHeroReroll, showAdjudicate, setShowAdjudicate, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, activeActionsRemaining, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spendActions, sustainAura, canSustainAura, cackleAura, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, castElementalBlast, startRage, handleClassFeat, canRetch, retch, handleEndTurn } = context;
   if(!activeCombatant)return null;
@@ -34,9 +33,9 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                 const activeSummary = getCombatantConditionSummary(activeCombatant, false);
                 const heroLp = longPressProps(() => buildCombatantInspect(activeCombatant, false));
                 return (
-                  <div className="px-2.5 py-1.5 border-b border-white/10 shrink-0 space-y-1 bg-[#161B26]">
-                    <div className="flex items-center justify-between gap-2">
-                      <button
+        <div className="px-2.5 py-1.5 border-b border-white/10 shrink-0 space-y-1 bg-[#161B26]">
+        <div className="flex items-center justify-between gap-2">
+        <button
                         type="button"
                         {...heroLp}
                         onClick={() => centerCameraOn(activeCombatant.x, activeCombatant.y)}
@@ -49,21 +48,20 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                           color={activeCombatant.tokenColor}
                           className="w-7 h-7 ring-1 ring-[#E5B85C]/80 shrink-0"
                         />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 min-w-0">
+        <div className="min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
                             <span className="font-display text-sm font-bold text-[#F3F4F6] truncate">
-                              {activeCombatant.name}
+        {activeCombatant.name}
                             </span>
                             <CombatBoardActionPips context={context}/>
                           </div>
-                          <div className="text-[10px] text-[#9CA3AF] font-mono tabular-nums truncate">
+        <div className="text-[10px] text-[#9CA3AF] font-mono tabular-nums truncate">
                             HP {activeCombatant.currentHp}/{activeCombatant.maxHp} · AC {activeCombatant.ac}
                             {!activeCombatant.masterCombatantId && ` · HPt ${activeCombatant.heroPoints}`}
                           </div>
                         </div>
                       </button>
-
-                      <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => setShowAdjudicate((v) => !v)}
@@ -85,7 +83,6 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                         </button>
                       </div>
                     </div>
-
                     {(activeCombatant.hasReactiveStrike||activeCombatant.preparedAidForId||activeCombatant.conditions.some(c=>c.name==='Uplifting Overture'))&&<div className="flex flex-wrap items-center gap-1 text-xs">{activeCombatant.hasReactiveStrike&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveReactiveStrike:!c.reserveReactiveStrike}:c))}>Reactive Strike: {activeCombatant.reserveReactiveStrike?'reserved':'automatic'}</button>}{(activeCombatant.preparedAidForId||activeCombatant.conditions.some(c=>c.name==='Uplifting Overture'))&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveAid:!c.reserveAid}:c))}>Aid: {activeCombatant.reserveAid?'reserved':'automatic'}</button>}</div>}
                     {activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-40" disabled={!canRetch(activeCombatant)} onClick={()=>retch(activeCombatant)}>Retch (1◆)</button>}
                     {activeCombatant.className?.toLowerCase()==='psychic'&&<div className="flex items-center gap-2 text-xs"><span>Psyche: {activeCombatant.psychicPsyche?.activeTurns?('unleashed ('+activeCombatant.psychicPsyche.activeTurns+' turns)'):activeCombatant.psychicPsyche?.recoveryTurns?('recovering ('+activeCombatant.psychicPsyche.recoveryTurns+' turns)'):'calm'}</span>{canUnleashPsyche(activeCombatant)&&<button type="button" className="border rounded px-2 py-1 text-[#E5B85C]" disabled={checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id} onClick={()=>{if(pilotBusyRef.current||!canUnleashPsyche(activeCombatant))return;setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?unleashPsyche(c):c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Unleash Psyche',detail:'Psychic damage bonus active for two rounds.'});}}>Unleash Psyche (free)</button>}</div>}
