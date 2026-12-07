@@ -1,3 +1,5 @@
+import {runSequentialActivity} from './sequentialActivity';
+import {createActivity} from '../resolution/activities.mjs';
 import type { Combatant, CombatEncounterData, ConditionInstance, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -357,52 +359,42 @@ function planScamperMove(state: readonly Combatant[], actorId: string, x: number
   return { move: plan };
 }
 
-type SavedScamper = { kind: 'scamper-v1'; childId: string; move: ResolvedMove; childContinuation: Json };
+type SavedScamper={kind:'scamper-v2';activity:ReturnType<typeof createActivity>;move:ResolvedMove;child?:{id:string;continuation:Json}};
 
-export function createScamperHandler(
-  geometry: GroundGeometry | undefined,
-  mutate: MutationPort<Combatant[]>,
-  movement: EffectHandler<Combatant[]>,
-  stride: ActionDefinition,
-): EffectHandler<Combatant[]> {
-  const coords = (i: EffectInvocation) => ({ x: Number(i.action.context.facts['scamper.x'] ?? NaN), y: Number(i.action.context.facts['scamper.y'] ?? NaN) });
-  const validate = (state: readonly Combatant[], invocation: EffectInvocation): RuleIssue[] => {
-    const { x, y } = coords(invocation);
-    const { issue } = planScamperMove(state, invocation.action.context.actorId, x, y, geometry);
-    return issue ? [{ code: 'scamper-unavailable', ruleId: SCAMPER, message: issue, source: scamperSource }] : [];
-  };
-  const endChange = (id: string, actorId: string): StateChange => ({ id: id + ':scamper-end', type: 'ancestry.scamper-end', entityId: actorId, source: scamperSource, data: {} });
-  return {
-    type: SCAMPER,
-    validate,
-    begin(state, invocation, random): EventResolution {
-      const parent = invocation.action.context.instance;
-      const { x, y } = coords(invocation);
-      const { issue, move } = planScamperMove(state, invocation.action.context.actorId, x, y, geometry);
-      if (issue || !move || !parent) throw Error(issue ?? 'Scamper unavailable');
-      const start: StateChange = { id: invocation.occurrenceId + ':scamper-start', type: 'ancestry.scamper-start', entityId: parent.actorId, source: scamperSource, data: {} };
-      const withScamper = mutate(state, start);
-      const childId = invocation.occurrenceId + ':stride';
-      const childInv = activityChildInvocation(parent, childId, stride, movementChildFacts(move));
-      const res = movement.begin(withScamper, childInv, random);
-      if (res.status === 'pending') {
-        const saved: SavedScamper = { kind: 'scamper-v1', childId, move, childContinuation: res.continuation };
-        return { ...res, changes: [start, ...(res.changes??[])], continuation: json(saved) };
-      }
-      return { ...res, changes: [start, ...res.changes, endChange(invocation.occurrenceId, parent.actorId)] };
-    },
-    resume(state, invocation, value: Json, decision: ReactionDecision, random: RandomSource): EventResolution {
-      const parent = invocation.action.context.instance;
-      const saved = value as unknown as SavedScamper;
-      if (!parent || saved?.kind !== 'scamper-v1') throw Error('Invalid Scamper continuation');
-      const childInv = activityChildInvocation(parent, saved.childId, stride, movementChildFacts(saved.move));
-      const res = movement.resume!(state, childInv, saved.childContinuation, decision, random);
-      if (res.status === 'pending') {
-        return { ...res, continuation: json({ ...saved, childContinuation: res.continuation }) };
-      }
-      return { ...res, changes: [...res.changes, endChange(invocation.occurrenceId, parent.actorId)] };
-    },
-  };
+export function createScamperHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,
+ movement:EffectHandler<Combatant[]>,stride:ActionDefinition):EffectHandler<Combatant[]>{
+ const coords=(i:EffectInvocation)=>({x:Number(i.action.context.facts['scamper.x']??NaN),y:Number(i.action.context.facts['scamper.y']??NaN)});
+ const plan={id:'scamper',mapTiming:'sequential' as const,steps:[{actionId:stride.id,binding:{intent:'move'}}]};
+ const validate=(state:readonly Combatant[],i:EffectInvocation):RuleIssue[]=>{
+  const {x,y}=coords(i),{issue}=planScamperMove(state,i.action.context.actorId,x,y,geometry);
+  return issue?[{code:'scamper-unavailable',ruleId:SCAMPER,message:issue,source:scamperSource}]:[];
+ };
+ function run(state:readonly Combatant[],i:EffectInvocation,saved:SavedScamper,random:RandomSource,response?:ReactionDecision):EventResolution{
+  const parent=i.action.context.instance,{x,y}=coords(i);
+  if(!parent||saved.activity?.instanceId!==parent.id||JSON.stringify(saved.activity.plan)!==JSON.stringify(plan)||
+    saved.move?.route!=='resolver'||saved.move.x!==x||saved.move.y!==y||saved.move.path.at(-1)!==x+','+y)
+   throw Error('Invalid Scamper continuation');
+  const child=(id:string)=>activityChildInvocation(parent,id,stride,movementChildFacts(saved.move));
+  const marker=(phase:'start'|'end'):StateChange=>({id:i.occurrenceId+':scamper-'+phase,
+   type:'ancestry.scamper-'+phase,entityId:parent.actorId,source:scamperSource,data:{}});
+  return runSequentialActivity(state,saved,{
+   mutate,
+   initialize(){return {changes:[marker('start')]};},
+   prepare(){return 'ready';},
+   begin(working,_saved,_index,id,rng){return movement.begin(working,child(id),rng);},
+   resume(working,_saved,_index,id,continuation,decision,rng){return movement.resume!(working,child(id),continuation,decision,rng);},
+   finalize(){return {changes:[marker('end')]};}
+  },random,response);
+ }
+ return {type:SCAMPER,validate,begin(state,i,random){
+  const parent=i.action.context.instance,{x,y}=coords(i),{issue,move}=planScamperMove(state,i.action.context.actorId,x,y,geometry);
+  if(issue||!move||!parent)throw Error(issue??'Scamper unavailable');
+  return run(state,i,{kind:'scamper-v2',activity:createActivity(plan,parent.id),move},random);
+ },resume(state,i,value,decision,random){
+  const saved=structuredClone(value) as unknown as SavedScamper;
+  if(saved?.kind!=='scamper-v2')throw Error('Invalid Scamper continuation');
+  return run(state,i,saved,random,decision);
+ }};
 }
 
 export function applyAncestryActionChange(state: readonly Combatant[], change: StateChange): Combatant[] {
