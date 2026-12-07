@@ -138,7 +138,7 @@ const RAW_S9_LEDGER_VAULT_ENCOUNTER: CombatEncounterData = {
       name: 'Silk-Veiled Denizen of Leng Broker',
       spawnX: 11,
       spawnY: 16,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianCultist,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.denizenOfLeng,
       falseRecallFact: 'Denizens of Leng are frail human merchants relying solely on hired guards.',
     }),
   ],

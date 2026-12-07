@@ -9,7 +9,7 @@ import {
 } from './sessionThirteenEncounters';
 
 const sphinxRiverDocksMap = FUTURE_SESSION_BATTLEMAPS.sphinxRiverDocksMap;
-const sothisSpireMap = FUTURE_SESSION_BATTLEMAPS.sothisSpireMap;
+const colonnadeLawMap = FUTURE_SESSION_BATTLEMAPS.colonnadeLawMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. ARRIVAL BRIEFING: VENTURE-CAPTAIN NORDEN BALENTIIR AT SOTHIS DOCKS
@@ -138,7 +138,7 @@ export const nodes: Record<string, SessionNode> = {
         name: 'High Sun-Scholar Nefreti',
         role: 'Keeper of the Lotus Quarter Archives',
         appearance: 'Crisp white linen robes trimmed in lapis-lazuli beadwork, carrying an ivory stylus and a royal Sothis charter seal.',
-        portraitUrl: NPC_GENERATED_PORTRAITS.oysterBaron,
+        portraitUrl: NPC_GENERATED_PORTRAITS.sunScholarNefreti,
         perceptionDC: 29,
         willDC: 29,
         discoverySkills: [
@@ -182,7 +182,7 @@ export const nodes: Record<string, SessionNode> = {
         name: 'River-Captain Khafra',
         role: 'Sphinx River Barge-Guild Warden',
         appearance: 'Sun-bronzed veteran sailor with coiled rope scars, a curved bronze khopesh, and a sharp whistle tucked in his sash.',
-        portraitUrl: NPC_GENERATED_PORTRAITS.bargePilotOren,
+        portraitUrl: NPC_GENERATED_PORTRAITS.riverCaptainKhafra,
         perceptionDC: 28,
         willDC: 28,
         discoverySkills: [
@@ -272,7 +272,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'The Lotus Colonnade: Threshold of the Awakening Spire',
     location: 'Sothis · Lotus Quarter Colonnade',
-    backdropUrl: sothisSpireMap,
+    backdropUrl: colonnadeLawMap,
     narration:
       'Towering lotus-capital columns cast cool stripes of shadow across the avenue leading to the Sothis Resonance Spire. Ahead, shimmering golden lines of planar geometry flicker between the pillars where Axis Aeon auditors stand watch—while an ancient four-dial sandstone Solar Plinth hums gently beside the outer archway.',
     allowExplorationActivityPick: true,

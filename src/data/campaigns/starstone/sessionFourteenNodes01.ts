@@ -8,6 +8,7 @@ import {
 
 const watiTombMap = FUTURE_SESSION_BATTLEMAPS.watiTombMap;
 const watiCryptSanctumMap = FUTURE_SESSION_BATTLEMAPS.watiCryptSanctumMap;
+const canopicCisternMap = FUTURE_SESSION_BATTLEMAPS.canopicCisternMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. BRIEFING: ARCHIVIST TESSA VANE AT THE NECROPOLIS OF WATI
@@ -141,7 +142,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'Western Wing: Rim of the Canopic Cistern',
     location: 'Wati Necropolis · Alchemical Embalming Vault',
-    backdropUrl: watiTombMap,
+    backdropUrl: canopicCisternMap,
     narration:
       'Sharp scents of cedar oil, natron, and caustic acid waft from a broad sunken embalming basin. Something colossal—and silently hungry—sloshes behind the far canopic pillars!',
     allowExplorationActivityPick: true,

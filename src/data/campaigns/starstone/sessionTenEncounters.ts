@@ -257,7 +257,7 @@ const RAW_S10_CHASM_BOARDERS_ENCOUNTER: CombatEncounterData = {
       name: 'Canyon-Mist Bodach (West)',
       spawnX: 9,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.canyonBodach,
       falseRecallFact: 'Bodachs are harmless ghost illusions that disperse in bright rail-lantern light.',
     }),
     instantiateCreature({
@@ -266,7 +266,7 @@ const RAW_S10_CHASM_BOARDERS_ENCOUNTER: CombatEncounterData = {
       name: 'Canyon-Mist Bodach (East)',
       spawnX: 14,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.canyonBodach,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:RJFpwZIGbuOuCtXr',
@@ -274,7 +274,7 @@ const RAW_S10_CHASM_BOARDERS_ENCOUNTER: CombatEncounterData = {
       name: 'Cinder-Mane Elananx (West)',
       spawnX: 9,
       spawnY: 18,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.dweomercat,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cinderElananx,
       falseRecallFact: 'Elananxes are ordinary Mana Wastes lynx with no fiery pounce.',
     }),
     instantiateCreature({
@@ -283,7 +283,7 @@ const RAW_S10_CHASM_BOARDERS_ENCOUNTER: CombatEncounterData = {
       name: 'Cinder-Mane Elananx (East)',
       spawnX: 14,
       spawnY: 18,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.dweomercat,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cinderElananx,
     }),
   ],
   flagEffects: [

@@ -76,5 +76,17 @@ export function starstoneSessionNpcTies(campaign: CampaignState, sessionNumber: 
   ) {
     ties.push('High Sun-Scholar Nefreti (Friendly)');
   }
+  if (sessionFlags.includes('s17_breakwater_climax_won') || sessionFlags.includes('s20_fleet_recall_ordered')) {
+    ties.push('Venture-Captain Calisro Benarry (Helpful)');
+  }
+  if (sessionFlags.includes('s18_failsafe_codex_recovered') || sessionFlags.includes('s20_absalom_vault_reinforced')) {
+    ties.push('Master Sorrina Westyr (Helpful)');
+  }
+  if (sessionFlags.includes('s19_prime_cipher_claimed')) {
+    ties.push('Master Kreighton Shaine (Helpful)');
+  }
+  if (sessionFlags.includes('s18_failsafe_codex_recovered')) {
+    ties.push('Field-Archivist Lyra Morn (Grateful)');
+  }
   return ties;
 }

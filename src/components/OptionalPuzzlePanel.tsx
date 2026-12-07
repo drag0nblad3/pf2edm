@@ -16,7 +16,7 @@ import { bypassOutcome } from '../lib/optionalPuzzleMechanics';
 export interface OptionalPuzzleSolvePayload {
   flag: string;
   noticesSeedId?: string;
-  lootReward?: { name: string; gpValue: number; description: string };
+  lootReward?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
   detail: string;
 }
 

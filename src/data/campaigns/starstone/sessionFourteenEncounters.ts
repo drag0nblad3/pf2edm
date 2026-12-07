@@ -11,6 +11,7 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 const watiTombMap = FUTURE_SESSION_BATTLEMAPS.watiTombMap;
 const watiCryptSanctumMap = FUTURE_SESSION_BATTLEMAPS.watiCryptSanctumMap;
+const canopicCisternMap = FUTURE_SESSION_BATTLEMAPS.canopicCisternMap;
 
 function buildWatiTombFlipMatTiles(): GridTile[] {
   const tiles: GridTile[] = [];
@@ -137,7 +138,7 @@ const RAW_S14_CANOPIC_CISTERN_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s14-cis-1', x: 5, y: 21, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Everflame Crypt Brazier (West)' },
     { id: 'ls-s14-cis-2', x: 18, y: 21, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Everflame Crypt Brazier (East)' },
   ],
-  backgroundMapUrl: watiTombMap,
+  backgroundMapUrl: canopicCisternMap,
   terrainTiles: buildWatiTombFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
@@ -232,7 +233,7 @@ const RAW_S14_SCARAB_GALLERY_ENCOUNTER: CombatEncounterData = {
       name: 'Crypt Greater Herexen (West)',
       spawnX: 7,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.skeletonGuard,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.greaterHerexen,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:ZlAzJNsHYz1ZtMVK',
@@ -240,7 +241,7 @@ const RAW_S14_SCARAB_GALLERY_ENCOUNTER: CombatEncounterData = {
       name: 'Crypt Greater Herexen (Center)',
       spawnX: 11,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.skeletonGuard,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.greaterHerexen,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:ZlAzJNsHYz1ZtMVK',
@@ -248,7 +249,7 @@ const RAW_S14_SCARAB_GALLERY_ENCOUNTER: CombatEncounterData = {
       name: 'Crypt Greater Herexen (East)',
       spawnX: 16,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.skeletonGuard,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.greaterHerexen,
     }),
   ],
   flagEffects: [
@@ -300,7 +301,7 @@ const RAW_S14_BURIED_COURT_ENCOUNTER: CombatEncounterData = {
       name: 'Royal Tomb Unrisen (West)',
       spawnX: 8,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianMummy,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tombUnrisen,
       falseRecallFact: 'Unrisen are frail skeletal scribes without bone-rending strength.',
     }),
     instantiateCreature({
@@ -309,7 +310,7 @@ const RAW_S14_BURIED_COURT_ENCOUNTER: CombatEncounterData = {
       name: 'Royal Tomb Unrisen (East)',
       spawnX: 15,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianMummy,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tombUnrisen,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:LN7MXD38Zs2bDoW6',
@@ -378,7 +379,7 @@ const RAW_S14_SINGING_SCARAB_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Tomb-Sovereign Vanyver',
       spawnX: 14,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.undeadSpecter,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tombVanyver,
       falseRecallFact: 'Vanyvers are sluggish terrestrial undead that cannot unleash shadow energies.',
     }),
     instantiateCreature({

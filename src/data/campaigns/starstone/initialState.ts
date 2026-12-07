@@ -18,6 +18,10 @@ import { INITIAL_SESSION_THIRTEEN } from './sessionThirteen';
 import { INITIAL_SESSION_FOURTEEN } from './sessionFourteen';
 import { INITIAL_SESSION_FIFTEEN } from './sessionFifteen';
 import { INITIAL_SESSION_SIXTEEN } from './sessionSixteen';
+import { INITIAL_SESSION_SEVENTEEN } from './sessionSeventeen';
+import { INITIAL_SESSION_EIGHTEEN } from './sessionEighteen';
+import { INITIAL_SESSION_NINETEEN } from './sessionNineteen';
+import { INITIAL_SESSION_TWENTY } from './sessionTwenty';
 import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
@@ -198,6 +202,10 @@ export function createInitialCampaignState(): CampaignState {
       INITIAL_SESSION_FOURTEEN,
       INITIAL_SESSION_FIFTEEN,
       INITIAL_SESSION_SIXTEEN,
+      INITIAL_SESSION_SEVENTEEN,
+      INITIAL_SESSION_EIGHTEEN,
+      INITIAL_SESSION_NINETEEN,
+      INITIAL_SESSION_TWENTY,
     ],
     completedSessions: [],
     activeSessionId: null,

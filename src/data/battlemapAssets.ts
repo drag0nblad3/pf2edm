@@ -64,6 +64,8 @@ import oasisTerracesMap from '../assets/images/oasis_terraces_battlemap_17965934
 import skyPavilionMap from '../assets/images/sky_pavilion_battlemap_1796593429426.jpg';
 import boilerCarMap from '../assets/images/boiler_car_battlemap_1796594495031.jpg';
 import crystalBurrowMap from '../assets/images/crystal_burrow_battlemap_1796594495454.jpg';
+import colonnadeLawMap from '../assets/images/colonnade_law_battlemap_1796596550211.jpg';
+import canopicCisternMap from '../assets/images/canopic_cistern_battlemap_1796596552425.jpg';
 
 export const FUTURE_SESSION_BATTLEMAPS = {
   precipiceTownhouseMap,
@@ -132,6 +134,8 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   skyPavilionMap,
   boilerCarMap,
   crystalBurrowMap,
+  colonnadeLawMap,
+  canopicCisternMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -225,6 +229,9 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('diobel') || h.includes('cove') || h.includes('brig') || h.includes('smuggler')) return diobelCoveMap;
   if (h.includes('sluice_gate') || h.includes('gearworks') || h.includes('warden_solo')) return sluiceGateGearworksMap;
   if (h.includes('seawall_lock') || h.includes('breakwater')) return escadarSeawallLockMap;
+  if (h.includes('canopic_cistern') || h.includes('embalming_vault') || h.includes('embalming_basin')) {
+    return canopicCisternMap;
+  }
   if (h.includes('sea_cistern') || h.includes('cistern')) return escadarSeaCisternMap;
   if (h.includes('cliff_seacave') || h.includes('seacave')) return escadarCliffSeacaveMap;
   if (h.includes('slag_flume') || h.includes('runoff_flume')) return alkenstarSlagFlumeMap;
@@ -275,7 +282,10 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('pharaoh_observatory') || h.includes('observatory') || h.includes('parched_dunes') || h.includes('mirror')) {
     return pharaohObservatoryMap;
   }
-  if (h.includes('sphinx_river') || h.includes('sothis_docks') || h.includes('colonnade_of_law')) {
+  if (h.includes('colonnade_of_law') || h.includes('colonnade_law') || h.includes('lotus_colonnade')) {
+    return colonnadeLawMap;
+  }
+  if (h.includes('sphinx_river') || h.includes('sothis_docks')) {
     return sphinxRiverDocksMap;
   }
   if (h.includes('sothis') || h.includes('obelisk') || h.includes('spire') || h.includes('pharaoh') || h.includes('osirion')) return sothisSpireMap;

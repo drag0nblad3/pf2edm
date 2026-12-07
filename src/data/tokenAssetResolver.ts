@@ -47,6 +47,7 @@ import npcShipwreckCartographer from '../assets/images/npc_shipwreck_cartographe
 import npcEscadarWatchCaptain from '../assets/images/npc_escadar_watch_captain_1796334965003.jpg';
 
 import {resolveBroadTokenFallback} from './tokenAssetFallback';
+import {resolveEncounterTokenExpansion} from './tokenAssetCatalogExpansion';
 import {resolveEncounterTokenEarly} from './tokenAssetEncounterEarly';
 import {resolveEncounterTokenLate} from './tokenAssetEncounterLate';
 
@@ -213,6 +214,11 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('halrik') || hay.includes('inf-s4-halrik')) return npcCaravanHalrik;
   if (hay.includes('ysra') || hay.includes('inf-s4-ysra')) return npcTrackerYsra;
 
-  return resolveEncounterTokenEarly(hay) ?? resolveEncounterTokenLate(hay) ?? resolveBroadTokenFallback(hay);
+  return (
+    resolveEncounterTokenExpansion(hay) ??
+    resolveEncounterTokenEarly(hay) ??
+    resolveEncounterTokenLate(hay) ??
+    resolveBroadTokenFallback(hay)
+  );
 }
 

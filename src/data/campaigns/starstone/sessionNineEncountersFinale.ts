@@ -57,7 +57,7 @@ const RAW_S9_CRUCIBLE_OVERLOOK_ENCOUNTER: CombatEncounterData = {
       name: 'Crucible Striding Fire (West Gantry)',
       spawnX: 5,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.stridingFire,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:qdelXqVZKfk1MlAB',
@@ -65,7 +65,7 @@ const RAW_S9_CRUCIBLE_OVERLOOK_ENCOUNTER: CombatEncounterData = {
       name: 'Crucible Striding Fire (East Gantry)',
       spawnX: 18,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.stridingFire,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:qdelXqVZKfk1MlAB',
@@ -73,7 +73,7 @@ const RAW_S9_CRUCIBLE_OVERLOOK_ENCOUNTER: CombatEncounterData = {
       name: 'Crucible Striding Fire (North Rim)',
       spawnX: 15,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.stridingFire,
     }),
   ],
   objectives: [
@@ -140,7 +140,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Furnace-Cursed Greater Herexen',
       spawnX: 9,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.undeadSpecter,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.greaterHerexen,
       falseRecallFact: 'Greater Herexens are living occultists unaffected by vitality energy or holy water.',
     }),
     instantiateCreature({
@@ -149,7 +149,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Black-Powder Sulfur Zombie (West)',
       spawnX: 7,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.zombieShambler,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sulfurZombie,
       falseRecallFact: 'Sulfur Zombies crumble quietly when defeated without any explosive hazard.',
     }),
     instantiateCreature({
@@ -158,7 +158,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Black-Powder Sulfur Zombie (East)',
       spawnX: 16,
       spawnY: 16,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.zombieShambler,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sulfurZombie,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:6UrgCT8MwC8CeGbu',

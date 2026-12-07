@@ -53,7 +53,7 @@ const RAW_S8_SEAWALL_LOCK_ENCOUNTER: CombatEncounterData = {
       name: 'Seawall Bogwid',
       spawnX: 12,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.giantSpider,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bogwidHorror,
       falseRecallFact: 'Bogwids are sluggish deep-water crustaceans that cannot climb stone walls.',
     }),
     instantiateCreature({
@@ -179,7 +179,7 @@ const RAW_S8_SEA_CISTERN_ENCOUNTER: CombatEncounterData = {
       name: 'Cistern Bogwid (Skiffs)',
       spawnX: 3,
       spawnY: 16,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.giantSpider,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bogwidHorror,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:UuAvrw7KUEjOM6uN',
@@ -187,7 +187,7 @@ const RAW_S8_SEA_CISTERN_ENCOUNTER: CombatEncounterData = {
       name: 'Cistern Bogwid (Causeway)',
       spawnX: 18,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.giantSpider,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bogwidHorror,
     }),
   ],
   objectives: [

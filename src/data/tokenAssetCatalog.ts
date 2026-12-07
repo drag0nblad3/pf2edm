@@ -160,6 +160,11 @@ import npcTrackerYsra from '../assets/images/npc_tracker_ysra_1796333241270.jpg'
 import npcOysterBaron from '../assets/images/npc_oyster_baron_1796334962934.jpg';
 import npcShipwreckCartographer from '../assets/images/npc_shipwreck_cartographer_1796334964179.jpg';
 import npcEscadarWatchCaptain from '../assets/images/npc_escadar_watch_captain_1796334965003.jpg';
+import npcSunScholarNefreti from '../assets/images/npc_sun_scholar_nefreti_1796596553279.jpg';
+import npcRiverCaptainKhafra from '../assets/images/npc_river_captain_khafra_1796596555514.jpg';
+import npcLadySelvara from '../assets/images/npc_lady_selvara_1796596556938.jpg';
+import npcInspectorDax from '../assets/images/npc_inspector_dax_1796596557374.jpg';
+import { TOKEN_ASSET_CATALOG_EXPANSION } from './tokenAssetCatalogExpansion';
 
 export const FULLBODY_TOKEN_ASSETS = {
   // All 14 Iconic Pregens
@@ -293,6 +298,7 @@ export const FULLBODY_TOKEN_ASSETS = {
   contractDevil: tokenContractDevilFullbody,
   brimorakDemon: tokenBrimorakDemonFullbody,
   shriezyxHorror: tokenShriezyxHorrorFullbody,
+  ...TOKEN_ASSET_CATALOG_EXPANSION,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,
@@ -330,4 +336,8 @@ export const NPC_GENERATED_PORTRAITS = {
   oysterBaron: npcOysterBaron,
   shipwreckCartographer: npcShipwreckCartographer,
   escadarWatchCaptain: npcEscadarWatchCaptain,
+  sunScholarNefreti: npcSunScholarNefreti,
+  riverCaptainKhafra: npcRiverCaptainKhafra,
+  ladySelvara: npcLadySelvara,
+  inspectorDax: npcInspectorDax,
 };

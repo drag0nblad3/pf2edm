@@ -314,7 +314,7 @@ const RAW_S15_MIRROR_GALLERY_VANGUARD_ENCOUNTER: CombatEncounterData = {
       name: 'Girtablilu Gallery Sentry (West)',
       spawnX: 7,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSeer,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSentry,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:Eqyg78faM4mqIoh5',
@@ -322,7 +322,7 @@ const RAW_S15_MIRROR_GALLERY_VANGUARD_ENCOUNTER: CombatEncounterData = {
       name: 'Girtablilu Gallery Sentry (East)',
       spawnX: 15,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSeer,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSentry,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:0cj7cQhgNnLxbUmR',

@@ -4,6 +4,7 @@ import { LEDGER_WORLD_FLAGS } from './worldFlagsLedger';
 import { ISLANDANDGUNWORKS_WORLD_FLAGS } from './worldFlagsIslandAndGunworks';
 import { ACT_THREE_WORLD_FLAGS } from './worldFlagsActThree';
 import { ACT_FOUR_WORLD_FLAGS } from './worldFlagsActFour';
+import { ACT_FIVE_WORLD_FLAGS } from './worldFlagsActFive';
 
 export const WORLD_FLAG_CATALOG: Record<string, WorldFlagMetadata> = {
   ...OPENING_WORLD_FLAGS,
@@ -11,4 +12,5 @@ export const WORLD_FLAG_CATALOG: Record<string, WorldFlagMetadata> = {
   ...ISLANDANDGUNWORKS_WORLD_FLAGS,
   ...ACT_THREE_WORLD_FLAGS,
   ...ACT_FOUR_WORLD_FLAGS,
+  ...ACT_FIVE_WORLD_FLAGS,
 };
