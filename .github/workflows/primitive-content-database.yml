@@ -95,6 +95,7 @@ jobs:
       - run: bun tests/primitive-affliction-native-dispatch.test.mjs
       - run: bun tests/primitive-melee-damage-traits.test.mjs
       - run: bun tests/primitive-published-ranged-traits.test.mjs
+      - run: bun tests/primitive-reload-stock-wiring.test.mjs
       - run: node scripts/build-published-maneuver-sources.mjs --check
       - run: bun tests/primitive-published-maneuvers.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs
@@ -125,6 +126,7 @@ jobs:
       - run: bun scripts/primitive-conditional-acquisition-sweep.mjs "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/conditional-acquisition-sweep.json"
       - run: bun scripts/primitive-effect-lifecycle-sweep.mjs "$RUNNER_TEMP/primitive-content/canonical-references.jsonl" "$RUNNER_TEMP/primitive-content/effect-lifecycle-sweep.json"
       - run: bun scripts/primitive-strike-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/strike-gameplay-sweep.json"
+      - run: bun scripts/primitive-reload-stock-wiring.mjs "$RUNNER_TEMP/primitive-content/reload-stock-wiring.json"
       - run: node scripts/primitive-compilation-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/compilation-census.json"
       - run: node scripts/primitive-outcome-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/outcome-census.json"
       - run: bun scripts/primitive-outcome-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/outcome-census.json" "$RUNNER_TEMP/primitive-content/outcome-native-sweep.json"
