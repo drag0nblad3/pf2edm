@@ -9438,6 +9438,7 @@
     },
     {
       "id": "spells:S708JF3E0kuhuRzG",
+      "primitiveReviewFingerprint": "db339f87185b5165fb1612930350fdb0c82403f76dcf55c837eb42972ab45675",
       "name": "Bone Spray",
       "file": "spells/spells/rank-2/bone-spray.json",
       "publication": {
