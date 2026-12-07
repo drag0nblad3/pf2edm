@@ -264,5 +264,64 @@
         }
       ]
     }
+  },
+  {
+    "id": "spells:cB17yFc9456Pyfec",
+    "fingerprint": "c06c6796ef20eac89aa76fc8be7655f8a229b74cc44aed4149cb077bbac2d76e",
+    "baseRank": 2,
+    "statistic": "reflex",
+    "area": "cone",
+    "size": 30,
+    "range": 30,
+    "packetId": "0",
+    "type": "piercing",
+    "baseFormula": "2d8",
+    "interval": 1,
+    "increment": "1d8",
+    "basicWithRiders": true,
+    "explicitConditions": {
+      "failure": [
+        {
+          "id": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+        }
+      ],
+      "criticalFailure": [
+        {
+          "id": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "spells:dgMauNKWeRIu8pMN",
+    "fingerprint": "8f31675bc7ff7e8c63da85a7225d5370334c9332092eb4ca6c83bca2b5dd8d45",
+    "baseRank": 3,
+    "statistic": "reflex",
+    "area": "cone",
+    "size": 60,
+    "range": 60,
+    "packetId": "UeqA2WmETFphNSgC",
+    "type": "slashing",
+    "baseFormula": "4d6",
+    "interval": 1,
+    "increment": "2d6",
+    "explicitPersistent": {
+      "failure": [
+        {
+          "formula": "1",
+          "type": "bleed"
+        }
+      ],
+      "criticalFailure": [
+        {
+          "formula": "2",
+          "type": "bleed"
+        }
+      ]
+    }
   }
 ]
