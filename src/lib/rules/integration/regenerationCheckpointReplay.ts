@@ -38,13 +38,12 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
   begin:(s,q,r)=>executeEndTurn(s,q,geometry,s.revision,r),
   resume:(s,d,r)=>resumeEndTurn(s,d,geometry,s.revision,r)
  };
- // Only these ordinary non-damaging actions are admitted initially.
- // A Strike targeting a regeneration grant still needs settlement authority.
+ // Only ordinary actions bound to the shared native regeneration path.
  const grantIds=new Set(geometry.regeneration?.grants.map(g=>g.recipientId));
  if(!ground||![RAISE_SHIELD,STAND,'basic:strike'].includes(request.actionId)||request.actorId!==geometry.turnOwnerId||
-   request.actionId==='basic:strike'&&(!ground.strike||[request.actorId,...request.targetIds].some(id=>grantIds.has(id))))
+   request.actionId==='basic:strike'&&!ground.strike)
   fail('unbound historical or pending action');
- const g:GroundGeometry={...ground,...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId}}:{})};
+ const g:GroundGeometry={...ground,...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration}}:{})};
  const verify=(before:Snapshot,out:ReturnType<typeof dispatchCombatAction>)=>{
   if(out.route.route!=='resolver')fail('native dispatch declined replay');
   const result=out.route.result;
@@ -52,6 +51,7 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
   // a regeneration recipient, even when it was not the selected target.
   const after=result.status==='pending'?result.pending.workingState:result.snapshot.state;
   for(const id of grantIds){
+   if(request.actionId==='basic:strike'&&request.targetIds.includes(id))continue;
    const a=before.state.find(c=>c.id===id),b=after.find(c=>c.id===id);
    if(!a||!b||a.currentHp!==b.currentHp||a.tempHp!==b.tempHp||a.defeated!==b.defeated||
      !same(a.regenerationState??null,b.regenerationState??null)||

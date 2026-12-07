@@ -18,17 +18,18 @@ import {consumeMonsterHunterReward} from './monsterHunter';
 import {recordWeaponAttempt} from './weaponHistory';
 import {hasCondition,isShieldBroken,addOrUpdateCondition,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
-import {applyCombatDamage} from './combatDamage';
+import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
+import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import {mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {reconcileReachBoundConditions} from '../combat/conditionState';
 
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
  * calls here. Damage reuses the same post-reaction state transition. */
-export function applyStrikeChange(state:readonly Combatant[],change:StateChange):Combatant[]{
- return reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change));
+export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
+ return reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration));
 }
-function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange):Combatant[]{
+function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type==='strike.debit'){
@@ -149,10 +150,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===FORCED_STEP_EFFECT)return applyPikeForcedStep(state,change);
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
  if(change.type==='strike.damage'){
+   const authority=directRegenerationDamageAuthority(regeneration,change.entityId,d.boneArmor!==undefined);
+   if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
    const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
      extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{})}},
-     String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;});
+     String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    return result.state;
  }
