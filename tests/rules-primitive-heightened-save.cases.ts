@@ -5,7 +5,7 @@ import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
-import {areaSaveSpellRequest,executeDirectSaveSpell,canRouteDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {areaSaveSpellRequest,directSaveSpellRequest,executeDirectSaveSpell,canRouteDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {ActionRequest,StateChange,RuleEvent} from '../src/lib/rules/core/contracts';
@@ -15,14 +15,17 @@ import type {ExecutionResult} from '../src/lib/rules/core/resolverContracts';
 // fixtures exercise the same board ownership, geometry, payment and outcome
 // settlement used by the live route. Fixed save modifiers make all degrees
 // reachable at each rank; not a test of high-level character progression.
-const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;save?:'fortitude'|'reflex';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;save?:'fortitude'|'reflex';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
+const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
  {name:'Fireball',id:'spells:sxQZ6yqTn0czJxVd',sides:6,count:(rank:number)=>rank*2,targetX:7,baseRank:3,tradition:'arcane'},
  {name:'Lightning Bolt',id:'spells:9AAkVUCwF6WVNNY2',sides:12,count:(rank:number)=>rank+1,targetX:2,baseRank:3,tradition:'arcane'},
  {name:'Breathe Fire',id:'spells:y6rAdMK6EFlV6U0t',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane'},
  {name:'Animal Allies',id:'spells:Aap7nGpC7neTWm78',sides:4,count:rank=>rank*3,targetX:2,baseRank:1,tradition:'primal',emanation:true},
  {name:'Acidic Burst',id:'spells:rnNGALRtsjspFTws',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane',emanation:true},
  {name:'Gravity Wave',id:'spells:alG1y2mnNZGRywad',sides:4,count:rank=>rank*2,targetX:2,baseRank:3,tradition:'arcane',save:'fortitude',conditions:{failure:[{name:'Prone'}],criticalFailure:[{name:'Prone'}]}},
- {name:'Noise Blast',id:'spells:wzLkNU3AAqOSKFPR',sides:10,count:rank=>rank,targetX:6,baseRank:2,tradition:'arcane',burst:true,save:'fortitude',conditions:{failure:[{name:'Deafened',durationRounds:1}],criticalFailure:[{name:'Deafened',durationRounds:10},{name:'Stunned',value:1}]}}
+ {name:'Noise Blast',id:'spells:wzLkNU3AAqOSKFPR',sides:10,count:rank=>rank,targetX:6,baseRank:2,tradition:'arcane',burst:true,save:'fortitude',conditions:{failure:[{name:'Deafened',durationRounds:1}],criticalFailure:[{name:'Deafened',durationRounds:10},{name:'Stunned',value:1}]}},
+ {name:'Agonizing Despair',id:'spells:nplNt08TvokZUxtR',sides:6,count:rank=>rank*2-2,targetX:2,baseRank:3,tradition:'arcane',direct:true,save:'will',conditions:{success:[{name:'Frightened',value:1}],failure:[{name:'Frightened',value:2}],criticalFailure:[{name:'Frightened',value:3}]}},
+ {name:'Enfeeble',id:'spells:J7Y7tl0bbdz7TcCc',sides:6,count:()=>0,targetX:2,baseRank:1,tradition:'arcane',direct:true,conditionOnly:true,save:'fortitude',conditions:{success:[{name:'Enfeebled',value:1,durationRounds:1}],failure:[{name:'Enfeebled',value:2,durationRounds:10}],criticalFailure:[{name:'Enfeebled',value:3,durationRounds:10}]}},
+ {name:'Stupefy',id:'spells:CQb8HtQ1BPeZmu9h',sides:6,count:()=>0,targetX:2,baseRank:2,tradition:'arcane',direct:true,conditionOnly:true,save:'will',conditions:{success:[{name:'Stupefied',value:1,durationRounds:1}],failure:[{name:'Stupefied',value:2,durationRounds:10}],criticalFailure:[{name:'Stupefied',value:3,durationRounds:10}]}}
 ];
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
 // This is an explicit prepared-slot fixture, not a class acquisition test.
@@ -37,16 +40,16 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
   instantiateCreature({compendiumId:wolf.id,id:'target',spawnX:test.targetX,spawnY:1}),
   instantiateCreature({compendiumId:wolf.id,id:'peer',spawnX:test.emanation?1:test.targetX+1,spawnY:test.emanation?2:1}),
   instantiateCreature({compendiumId:wolf.id,id:'outside',spawnX:9,spawnY:9})]};
- const actors=initializeCombatants([sheet],encounter,[]).map(a=>a.side==='pc'?{...a,level,spellcasters:[profile],conditions:[],feats:[],actionsRemaining:3}:{...a,currentHp:1000,maxHp:1000,tempHp:0,saves:{...a.saves,reflex:7,fortitude:7},conditions:[],reactionAvailable:false});
+ const actors=initializeCombatants([sheet],encounter,[]).map(a=>a.side==='pc'?{...a,level,spellcasters:[profile],conditions:[],feats:[],actionsRemaining:3}:{...a,currentHp:1000,maxHp:1000,tempHp:0,saves:{...a.saves,reflex:7,fortitude:7,will:7},conditions:[],reactionAvailable:false});
  assert.equal(actors.length,4,`${test.name} rank ${rank}: fixture participant count`);
- const expectedIds=actors.filter(a=>a.side==='enemy'&&['target','peer'].includes(a.sourceEnemyId??'')).map(a=>a.id).sort();
- assert.equal(expectedIds.length,2);
+ const expectedIds=actors.filter(a=>a.side==='enemy'&&(test.direct?['target']:['target','peer']).includes(a.sourceEnemyId??'')).map(a=>a.id).sort();
+ assert.equal(expectedIds.length,test.direct?1:2);
  const caster=actors.find(a=>a.side==='pc')!;const option=buildCastOptions(caster).find(o=>o.spell.name===test.name&&o.defaultRank===rank&&o.kind==='prepared')!;
  assert.ok(option?.usable);assert.equal(reviewedAtomicDirectSaveSource(option.spell,level),test.id);
- assert.equal(option.spell.damageFormula,test.count(rank)+'d'+test.sides);
+ assert.equal(option.spell.damageFormula,test.conditionOnly?undefined:test.count(rank)+'d'+test.sides);
  const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const};
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
- const request:ActionRequest|undefined=areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.emanation?undefined:test.targetX===7||test.burst?{x:test.targetX,y:1}:{x:4,y:1},actors,option.spell,g);
+ const request:ActionRequest|undefined=test.direct?directSaveSpellRequest('heightened:'+test.id+':'+rank,selection,expectedIds[0]):areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.emanation?undefined:test.targetX===7||test.burst?{x:test.targetX,y:1}:{x:4,y:1},actors,option.spell,g);
  assert.ok(request,`${test.name} rank ${rank}: missing area plan`);
  assert.deepEqual([...request.targetIds].sort(),expectedIds,`${test.name} rank ${rank}: exact area recipients; actors=${JSON.stringify(actors.map(a=>({id:a.id,x:a.x,y:a.y,size:a.size})))}`);
  assert.ok(!request.targetIds.includes(caster.id));
@@ -71,13 +74,13 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
   });
   const casterAfter:Combatant=result.snapshot.state.find(a=>a.id===caster.id)!;
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
-  const changes:readonly StateChange[]=result.receipt.changes.filter((c:StateChange):boolean=>c.type==='spell.save-outcome');assert.equal(changes.length,2);
-  assert.ok(changes.every((c:StateChange):boolean=>c.source.id===test.id));assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
+  const changes:readonly StateChange[]=result.receipt.changes.filter((c:StateChange):boolean=>c.type==='spell.save-outcome');assert.equal(changes.length,expectedIds.length);
+  assert.ok(changes.every((c:StateChange):boolean=>c.source.id===test.id));if(changes.length>1)assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
   assert.equal(draws,request.targetIds.length+test.count(rank));
   assert.equal(result.snapshot.state.find(a=>a.side==='enemy'&&!request.targetIds.includes(a.id))?.currentHp,1000);
   assert.equal(executeDirectSaveSpell(result.snapshot,tx,0,g,{next:()=>{throw Error('Heightened replay consumed die');}}).status,'replayed');
   journeys++;
  }
 }
-assert.equal(journeys,252);
-console.log('252 heightened production gateway journeys across 63 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
+assert.equal(journeys,360);
+console.log('360 heightened production gateway journeys across 90 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
