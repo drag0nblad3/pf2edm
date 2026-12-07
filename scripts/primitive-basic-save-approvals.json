@@ -323,5 +323,26 @@
         }
       ]
     }
+  },
+  {
+    "id": "spells:S708JF3E0kuhuRzG",
+    "fingerprint": "db339f87185b5165fb1612930350fdb0c82403f76dcf55c837eb42972ab45675",
+    "baseRank": 2,
+    "statistic": "reflex",
+    "area": "cone",
+    "size": 15,
+    "range": 15,
+    "packetId": "0",
+    "type": "piercing",
+    "baseFormula": "2d10",
+    "interval": 1,
+    "increment": "1d10",
+    "basicWithRiders": true,
+    "basicFlatPersistent": {
+      "packetId": "1",
+      "type": "bleed",
+      "baseFormula": "1",
+      "increment": "1"
+    }
   }
 ]

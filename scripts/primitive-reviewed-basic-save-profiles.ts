@@ -16,7 +16,8 @@ import type {NativeConditionReview} from '../src/lib/rules/integration/nativePri
 import approvals from './primitive-basic-save-approvals.json';
 
 type ReviewedCondition={id:string;name:SpellSaveOutcomeCondition['name'];value?:number;duration?:{value:number;unit:'round'|'rounds'|'minute'|'minutes'}};
-type Approval={id:string;fingerprint:string;baseRank:number;statistic:string;area:string|null;size:number;range:number;packetId?:string;type?:string;baseFormula?:string;interval?:number;increment?:string;conditionOnly?:true;basicWithRiders?:true;explicitPersistent?:Partial<Record<DegreeOfSuccess,DamageComponent[]>>;explicitConditions?:Partial<Record<DegreeOfSuccess,ReviewedCondition[]>>};
+type ReviewedFlatPersistent={packetId:string;type:string;baseFormula:string;increment:string};
+type Approval={id:string;fingerprint:string;baseRank:number;statistic:string;area:string|null;size:number;range:number;packetId?:string;type?:string;baseFormula?:string;interval?:number;increment?:string;conditionOnly?:true;basicWithRiders?:true;basicFlatPersistent?:ReviewedFlatPersistent;explicitPersistent?:Partial<Record<DegreeOfSuccess,DamageComponent[]>>;explicitConditions?:Partial<Record<DegreeOfSuccess,ReviewedCondition[]>>};
 const conditionCatalog=new Map<string,string>(readFileSync(new URL('../data/pf2e-source/conditions-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const c=JSON.parse(line);return [c.id,c.name];}));
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 const multipliers=[0,.5,1,2] as const;
@@ -29,25 +30,33 @@ export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
  const s=source.system;
  const basic=a.basicWithRiders===true||a.explicitConditions===undefined&&a.explicitPersistent===undefined,conditionOnly=a.conditionOnly===true,direct=a.area===null;
  requireThat(Number.isSafeInteger(a.baseRank)&&a.baseRank>=1&&a.baseRank<=10&&(conditionOnly?!basic&&direct&&a.packetId===undefined&&a.type===undefined&&a.baseFormula===undefined&&a.interval===undefined&&a.increment===undefined:typeof a.interval==='number'&&Number.isSafeInteger(a.interval)&&a.interval>=1&&a.interval<=10&&typeof a.packetId==='string'&&typeof a.type==='string'&&typeof a.baseFormula==='string'&&typeof a.increment==='string')&&['fortitude','reflex','will'].includes(a.statistic)&&(direct?a.size===0:['burst','cone','line','emanation'].includes(a.area!))&&Number.isSafeInteger(a.range)&&a.range>0,'Unsupported approved profile');
+ const persistent=a.basicFlatPersistent;
+ requireThat(!persistent||basic&&a.basicWithRiders===true&&!conditionOnly&&persistent.packetId!==a.packetId&&typeof persistent.type==='string'&&/^[1-9]\d*$/.test(persistent.baseFormula)&&/^[1-9]\d*$/.test(persistent.increment)&&!a.explicitPersistent,'Unsupported independently reviewed flat persistent packet');
  const raw=s as {time:{value:string};level:{value:number};defense:{save:unknown};area:unknown;range:{value:string};target:{value:string};duration:{value:string;sustained:boolean};cost:{value:string};requirements:string;rules:unknown[];counteraction:boolean;overlays?:object;heightening?:{type:string;interval:number;damage:Record<string,string>;area?:number};traits:{value:string[]}};
  requireThat(raw.time.value==='2'&&raw.level.value===a.baseRank&&same(raw.defense.save,{basic,statistic:a.statistic})&&same(raw.area,direct?null:{type:a.area,value:a.size})&&raw.range.value===(direct||a.area==='burst'?a.range+' feet':'')&&raw.target.value===(direct?'1 creature':'')&&raw.duration.value===(conditionOnly?'varies':'')&&!raw.duration.sustained&&!raw.cost.value&&!raw.requirements&&!raw.rules.length&&!raw.counteraction&&(!raw.overlays||!Object.keys(raw.overlays).length)&&!raw.traits.value.some(t=>['cantrip','focus','attack','incapacitation'].includes(t)),'Unsupported source mechanics');
- requireThat(conditionOnly?raw.heightening==null:raw.heightening?.type==='interval'&&raw.heightening.interval===a.interval&&!raw.heightening.area&&same(raw.heightening.damage,{[a.packetId!]:a.increment}),'Heightening differs from approved packet');
+ requireThat(conditionOnly?raw.heightening==null:raw.heightening?.type==='interval'&&raw.heightening.interval===a.interval&&!raw.heightening.area&&same(raw.heightening.damage,{[a.packetId!]:a.increment,...(persistent?{[persistent.packetId]:persistent.increment}:{})}),'Heightening differs from approved packet');
  const row=lowerContent(source,undefined,()=>({status:'missing'}));
  const save=row.operations.filter(o=>o.evidence==='system.defense.save');
  const damage=row.operations.filter(o=>o.primitive==='damage.combat-application'&&o.evidence.startsWith('system.damage.'));
- requireThat(save.length===1&&same(save[0].input,raw.defense.save)&&(conditionOnly?damage.length===0:damage.length===1&&damage[0].evidence==='system.damage.'+a.packetId),'Translated structured source mismatch');
+ requireThat(save.length===1&&same(save[0].input,raw.defense.save)&&(conditionOnly?damage.length===0:damage.length===(persistent?2:1)&&damage.some(o=>o.evidence==='system.damage.'+a.packetId)&&(!persistent||damage.some(o=>o.evidence==='system.damage.'+persistent.packetId))),'Translated structured source mismatch');
  const ranks:Record<string,{damageComponents?:DamageComponent[];damageFormula?:string;damageType?:string;saveOutcomes:SpellSaveOutcomes}>={};
  for(let rank=a.baseRank;rank<=10;rank++){
   const expectedFormula=conditionOnly?undefined:scaleLiteralFormula(a.baseFormula!,a.increment!,Math.floor((rank-a.baseRank)/a.interval!));
   const materialized=materializeSourceRank(source,rank);
-  const packet=materialized.damage[0];
-  requireThat(conditionOnly?materialized.damage.length===0:expectedFormula&&materialized.damage.length===1&&packet.id===a.packetId&&packet.formula===expectedFormula&&packet.source.type===a.type&&same(packet.source.kinds,['damage'])&&packet.source.category===null&&packet.source.applyMod===false&&same(packet.source.materials??[],[]),'Rank packet differs from independent review');
+  const packet=materialized.damage.find(p=>p.id===a.packetId);
+  const persistentPacket=persistent?materialized.damage.find(p=>p.id===persistent.packetId):undefined;
+  const persistentFormula=persistent?scaleLiteralFormula(persistent.baseFormula,persistent.increment,Math.floor((rank-a.baseRank)/a.interval!)):undefined;
+  requireThat(!persistent||persistentPacket&&persistentFormula&&/^[1-9]\d*$/.test(persistentFormula)&&persistentPacket.formula===persistentFormula&&persistentPacket.source.type===persistent.type&&same(persistentPacket.source.kinds,['damage'])&&persistentPacket.source.category==='persistent'&&persistentPacket.source.applyMod===false&&same(persistentPacket.source.materials??[],[]),'Rank persistent packet differs from independent review');
+  requireThat(conditionOnly?materialized.damage.length===0:expectedFormula&&materialized.damage.length===(persistent?2:1)&&packet&&packet.id===a.packetId&&packet.formula===expectedFormula&&packet.source.type===a.type&&same(packet.source.kinds,['damage'])&&packet.source.category===null&&packet.source.applyMod===false&&same(packet.source.materials??[],[]),'Rank packet differs from independent review');
   if(!conditionOnly&&!expectedFormula)throw Error('Invalid approved formula');
   const steps:unknown[]=[{primitive:'check.roll',input:{kind:'save',actor:'recipient',statistic:a.statistic,basic,dcBinding:'requires-review'}}];
   const damageComponents:DamageComponent[]=conditionOnly?[]:[{formula:expectedFormula!,type:a.type!}];
   const saveOutcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:conditionOnly?0:.5,conditions:[]},failure:{damageMultiplier:conditionOnly?0:1,conditions:[]},criticalFailure:{damageMultiplier:conditionOnly?0:2,conditions:[]}};
   const identities:Record<string,SpellSaveOutcomeCondition['name']>={};
-  if(basic)steps.push({primitive:'damage.combat-application',input:{recipient:'recipient',formula:packet.formula,type:packet.source.type,multiplierBinding:'basic-save-degree'}});
+  if(basic){
+   if(!packet)throw Error('Missing owning initial packet');
+   steps.push({primitive:'damage.combat-application',input:{recipient:'recipient',formula:packet.formula,type:packet.source.type,multiplierBinding:'basic-save-degree'}});
+  }
   if(!basic||a.basicWithRiders){
    const branches:Record<string,unknown[]>={};
    requireThat([...Object.keys(a.explicitConditions??{}),...Object.keys(a.explicitPersistent??{})].every(k=>degrees.includes(k as DegreeOfSuccess)),'Unknown degree review');
@@ -64,7 +73,10 @@ export function generateReviewedBasicSaveProfile(source:unknown,a:Approval){
      branch.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:c.id,name:c.name,value:c.value??null,duration:rounds===undefined?null:{value:rounds,unit:'rounds'}}});
      saveOutcomes[degree].conditions.push({name:c.name,...(c.value===undefined?{}:{value:c.value}),...(rounds===undefined?{}:{durationRounds:rounds,expiresOn:'caster' as const,expiresAt:'start' as const})});
     }
-    for(const p of a.explicitPersistent?.[degree]??[]){
+    // Basic-save constant persistent damage is scaled per degree, independently of the initial packet.
+    // Positive half damage retains the native minimum of one; zero means no application.
+    const rankedPersistent=persistent&&persistentFormula&&multipliers[i]>0?[{formula:String(Math.max(1,Math.floor(Number(persistentFormula)*multipliers[i]))),type:persistent.type}]:[];
+    for(const p of [...(a.explicitPersistent?.[degree]??[]),...rankedPersistent]){
      requireThat(degree!=='criticalSuccess'&&Object.keys(p).length===2&&typeof p.formula==='string'&&typeof p.type==='string','Unsupported persistent rider');
      branch.push({primitive:'damage.persistent-apply',input:{recipient:'recipient',formula:p.formula,type:p.type}});
      (saveOutcomes[degree].persistent??=[]).push({formula:p.formula,type:p.type});

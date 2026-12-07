@@ -15,7 +15,7 @@ import type {ExecutionResult} from '../src/lib/rules/core/resolverContracts';
 // fixtures exercise the same board ownership, geometry, payment and outcome
 // settlement used by the live route. Fixed save modifiers make all degrees
 // reachable at each rank; not a test of high-level character progression.
-const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
+const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;persistentAtRank?:(rank:number,degree:string)=>readonly {formula:string;type:string}[];save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;persistentAtRank?:(rank:number,degree:string)=>readonly {formula:string;type:string}[];save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
  {name:'Fireball',id:'spells:sxQZ6yqTn0czJxVd',sides:6,count:(rank:number)=>rank*2,targetX:7,baseRank:3,tradition:'arcane'},
  {name:'Lightning Bolt',id:'spells:9AAkVUCwF6WVNNY2',sides:12,count:(rank:number)=>rank+1,targetX:2,baseRank:3,tradition:'arcane'},
  {name:'Breathe Fire',id:'spells:y6rAdMK6EFlV6U0t',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane'},
@@ -27,6 +27,7 @@ const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;tar
  {name:'Enfeeble',id:'spells:J7Y7tl0bbdz7TcCc',sides:6,count:()=>0,targetX:2,baseRank:1,tradition:'arcane',direct:true,conditionOnly:true,save:'fortitude',conditions:{success:[{name:'Enfeebled',value:1,durationRounds:1}],failure:[{name:'Enfeebled',value:2,durationRounds:10}],criticalFailure:[{name:'Enfeebled',value:3,durationRounds:10}]}},
  {name:'Stupefy',id:'spells:CQb8HtQ1BPeZmu9h',sides:6,count:()=>0,targetX:2,baseRank:2,tradition:'arcane',direct:true,conditionOnly:true,save:'will',conditions:{success:[{name:'Stupefied',value:1,durationRounds:1}],failure:[{name:'Stupefied',value:2,durationRounds:10}],criticalFailure:[{name:'Stupefied',value:3,durationRounds:10}]}},
  {name:'Glass Sand',id:'spells:dgMauNKWeRIu8pMN',sides:6,count:rank=>rank*2-2,targetX:2,baseRank:3,tradition:'arcane',wideCone:true,persistent:{failure:[{formula:'1',type:'bleed'}],criticalFailure:[{formula:'2',type:'bleed'}]}},
+ {name:'Bone Spray',id:'spells:S708JF3E0kuhuRzG',sides:10,count:rank=>rank,targetX:2,baseRank:2,tradition:'arcane',persistentAtRank:(rank,degree)=>degree==='criticalSuccess'?[]:[{formula:String(degree==='criticalFailure'?2*(rank-1):degree==='failure'?rank-1:Math.max(1,Math.floor((rank-1)/2))),type:'bleed'}]},
  {name:'Vomit Swarm',id:'spells:cB17yFc9456Pyfec',sides:8,count:rank=>rank,targetX:2,baseRank:2,tradition:'arcane',conditions:{failure:[{name:'Sickened',value:1}],criticalFailure:[{name:'Sickened',value:1}]}}
 ];
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
@@ -73,7 +74,7 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
    const target=result.snapshot.state.find(a=>a.id===id)!;
    for(const c of test.conditions?.[degree]??[]){const actual=target.conditions.find(x=>x.name===c.name);assert.ok(actual,`${test.name} ${rank} ${degree}: ${c.name}`);assert.equal(actual.value,c.value);assert.equal(actual.durationRounds,c.durationRounds);if(c.name==='Sickened')assert.equal(actual.spellDC,profile.spellDC);if(c.durationRounds!==undefined){assert.equal(actual.expiresOnId,caster.id);assert.equal(actual.expiresAt,'start');}}
    for(const c of Object.values(test.conditions??{}).flatMap(cs=>cs??[]))if(!(test.conditions?.[degree]??[]).some(x=>x.name===c.name))assert.ok(!target.conditions.some(x=>x.name===c.name));
-   assert.deepEqual(target.conditions.filter(c=>c.name==='Persistent Damage').map(c=>({formula:c.damageFormula,type:c.damageType})),test.persistent?.[degree]??[]);
+   assert.deepEqual(target.conditions.filter(c=>c.name==='Persistent Damage').map(c=>({formula:c.damageFormula,type:c.damageType})),test.persistentAtRank?.(rank,degree)??test.persistent?.[degree]??[]);
   });
   const casterAfter:Combatant=result.snapshot.state.find(a=>a.id===caster.id)!;
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
@@ -85,5 +86,5 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
   journeys++;
  }
 }
-assert.equal(journeys,428);
-console.log('428 heightened production gateway journeys across 107 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
+assert.equal(journeys,464);
+console.log('464 heightened production gateway journeys across 116 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
