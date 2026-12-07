@@ -15,7 +15,8 @@ export function canonicalWork(row){
  const entries=array(row.entries).filter(e=>array(e.issues).length);
  if(!entries.length)return row.stage==='blocked'?[{status:'blocked',reasons:['no-native-entry-evidence']}]:[];
  return entries.map(e=>({entry:e.id,stage:e.stage,status:['native-shape-bound','existing-profile-match','draft-bound'].includes(e.stage)?'review-required':'blocked',owner:e.owner??e.lane,
-  reasons:sorted(e.issues.map(i=>e.lane+':'+i.code))}));
+  reasons:sorted(e.issues.filter(i=>i.code!=='instance-authority').map(i=>e.lane+':'+i.code+(i.primitive?':'+i.primitive:''))),
+  requirements:sorted(e.issues.filter(i=>i.code==='instance-authority').map(i=>e.lane+':'+i.code))}));
 }
 export function referenceWork(row){
  if(row.stage==='supporting'||row.owner?.stage==='existing-native-grant')return;
@@ -29,20 +30,29 @@ export function gameplayWork(row){
  if(row.stage==='gateway-executed')return;
  return {status:row.stage==='outside-priority-scope'?'not-attempted':'blocked',reason:row.reason??row.stage,stage:row.stage};
 }
-export function fixtureWork(stage,success,reasons){
- return {status:success.includes(stage)?'review-required':'blocked',stage,reasons:sorted(reasons.length?reasons:[success.includes(stage)?'independent-source-and-instance-authority':stage])};
+export function fixtureWork(stage,success,reasons,requirements=[]){
+ const review=success.includes(stage),actual=sorted(reasons);
+ return {status:review?'review-required':'blocked',stage,reasons:actual.length?actual:review?[]:[stage],requirements:sorted([...requirements,...(review?['independent-source-and-instance-authority']:[])])};
 }
 export function makeQueueSummary(){
- const lanes={},groups=new Map();
+ const lanes={},groups=new Map(),requirements=new Map();
  return {observe(lane,stage){const l=lanes[lane]??={observed:0,stages:{},queue:0,statuses:{}};l.observed++;bump(l.stages,stage);},
  add(row){
   const l=lanes[row.lane];if(!l)throw Error('Unknown observed lane '+row.lane);
   l.queue++;bump(l.statuses,row.status);
-  for(const reason of sorted(row.reasons??[row.reason])){
-   const key=JSON.stringify([row.lane,row.status,reason]),g=groups.get(key)??{lane:row.lane,status:row.status,reason,count:0,examples:[]};
-   g.count++;if(g.examples.length<5)g.examples.push(row.locator);groups.set(key,g);
+  const subject=String(row.locator.key??row.locator.id??JSON.stringify(row.locator));
+  for(const [kind,values,index] of [['blocker',row.reasons??[row.reason],groups],['requirement',row.requirements??[],requirements]]){
+   for(const reason of sorted(values)){
+    const key=JSON.stringify([row.lane,row.status,reason]),g=index.get(key)??{lane:row.lane,status:row.status,reason,kind,count:0,subjects:new Set(),lowSubjects:new Set(),examples:[]};
+    g.count++;g.subjects.add(subject);if(row.locator.low===true)g.lowSubjects.add(subject);
+    if(g.examples.length<5&&!g.examples.some(e=>String(e.key??e.id??JSON.stringify(e))===subject))g.examples.push(row.locator);
+    index.set(key,g);
+   }
   }
- },finish(){return {lanes,batches:[...groups.values()].sort((a,b)=>a.lane.localeCompare(b.lane)||b.count-a.count||a.reason.localeCompare(b.reason))};}};
+ },finish(){
+  const project=index=>[...index.values()].map(({subjects,lowSubjects,...g})=>({...g,distinctSubjects:subjects.size,lowPrioritySubjects:lowSubjects.size})).sort((a,b)=>b.lowPrioritySubjects-a.lowPrioritySubjects||b.distinctSubjects-a.distinctSubjects||b.count-a.count||a.lane.localeCompare(b.lane)||a.reason.localeCompare(b.reason));
+  return {lanes,batches:project(groups),authorityRequirements:project(requirements)};
+ }};
 }
 async function* lines(file){for await(const l of readline.createInterface({input:createReadStream(file),crlfDelay:Infinity}))if(l.trim())yield JSON.parse(l);}
 export async function run(root,out){
@@ -60,7 +70,7 @@ export async function run(root,out){
   const canonicalArtifact='canonical-wiring/definitions.jsonl';
   for await(const row of lines(join(root,canonicalArtifact))){
    summary.observe('canonical-definition',row.stage);
-   for(const work of canonicalWork(row))await push('canonical-definition',canonicalArtifact,{key:row.key,representativeId:row.representative?.id,entry:work.entry,low:row.low},{status:work.status,stage:work.stage??row.stage,owner:work.owner,reasons:work.reasons});
+   for(const work of canonicalWork(row))await push('canonical-definition',canonicalArtifact,{key:row.key,representativeId:row.representative?.id,entry:work.entry,low:row.low},{status:work.status,stage:work.stage??row.stage,owner:work.owner,reasons:work.reasons,requirements:work.requirements});
   }
   const references='canonical-references.jsonl';
   for await(const row of lines(join(root,references))){
@@ -77,7 +87,7 @@ export async function run(root,out){
   const grants='conditional-acquisition-sweep.json';
   for(const row of read(grants).rows){
    const result=row.result;summary.observe('acquisition-root',result.stage);
-   const work=fixtureWork(result.stage,['native-acquisition-fixture','native-empty-fixture'],[result.code,...(Array.isArray(result.issues)?result.issues:Object.keys(result.issues??{})),...array(row.reviewRequired)]);
+   const work=fixtureWork(result.stage,['native-acquisition-fixture','native-empty-fixture'],[result.code,...(Array.isArray(result.issues)?result.issues:Object.keys(result.issues??{}))],array(row.reviewRequired));
    await push('acquisition-root',grants,{id:row.id,key:row.canonicalKey,sourceFingerprint:row.archiveFingerprint},work);
   }
   const effects='effect-lifecycle-sweep.json';
@@ -93,10 +103,10 @@ export async function run(root,out){
    await push('linked-outcome-block',outcomes,{id:row.rowId,layer:row.layerKey,segment:row.segment,sourceFingerprint:row.sourceFingerprint},work);
   }
  }finally{stream.end();await once(stream,'finish');}
- const report={schemaVersion:1,repositoryRevision:revision,scope:'Cross-lane index of remaining work from one complete sweep. Units and scopes differ; fixture and shape success require source/instance review. Semantic review is separate from engine defects. Successful gameplay is not full RAW certification.',...summary.finish()};
+ const report={schemaVersion:2,repositoryRevision:revision,scope:'Cross-lane index of remaining work from one complete sweep. Units and scopes differ; fixture and shape success require source/instance review. Semantic review and authority requirements are separate from engine defects. Distinct subjects count canonical keys or exact source IDs per lane and reason; lowPrioritySubjects counts known low-level subjects only. Successful gameplay is not full RAW certification.',...summary.finish()};
  if(report.lanes['canonical-definition']?.observed!==canonical.groups||report.lanes['reference-occurrence']?.observed!==read('canonical-references.json').edges)throw Error('Incomplete remaining work inventory');
  writeFileSync(join(out,'summary.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
- console.log('WIRING_REMAINING '+JSON.stringify({revision,lanes:report.lanes,topBatches:report.batches.slice(0,25)}));
+ console.log('WIRING_REMAINING '+JSON.stringify({revision,lanes:report.lanes,topBatches:report.batches.slice(0,25).map(({examples,...b})=>b),topAuthorityRequirements:report.authorityRequirements.slice(0,15).map(({examples,...b})=>b)}));
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [,,root,out]=process.argv;if(!root||!out)throw Error('Usage: node scripts/primitive-wiring-remaining.mjs primitive-content-directory new-output-directory');
