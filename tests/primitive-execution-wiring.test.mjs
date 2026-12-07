@@ -73,3 +73,29 @@ assert.equal(probeGrantClosure(rootNode.id,new Map([[rootNode.id,rootNode],[chil
 const unresolved=collectGrantNode(grantRow,[]);
 assert.ok(unresolved.blockers.includes('unbound-grant-occurrence'));
 console.log('Canonical reference owner and native grant closure tests passed');
+
+import {saveRouteEvidence,summarizeSaveRouteEvidence} from '../scripts/primitive-save-route-diagnostics.mjs';
+const saveRow={id:'spells:fixture',name:'Save fixture',proseCoverage:{unresolvedClauses:1}};
+const rawSave={id:saveRow.id,type:'spell',parentId:null,system:{time:{value:'2'},defense:{save:{basic:true,statistic:'reflex'}},area:{type:'burst',value:20},range:{value:'60 feet'},duration:{value:'1 minute',sustained:true},damage:{a:{formula:'2d6',type:'fire',kinds:['damage']},b:{formula:'1d4',type:'acid',category:'persistent',kinds:['damage']}},heightening:{type:'interval',area:5}}};
+const routeSpell={manualOnly:true,actions:2,targetType:'aoeBurst',rangeFt:60,ruleStatus:'resolved'};
+const routePlans=[{operations:[{type:'check.save'},{type:'damage.apply'},{type:'damage.apply'}],declarations:[],issues:[]},{operations:[],declarations:[],issues:[{primitive:'movement.forced',code:'unsupported'}]}];
+const evidence=saveRouteEvidence(rawSave,saveRow,routeSpell,routePlans,false);
+assert.deepEqual(evidence.runtimeFlags,['manual-only','missing-exact-reviewed-admission','missing-outcome-profile','missing-save-statistic']);
+assert.ok(evidence.sourceFlags.includes('sustained-lifecycle'));
+assert.ok(evidence.sourceFlags.includes('multiple-packets'));
+assert.ok(evidence.sourceFlags.includes('nonordinary-packet'));
+assert.ok(evidence.sourceFlags.includes('scaling-area'));
+assert.deepEqual(evidence.operations,['check.save','damage.apply']);
+assert.equal(evidence.productionActivated,false);
+assert.throws(()=>saveRouteEvidence({...rawSave,id:'spells:other'},saveRow,routeSpell,routePlans,false),/identity mismatch/);
+const backlog=summarizeSaveRouteEvidence([
+ {...saveRow,rank:1,stage:'route',mechanicalEvidence:evidence},
+ {id:'other',name:'Other',rank:2,stage:'targeting',mechanicalEvidence:evidence},
+ {id:'passed',stage:'gateway-executed',mechanicalEvidence:evidence},
+ {id:'no-evidence',stage:'source-identity'}
+]);
+assert.equal(backlog.blocked,3);assert.equal(backlog.withEvidence,2);assert.equal(backlog.withoutEvidence,1);
+assert.deepEqual(backlog.buckets.find(b=>b.key==='operation:damage.apply').byStage,{route:1,targeting:1});
+assert.equal(backlog.buckets.find(b=>b.key==='compiler:movement.forced/unsupported').sources,2);
+assert.throws(()=>summarizeSaveRouteEvidence([{id:'x',stage:'route'},{id:'x',stage:'route'}]),/Duplicate/);
+console.log('Save route evidence separates observed gates and overlapping mechanical demand without promoting candidates');
