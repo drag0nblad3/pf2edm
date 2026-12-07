@@ -8,7 +8,7 @@ import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombat
 const profiles=readReviewedAfflictionProfiles(),links=readReviewedAfflictionExposureBindings();
 const binding=links.bindings.find(b=>b.parentId.startsWith('pathfinder-monster-core-2:'));
 const profile=profiles.find(p=>p.sourceId===binding.sourceId);
-// Real published source remains unchanged and retains its unsupported trait gate.
+// Real published source retains its exact weapon and damage traits.
 const zebub=lookupCreature(binding.parentId);assert.ok(zebub);
 const enemy=instantiateCreature({compendiumId:zebub.id,id:'affliction-origin',spawnX:1,spawnY:1});
 const original=enemy.weapons.find(w=>binding.weaponId===binding.parentId+'/item:'+w.id);assert.ok(original);
@@ -25,9 +25,20 @@ const owner=bindReviewedAfflictionStrikeOwner({profile,binding,clock,owns:(_s,a,
 const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id,reviewedStrikeRiders:owner}};
 const actual=initialCombatantSnapshot([{...origin,actionsRemaining:3,attacksThisTurn:0},target]);
 const req=strikeRequest('actual-zebub',origin.id,target.id,original.id);
-const refused=previewBasicAction(actual,req,geometry);
-assert.equal(refused.route,'resolver');assert.equal(refused.result.allowed,false);
-assert.ok(refused.result.issues.some(i=>/Unsupported weapon trait/.test(i.message)),JSON.stringify(refused));
+const admitted=previewBasicAction(actual,req,geometry);
+assert.equal(admitted.route,'resolver');assert.equal(admitted.result.allowed,true,JSON.stringify(admitted));
+let nativeDraws=0;
+const native=dispatchCombatAction(actual,req,0,geometry,{next:()=>{nativeDraws++;return nativeDraws===1?0.99:0;}});
+assert.equal(native.route.route,'resolver');assert.equal(native.route.result.status,'completed',JSON.stringify(native.route));
+const nativeReceipt=native.snapshot.receipts.at(-1);
+assert.equal(nativeReceipt.changes.filter(c=>c.type==='affliction.exposure').length,1);
+const damage=nativeReceipt.changes.find(c=>c.type==='strike.damage');
+assert.equal(damage.data.damageSource.magical,true);
+assert.equal(damage.data.damageSource.sanctification,'unholy');
+assert.equal(nativeReceipt.events.filter(e=>e.type==='check.degree'&&e.data.sourceId===profile.sourceId).length,1);
+assert.equal(native.snapshot.state.find(a=>a.id===origin.id).actionsRemaining,2);
+const mixed=initialCombatantSnapshot([{...origin,actionsRemaining:3,weapons:[{...original,traits:[...original.traits,'holy']}]},target]);
+assert.equal(previewBasicAction(mixed,req,geometry).result.allowed,false);
 // Deliberately synthetic, trait-compatible fixture: tests actual resolver
 // plumbing, not the published source's mechanical completeness or activation.
 const before=initialCombatantSnapshot([fixtureOrigin,target]),request={...req,id:'compatible-rider-fixture'};
@@ -46,4 +57,4 @@ const replay=dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{
 assert.deepEqual(replay.snapshot,result.snapshot);
 const noOwner={...geometry,strike:{...geometry.strike,reviewedStrikeRiders:undefined}};
 assert.equal(previewBasicAction(before,request,noOwner).result.allowed,false);
-console.log('Native root Strike dispatcher commits an opted-in compatible rider with normal payment, damage and replay; real unsupported traits remain gated');
+console.log('Native root Strike dispatcher commits an opted-in compatible rider with normal payment, damage and replay; published unmodified Zebub also executes with explicit fixture authority');
