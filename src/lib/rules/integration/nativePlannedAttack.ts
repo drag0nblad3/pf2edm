@@ -92,7 +92,10 @@ export function routeNativePlannedAttack(snapshot:RuleSnapshot<Combatant[]>,r:Ac
    return result.state;
   }
  };
- const native=new ActionResolver(registry,ports),preview=native.availability(snapshot,r);
+ const native=new ActionResolver(registry,ports);
+ // Never fall back to a second execution for an existing transaction ID or pending action.
+ if(snapshot.pending||snapshot.receipts.some(receipt=>receipt.request.id===r.id))return {kind:'native' as const,result:native.execute(snapshot,r,snapshot.revision,random)};
+ const preview=native.availability(snapshot,r);
  if(!preview.allowed)return {kind:'unsupported' as const,reason:preview.issues.map(i=>i.message).join('; ')};
  return {kind:'native' as const,result:native.execute(snapshot,r,snapshot.revision,random)};
 }

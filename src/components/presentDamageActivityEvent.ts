@@ -1,0 +1,26 @@
+import {ELEMENTAL_BLAST} from '../lib/rules/integration/nativeElementalBlast';
+import {THROW_BOMB,QUICK_BOMBER} from '../lib/rules/integration/nativeBomb';
+import {END_TURN} from '../lib/rules/integration/nativeTurnBoundary';
+import type {Combatant,CombatLogEntry,DegreeOfSuccess} from '../types/pf2e';
+import type {RuleEvent} from '../lib/rules/core/contracts';
+import type {createTacticalVfxActions} from './createTacticalVfxActions';
+import {degreeLabel} from '../lib/pf2eRules';
+export function presentDamageActivityEvent(event:RuleEvent,a:Combatant|undefined,t:Combatant|undefined,pushLog:(entry:Omit<CombatLogEntry,'id'|'round'>)=>void,spawnFloat:ReturnType<typeof createTacticalVfxActions>['spawnFloat']){
+  if([THROW_BOMB,QUICK_BOMBER,ELEMENTAL_BLAST].includes(event.actionId)&&a&&t){
+    if(event.type==='check.degree')pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:'Roll '+event.data.total+' — '+degreeLabel(event.data.degree as DegreeOfSuccess),degree:event.data.degree as DegreeOfSuccess});
+    if(event.type==='damage.after'){const amount=Number(event.data.amount);spawnFloat(t.x,t.y,'-'+amount,amount?'hit':'miss');pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:t.name+' takes '+amount+' '+event.data.damageType+' damage.'});}
+    if(event.type==='check.after')pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:String(event.data.reason)});
+    if(event.type==='condition.apply')pushLog({actorName:a.name,side:a.side,action:'Bomb rider',detail:t.name+' gains '+event.data.condition+'.'});
+  }
+  if(event.actionId===END_TURN&&a){
+    if(event.type==='damage.after'){
+      const amount=Number(event.data.amount);
+      spawnFloat(a.x,a.y,'-'+amount,amount?'hit':'miss');
+      pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:amount+' damage after mitigation.'});
+    }else if(event.type==='check.after'&&event.data.label){
+      pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:'Flat check '+event.data.natural+' vs DC '+event.data.dc+': '+(event.data.success?'Stopped':'Continues')+'.'});
+    }else if(event.type==='creature.dying')pushLog({actorName:a.name,side:'system',action:String(event.data.label),detail:String(event.data.detail)});
+    else if(event.type==='turn.recover')pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess|undefined});
+    else if(event.data.log)pushLog(event.data.log as unknown as Omit<CombatLogEntry,'id'|'round'>);
+  }
+}
