@@ -19,7 +19,7 @@ import {recordWeaponAttempt} from './weaponHistory';
 import {hasCondition,isShieldBroken,addOrUpdateCondition,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
-import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
+import {directRegenerationDamageAuthority,assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {reconcileReachBoundConditions} from '../combat/conditionState';
@@ -27,7 +27,9 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
  * calls here. Damage reuses the same post-reaction state transition. */
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
- return reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration));
+ const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration));
+ assertRegenerationMutation(state,next,change,regeneration);
+ return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const d=change.data;

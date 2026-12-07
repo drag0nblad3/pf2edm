@@ -1,3 +1,4 @@
+import {assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {FORCED_STEP_EFFECT} from './bosunPike';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import {applySpecialMovementChange} from './specialMovementChecks';
@@ -124,7 +125,9 @@ export function reconcileCombatMutation(state:readonly Combatant[],updated:Comba
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp);
 }
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority): Combatant[] {
-  return reconcileCombatMutation(state,mutateRaw(state,change,regeneration));
+  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration));
+  assertRegenerationMutation(state,next,change,regeneration);
+  return next;
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
 export function reviewedReadinessWeapon(actor:Combatant,id:string){

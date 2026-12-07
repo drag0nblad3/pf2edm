@@ -1,5 +1,5 @@
 import regenerationCensus from '../../../data/compendium/regeneration-census.json';
-import type {ActionDefinition} from '../core/contracts';
+import type {ActionDefinition,StateChange} from '../core/contracts';
 import type {Combatant,EnemyStatblock} from '../../../types/pf2e';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import {regenerationPreventsDeath,settleRegenerationActorBoundary,validateRegenerationActorState,validateRegenerationSuppressions,type RegenerationGrant} from './regeneration';
@@ -114,7 +114,22 @@ export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageA
 // Admission follows the registered effect contract, not the display name of
 // the source. Only effects using the shared damage mutation and replay
 // contract are admitted; unbound damage remains rejected.
-const regenerationBasicEffects=new Set(['condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload']);
+const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload']);
 export function regenerationBasicActionSupported(definition:ActionDefinition|undefined):boolean{
- return !!definition&&(definition.id==='basic:strike'||definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type)));
+ return !!definition&&definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type));
+}
+
+
+/** Guard the common native mutation boundary as well as checkpoint replay.
+ * Unsupported HP/death changes (including a condition that changes vitality)
+ * must not silently bypass the regeneration primitive. Ordinary healing
+ * and vitality costs need explicit lifecycle contracts before admission. */
+export function assertRegenerationMutation(before:readonly Combatant[],after:readonly Combatant[],change:StateChange,authority?:RegenerationDamageAuthority){
+ if(!authority?.grants.length)return;
+ for(const id of new Set(authority.grants.map(g=>g.recipientId))){
+  const a=before.find(c=>c.id===id),b=after.find(c=>c.id===id);
+  if(!a||!b)throw Error('Regeneration mutation changed recipient roster');
+  if(change.entityId===id&&change.data.regenerationBound===true&&['strike.damage','movement.entry-damage'].includes(change.type))continue;
+  if(a.currentHp!==b.currentHp||a.defeated!==b.defeated||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Unbound regeneration vitality mutation');
+ }
 }
