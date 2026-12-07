@@ -1,6 +1,10 @@
 import {resolveVersatileChoices,type VersatileChoices} from '../../versatileHeritageChoices';
 import type {CharacterSheet,Combatant} from '../../../types/pf2e';
 import {ancestryIdentity} from '../../ancestryFeatSlots';
+import {equalJson,isJson} from '../core/predicates';
+import {validateAbilityResourceState,type AbilityFrequency} from './abilityResources';
+export const DRAGONBLOOD_BREATH_KEY='dragonblood:breath';
+export const DRAGONBLOOD_BREATH_FREQUENCY:AbilityFrequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:4}};
 
 /** Exact published, unconditional heritage grants in the pinned archive.
  * Direct general-feat acquisition needs its own independently reviewed root. */
@@ -10,7 +14,7 @@ const diehardGrants=[
  {ancestry:'skeleton',heritage:'sturdy skeleton',sourceId:'heritages:P8Rl3dUsq8AzXLHC'},
 ] as const;
 export type HeritageDiehardAcquisition={characterId:string;sourceId:string;kind:'heritage-diehard';featId?:string};
-type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'|'versatileChoices'|'beastkinForm'|'dragonbloodBreathReadyRound'>;
+type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'|'versatileChoices'|'beastkinForm'|'abilityResources'>;
 const GRIMSPAWN_SOURCE='feats:nyhQ9xB0rkoAoNbf';
 export function projectHeritageDiehard(sheet:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'>>):HeritageDiehardAcquisition|undefined{
  if(!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return undefined;
@@ -33,9 +37,11 @@ export function expectedAncestryAuthority(party:readonly CharacterSheet[]):Ances
 }
 export function ancestryAuthorityIssue(actor:AuthorityActor,authority?:AncestryAuthority):string|undefined{
  const expected=authority?.get(actor.id);
+ if(actor.abilityResources!==undefined){const issue=validateAbilityResourceState(actor.abilityResources,actor.id);if(issue)return issue;}
+ const breath=actor.abilityResources?.entries.find(e=>e.key===DRAGONBLOOD_BREATH_KEY);
  if(!expected){
   if(actor.heritageDiehard!==undefined)return 'Heritage Diehard requires authoritative character acquisition';
-  if(actor.beastkinForm!==undefined||actor.dragonbloodBreathReadyRound!==undefined||actor.versatileChoices&&Object.keys(actor.versatileChoices).length)return 'Versatile heritage state requires authoritative character acquisition';
+  if(actor.beastkinForm!==undefined||breath!==undefined||actor.versatileChoices&&Object.keys(actor.versatileChoices).length)return 'Versatile heritage state requires authoritative character acquisition';
   if(authority&&(actor.playerAncestry!==undefined||actor.playerHeritage!==undefined))return 'Foreign character ancestry identity';
   return;
  }
@@ -52,7 +58,7 @@ export function ancestryAuthorityIssue(actor:AuthorityActor,authority?:AncestryA
   if(pairs(actor.versatileChoices)!==pairs(expected.versatileChoices??{}))return 'Versatile choices differ from owning sheet';
  }
  if(actor.beastkinForm!==undefined&&(!expected.beastkin||!['hybrid','humanoid'].includes(actor.beastkinForm)))return 'Invalid Beastkin form';
- if(actor.dragonbloodBreathReadyRound!==undefined&&(!expected.breath||!Number.isSafeInteger(actor.dragonbloodBreathReadyRound)||actor.dragonbloodBreathReadyRound<1))return 'Invalid Dragonblood breath cooldown';
+ if(breath&&(!expected.breath||!isJson(breath.policy)||!isJson(DRAGONBLOOD_BREATH_FREQUENCY)||!equalJson(breath.policy,DRAGONBLOOD_BREATH_FREQUENCY)))return 'Invalid Dragonblood breath cooldown';
  const tracked=new Set(['Halfling Luck',"Cat's Luck",'Orc Ferocity']);
  if(actor.daily?.ancestryUses&&(!Array.isArray(actor.daily.ancestryUses)||new Set(actor.daily.ancestryUses).size!==actor.daily.ancestryUses.length||actor.daily.ancestryUses.some(n=>!tracked.has(n))))return 'Invalid ancestry daily usage';
  if(actor.feats?.some(f=>tracked.has(f.name)&&f.category==='Ancestry'&&!!f.slot&&!expected.ancestryFeatKeys.includes(JSON.stringify([f.name,f.slot,f.level]))))return 'Foreign ancestry ability acquisition';

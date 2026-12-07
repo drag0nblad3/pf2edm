@@ -7,9 +7,9 @@ import type {DieRoller} from '../resolution/checks';
 
 /** Only explicitly reviewed encounter-local policies. No minute/day
  * approximation and no inferred mapping from a creature description. */
-export type AbilityFrequency='unlimited'|{kind:'scope';scope:'round'|'encounter';limit:number}|{kind:'recharge';delay:{kind:'fixed';rounds:number}|{kind:'die';sides:4|6|8|10|12}};
+export type AbilityFrequency='unlimited'|{kind:'scope';scope:'round'|'encounter';limit:number}|{kind:'recharge';clock?:'round';delay:{kind:'fixed';rounds:number}|{kind:'die';sides:4|6|8|10|12}};
 export interface AbilityClock {encounterId:string;round:number;actorTurnIndex?:number}
-export interface AbilityResourceEntry {key:string;policy:Exclude<AbilityFrequency,'unlimited'>;uses:UseRecord[];timers:RechargeTimer[];lastRound:number;lastActorTurn?:number}
+export interface AbilityResourceEntry {key:string;policy:Exclude<AbilityFrequency,'unlimited'>;uses:UseRecord[];timers:RechargeTimer[];lastRound:number;lastActorTurn?:number;readyRound?:number}
 export interface AbilityResourceState {ownerId:string;encounterId:string;entries:AbilityResourceEntry[]}
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:Record<string,unknown>,keys:readonly string[])=>Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -20,12 +20,12 @@ export function validAbilityFrequency(v:unknown):v is AbilityFrequency {
  if(v==='unlimited')return true;
  if(!object(v))return false;
  if(v.kind==='scope')return exact(v,['kind','scope','limit'])&&(v.scope==='round'||v.scope==='encounter')&&positive(v.limit)&&v.limit<=100;
- if(v.kind!=='recharge'||!exact(v,['kind','delay'])||!object(v.delay))return false;
+ if(v.kind!=='recharge'||!exact(v,v.clock==='round'?['kind','clock','delay']:['kind','delay'])||!object(v.delay))return false;
  return v.delay.kind==='fixed'?exact(v.delay,['kind','rounds'])&&positive(v.delay.rounds)&&v.delay.rounds<=100:
   v.delay.kind==='die'&&exact(v.delay,['kind','sides'])&&[4,6,8,10,12].includes(Number(v.delay.sides))&&typeof v.delay.sides==='number';
 }
 const scopeId=(encounterId:string,scope:'round'|'encounter',round:number)=>JSON.stringify(scope==='round'?[encounterId,scope,round]:[encounterId,scope]);
-const samePolicy=(a:AbilityFrequency,b:AbilityFrequency)=>a==='unlimited'||b==='unlimited'?a===b:a.kind==='scope'?b.kind==='scope'&&a.scope===b.scope&&a.limit===b.limit:b.kind==='recharge'&&(a.delay.kind==='fixed'?b.delay.kind==='fixed'&&a.delay.rounds===b.delay.rounds:b.delay.kind==='die'&&a.delay.sides===b.delay.sides);
+const samePolicy=(a:AbilityFrequency,b:AbilityFrequency)=>a==='unlimited'||b==='unlimited'?a===b:a.kind==='scope'?b.kind==='scope'&&a.scope===b.scope&&a.limit===b.limit:b.kind==='recharge'&&a.clock===b.clock&&(a.delay.kind==='fixed'?b.delay.kind==='fixed'&&a.delay.rounds===b.delay.rounds:b.delay.kind==='die'&&a.delay.sides===b.delay.sides);
 export function validateAbilityResourceState(v:unknown,ownerId:string):string|undefined{
  if(!object(v)||!exact(v,['ownerId','encounterId','entries'])||v.ownerId!==ownerId||!id(ownerId)||!id(v.encounterId)||!Array.isArray(v.entries))return 'Malformed ability resources';
  const seen=new Set<string>();
@@ -36,6 +36,9 @@ export function validateAbilityResourceState(v:unknown,ownerId:string):string|un
      if(!exact(e,['key','policy','uses','timers','lastRound'])||e.timers.length||!e.uses.length||e.uses.length>e.policy.limit)return 'Invalid scoped resource state';
      const token=scopeId(v.encounterId,e.policy.scope,e.lastRound);
      if(e.uses.some(u=>!object(u)||!exact(u,['key','timeSeconds','scopeId'])||u.key!==e.key||u.timeSeconds!==0||u.scopeId!==token))return 'Invalid scope use record';
+   }else if(e.policy.clock==='round'){
+     const max=e.policy.delay.kind==='fixed'?e.policy.delay.rounds:e.policy.delay.sides;
+     if(!exact(e,['key','policy','uses','timers','lastRound','readyRound'])||e.uses.length||e.timers.length||!positive(e.readyRound)||e.readyRound<=e.lastRound||e.readyRound-e.lastRound>max||e.policy.delay.kind==='fixed'&&e.readyRound-e.lastRound!==max)return 'Invalid round recharge state';
    }else{
      if(!exact(e,['key','policy','uses','timers','lastRound','lastActorTurn'])||!nonnegative(e.lastActorTurn)||e.uses.length||e.timers.length!==1)return 'Invalid recharge state';
      const timer=e.timers[0],max=e.policy.delay.kind==='fixed'?e.policy.delay.rounds:e.policy.delay.sides;
@@ -60,6 +63,9 @@ function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:st
    const token=scopeId(clock.encounterId,policy.scope,clock.round);
    const result=recordUse(entry?.uses??[],key,{kind:'scope',limit:policy.limit,scopeId:token},0);
    if(!result.ok)return {issue:result.reason};
+ }else if(policy.clock==='round'){
+   if(clock.round>Number.MAX_SAFE_INTEGER-100)return {issue:'Invalid recharge round'};
+   if(entry?.readyRound!==undefined&&clock.round<entry.readyRound)return {issue:'Ability is recharging'};
  }else{
    const turn=clock.actorTurnIndex;
    if(!nonnegative(turn)||turn>Number.MAX_SAFE_INTEGER-100||entry?.lastActorTurn!==undefined&&turn<entry.lastActorTurn)return {issue:'Authoritative actor turn index required'};
@@ -94,7 +100,8 @@ export function spendAbilityResource(state:AbilityResourceState|undefined,ownerI
  }else{
    const max=policy.delay.kind==='fixed'?policy.delay.rounds:policy.delay.sides;
    if(!positive(delay)||delay>max||policy.delay.kind==='fixed'&&delay!==max)throw Error('Invalid recorded recharge delay');
-   next={key,policy:structuredClone(policy),uses:[],timers:commitRecharge(checked.entry?.timers??[],key,clock.actorTurnIndex!,delay),lastRound:clock.round,lastActorTurn:clock.actorTurnIndex!};
+   next=policy.clock==='round'?{key,policy:structuredClone(policy),uses:[],timers:[],lastRound:clock.round,readyRound:clock.round+delay}:
+    {key,policy:structuredClone(policy),uses:[],timers:commitRecharge(checked.entry?.timers??[],key,clock.actorTurnIndex!,delay),lastRound:clock.round,lastActorTurn:clock.actorTurnIndex!};
  }
  return {ownerId,encounterId:clock.encounterId,entries:[...(state?.entries??[]).filter(e=>e.key!==key),next]};
 }

@@ -94,3 +94,30 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
  assert.equal(resumed.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Blessed'),false);
  assert.equal(resumed.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Shield Spell Immunity'),true);
 }
+
+// Explicit lethality is a choice on the same native Strike, not a legacy action.
+{
+ const attacker={...hero,heroPoints:0};
+ const victim={...enemy,currentHp:1,maxHp:100};
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike,turnOwnerId:attacker.id}};
+ const start=initialCombatantSnapshot([attacker,victim]);
+ const normal=dispatchCombatAction(start,strikeRequest('native-lethal',attacker.id,victim.id,sword.id),0,g,{next:()=>0.5});
+ const gentle=dispatchCombatAction(start,strikeRequest('native-nonlethal',attacker.id,victim.id,sword.id,true),0,g,{next:()=>0.5});
+ assert.ok(normal.route.route==='resolver'&&normal.route.result.status==='completed');
+ assert.ok(gentle.route.route==='resolver'&&gentle.route.result.status==='completed');
+ const before=(r:typeof gentle)=>r.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack')!;
+ assert.equal(Number(before(normal).data.bonus)-Number(before(gentle).data.bonus),2);
+ const target=gentle.snapshot.state.find(a=>a.id===victim.id)!;
+ assert.equal(target.currentHp,0);
+ assert.ok(target.conditions.some(c=>c.name==='Unconscious'));
+ assert.equal(gentle.snapshot.state.find(a=>a.id===attacker.id)?.actionsRemaining,2);
+ const natural={...attacker,weapons:[{...sword,traits:['Agile','Nonlethal']}]};
+ const naturalStart=initialCombatantSnapshot([natural,victim]);
+ const defaultAttack=dispatchCombatAction(naturalStart,strikeRequest('natural-nonlethal',attacker.id,victim.id,sword.id),0,g,{next:()=>0.5});
+ const lethalOverride=dispatchCombatAction(naturalStart,strikeRequest('lethal-override',attacker.id,victim.id,sword.id,false),0,g,{next:()=>0.5});
+ assert.equal(Number(before(defaultAttack).data.bonus)-Number(before(lethalOverride).data.bonus),2);
+ assert.ok(!lethalOverride.snapshot.state.find(a=>a.id===victim.id)?.conditions.some(c=>c.name==='Unconscious'));
+ const invalid={...strikeRequest('invalid-lethality',attacker.id,victim.id,sword.id),choices:{weaponId:sword.id,nonlethal:'yes'}};
+ assert.equal(dispatchCombatAction(start,invalid,0,g,{next:()=>0.5}).snapshot.revision,0);
+ assert.deepEqual(dispatchCombatAction(gentle.snapshot,strikeRequest('native-nonlethal',attacker.id,victim.id,sword.id,true),0,g,{next:()=>0.1}).snapshot,gentle.snapshot);
+}

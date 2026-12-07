@@ -1,3 +1,4 @@
+import {createNativeDamageRoutes} from './createNativeDamageRoutes';
 import { hasLegacyDynamicEffects } from '../lib/rules/integration/combatReadProjection';
 import { useTacticalBoardPresentationState } from './useTacticalBoardPresentationState';
 import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
@@ -22,7 +23,8 @@ import { executeLegacyEnemyTurn } from './executeLegacyEnemyTurn';
 
 import { settleCombatConditionGrants } from '../lib/rules/integration/combatConditionGrants';
 
-import { canDragonbloodBreath, planDragonbloodBreath, spendDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
+import {createBoardPlayerSaveActions} from '../lib/rules/integration/boardPlayerSaveActions';
+import { canDragonbloodBreath, planDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
 
 import { evilEyeSickenedFloor } from '../lib/rules/integration/witchHexEffects';
 import { planRetch } from '../lib/rules/integration/conditionRecoveryActions';
@@ -36,6 +38,7 @@ import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 
 import { encounterRoundSeconds } from '../lib/rules/integration/encounterTime';
+import {endTurnRequest,previewEndTurn,executeEndTurn} from '../lib/rules/integration/nativeTurnBoundary';
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
@@ -72,15 +75,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
 import { Shield } from 'lucide-react';
 import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, SpellEntry, WeaponAttack } from '../types/pf2e';
-import { computeReachableCells, resolveRolledEffectSave, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
+import { computeReachableCells, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
 
-import { degreeLabel, getLevelDC, rollD20, rollFormula } from '../lib/pf2eRules';
+import { getLevelDC, rollD20 } from '../lib/pf2eRules';
 
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { planPsiBurst, type PsiBurstMode } from '../lib/rules/integration/psychicFeats';
 import { planPsycheAction, type PsycheAction } from '../lib/rules/integration/psychicActions';
 
-import { basicDamage } from '../lib/spellEffects';
 
 import { rollSpellDisruption } from '../lib/rules/integration/spellDisruption';
 import { counterPerformanceModes, planCounterPerformance, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
@@ -615,37 +617,8 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const resolveDragonbloodBreath=(aim:{x:number;y:number})=>{
-    if(!activeCombatant||!turnOwner||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
-    const run=(state:Combatant[])=>planDragonbloodBreath(state,activeCombatant.id,turnOwner.id,round,aim,encounter,tileMap);
-    const plan=run(combatants);if(!plan)return;
-    const recharge=rollFormula('1d4').total;
-    setCombatants(prev=>{const current=run(prev);return current?spendDragonbloodBreath(prev,current,round,recharge):prev;});
-    setReachSpellActive(false);
-    const damage=rollFormula(plan.spec.dice+'d4').total;
-    const notes:string[]=[];
-    for(const item of plan.targets){
-      const foe=combatants.find(c=>c.id===item.id);if(!foe)continue;
-      const save=resolveRolledEffectSave(foe,plan.spec.save,rollD20(),plan.spec.dc,plan.spec.traits,[{source:'area:cover',type:'circumstance',value:item.cover}],activeCombatant.traits);
-      const amount=basicDamage(damage,save.degree);
-      if(amount>0)applyDamageToCombatant(foe.id,amount,plan.spec.damageType,save.degree==='criticalFailure','Breath of the Dragon',{magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
-      notes.push(foe.name+' '+degreeLabel(save.degree)+' ('+amount+')');
-    }
-    pushLog({actorName:activeCombatant.name,side:'pc',action:'Breath of the Dragon',detail:plan.spec.range+' ft '+plan.spec.shape+', '+plan.spec.dc+' '+plan.spec.save+' DC; '+(notes.join('; ')||'no creatures affected')+'; recharge '+recharge+' rounds.'});
-  };
-  const resolvePsiBurst=(mode:PsiBurstMode,selectedTarget:Combatant)=>{
-    if(!activeCombatant||!turnOwner||!selectedTarget||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
-    const run=(state:Combatant[])=>planPsiBurst(state,activeCombatant.id,selectedTarget.id,turnOwner.id,round,mode,encounter,tileMap);
-    const plan=run(combatants);if(!plan)return;
-    setCombatants(prev=>run(prev)?.state??prev);setReachSpellActive(false);
-    const visibility=getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones);
-    if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:'Targeting flat check failed.'});return;}
-    if(mode==='mental'&&selectedTarget.immunities?.some(i=>i.toLowerCase()==='mental')){pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:selectedTarget.name+' is immune to mental effects.'});return;}
-    const save=resolveRolledEffectSave(selectedTarget,plan.save,rollD20(),plan.dc,plan.traits);
-    const amount=basicDamage(rollFormula(plan.dice+'d4').total,save.degree);
-    if(amount>0)applyDamageToCombatant(selectedTarget.id,amount,plan.damageType,save.degree==='criticalFailure','Psi Burst',{magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
-    pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:selectedTarget.name+' '+degreeLabel(save.degree)+' vs '+plan.save+' DC '+plan.dc+'; '+amount+' '+mode+' damage.',degree:save.degree});
-  };
+  const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
+  const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
     setAbilityAimDraft({...abilityAimDraft,aim:{x,y}});
@@ -662,7 +635,7 @@ function useTacticalBoardController({
     setAbilityAimDraft(null);
   };
   const handleDragonbloodBreath=()=>{
-    if(interactionBlocked()||!activeCombatant||!canDragonbloodBreath(activeCombatant,round)||pendingSpellCast)return;
+    if(interactionBlocked()||!activeCombatant||!canDragonbloodBreath(activeCombatant,round,encounter.id)||pendingSpellCast)return;
     setMoveMode('none');setAbilityAimDraft({kind:'breath',aim:selectedTarget?{x:selectedTarget.x,y:selectedTarget.y}:null});
   };
   const handlePsiBurst=(mode:PsiBurstMode)=>{
@@ -695,6 +668,7 @@ function useTacticalBoardController({
   };
   const handleQuickBomber=(choice:QuickAlchemyChoice)=>{
     if(!activeCombatant||!turnOwner||!selectedTarget)return;
+    if(tryNativeBomb({kind:'quick',choice},selectedTarget.id))return;
     const rnd=replayableRandom(),target=selectedTarget;
     const opts={damageType:choice.mode==='quick-vial'?choice.damageType:undefined,selectiveSplash:combatResearchField(activeCombatant)==='Bomber'};
     const r=runEnginePlan('Quick Bomber (1◆)',s=>planQuickBomber(s,activeCombatant.id,turnOwner.id,target.id,choice,round,rnd(),tileMap,opts));
@@ -725,7 +699,7 @@ function useTacticalBoardController({
     const r=runEnginePlan('Whispers of Weakness (1◆)',s=>planWhispersOfWeakness(s,activeCombatant.id,turnOwner.id,target.id));
     if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Whispers of Weakness (1◆)',detail:r.detail+' Cursebound +1.'});
   };
-  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall:(actorId,targetId)=>setRecallSelection({targetId,hunterId:actorId}), spawnVfx });
+  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall:(actorId,targetId)=>setRecallSelection({targetId,hunterId:actorId}), spawnVfx });
 
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
@@ -757,7 +731,7 @@ function useTacticalBoardController({
   /**
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
-  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ pendingHeroReroll, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
+  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
 
   /**
    * PF2e Remastered Companion, Eidolon & Minion RAW Controls
@@ -781,7 +755,7 @@ function useTacticalBoardController({
     pushLog({actorName:actor.name,side:actor.side,action:'Retch',degree:result.degree,detail:'Fortitude save vs DC '+result.dc+'; '+(result.remaining?'Sickened '+result.remaining+' remains.':'Sickened removed.')});
     return true;
   };
-  const handleEndTurn = () => {
+  const finishTurn = (recovery?:'check'|'heroic',legacyRecovery=false) => {
     if (checkpointBlocked||!turnOwner || battleOutcome !== 'active'||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current) return;
     setMoveMode('none');
     setPendingSpellCast(null);
@@ -791,13 +765,29 @@ function useTacticalBoardController({
     setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setMedicineChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
+    const geometry={turnOwnerId:turnOwner.id,round,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds};
+    const request=endTurnRequest('board:turn:'+(++pilotSequence.current),turnOwner.id,recovery);
+    if(!legacyRecovery&&previewEndTurn(combatantSnapshot,request,geometry).allowed){
+      const result=executeEndTurn(combatantSnapshot,request,geometry,combatantSnapshot.revision,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+      if(result.status==='completed'){
+        const boundary=result.receipt.changes.find(c=>c.type==='lifecycle.turn-boundary')!;
+        pilotBusyRef.current=true;pilotOwnerRef.current=undefined;
+        setCombatantSnapshot(previous=>previous.revision===combatantSnapshot.revision?result.snapshot:previous);
+        const index=Number(boundary.data.nextIndex);turnIndexRef.current=index;setTurnIndex(index);setRound(()=>Number(boundary.data.nextRound));
+      }else if(result.status==='rejected')setPilotError(result.issues.map(i=>i.message).join('; '));
+      return;
+    }
+    if(recovery&&!legacyRecovery){
+      executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
+    }
     executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, auraGeometry:{encounter,lightSources,darknessZones}, encounterStartSeconds:trustedStartSeconds, turnIndex, round, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
   };
 
   /**
    * Dying Recovery Check or Hero Point Stabilize
    */
-  const handleDyingRecovery = (spendHeroPoint: boolean) => executeBoardDyingRecovery({ activeCombatant, setCombatants, pushLog, handleEndTurn }, spendHeroPoint);
+  const handleEndTurn=()=>finishTurn();
+  const handleDyingRecovery = (spendHeroPoint: boolean) => {if(activeCombatant?.id===turnOwner?.id)finishTurn(spendHeroPoint?'heroic':'check');};
 
   /**
    * Resolve Pending PC Reaction (Shield Block / Champion's Reaction)
