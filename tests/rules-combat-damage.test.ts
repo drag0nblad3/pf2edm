@@ -231,3 +231,15 @@ assert.equal(localDefense.currentHp,30);
 const nextHit=applyCombatDamage(localHit.state,{targetId:base.id,rawDamage:13,damageType:'fire',extra:{packets:mixedFire}},base.id,noRoll);
 assert.equal(nextHit.damage,5);
 assert.equal(nextHit.state[0].currentHp,15);
+
+import {grantCombatTemporaryHp as grantTimedHp,advanceCombatTemporaryHp,settleCombatTemporaryHp as consumeTimedHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const emptyPool={tempHp:0};
+const endPool=grantTimedHp(emptyPool,5,'source:a',true,undefined,undefined,{kind:'turns',actorId:'a',boundary:'end',remaining:2});
+assert.equal(advanceCombatTemporaryHp(endPool,new Set(['a']),'start').tempHp,5);
+const partialPool=consumeTimedHp(endPool,2);
+const firstEnd=advanceCombatTemporaryHp(partialPool,new Set(['a']),'end');
+assert.equal(firstEnd.tempHp,2);
+assert.equal(advanceCombatTemporaryHp(firstEnd,new Set(['a']),'end').tempHp,0);
+const startPool=grantTimedHp(endPool,6,'source:b',true,undefined,'b');
+assert.equal(advanceCombatTemporaryHp(startPool,new Set(['a']),'end').tempHp,6);
+assert.equal(advanceCombatTemporaryHp(startPool,new Set(['b']),'start').tempHp,0);
