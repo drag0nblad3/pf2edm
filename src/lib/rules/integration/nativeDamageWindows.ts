@@ -8,7 +8,8 @@ import {reduceDamagePackets} from '../../damagePackets';
 
 export type DamageDecision=Pick<ReactionDecision,'windowId'|'choiceId'>;
 export class NativeDamageWindow {
- constructor(readonly event:RuleEvent,readonly choice:ReactionChoice){}
+ constructor(readonly event:RuleEvent,readonly choice:ReactionChoice,readonly alternatives:readonly ReactionChoice[]=[]){}
+ get choices(){return [this.choice,...this.alternatives];}
 }
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 /** The root transaction owns all payment, damage and reaction effects.
@@ -20,20 +21,33 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
  /** A save choice and a later damage reaction share one ordered cursor.
   * The caller supplies the actual resolved check, never a UI-provided total.
   * Only the owning check adapter may authorize fortune eligibility. */
- function offer(kind:'save'|'damage',reactorId:string,actionId:string,targetId:string,type:RuleEvent['type'],data:RuleEvent['data']){
+ function offerMany(kind:'save'|'damage',reactorId:string,actionIds:readonly string[],targetId:string,type:RuleEvent['type'],data:RuleEvent['data']){
   const windowId=request.id+':'+kind+'-window:'+(offset+index);
   const event:RuleEvent={id:windowId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type,data};
-  const choice:ReactionChoice={id:JSON.stringify([windowId,reactorId,actionId.startsWith('reaction:')?actionId.slice(9):actionId]),eventId:windowId,reactorId,actionId};
+  if(!actionIds.length||new Set(actionIds).size!==actionIds.length)throw Error('Invalid native response alternatives');
+  const choices:ReactionChoice[]=actionIds.map(actionId=>({id:JSON.stringify([windowId,reactorId,actionId.startsWith('reaction:')?actionId.slice(9):actionId]),eventId:windowId,reactorId,actionId}));
   const decision=decisions[index++];
-  if(!decision)throw new NativeDamageWindow(event,choice);
-  if(decision.windowId!==windowId||decision.choiceId!==null&&decision.choiceId!==choice.id)throw Error('Native response changed');
-  return decision.choiceId===choice.id;
+  if(!decision)throw new NativeDamageWindow(event,choices[0],choices.slice(1));
+  const chosen=choices.find(c=>c.id===decision.choiceId);
+  if(decision.windowId!==windowId||decision.choiceId!==null&&!chosen)throw Error('Native response changed');
+  return chosen?.actionId??null;
  }
+ const offer=(kind:'save'|'damage',reactorId:string,actionId:string,targetId:string,type:RuleEvent['type'],data:RuleEvent['data'])=>offerMany(kind,reactorId,[actionId],targetId,type,data)===actionId;
+ const postCheck=(target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},actionIds:readonly string[])=>{
+   if(!actionIds.length||target.side!=='pc'||target.defeated)return null;
+   if(actionIds.some(a=>!a.startsWith('fortune:'))||!Number.isSafeInteger(check.natural)||check.natural<1||check.natural>20||!Number.isSafeInteger(check.rollTotal)||!Number.isSafeInteger(check.dc)||!['criticalSuccess','success','failure','criticalFailure'].includes(check.degree))throw Error('Invalid save check for fortune');
+   return offerMany('save',target.id,actionIds,target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
+ };
  return {
+  chooseSaveBeforeRoll(target:Combatant,actionIds:readonly string[]){
+   if(!actionIds.length||target.side!=='pc'||target.defeated)return null;
+   if(actionIds.some(a=>!a.startsWith('reaction:')))throw Error('Invalid pre-save reaction alternatives');
+   return offerMany('save',target.id,actionIds,target.id,'check.before',{window:'ancestry-save',kind:'save'});
+  },
+  chooseSaveAfterRoll:postCheck,
   chooseSaveHeroPoint(target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},fortuneAvailable:boolean){
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
-   if(!Number.isSafeInteger(check.natural)||check.natural<1||check.natural>20||!Number.isSafeInteger(check.rollTotal)||!Number.isSafeInteger(check.dc)||!['criticalSuccess','success','failure','criticalFailure'].includes(check.degree))throw Error('Invalid save check for fortune');
-   return offer('save',target.id,'fortune:hero-point',target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
+   return postCheck(target,check,['fortune:hero-point'])==='fortune:hero-point';
   },
   protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller){
    const amount=packets.reduce((n,p)=>n+p.amount,0);
@@ -80,13 +94,13 @@ export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSourc
  }catch(e){
   if(!(e instanceof NativeDamageWindow))throw e;
   if(tape.length<prefix.length||e.event.id.split(':').at(-1)!==String(decisions.length))throw Error('Damage continuation mismatch');
-  return {status:'pending',windowId:e.event.id,choices:[e.choice],continuation:json({kind,tape,decisions}),events:[e.event]};
+  return {status:'pending',windowId:e.event.id,choices:e.choices,continuation:json({kind,tape,decisions}),events:[e.event]};
  }
 }
 export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
  const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
  if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
- const windows=history?.events.filter(e=>(e.type==='damage.before'&&e.id.startsWith(decision.transactionId+':damage-window:'))||(e.type==='check.after'&&e.data.window==='hero'&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
+ const windows=history?.events.filter(e=>(e.type==='damage.before'&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }
