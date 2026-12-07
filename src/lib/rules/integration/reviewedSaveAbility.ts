@@ -120,7 +120,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
-   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&!(isOwnedSaveAbility(d)&&g.defensiveWindows)&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
+   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&!g.defensiveWindows&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
@@ -147,7 +147,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const targets=planTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
-    const windows=isOwnedSaveAbility(d)&&g.defensiveWindows?createDamageWindows(r,decisions):undefined;
+    const windows=g.defensiveWindows?createDamageWindows(r,decisions):undefined;
     const batch=composeSaveBatch(state,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess},string>=>{
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
