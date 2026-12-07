@@ -5,6 +5,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {bindPublishedMonsterSave,choosePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 for(const [parentId,slug,type] of [
@@ -40,6 +41,28 @@ for(const [parentId,slug,type] of [
  const replenished=initialCombatantSnapshot(result.snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:3}:a));
  assert.equal(choosePublishedMonsterSave(replenished,actor.id,'recharge-too-early',g),undefined);
  assert.ok(choosePublishedMonsterSave(replenished,actor.id,'recharge-ready',{...g,round:2}));
+ // Actual published ability uses the same native defensive prompt and replay.
+ const protectedGround={...ground,strike:{...g,defensiveWindows:true}};
+ const shielded=initialCombatantSnapshot([actor,{...recipient,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}]);
+ const shieldRequest=choosePublishedMonsterSave(shielded,actor.id,'protected:'+slug,protectedGround.strike);
+ assert.ok(shieldRequest);
+ const offered=routeNativeDamageRequest(shielded,shieldRequest,protectedGround.strike,{next:()=>.2});
+ assert.ok(offered?.route.kind==='native'&&offered.route.result.status==='pending',JSON.stringify(offered));
+ const pending=offered.route.result.snapshot;
+ assert.deepEqual(pending.state,shielded.state);
+ const prompt=pendingCombatPrompt(pending)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:magic-shield-block');
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const blocked=routeNativeDamageRequest(pending,shieldRequest,protectedGround.strike,{next:()=>.2},accept);
+ const ordinary=routeNativeDamageRequest(pending,shieldRequest,protectedGround.strike,{next:()=>.2},decline);
+ assert.ok(blocked?.route.kind==='native'&&blocked.route.result.status==='completed',JSON.stringify(blocked));
+ assert.ok(ordinary?.route.kind==='native'&&ordinary.route.result.status==='completed',JSON.stringify(ordinary));
+ const settled=blocked.route.result.snapshot,unprotected=ordinary.route.result.snapshot;
+ assert.equal(settled.state[0].actionsRemaining,1);
+ assert.equal(settled.state[1].currentHp,unprotected.state[1].currentHp+5);
+ assert.equal(settled.state[1].reactionAvailable,false);
+ assert.equal(unprotected.state[1].reactionAvailable,true);
+ assert.equal(replayRegenerationCheckpoint(encounter.id,shielded.state,[grant],{},settled,actor.id,1,protectedGround).committed.get(recipient.id)?.suppressions[0].throughTurnEnd,1);
  const forged={...actor,abilities:actor.abilities!.map(a=>a.ruleSlug===slug?{...a,description:'forged'}:a)};
  assert.equal(bindPublishedMonsterSave(forged,id,g),undefined);
  assert.equal(bindPublishedMonsterSave({...actor,id:'wrong-placement'},id,g),undefined);
