@@ -1,0 +1,422 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18265,
+        18324
+      ]
+    ],
+    "occurrences": 540,
+    "lowOccurrences": 0,
+    "definitions": 92,
+    "groupManifestSha256": "52a397206ad3eee6156040f3dd656c48ead4953eb794bfcae165ee4227803dd9"
+  },
+  "decisions": [
+    [
+      [
+        18265
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Power Word Stun level 13 or lower applies Stunned for randomly rolled 1d6 rounds; distinguish duration from lost-action value."
+    ],
+    [
+      [
+        18266
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Power Word Stun level 16 or higher applies Stunned 1; preserve intermediate level bracket and temporary immunity."
+    ],
+    [
+      [
+        18267
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Death Ward suppresses effects of Doomed while warded; do not remove condition or reset value."
+    ],
+    [
+      [
+        18268
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / damage.iwr",
+      "Death Ward child +4 status saves vs death/void and void resistance 10 for ten minutes matches those subrules; Doomed suppression absent and must remain separate."
+    ],
+    [
+      [
+        18269
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.target-eligibility",
+      "Breath of Life is prohibited if triggering death came from Disintegrate or death effect; not a Disintegrate cast or generalized resurrection."
+    ],
+    [
+      [
+        18270
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sunburst critical failure applies permanent Blinded alongside explicitly full damage."
+    ],
+    [
+      [
+        18271
+      ],
+      "unresolved-intent",
+      "effect.owner / composition.predicate",
+      "Touch of the Void child origin signature selects self +2 damage or nonself -2 AC, but parent restricts bonus to willing undead self-healing and AC penalty to living failed save. Bind degree and target type before applying."
+    ],
+    [
+      [
+        18272
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Fiery Body grants temporary innate Ignition with one-action cast; preserve actual spell access and transformation lifetime, not automatic cast."
+    ],
+    [
+      [
+        18273
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.damage-adjustment",
+      "Fiery Body child fire immunity, precision resistance 10, cold/water weakness 5, unarmed fire dice and fly speed corroborate specified subrules. Spell additional die needs actual die size; touch retaliation, breathing and temporary Ignition remain separate."
+    ],
+    [
+      [
+        18274
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Ki Rush grants Concealed during movement until start of next turn; bind prior to movement rather than after it."
+    ],
+    [
+      [
+        18275
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.owner",
+      "Seal Fate child chosen-type weakness rank formula corroborates magnitude but unlimited default fits only critical failure; success and failure clocks and conditional death at zero HP absent. Bind actual degree, choice and damage cause."
+    ],
+    [
+      [
+        18276,
+        18277,
+        18278
+      ],
+      "mechanical-constraint",
+      "condition.adjust / effect.duration",
+      "Relentless halves newly acquired Paralyzed, Slowed or Stunned duration with one-round minimum; not immunity or application. Preserve distinction for value-only conditions."
+    ],
+    [
+      [
+        18279
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.event-trigger",
+      "Relentless clears Immobilized and Speed penalties at own turn end; do not remove unrelated conditions."
+    ],
+    [
+      [
+        18280
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Mariner's Curse success applies Sickened 1 and terminates owning curse when reduced to zero."
+    ],
+    [
+      [
+        18281
+      ],
+      "mechanical-dependency",
+      "condition.apply / vitality.recovery",
+      "Failure applies Sickened 1 and forbids reducing below 1 until curse lifted; preserve ongoing conditional Slowed."
+    ],
+    [
+      [
+        18282
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Failure also imposes Slowed 1 only while Sickened and on water at least one mile offshore; not unconditional or permanent Slowed."
+    ],
+    [
+      [
+        18283
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Critical failure inherits failure but starts Sickened 2 rather than 1."
+    ],
+    [
+      [
+        18284
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Hallucination allows Will disbelief on each Seek or direct interaction, with GM circumstance adjustment for contradictory evidence; no automatic Seek."
+    ],
+    [
+      [
+        18285
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Green Chromatic Wall crossing deals poison and Enfeebled 1 for one minute only on failed basic Fortitude save; retain crossing event, toxin/gas/breath blockage and counteract."
+    ],
+    [
+      [
+        18286
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Violet wall crossing failed Will gives Slowed 1 for one minute; critical failure substitutes plane shift, not both."
+    ],
+    [
+      [
+        18287
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Wail of the Banshee failure gives full damage and randomly rolled Drained 1d4."
+    ],
+    [
+      [
+        18288
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Critical failure translated double damage and Drained 4; avoid duplicate application."
+    ],
+    [
+      [
+        18289,
+        18290
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Spiritual Epidemic success translated sequence Enfeebled 2 and Stupefied 2 with common one-round duration attachment requiring binding."
+    ],
+    [
+      [
+        18291,
+        18292
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Failure applies Enfeebled 2 and Stupefied 2 for one minute; independent permanent lower-value layers survive expiry."
+    ],
+    [
+      [
+        18293,
+        18294
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Failure also applies permanent Enfeebled 1 and Stupefied 1; preserve fallback lower values without additive stacking."
+    ],
+    [
+      [
+        18295,
+        18296
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure applies Enfeebled 2 and Stupefied 3 for one minute; separate permanent layers, not summed badges."
+    ],
+    [
+      [
+        18297,
+        18298
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Critical failure permanent Enfeebled 2 and Stupefied 2 remain after finite layers expire; preserve overlapping-source arbitration."
+    ],
+    [
+      [
+        18299
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random table result 1 applies Frightened 2; only selected branch."
+    ],
+    [
+      [
+        18300
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 2 applies Confused for one round."
+    ],
+    [
+      [
+        18301
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 3 applies Stupefied 4 for one round."
+    ],
+    [
+      [
+        18302
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 4 applies Blinded for one round."
+    ],
+    [
+      [
+        18303,
+        18304
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 5 applies both one-round Stunned and unlimited Stupefied 1, with distinct clocks."
+    ],
+    [
+      [
+        18305
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unbidden Thoughts triggering attacker chooses downgrade critical hit to normal success or retain hit and become Frightened 2; no automatic both."
+    ],
+    [
+      [
+        18306
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Hero mask child +3 status bow attack rolls for one minute matches once-daily activation; preserve worn/invested requirements."
+    ],
+    [
+      [
+        18307
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Nobleman mask takes unattended object or requires critically successful Disarm of held object with critical failure excluded; preserve range, Bulk and possession."
+    ],
+    [
+      [
+        18308
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "General mask child +3 status polearm attacks for one minute corroborates once-daily wearer activation, not passive bonus."
+    ],
+    [
+      [
+        18309
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.target-eligibility",
+      "Telepathic Demand inherits Suggestion with message substituting spoken instruction, prior telepathic contact requirement and one-day/one-month immunity by save degree."
+    ],
+    [
+      [
+        18310,
+        18311
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Prismatic Wall light forces noncaster Will saves on entry: Dazzled one round success, Blinded one round failure or minute critical failure; one-hour immunity. Crossing layers separate."
+    ],
+    [
+      [
+        18312
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Prismatic Wall composes seven Chromatic Wall layers at ranks five/seven, saves simultaneously and petrification does not stop later layer effects; not seven spell casts."
+    ],
+    [
+      [
+        18313
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Phantasmal Calamity critically failed Will then failed Reflex causes Stunned for one minute; recurring end-turn Will success ends it."
+    ],
+    [
+      [
+        18314
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Visions of Danger Seek or interacting with illusory monsters permits disbelief; successful observer immune to future zone damage, not automatic Seek."
+    ],
+    [
+      [
+        18315
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Scintillating Defense reaction grants dragon concealment only against triggering attack; not full-turn/global Concealed."
+    ],
+    [
+      [
+        18316,
+        18317
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Vanishing Death adjacent creatures fail DC27 Will on owner death become Stupefied 1 for 24 hours or 2 on critical failure; not per-turn aura."
+    ],
+    [
+      [
+        18318
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Power Word Blind introductory link names level-dependent effect; precise blinded duration determined by subsequent level brackets and ten-minute immunity, not independent application."
+    ],
+    [
+      [
+        18319
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Power Word Blind level 14 or higher applies Dazzled one minute rather than Blinded."
+    ],
+    [
+      [
+        18320
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Smoke Vision ignores Concealed only due to smoke, not other causes."
+    ],
+    [
+      [
+        18321
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "At-will Gust of Wind failure knocks grounded target Prone; flying target instead receives critical failure effects."
+    ],
+    [
+      [
+        18322
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Banishment critical success Stunned 1 applies to caster, not target."
+    ],
+    [
+      [
+        18323
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Moderate Elixir child originating-tier adjustment +2 item saves against diseases/poisons for ten minutes matches; preserve actual consumed tier and immediate 5d6+12 healing."
+    ]
+  ]
+}
