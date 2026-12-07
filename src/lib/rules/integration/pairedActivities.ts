@@ -35,7 +35,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
    if(!a||!t||geometry.turnOwnerId!==a.id||cannotAct(a)||hasCondition(a,'Stunned')||(weaponIds.length!==1&&weaponIds.length!==2)||reviewedBosunPike(a)?.id!==weaponIds[0])return ['Exact Bosun pike activity unavailable'];
    if(weaponIds.length===1&&!bosunPikeShift(a,t,state,geometry.encounter,geometry.tileMap))return ['No supported reposition destination'];
    if(weaponIds.length===2&&reviewedBosunFist(a)?.id!==weaponIds[1])return ['Exact Bosun fist occurrence unavailable'];
-   return weaponIds.flatMap(w=>strikePilotIssues(state,a.id,t.id,w,geometry,'subordinate',0));
+   return weaponIds.flatMap(w=>strikePilotIssues(state,a.id,t.id,w,geometry,'subordinate',0,false,STRIKE,true));
  }
  if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||geometry.turnOwnerId!==a.id)return ['Requires an active PC and hostile target'];
  if(!hasActionGrant(a,pairedActionId(id)))return ['Required feat or class feature unavailable'];
@@ -51,7 +51,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  if(id==='hunted-shot'&&(!first.isRanged||first.reload!==0||first.id!==second.id))return ['Hunted Shot requires one reload-0 ranged weapon'];
  if((id==='hunted-shot'||id==='twin-takedown')&&a.huntedPreyId!==t.id)return ['Target must be hunted prey'];
  for(const w of [first,second]){
-   const issues=strikePilotIssues(state,a.id,t.id,w.id,geometry,'subordinate',0);
+   const issues=strikePilotIssues(state,a.id,t.id,w.id,geometry,'subordinate',0,false,STRIKE,id==='twin-feint');
    if(issues.length)return issues;
  }
  // Some critical specializations have immediate or choice-dependent effects
@@ -119,7 +119,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
        saved.activity=done.activity;map(done.applyMapAdvance);break;
      }
      const weapon=actor?.weapons.find(w=>w.id===saved.weapons[index]);
-     if(!actor||!target||!weapon||strikePilotIssues(working,actor.id,target.id,weapon.id,geometry,'subordinate',0).length){
+     if(!actor||!target||!weapon||strikePilotIssues(working,actor.id,target.id,weapon.id,geometry,'subordinate',0,false,STRIKE,saved.id==='pike-and-strike'||saved.id==='twin-feint').length){
        const interrupted=interruptActivity(saved.activity,saved.activity.revision);
        saved.activity=interrupted.activity;map(interrupted.applyMapAdvance);break;
      }
