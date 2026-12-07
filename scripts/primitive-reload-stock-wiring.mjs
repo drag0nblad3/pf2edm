@@ -29,10 +29,30 @@ export function classifyReloadStock(root,strike){
  if(candidates.length!==1)return result('blocked','ambiguous-or-missing-carried-weapon',{weaponCandidates:candidates.map(i=>i.id)});
  const weapon=candidates[0],v=weapon.system??{},parts=Object.values(s.damageRolls??{}),p=parts[0],ammo=v.ammo;
  const evidence={weaponId:weapon.id,weaponSha256:digest(weapon),ammoBaseType:ammo?.baseType??null};
- if(!owned(root,weapon)||v.quantity!==1||v.containerId!==null||v.equipped?.carryType!=='held'||![1,2].includes(v.equipped?.handsHeld)||v.reload?.value!=='1'||v.range!==s.range.increment||v.expend!==1||
-    v.rules?.length!==0||v.runes?.property?.length||v.runes?.potency!==0||v.runes?.striking!==0||v.material?.type!=null||
-    parts.length!==1||p.category||p.damageType!==v.damage?.damageType||!same([...s.traits.value.filter(t=>t!=='reload-1')].sort(),[...(v.traits?.value??[])].sort())||
-    !new RegExp('^'+v.damage?.dice+v.damage?.die+'(?:[+-]\\d+)?$').test(String(p.damage)))return result('blocked','carried-weapon-mechanical-mismatch',evidence);
+ // Record every failed predicate, not just the first. A distinct blocker
+ // may still apply after another is resolved. Keep the original gate intact.
+ const mismatchChecks=[
+  ['carried-identity',owned(root,weapon)],
+  ['carried-quantity',v.quantity===1],
+  ['container',v.containerId===null],
+  ['carry-state',v.equipped?.carryType==='held'],
+  ['held-hands',[1,2].includes(v.equipped?.handsHeld)],
+  ['reload-cost',v.reload?.value==='1'],
+  ['range-increment',v.range===s.range.increment],
+  ['expenditure',v.expend===1],
+  ['weapon-rules',v.rules?.length===0],
+  ['property-runes',!v.runes?.property?.length],
+  ['potency-runes',v.runes?.potency===0],
+  ['striking-runes',v.runes?.striking===0],
+  ['material',v.material?.type==null],
+  ['packet-count',parts.length===1],
+  ['packet-category',!p?.category],
+  ['damage-type',p?.damageType===v.damage?.damageType],
+  ['trait-set',same([...s.traits.value.filter(t=>t!=='reload-1')].sort(),[...(v.traits?.value??[])].sort())],
+  ['damage-dice',new RegExp('^'+v.damage?.dice+v.damage?.die+'(?:[+-]\\\\d+)?$').test(String(p?.damage))],
+ ];
+ const mismatches=mismatchChecks.filter(([,ok])=>!ok).map(([field])=>field);
+ if(mismatches.length)return result('blocked','carried-weapon-mechanical-mismatch',{...evidence,mismatches,carried:{quantity:v.quantity,containerId:v.containerId,equipped:v.equipped,reload:v.reload,range:v.range,expend:v.expend,runes:v.runes,material:v.material,damage:v.damage,traits:v.traits?.value},strike:{range:s.range,traits:s.traits.value,packets:parts}});
  if(!ammo||typeof ammo.baseType!=='string'||!ammo.baseType||ammo.builtIn!==false||ammo.capacity!==1)return result('blocked','ammo-capacity-or-type',evidence);
  const stacks=items.filter(i=>i.type==='ammo'&&i.system?.baseItem===ammo.baseType);
  if(stacks.length!==1)return result('blocked','ambiguous-or-missing-ammunition',{...evidence,ammoCandidates:stacks.map(i=>i.id)});
@@ -78,7 +98,9 @@ export function auditReloadStock(output){
  const buckets={};
  for(const row of rows)buckets[row.reason]=(buckets[row.reason]??0)+1;
  const candidates=rows.filter(r=>r.stage==='stock-binding-candidate');
- const summary={revision,scope:'Selected runtime bestiary packs, level <=6, positive reload traits; source/ledger candidate only',total:rows.length,candidates:candidates.length,buckets};
+ const mismatchCounts={};
+ for(const row of rows)for(const field of row.mismatches??[])mismatchCounts[field]=(mismatchCounts[field]??0)+1;
+ const summary={revision,scope:'Selected runtime bestiary packs, level <=6, positive reload traits; source/ledger candidate only',total:rows.length,candidates:candidates.length,buckets,mismatchCounts};
  writeFileSync(output,JSON.stringify({...summary,rows},null,2)+'\n',{flag:'wx'});
  console.log('RELOAD_STOCK_WIRING '+JSON.stringify({...summary,examples:candidates.slice(0,10).map(r=>({strikeId:r.strikeId,ammoId:r.ammoId,quantity:r.quantity}))}));
  return {summary,rows};

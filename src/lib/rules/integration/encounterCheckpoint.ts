@@ -23,6 +23,7 @@ import {validateAbilityResourceState,abilityResourceCheckpointIssue} from './abi
 import {isValidEffectDuration} from '../effects/durations';
 import {scopedInventoryIssue} from '../effects/sourceScopedEffects';
 import {npcCombatStockIssue} from './npcCombatInventory';
+import {publishedReloadCheckpointIssue} from './publishedReloadStock';
 import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 import {diehardCheckpointIssue} from './dyingState';
@@ -148,7 +149,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(value.completedObjectiveIds!==undefined&&(!Array.isArray(value.completedObjectiveIds)||value.completedObjectiveIds.some(id=>!string(id)||expectedBattlefield&&!expectedBattlefield.objectives?.some(o=>o.id===id))||new Set(value.completedObjectiveIds).size!==value.completedObjectiveIds.length))throw Error('Malformed completed objectives');
  if(value.objectiveProgress!==undefined&&(!object(value.objectiveProgress)||Object.entries(value.objectiveProgress).some(([id,n])=>!string(id)||!integer(n)||expectedBattlefield&&!expectedBattlefield.objectives?.some(o=>o.id===id))))throw Error('Malformed objective progress');
  for(const id of expectedDiehard?.keys()??[])if(!s.state.some(c=>c.id===id))throw Error('Missing Diehard owner');
- for(const c of s.state){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const resourceIssue=abilityResourceCheckpointIssue(c.abilityResources,c.id,value.round,expectedBattlefield?.id);if(resourceIssue)throw Error(resourceIssue);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
+ for(const c of s.state){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const resourceIssue=abilityResourceCheckpointIssue(c.abilityResources,c.id,value.round,expectedBattlefield?.id);if(resourceIssue)throw Error(resourceIssue);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round)??publishedReloadCheckpointIssue(c);if(stockIssue)throw Error(stockIssue);}
  const ids=new Set<string>();let prior=0;
  for(const r of s.receipts){
    if(!r.request||!string(r.request.id)||ids.has(r.request.id)||!integer(r.revision,1)||r.revision<=prior||r.revision>s.revision||
@@ -184,7 +185,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    const ownedIssue=ownedResourceCheckpointIssue(p.workingState,expectedOwnedResources,true);if(ownedIssue)throw Error(ownedIssue);
    if(p.workingState.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected pending Ferocity choice');
    for(const id of expectedDiehard?.keys()??[])if(!p.workingState.some(c=>c.id===id))throw Error('Missing Diehard owner');
-   for(const c of p.workingState){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const resourceIssue=abilityResourceCheckpointIssue(c.abilityResources,c.id,value.round,expectedBattlefield?.id);if(resourceIssue)throw Error(resourceIssue);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
+   for(const c of p.workingState){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const resourceIssue=abilityResourceCheckpointIssue(c.abilityResources,c.id,value.round,expectedBattlefield?.id);if(resourceIssue)throw Error(resourceIssue);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round)??publishedReloadCheckpointIssue(c);if(stockIssue)throw Error(stockIssue);}
    // No current pending action grants or changes an encounter creature root.
    // Reject a stamp appearing/disappearing between committed and working state.
    for(const working of p.workingState){

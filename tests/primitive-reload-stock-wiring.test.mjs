@@ -22,6 +22,9 @@ for(const [id,weaponId,ammoId] of [
  assert.equal(classifyReloadStock(edited,strike).reason,'ambiguous-or-missing-ammunition');
  const mismatch=structuredClone(root);mismatch.items.find(i=>i.id===row.weaponId).system.range++;
  assert.equal(classifyReloadStock(mismatch,strike).reason,'carried-weapon-mechanical-mismatch');
+ assert.deepEqual(classifyReloadStock(mismatch,strike).mismatches,['range-increment']);
+ mismatch.items.find(i=>i.id===row.weaponId).system.equipped.handsHeld=0;
+ assert.deepEqual(classifyReloadStock(mismatch,strike).mismatches,['held-hands','range-increment']);
  const shared=structuredClone(root);const other=shared.items.find(i=>i.id===row.weaponId);
  shared.items.push({...other,id:shared.id+'/item:other',sourceId:'other',name:'Other weapon'});
  assert.equal(classifyReloadStock(shared,strike).reason,'shared-ammunition-or-strike-selection');

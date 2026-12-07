@@ -1,6 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
 import {validateAbilityResourceState,type AbilityFrequency} from './abilityResources';
-import {publishedReloadCheckpointIssue} from './publishedReloadStock';
 
 /** Starting quantities from the pinned source archive. Only combat-relevant
  * expendables are represented. No NPC sheets, campaign inventory, price,
@@ -39,7 +38,6 @@ export function npcCombatStockIssue(actor:Combatant,encounterId?:string,round?:n
   // Older saves may lack a newly reviewed weapon. Do not invent it.
   if(w&&row?.uses.length===s.quantity&&w.loaded===true)return 'Exhausted enemy stock cannot be loaded';
  }
- return publishedReloadCheckpointIssue(actor);
 }
 /** Read-only DM view. Quantity includes a drawn bottle or loaded bolt.
  * Missing or malformed source binding is never displayed as unlimited. */
