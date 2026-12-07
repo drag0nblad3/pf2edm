@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment } from './contracts';
 import { matchesPredicate } from './predicates';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
 
@@ -32,6 +32,22 @@ const ephemeralOffGuard: RuleElementHandler = {
   },
 };
 
+const degreeImprovement: RuleElementHandler = {
+  type: 'AdjustDegreeOfSuccess',
+  collect(element, context) {
+    const { selector, from } = element.data;
+    if (Object.keys(element.data).length !== 2 || typeof selector !== 'string' ||
+        !context.roll || context.roll.selector !== selector ||
+        !['attack', 'skill', 'save'].includes(context.roll.kind) ||
+        context.roll.subjectId !== context.actorId || !Array.isArray(from) || !from.length ||
+        new Set(from).size !== from.length ||
+        from.some(d => !['criticalFailure', 'failure', 'success', 'criticalSuccess'].includes(d)))
+      return invalid(element, 'Expected an exact scoped one-step degree improvement');
+    return { degreeAdjustments: [{ id: element.id, source: element.source,
+      from: from as RuleDegreeAdjustment['from'], shift: 1 }] };
+  },
+};
+
 /** Construct per ruleset/version; duplicate registrations are configuration errors. */
 export class RuleRegistry {
   private readonly actions = new Map<string, ActionDefinition>();
@@ -40,6 +56,7 @@ export class RuleRegistry {
   constructor() {
     this.registerElement(flatModifier);
     this.registerElement(ephemeralOffGuard);
+    this.registerElement(degreeImprovement);
   }
 
   registerAction(action: ActionDefinition): void {
@@ -66,9 +83,10 @@ export class RuleRegistry {
     this.handlers.set(handler.type, handler);
   }
   collect(elements: readonly RuleElement[], context: RuleContext): {
-    modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
+    degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
+    const degreeAdjustments: RuleDegreeAdjustment[] = [];
     const seen = new Set<string>();
     for (const element of elements) {
       if (!validElement(element)) {
@@ -88,10 +106,11 @@ export class RuleRegistry {
       if (!matchesPredicate(element.predicate, context)) continue;
       const result = handler.collect(element, context);
       modifiers.push(...(result.modifiers ?? []));
+      degreeAdjustments.push(...(result.degreeAdjustments ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, exceptions, requirements, issues };
+    return { modifiers, degreeAdjustments, exceptions, requirements, issues };
   }
 }

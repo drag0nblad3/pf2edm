@@ -40,7 +40,7 @@ export interface SelectorBinding {
 export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[]}
 /** Resolve acquisition to a pinned document ID before evaluating any occurrence.
  * Existing non-combat adapters retain their preexisting name lookup until migrated. */
-function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourceCatalog:FeatRuleCatalog,binding:SelectorBinding){
+export function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourceCatalog:FeatRuleCatalog,binding:Pick<SelectorBinding,'requireCompendiumId'>){
  if(feat.sourceLink)return feat.sourceLink.revision===sourceCatalog.revision&&
    (!feat.publishedFeatSourceId||feat.publishedFeatSourceId===feat.sourceLink.documentId)
    ?sourceCatalog.records.filter(r=>r.id===feat.sourceLink!.documentId):[];

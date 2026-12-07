@@ -223,7 +223,16 @@ export interface ResolutionOutput {
 /** Providers return only mechanically applicable contributions for this context.
  * IDs identify occurrences (including owner/instance when necessary), not just compendium names.
  */
+/** Check-local, source-owned improvement candidate. The check owner selects
+ * applicable operations against its original degree and settles them once. */
+export interface RuleDegreeAdjustment {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly from: readonly ('criticalFailure' | 'failure' | 'success' | 'criticalSuccess')[];
+  readonly shift: 1;
+}
 export interface RuleContributions {
+  readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
   readonly elements?: readonly RuleElement[];
   readonly modifiers?: readonly RuleModifier[];
   readonly exceptions?: readonly RuleException[];
