@@ -1065,6 +1065,7 @@
     },
     {
       "id": "spells:dgMauNKWeRIu8pMN",
+      "primitiveReviewFingerprint": "8f31675bc7ff7e8c63da85a7225d5370334c9332092eb4ca6c83bca2b5dd8d45",
       "name": "Glass Sand",
       "file": "spells/spells/rank-3/glass-sand.json",
       "publication": {
@@ -9073,6 +9074,7 @@
     },
     {
       "id": "spells:cB17yFc9456Pyfec",
+      "primitiveReviewFingerprint": "c06c6796ef20eac89aa76fc8be7655f8a229b74cc44aed4149cb077bbac2d76e",
       "name": "Vomit Swarm",
       "file": "spells/spells/rank-2/vomit-swarm.json",
       "publication": {
