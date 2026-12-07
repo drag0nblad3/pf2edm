@@ -23,7 +23,7 @@ import {validateAbilityResourceState,abilityResourceCheckpointIssue} from './abi
 import {isValidEffectDuration} from '../effects/durations';
 import {scopedInventoryIssue} from '../effects/sourceScopedEffects';
 import {npcCombatStockIssue} from './npcCombatInventory';
-import {publishedReloadCheckpointIssue} from './publishedReloadStock';
+import {publishedReloadCheckpointIssue,publishedReloadHistoryIssue} from './publishedReloadStock';
 import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 import {diehardCheckpointIssue} from './dyingState';
@@ -209,6 +209,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(p.choices.some(c=>!string(c.id)||!p.workingState.some(w=>w.id===c.reactorId))||new Set(p.choices.map(c=>c.id)).size!==p.choices.length)throw Error('Malformed reaction choices');
    validateEvents(p.request,p);new RecordedRandom(new SeededRandom(0),p.random);
  }
+ const ammoHistoryIssue=publishedReloadHistoryIssue(s,expectedBattlefield,value.round);if(ammoHistoryIssue)throw Error(ammoHistoryIssue);
  return value;
 }
 export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointAuthority,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>):CheckpointLoad{
