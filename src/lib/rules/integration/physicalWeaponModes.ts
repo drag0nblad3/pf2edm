@@ -1,4 +1,5 @@
-import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import catalog from '../../../data/compendium/runtime-monster-physical-modes.json';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 
 /** A reviewed physical item can have several Strike profiles, but a single
@@ -64,4 +65,46 @@ export function spendPhysicalThrow(actor:Combatant,b:PhysicalThrowBinding,clock:
  if(!b.explicitGrip)return result;
  const held={...actor.heldWeaponHands};delete held[physicalGripKey(b)];
  return {...result,heldWeaponHands:held,freeHands:Math.max(0,2-Object.values(held).reduce((n,h)=>n+h,0)-Number(actor.shieldHeld)-(actor.combatGrabHands??0))};
+}
+
+type Profile=Omit<WeaponAttack,'group'|'propertyRunes'|'loaded'>;
+type PublishedPair={parentId:string;itemId:string;quantity:number;melee:Profile;thrown:Profile};
+const pairs=catalog.records as unknown as readonly PublishedPair[];
+const byRoot=new Map(pairs.map(p=>[p.parentId,p]));
+export const isPublishedPhysicalThrowId=(id:string)=>pairs.some(p=>p.thrown.id===id);
+export const isPublishedPhysicalMeleeId=(id:string)=>pairs.some(p=>p.melee.id===id);
+export function publishedPhysicalThrowProfile(parentId:string){return byRoot.get(parentId)?.thrown;}
+function sameProfile(source:Profile,w:WeaponAttack){
+ return source.id===w.id&&source.name===w.name&&source.isRanged===w.isRanged&&source.reload===w.reload&&
+ source.rangeIncrementFt===w.rangeIncrementFt&&source.reachFt===w.reachFt&&source.attackBonus===w.attackBonus&&
+ source.attackAttribute===w.attackAttribute&&source.damageDice===w.damageDice&&source.damageDie===w.damageDie&&
+ source.damageBonus===w.damageBonus&&source.damageType===w.damageType&&!w.propertyRunes.length&&
+ JSON.stringify([...source.traits].sort())===JSON.stringify([...w.traits].sort())&&
+ JSON.stringify(source.damageComponents?.map(p=>[p.formula,p.type,p.category??null]))===JSON.stringify(w.damageComponents?.map(p=>[p.formula,p.type,p.category??null]))&&
+ JSON.stringify(source.attackEffects??[])===JSON.stringify(w.attackEffects??[]);
+}
+function exactPair(weapons:readonly WeaponAttack[],p:PublishedPair){
+ return [p.melee,p.thrown].every(s=>{
+  const rows=weapons.filter(w=>w.id===s.id);
+  return rows.length===1&&sameProfile(s,rows[0]);
+ });
+}
+export function publishedPhysicalThrowBinding(actor:Combatant,weaponId?:string):PhysicalThrowBinding|undefined{
+ const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
+ if(!p||weaponId!==undefined&&weaponId!==p.melee.id&&weaponId!==p.thrown.id||
+  !ownsPhysicalRoot(actor,{parentId:p.parentId,revision:catalog.revision})||!exactPair(actor.weapons,p))return;
+ return {parentId:p.parentId,revision:catalog.revision,itemId:p.itemId,meleeId:p.melee.id,thrownId:p.thrown.id,quantity:p.quantity,explicitGrip:true};
+}
+export function publishedPhysicalThrowPlacementIssue(actor:Combatant,b:PhysicalThrowBinding,encounter:CombatEncounterData):string|undefined{
+ const p=byRoot.get(b.parentId),placed=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
+ if(!p||placed.length!==1||placed[0].compendiumId!==p.parentId||actor.id!=='comb-en-'+placed[0].id+'-'+encounter.enemies.indexOf(placed[0])||
+  !publishedPhysicalThrowBinding(actor,b.thrownId)||!exactPair(placed[0].weapons,p))return 'Physical weapon modes differ from published encounter placement';
+}
+export function publishedPhysicalThrowWeapon(actor:Combatant){
+ const b=publishedPhysicalThrowBinding(actor);return b&&actor.weapons.find(w=>w.id===b.thrownId);
+}
+/** Do not grant an Interact to draw a physical item already expended. */
+export function physicalModeHasStock(actor:Combatant,b:PhysicalThrowBinding){
+ const stock=actor.abilityResources?.entries.find(e=>e.key===physicalModeKey(b));
+ return !stock||stock.policy.kind==='scope'&&stock.policy.scope==='encounter'&&stock.policy.limit===b.quantity&&stock.uses.length<b.quantity;
 }
