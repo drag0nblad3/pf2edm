@@ -1,0 +1,580 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1482,
+        1487
+      ],
+      [
+        1492,
+        1493
+      ],
+      [
+        1495,
+        1499
+      ],
+      [
+        1501,
+        1506
+      ],
+      [
+        1507,
+        1510
+      ],
+      [
+        1511,
+        1512
+      ],
+      [
+        1513,
+        1520
+      ],
+      [
+        1521,
+        1523
+      ],
+      [
+        1528,
+        1531
+      ],
+      [
+        1533,
+        1539
+      ],
+      [
+        1540,
+        1551
+      ],
+      [
+        1552,
+        1557
+      ],
+      [
+        1559,
+        1564
+      ],
+      [
+        1565,
+        1569
+      ],
+      [
+        1572,
+        1573
+      ],
+      [
+        1574,
+        1582
+      ],
+      [
+        1583,
+        1585
+      ],
+      [
+        1588,
+        1594
+      ]
+    ],
+    "occurrences": 127,
+    "lowOccurrences": 79,
+    "definitions": 61,
+    "groupManifestSha256": "fae8971081da741e756e642edf12a6ea4d8fe6c04626bd112990a203c745a571"
+  },
+  "decisions": [
+    [
+      [
+        1482
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical basic Fortitude failure adds Enfeebled 1 one round."
+    ],
+    [
+      [
+        1483
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.transform",
+      "Zero HP Feral Possession inherits Possession on animal within 100 feet after failed Will DC24, level days, counteract prohibited except remove curse."
+    ],
+    [
+      [
+        1484
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Possessed animal Paralyzed while buried in recovery; beheading destroys both, curse removal frees animal and destroys possessor."
+    ],
+    [
+      [
+        1485
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Seeing Translocate allows archon once daily follow within one round using rank-five dimension door, limited by own distance."
+    ],
+    [
+      [
+        1486
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Gust of Wind failure Prone if grounded, flying creature instead critical failure effects."
+    ],
+    [
+      [
+        1492
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Translated Stupefy success Stupefied 1 until origin next turn start."
+    ],
+    [
+      [
+        1495
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Qi Rush Concealed during movement and until next turn start."
+    ],
+    [
+      [
+        1496
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Rank-three wand provides Vampiric Feast item casting access, bind rank, activation and charge, not learned spell."
+    ],
+    [
+      [
+        1497
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Iloise Slowed 1 in non-evil worship place or sacred ground; dynamic location predicate."
+    ],
+    [
+      [
+        1498
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.suppression",
+      "Death Gasp grants paralysis immunity while holding breath and suspends existing covered effects, not removal or application."
+    ],
+    [
+      [
+        1501
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Two storm-fist Strikes share MAP until both completed; any damaging hit makes same target Off-Guard until origin next turn start."
+    ],
+    [
+      [
+        1502
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Overcharge Quickened rolled 1d4 rounds; resistance 20 only triggering electricity attack."
+    ],
+    [
+      [
+        1503
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / target.range",
+      "Ignition routes through nearest mirror and mirror closest to target; intermirror distance excluded from range, not separate cast."
+    ],
+    [
+      [
+        1504
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Capsize Trips every foe aboard using one Athletics roll compared to each Fortitude DC as stated, not Reflex DC."
+    ],
+    [
+      [
+        1505
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Ignore concealment from smoke or mist only."
+    ],
+    [
+      [
+        1507,
+        1508
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / detection.observer-state",
+      "Mist Child targeting flat DC6 Concealed, DC12 Hidden; no new detection state."
+    ],
+    [
+      [
+        1509
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Rank-two Mirror Image wand item casting access, not learned spell."
+    ],
+    [
+      [
+        1511
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / composition.predicate",
+      "Demoralize gains rage trait while Murta raging; no automatic Demoralize."
+    ],
+    [
+      [
+        1513
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Warning Growl Demoralizes triggering attacker without language penalty before Strike resolves."
+    ],
+    [
+      [
+        1514,
+        1515,
+        1516,
+        1517
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / movement.footprint",
+      "Time Jump two actions may include Burrow, Climb, Fly or Swim only with appropriate Speed; other creatures cannot act or perceive movement during pause."
+    ],
+    [
+      [
+        1518
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Repeated Time Jump within one minute applies Stupefied 4 one minute."
+    ],
+    [
+      [
+        1519
+      ],
+      "mechanical-constraint",
+      "damage.iwr / effect.duration",
+      "Countermeasure resistance cumulative with Arcane Cascade; if in stance at expiry extend until stance ends."
+    ],
+    [
+      [
+        1521
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Combat Grab melee hit Grabs in free hand; no additional Grapple."
+    ],
+    [
+      [
+        1522
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Burning Grasp initial and target end-turn fire while remaining grabbed by Farah, not arbitrary Grabbed."
+    ],
+    [
+      [
+        1528,
+        1529
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Drink Blood applies Drained 1 and heals 10 only if not already drained; otherwise increments drained and kills at 5; grabbed victim requires Athletics vs Fortitude DC."
+    ],
+    [
+      [
+        1530
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Mist Escape at zero HP returns corporeal Unconscious at coffin or two hours; immunity to damage while mist."
+    ],
+    [
+      [
+        1533,
+        1534,
+        1535
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Noxious Metals Sickened 1/2/3 on success/failure/critical failure tied to own persistent poison instance, not unrelated poison or fixed clock."
+    ],
+    [
+      [
+        1536
+      ],
+      "mechanical-constraint",
+      "composition.choice",
+      "Sculpt Sound choice made at Cast and immutable thereafter; no separate Cast action."
+    ],
+    [
+      [
+        1537
+      ],
+      "mechanical-dependency",
+      "condition.remove / action.subordinate",
+      "Sculpt Sound permits Dismiss ending owning spell, not automatic action."
+    ],
+    [
+      [
+        1538
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure Stupefied 2 one minute alongside altered sound."
+    ],
+    [
+      [
+        1540,
+        1542
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Waking Nightmare failure Frightened 2, critical failure 3; asleep recipient wakes and becomes Paralyzed one round."
+    ],
+    [
+      [
+        1541
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Paralyzed one round only if asleep on failure or critical failure; wakes first."
+    ],
+    [
+      [
+        1543
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Shared Invisibility recipients invisible except to one another while in emanation, permanent loss on exit even reentry, any recipient hostile action ends whole spell after completion."
+    ],
+    [
+      [
+        1544
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / movement.footprint",
+      "Ephemeral Tracking permits Survival Track in air/water for nearby last-hour tracks, minimum DC30 increased by weather/currents."
+    ],
+    [
+      [
+        1545
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Cover Tracks can defeat aerial/aquatic tracking, not automatic action."
+    ],
+    [
+      [
+        1546
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / condition.remove",
+      "Appearance of Wealth automatic disbelief on entering area ends own Fascinated; sustained illusion does not newly fascinate later viewers."
+    ],
+    [
+      [
+        1547,
+        1548,
+        1549
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Flourishing Flora chosen flowers critical failure Dazzled two rounds, fruits Clumsy 1 two rounds, roots Prone; only chosen damage/condition branch."
+    ],
+    [
+      [
+        1550
+      ],
+      "unresolved-intent",
+      "composition.choice / composition.source-reference",
+      "Harrowkin suit note instructs adding selector ability and following prompt; actual choice contract requires linked ability inspection."
+    ],
+    [
+      [
+        1552,
+        1578,
+        1592,
+        1593
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Sneak Attack extra damage only against Off-Guard target of relevant Strike; not condition application, preserve source damage type."
+    ],
+    [
+      [
+        1553,
+        1554
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Despairing Cry failure Slowed 1 one round, critical failure 2; success immunity one minute."
+    ],
+    [
+      [
+        1555
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Rejuvenation successful Diplomacy slows Chandriu 1 ten rounds; defeat while slowed permanently puts to rest."
+    ],
+    [
+      [
+        1556,
+        1572
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Infernal Wound increases Administer First Aid DC by 5; bleed recovery DC20, only successful assistance lowers to 15."
+    ],
+    [
+      [
+        1559,
+        1560
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Translated Confusing Confrontation failure Confused one round and Frightened 2."
+    ],
+    [
+      [
+        1561,
+        1562
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Translated critical failure Confused two rounds and Frightened 3."
+    ],
+    [
+      [
+        1563
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Impaling Chain critical hit Grabs by chain and blocks persistent bleed recovery until Escape DC25."
+    ],
+    [
+      [
+        1565
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Focus Gaze concealment requires already Frightened before failed save, not newly inflicted fear alone."
+    ],
+    [
+      [
+        1566
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.owner",
+      "Evangelist Concealed only from already-frightened failing recipient until fear ends."
+    ],
+    [
+      [
+        1567,
+        1568
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Unnerving Gaze end-turn aura failed Will DC21 Frightened 2 or 3 critical."
+    ],
+    [
+      [
+        1574
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Drover's Band success Slowed 1 one round."
+    ],
+    [
+      [
+        1575
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Failure Controlled by Barbazu one hour excluding obviously self-destructive commands."
+    ],
+    [
+      [
+        1576
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Pitfall triggering creature may use Grab an Edge reaction, not automatic success."
+    ],
+    [
+      [
+        1577
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Bouncing Slam Leap into Medium or smaller creature space then Shove; failure bounces to target-chosen adjacent square."
+    ],
+    [
+      [
+        1579
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Hampering Slash damaging melee Strike failed Fortitude DC21 Slowed 1 until warden next turn end."
+    ],
+    [
+      [
+        1580
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Tanglefoot critical spell attack Immobilized and -10 circumstance Speeds one round."
+    ],
+    [
+      [
+        1581
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / condition.remove",
+      "Escape vs spell DC removes both Tanglefoot penalty and own Immobilized; not automatic Escape."
+    ],
+    [
+      [
+        1583
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.grant",
+      "Changed shape jaws attack gains Knockdown as listed, not independent unconditional Knockdown."
+    ],
+    [
+      [
+        1584
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Moon Frenzy moonset or sunrise returns humanoid and Fatigued rolled 2d4 hours."
+    ],
+    [
+      [
+        1588,
+        1589
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Sunlight exposure Stunned 2 and Clumsy 2 on corpselight, prohibits Claim Corpse."
+    ],
+    [
+      [
+        1590,
+        1591
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Death Light failure 2d6 void and Frightened 1, critical failure 4d6 and Frightened 3."
+    ]
+  ]
+}
