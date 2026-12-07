@@ -1,3 +1,4 @@
+import {routeNativeBlast,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
 import type {Combatant} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import type {GroundGeometry} from '../lib/rules/integration/groundMovement';
@@ -42,5 +43,11 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     publishNativeActivity(result);
     return true;
   };
- return {tryNativeBomb,tryNativeAbility};
+ const tryNativeBlast=(choice:BlastActionChoice,targetId:string)=>{
+    const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
+    const route=routeNativeBlast(combatantSnapshot,'board:blast:'+(++pilotSequence.current),activeCombatant.id,targetId,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported')return false;
+    publishNativeActivity(route.result);return true;
+ };
+ return {tryNativeBomb,tryNativeAbility,tryNativeBlast};
 }

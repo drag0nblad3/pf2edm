@@ -1,0 +1,46 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionRequest,RandomSource} from '../core/contracts';
+import type {RuleSnapshot} from '../core/transactions';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {blastElements,blastDamageDice,knownKineticElements,consumeGuidance,guidanceBonus,type BlastElement} from '../../playerRules';
+import {cannotAct,hasCondition,getPf2eDistanceFt3D,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
+import {rollFormula,computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {impulseAttackModifier,elementalBlastDice} from './dedicationCombatEffects';
+import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {attackDamageReactionIssue,attackJson,routeNativePlannedAttack,type PlannedAttackOutcome} from './nativePlannedAttack';
+import type {StrikeGeometry} from './atomicStrike';
+export const ELEMENTAL_BLAST='kineticist:elemental-blast';
+export type BlastActionChoice={element:BlastElement;damageType:string;mode:'melee'|'ranged';cost:1|2;channel:boolean};
+const source={id:ELEMENTAL_BLAST,kind:'class',name:'Elemental Blast'} as const;
+function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry){
+ const a=state.find(a=>a.id===r.actorId),t=state.find(a=>a.id===r.targetIds[0]),profile=blastElements[c.element];
+ if(!a||!t||t.defeated||t.side===a.side||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||!profile||r.targetIds.length!==1||new Set(state.map(x=>x.id)).size!==state.length)return 'Invalid impulse actor or target';
+ if(!['melee','ranged'].includes(c.mode)||![1,2].includes(c.cost)||typeof c.channel!=='boolean'||!(profile.types as readonly string[]).includes(c.damageType)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||impulseAttackModifier(a)===undefined)return 'Invalid elemental choice or acquisition';
+ if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||a.freeHands===0||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
+ if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>(c.mode==='melee'?5:profile.range)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Impulse target out of reach';
+ if(state.some(x=>x.regenerationState||x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect or regeneration authority not available';
+ if(attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
+ const line=(reactor:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(reactor.x,reactor.y,p.x,p.y,g.tileMap).blocked;
+ if(reactiveStrikeCandidates(a,a,state,'manipulate',line).length||c.mode==='ranged'&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Impulse attack reaction not migrated';
+}
+function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
+ const a=state.find(a=>a.id===r.actorId)!,t=state.find(a=>a.id===r.targetIds[0])!,profile=blastElements[c.element];
+ const debit=planCombatActionDebit(state,a.id,c.cost,1);if(!debit)throw Error('Impulse debit unavailable');
+ let working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?{...x,kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))}:x);
+ const label='Elemental Blast ('+c.element+', '+c.mode+')',roll=dieRollerFromRandom(random);
+ const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+ if(visibility.flatCheckDC&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
+ const natural=roll(20),mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',t.id)[0]?.value??0);
+ const ac=getEffectiveAC(t,a,[...state],g.tileMap,{ranged:c.mode==='ranged'}).ac,total=natural+mod,degree=evaluateDegreeOfSuccess(natural,total,ac);
+ working=working.map(x=>x.id===a.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Hunter',t.id)}:x.id===t.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Warden',a.id)}:x);
+ const critical=degree==='criticalSuccess',hit=degree==='success'||critical;
+ const amount=hit?Math.max(1,rollFormula(elementalBlastDice(a,blastDamageDice)+'d'+profile.die,roll).total+(c.mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),c.cost===2?(a.conMod??0):0))*(critical?2:1):0;
+ return {state:working,label,check:{natural,total,ac,degree},damage:hit?[{targetId:t.id,type:c.damageType,amount,isCrit:critical,magical:true}]:[]};
+}
+export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource){
+ const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],issue:s=>issue(s,r,c,g),plan:(s,rng)=>plan(s,r,c,g,rng)},random);
+}

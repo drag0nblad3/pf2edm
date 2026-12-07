@@ -245,3 +245,18 @@ if(nativeQuickBomb.kind==='native'){
  assert.equal(after.actionsRemaining,2);
  assert.equal(after.consumables?.find(i=>i.id==='alchemy:native-quick-bomb')?.usedThisSession,1);
 }
+
+import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
+const kinetic={...fum,className:'Kineticist',classDC:24,playerSubclass:'Fire',playerSpecials:['Fire'],kineticAuraActive:false,freeHands:1,actionsRemaining:3,attacksThisTurn:0};
+const blastSnap=initialCombatantSnapshot([kinetic,foe()]);
+const blastChoice={element:'fire' as const,damageType:'fire',mode:'ranged' as const,cost:1 as const,channel:true};
+const nativeBlast=routeNativeBlast(blastSnap,'native-blast',kinetic.id,'foe',blastChoice,bombGeometry,rng(0.99,0.5));
+assert.equal(nativeBlast.kind,'native');
+if(nativeBlast.kind==='native'){
+ assert.equal(nativeBlast.result.status,'completed');
+ const after=nativeBlast.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,2);assert.equal(after[0].attacksThisTurn,1);assert.equal(after[0].kineticAuraActive,true);
+ assert.ok(after[1].currentHp<blastSnap.state[1].currentHp);
+ assert.equal(blastSnap.state[0].kineticAuraActive,false);
+}
+assert.equal(routeNativeBlast(blastSnap,'bad-channel',kinetic.id,'foe',{...blastChoice,cost:2},bombGeometry,rng(0.99)).kind,'unsupported');
