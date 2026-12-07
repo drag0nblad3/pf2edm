@@ -221,3 +221,65 @@ const dedThrow = planBombStrike(dedVial.state, alchDedActor.id, alchDedActor.id,
 assert.ok(dedThrow.ok && dedThrow.plan.total - dedThrow.plan.natural >= 2 + 2, 'trained in alchemical bombs');
 
 console.log('alchemist-oracle: ok');
+
+import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+const bombSnapshot=initialCombatantSnapshot([...withFire,ally]);
+const bombGeometry={encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:fum.id};
+const nativeBomb=routeNativeBomb(bombSnapshot,'native-bomb',fum.id,'foe',{kind:'held',itemId:'af'},bombGeometry,rng(0.99,0.5));
+assert.equal(nativeBomb.kind,'native');
+if(nativeBomb.kind==='native'){
+ assert.equal(nativeBomb.result.status,'completed');
+ const after=nativeBomb.result.snapshot.state;
+ assert.equal(after.find(c=>c.id===fum.id)?.actionsRemaining,2);
+ assert.equal(after.find(c=>c.id===fum.id)?.consumables?.find(i=>i.id==='af')?.usedThisSession,1);
+ const retry=routeNativeBomb(nativeBomb.result.snapshot,'native-bomb',fum.id,'foe',{kind:'held',itemId:'af'},bombGeometry,rng(0.1));
+ assert.equal(retry.kind,'native');if(retry.kind==='native'){assert.equal(retry.result.status,'replayed');assert.equal(retry.result.snapshot.revision,nativeBomb.result.snapshot.revision);}
+ const conflict=routeNativeBomb(nativeBomb.result.snapshot,'native-bomb',fum.id,'foe',{kind:'held',itemId:'missing'},bombGeometry,rng(0.1));
+ assert.equal(conflict.kind,'native');if(conflict.kind==='native')assert.equal(conflict.result.status,'rejected');
+ assert.ok(after.find(c=>c.id==='foe')!.currentHp<bombSnapshot.state.find(c=>c.id==='foe')!.currentHp);
+ assert.equal(after.find(c=>c.id==='ally')?.currentHp,ally.currentHp);
+}
+assert.equal(bombSnapshot.state.find(c=>c.id===fum.id)?.consumables?.find(i=>i.id==='af')?.usedThisSession,0);
+const nativeQuickBomb=routeNativeBomb(initialCombatantSnapshot(state),'native-quick-bomb',fum.id,'foe',{kind:'quick',choice:{mode:'quick-vial',damageType:'cold'}},bombGeometry,rng(0.99,0.5));
+assert.equal(nativeQuickBomb.kind,'native');
+if(nativeQuickBomb.kind==='native'){
+ assert.equal(nativeQuickBomb.result.status,'completed');
+ const after=nativeQuickBomb.result.snapshot.state.find(c=>c.id===fum.id)!;
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.find(i=>i.id==='alchemy:native-quick-bomb')?.usedThisSession,1);
+}
+
+import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
+const kinetic={...fum,className:'Kineticist',classDC:24,playerSubclass:'Fire',playerSpecials:['Fire'],kineticAuraActive:false,freeHands:1,actionsRemaining:3,attacksThisTurn:0};
+const blastSnap=initialCombatantSnapshot([kinetic,foe()]);
+const blastChoice={element:'fire' as const,damageType:'fire',mode:'ranged' as const,cost:1 as const,channel:true};
+const nativeBlast=routeNativeBlast(blastSnap,'native-blast',kinetic.id,'foe',blastChoice,bombGeometry,rng(0.99,0.5));
+assert.equal(nativeBlast.kind,'native');
+if(nativeBlast.kind==='native'){
+ assert.equal(nativeBlast.result.status,'completed');
+ const after=nativeBlast.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,2);assert.equal(after[0].attacksThisTurn,1);assert.equal(after[0].kineticAuraActive,true);
+ assert.ok(after[1].currentHp<blastSnap.state[1].currentHp);
+ assert.equal(blastSnap.state[0].kineticAuraActive,false);
+}
+assert.equal(routeNativeBlast(blastSnap,'bad-channel',kinetic.id,'foe',{...blastChoice,cost:2},bombGeometry,rng(0.99)).kind,'unsupported');
+
+import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
+const autoItem={...fum.consumables![0],id:'authored-force',name:'Authored force bolt',category:'scroll' as const,autoHit:true,quantity:1,usedThisSession:0,damageFormula:'1d4+1',damageType:'force',persistentDamage:undefined,appliesConditionToTarget:undefined,appliesConditionToSelf:undefined,healFormula:undefined,partyBuffCondition:undefined,removesConditions:undefined,splashDamage:undefined};
+const itemSnap=initialCombatantSnapshot([{...fum,consumables:[autoItem]},foe()]);
+const nativeItem=routeNativeAuthoredDamageItem(itemSnap,'native-item',fum.id,'foe',autoItem.id,bombGeometry,rng(0.5));
+assert.equal(nativeItem.kind,'native');if(nativeItem.kind==='native'){
+ assert.equal(nativeItem.result.status,'completed');assert.equal(nativeItem.result.snapshot.state[0].actionsRemaining,2);assert.equal(nativeItem.result.snapshot.state[0].attacksThisTurn,0);assert.equal(nativeItem.result.snapshot.state[0].consumables?.[0].usedThisSession,1);assert.equal(nativeItem.result.snapshot.state[1].currentHp,itemSnap.state[1].currentHp-4);
+}
+assert.equal(routeNativeAuthoredDamageItem(itemSnap,'missing-item',fum.id,'foe','missing',bombGeometry,rng(0.5)).kind,'unsupported');
+
+const attackItem={...autoItem,id:'authored-attack',autoHit:false};
+const attackItemSnap=initialCombatantSnapshot([{...fum,consumables:[attackItem]},foe()]);
+const itemAttack=routeNativeAuthoredDamageItem(attackItemSnap,'authored-attack',fum.id,'foe',attackItem.id,bombGeometry,rng(0.99,0.5));
+assert.equal(itemAttack.kind,'native');
+if(itemAttack.kind==='native'){
+ assert.equal(itemAttack.result.status,'completed');const s=itemAttack.result.snapshot.state;
+ assert.equal(s[0].attacksThisTurn,1);assert.equal(s[0].actionsRemaining,2);assert.equal(s[0].consumables?.[0].usedThisSession,1);
+ assert.ok(s[1].currentHp<attackItemSnap.state[1].currentHp);
+}

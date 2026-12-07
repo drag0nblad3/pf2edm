@@ -1,3 +1,5 @@
+import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
+import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
@@ -61,6 +63,10 @@ for(const animalName of ['Guard Dog','Wolf']){
   assert.equal(tripWolf.attacksThisTurn,1);
   assert.equal(tripWolf.lastStrikeHit,undefined);
   assert.ok(tripPrey.conditions.some(c=>c.name==='Prone'));
+  const followup=tripped.snapshot.receipts.at(-1)!.changes.find(c=>c.type===STRIKE_FOLLOWUP)!;
+  assert.ok(followup);assert.equal(followup.data.renew,false);
+  assert.throws(()=>applyStrikeFollowup(bitten.snapshot.state,{...followup,data:{...followup.data,renew:true}}));
+  assert.throws(()=>applyStrikeFollowup(tripped.snapshot.state,followup));
   assert.equal(wolfKnockdownIssue(tripped.snapshot.state,animal.id,prey.id,g.strike)!==undefined,true);
   assert.deepEqual(dispatchCombatAction(tripped.snapshot,req,bitten.snapshot.revision,g,{next:()=>0}).snapshot,tripped.snapshot);
   const failure=dispatchCombatAction(JSON.parse(JSON.stringify(bitten.snapshot)),wolfKnockdownRequest('wolf-trip-fail',animal.id,prey.id),bitten.snapshot.revision,g,{next:()=>0});

@@ -66,12 +66,14 @@ export function forcedMovementPermission(state:readonly Combatant[],target:Comba
 }
 /** The shared placement kernel owns position, cover and reach-bound effects.
  * This does not authorize a displacement; its caller supplies a legal point. */
-export function applyForcedMovementPlacement(state:readonly Combatant[],targetId:string,point:Pick<ForcedMovementPoint,'x'|'y'|'zFt'>):Combatant[]{
+export function applyNonTraversalPlacement(state:readonly Combatant[],targetId:string,point:Pick<ForcedMovementPoint,'x'|'y'|'zFt'>):Combatant[]{
  const target=state.find(c=>c.id===targetId);
  if(!target||target.defeated||!Number.isSafeInteger(point.x)||!Number.isSafeInteger(point.y)||!Number.isFinite(point.zFt))
-  throw Error('Invalid forced placement');
+  throw Error('Invalid non-traversal placement');
  return reconcileReachBoundConditions(applyLegacyMovementPlacement([...state],target,point.x,point.y,point.zFt));
 }
+/** Forced displacement uses the same placement as teleportation. */
+export const applyForcedMovementPlacement=applyNonTraversalPlacement;
 /** Enumerate a deliberately narrow, selected adjacent forced step. No
  * automatic restraint checks, hazardous entry or elevation change. Other
  * direction/selection policies use the same footprint and placement kernel. */
@@ -100,7 +102,7 @@ export function settleForcedMovementPath(state:readonly Combatant[],targetId:str
  for(const point of path){
    const current=working.find(c=>c.id===targetId);
    if(!current||current.defeated||!footprintStepFits(current,{...current,...point},encounter,tiles)||!canPlaceFootprint({...current,...point},encounter,tiles,working))break;
-   working=applyForcedMovementPlacement(working,targetId,point);
+   working=applyNonTraversalPlacement(working,targetId,point);
  }
  return working;
 }

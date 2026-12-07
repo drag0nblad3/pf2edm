@@ -12,7 +12,7 @@ for(const record of profiles){
  const published=catalog.records.find(r=>r.id===record.id);assert.ok(published);
  assert.deepEqual(published,record,'Committed profile differs from generated approved primitives');
  const source=archive.get(record.id),hit=lookupCompendiumSpell(source.name)!;assert.equal(hit.sourceId,record.id);
- const acquired=resolveSpellEntry(source.name,record.baseRank,'arcane',record.baseRank*2);
+ const acquired=resolveSpellEntry(source.name,record.baseRank,source.system.traits.traditions.includes('arcane')?'arcane':'primal',record.baseRank*2);
  for(let rank=record.baseRank;rank<=10;rank++){
   const patch=record.ranks[String(rank)],spell=heightenSpell(acquired,rank);
   assert.deepEqual(spell.damageComponents,patch.damageComponents);assert.deepEqual(spell.saveOutcomes,patch.saveOutcomes);
@@ -25,7 +25,7 @@ for(const record of profiles){
  assert.throws(()=>generateReviewedBasicSaveProfile({...source,system:{...source.system,description:{value:'Changed rule'}}},approval),/fingerprint/);
  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening/);
 }
-assert.equal(validated,16);
+assert.equal(validated,46);
 console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact all-rank gateway admissions and acquisition');
 
  // Source-specific policy now lives entirely in reviewed data. A different
@@ -33,7 +33,7 @@ console.log('S2 primitive-to-canonical production profiles: '+validated+' rank r
 import {parseReviewedDirectSaveAdmissions,directSaveAdmissionMatches,reviewedAtomicDirectSaveRanks} from '../src/lib/rules/integration/reviewedDirectSaveRanks';
 import admissionData from '../src/data/compendium/reviewed-direct-save-admission.json';
 const admissions=parseReviewedDirectSaveAdmissions(admissionData);
-assert.equal(admissions.size,18);
+assert.equal(admissions.size,20);
 for(const a of primitiveBasicSaveApprovals){
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,a.fingerprint),true);
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,'0'.repeat(64)),false);

@@ -26,5 +26,47 @@
     "baseFormula": "4d12",
     "interval": 1,
     "increment": "1d12"
+  },
+  {
+    "id": "spells:y6rAdMK6EFlV6U0t",
+    "fingerprint": "ba7cad55354853ba8e1fff8c98ee7f0ee43200e684ef8f0b1e71d34a2334e742",
+    "baseRank": 1,
+    "statistic": "reflex",
+    "area": "cone",
+    "size": 15,
+    "range": 15,
+    "packetId": "0",
+    "type": "fire",
+    "baseFormula": "2d6",
+    "interval": 1,
+    "increment": "2d6"
+  },
+  {
+    "id": "spells:Aap7nGpC7neTWm78",
+    "fingerprint": "f659ac33d70e683bd0bd6ce10ae76762f32cc8c4b236023736d3958ab74568bf",
+    "baseRank": 1,
+    "statistic": "reflex",
+    "area": "emanation",
+    "size": 5,
+    "range": 5,
+    "packetId": "0",
+    "type": "piercing",
+    "baseFormula": "3d4",
+    "interval": 1,
+    "increment": "3d4"
+  },
+  {
+    "id": "spells:rnNGALRtsjspFTws",
+    "fingerprint": "7b1744f9f55e29e7f8d2689c47496f732e2396354a5ff1410203f5c1b2a33980",
+    "baseRank": 1,
+    "statistic": "reflex",
+    "area": "emanation",
+    "size": 5,
+    "range": 5,
+    "packetId": "0",
+    "type": "acid",
+    "baseFormula": "2d6",
+    "interval": 1,
+    "increment": "2d6"
   }
 ]

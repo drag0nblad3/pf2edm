@@ -243,3 +243,36 @@ assert.equal(advanceCombatTemporaryHp(firstEnd,new Set(['a']),'end').tempHp,0);
 const startPool=grantTimedHp(endPool,6,'source:b',true,undefined,'b');
 assert.equal(advanceCombatTemporaryHp(startPool,new Set(['a']),'end').tempHp,6);
 assert.equal(advanceCombatTemporaryHp(startPool,new Set(['b']),'start').tempHp,0);
+
+import {endTurnRequest,previewEndTurn,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+const turnTicking={...owner,tempHp:0,currentHp:2,conditions:[p('fire','3')],side:'enemy' as const};
+const following={...base,id:'next',actionsRemaining:0,conditions:[]};
+const boundarySnapshot=initialCombatantSnapshot([turnTicking,following]);
+const turnRequest=endTurnRequest('turn-fixture',turnTicking.id);
+const turnGeometry={round:1,turnOwnerId:turnTicking.id};
+assert.equal(previewEndTurn(boundarySnapshot,turnRequest,turnGeometry).allowed,true);
+const ended=executeEndTurn(boundarySnapshot,turnRequest,turnGeometry,0,{next:()=>0});
+assert.equal(ended.status,'completed');
+if(ended.status==='completed'){
+ assert.equal(ended.snapshot.state[0].defeated,true);
+ assert.equal(ended.snapshot.state[1].actionsRemaining,3);
+ assert.equal(ended.receipt.changes[0].data.nextIndex,1);
+ assert.equal(ended.receipt.changes[0].data.nextRound,1);
+ assert.equal(ended.receipt.events.find(e=>e.type==='damage.after')?.data.amount,3);
+ assert.equal(executeEndTurn(ended.snapshot,turnRequest,turnGeometry,ended.snapshot.revision,{next:()=>{throw Error('Replay rolled dice');}}).status,'replayed');
+}
+assert.equal(boundarySnapshot.state[0].currentHp,2);
+assert.equal(executeEndTurn(boundarySnapshot,turnRequest,turnGeometry,1,{next:()=>0}).status,'rejected');
+console.log('Native turn boundary persistent damage, defeat, initiative and replay passed');
+
+const recovering={...base,id:'recovering',currentHp:0,tempHp:0,heroPoints:1,conditions:[{name:'Dying' as const,value:1},{name:'Unconscious' as const}]};
+const recoverySnapshot=initialCombatantSnapshot([recovering,following]);
+const recoveryRequest=endTurnRequest('heroic-turn',recovering.id,'heroic');
+const heroicTurn=executeEndTurn(recoverySnapshot,recoveryRequest,{round:1,turnOwnerId:recovering.id},0,{next:()=>{throw Error('Heroic recovery drew dice');}});
+assert.equal(heroicTurn.status,'completed');
+if(heroicTurn.status==='completed'){
+ assert.equal(heroicTurn.snapshot.state[0].heroPoints,0);
+ assert.equal(heroicTurn.snapshot.state[0].conditions.some(c=>c.name==='Dying'),false);
+ assert.equal(heroicTurn.receipt.events.some(e=>e.type==='turn.recover'),true);
+}

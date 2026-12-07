@@ -207,7 +207,24 @@ assert.equal(disruptedAbility.status,'disrupted');
 assert.equal(disruptedAbility.snapshot.state.find(a=>a.id===abilityOrigin.id)?.actionsRemaining,1);
 assert.equal(disruptedAbility.snapshot.state.find(a=>a.id===abilityRecipient.id)?.currentHp,20);
 assert.ok(abilityResourceIssue(disruptedAbility.snapshot.state.find(a=>a.id===abilityOrigin.id)?.abilityResources,abilityOrigin.id,disruptAbility.id,roundFrequency,resourceClock));
-console.log('Fixed recharge validation and disrupted limited-use attempt passed.');
+// Round-based recharge is not an actor-turn recharge. The actual round is
+// authoritative even when initiative changes or the actor misses a turn.
+const roundRecharge:AbilityFrequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:4}};
+const roundLedger=spendAbilityResource(undefined,used.id,'round-recharge',roundRecharge,{encounterId:'frequency-fixture',round:2},3)!;
+assert.equal(roundLedger.entries[0].readyRound,5);
+assert.equal(validateAbilityResourceState(roundLedger,used.id),undefined);
+assert.ok(abilityResourceIssue(roundLedger,used.id,'round-recharge',roundRecharge,{...resourceClock,round:4,actorTurnIndex:99}));
+assert.equal(abilityResourceIssue(roundLedger,used.id,'round-recharge',roundRecharge,{encounterId:'frequency-fixture',round:5}),undefined);
+assert.ok(abilityResourceIssue(roundLedger,used.id,'round-recharge',rechargeFrequency,{...resourceClock,round:5}));
+assert.ok(abilityResourceIssue(roundLedger,used.id,'round-recharge',roundRecharge,{...resourceClock,round:1}));
+assert.ok(abilityResourceIssue(roundLedger,used.id,'round-recharge',roundRecharge,{encounterId:'foreign',round:5}));
+assert.throws(()=>spendAbilityResource(undefined,used.id,'round-recharge',roundRecharge,resourceClock,5));
+const malformedRoundLedger=structuredClone(roundLedger);
+malformedRoundLedger.entries[0].readyRound=20;
+assert.ok(validateAbilityResourceState(malformedRoundLedger,used.id));
+const renewedRoundLedger=spendAbilityResource(roundLedger,used.id,'round-recharge',roundRecharge,{encounterId:'frequency-fixture',round:5},1)!;
+assert.equal(renewedRoundLedger.entries[0].readyRound,6);
+console.log('Fixed and round recharge validation and disrupted limited-use attempt passed.');
 
 const sequenceContext={...compositionContext,transactionId:'mixed-composition',encounterId:'fixture-encounter',turnOwnerId:liveEnemy.id};
 export const sequenceEffect:CompiledEffectDefinition={source:{id:'spell-effects:sequence-fixture',kind:'spell',name:'Synthetic sequence effect',origin:'fixture'},duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},members:[{id:'spell-effects:sequence-fixture/rule:0',kind:'modifier',selectors:['will'],type:'status',value:-1,predicate:{all:[]},requiresEffectTraits:false}]};
