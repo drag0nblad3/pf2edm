@@ -336,7 +336,7 @@ export class ActionResolver<S> {
       const lifecycle=this.ports.settleLifecycle(state,input,{changes,events,trace},{snapshot,random:tape,status});
       apply(lifecycle.changes);events.push(...lifecycle.events);trace.push(...lifecycle.trace);
     }
-    const committed = commitResolution(snapshot, state, input, { changes, events, trace }, status, decisions);
+    const committed = commitResolution(snapshot, state, input, { changes, events, trace }, status, decisions, tape.checkpoint().draws);
     return { status, ...committed };
   }
 }

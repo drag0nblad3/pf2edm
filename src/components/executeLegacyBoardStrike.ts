@@ -197,9 +197,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     }
     const dist=legality.distance;
     const historyTurn=weaponTurnId(attacker,pilotOwnerRef.current??turnOwner?.id,round);
-    // Only a plain, supported Strike is resolver-owned; special activities and
-    // unimplemented features remain wholly legacy-owned. No fallback on a
-    // rejected/failed/pending transaction.
+    // No fallback after a resolver-owned Strike.
     if((!options||lethalityOnly)&&!pendingReaction&&!pendingHeroReroll){
       const geometry=boardStrikeGeometry(true);
       if(geometry.strike&&!strikePilotIssues(storedCombatants,attacker.id,target.id,weapon.id,geometry.strike,'ordinary',1).length){
@@ -207,9 +205,8 @@ export function executeLegacyBoardStrike(ports:Ports,
       }
     }
 
-    // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
+    if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
-    // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
       if(currentAC.circumstanceBonus<2){
@@ -225,7 +222,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       options?.onWeaponAttempt?.(entry);
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
-    // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
+    // Pay and consume attack modifiers.
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
     setCombatants((prev) =>
       prev.map((c) => {

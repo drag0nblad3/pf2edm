@@ -1,0 +1,552 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18326,
+        18342
+      ],
+      [
+        18344,
+        18346
+      ],
+      [
+        18347,
+        18387
+      ],
+      [
+        18388,
+        18394
+      ],
+      [
+        18395,
+        18404
+      ],
+      [
+        18405,
+        18410
+      ]
+    ],
+    "occurrences": 592,
+    "lowOccurrences": 0,
+    "definitions": 94,
+    "groupManifestSha256": "96b2c182478f32e8bbe3352a2296495d92f49bdfb1be244034d9e7d1f0920c00"
+  },
+  "decisions": [
+    [
+      [
+        18326,
+        18377
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Energy Aegis child 24-hour resistance to listed eight types, 5 or 10 at rank nine, matches parent; preserve recipient and effective rank."
+    ],
+    [
+      [
+        18327
+      ],
+      "descriptive-reference",
+      "composition.predicate",
+      "Enfeebled is an example of why battle-form attacks are Strength-based; retain attack ability basis for all applicable modifiers without applying condition."
+    ],
+    [
+      [
+        18328
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Spider form web hit immobilizes for one round or until Escape; ranged increment 20 feet, not ordinary damaging Strike."
+    ],
+    [
+      [
+        18329
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Insect Form child rank brackets, six form choices, temporary HP and persistent poison modifiers corroborate form statistics; web note still requires actual immobilization and Escape, and armor/own-stat rules remain distinct."
+    ],
+    [
+      [
+        18330,
+        18331
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Spirit Song failure Stunned 1 or critical failure Stunned 2 with full/double damage respectively; separate no-reactions until beginning of recipient turn."
+    ],
+    [
+      [
+        18332
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint",
+      "Wind Jump child fly Speed equal to land Speed for one minute corroborates speed grant; end-turn ground requirement and rank-six Acrobatics DC30 exception remain separate."
+    ],
+    [
+      [
+        18333
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Eight-hour sleep within Peaceful Bubble reduces Doomed by 2 instead of 1; not extra reduction in addition to ordinary rest."
+    ],
+    [
+      [
+        18334,
+        18337
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Geas noncompliance starts Sickened 1 and increases each consecutive day to maximum 4, only renewed compliance removes it. Rank-five unwilling target subversion inherits this schedule."
+    ],
+    [
+      [
+        18335
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Only sufficiently powerful magic such as Wish removes willing-target Geas; example within explicit removal gate, no automatic cast."
+    ],
+    [
+      [
+        18336
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Critical ritual failure makes caster unwilling subject and permits Cleanse Affliction counteract; not equivalent to willing-target restriction."
+    ],
+    [
+      [
+        18338
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Binding Oath member death causes survivor Stupefied 2 for 24 hours, killer identity known and no new bond for one month."
+    ],
+    [
+      [
+        18339
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment",
+      "Binding Oath child basic-save automatic critical success keyed by dragon origin signature corroborates protection. Permanent one-companion ownership, distance sensing and survivor effects remain separate."
+    ],
+    [
+      [
+        18340
+      ],
+      "unresolved-intent",
+      "effect.duration / effect.check-modifier",
+      "Shielding Wing child +2 circumstance AC for one round exceeds source's triggering attack only; bind recipient self/bonded companion within 15 feet, exact attack and postattack flight descent."
+    ],
+    [
+      [
+        18341
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Inspiring Word grants allies in heartening aura Quickened one round, extra action only Raise a Shield, Step, Stride or Strike."
+    ],
+    [
+      [
+        18344,
+        18345
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Fear animal/fungi/plants-only critical failure translated sequence Frightened 3 and Fleeing one round; preserve eligible targets and independent fear recovery."
+    ],
+    [
+      [
+        18347
+      ],
+      "mechanical-dependency",
+      "condition.apply / vitality.recovery",
+      "Soul Anchor would-drop-to-zero reaction keeps creature at one HP and imposes Doomed 2, with fast healing and 24-hour immunity."
+    ],
+    [
+      [
+        18348
+      ],
+      "corroborating-rule-reference",
+      "vitality.healing",
+      "Soul Anchor child one-minute FastHealing equal to origin dragon level corroborates healing only; preserve zero-HP interruption, Doomed 2, per-target immunity and origin binding separately."
+    ],
+    [
+      [
+        18349
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / movement.footprint",
+      "Soul Journey inherits Interplanar Teleport effects with one-hour travel through River of Souls and precise destination on major plane; do not impose ordinary spell cast or random arrival."
+    ],
+    [
+      [
+        18350
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Information Network permits Society Recall Knowledge check replacing Gather Information; preserve information objective and substitution rather than performing both checks."
+    ],
+    [
+      [
+        18351,
+        18364
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Mist Vision ignores Concealed specifically due to fog and mist, not all concealment."
+    ],
+    [
+      [
+        18352
+      ],
+      "descriptive-reference",
+      "detection.observer-state",
+      "Invisibility Potion is illustrative nondeceptive illusion aura; Detect Magic normally detects such items, not a required potion or additional effect."
+    ],
+    [
+      [
+        18353
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Morass failure makes emanation difficult terrain for recipient and imposes Slowed 1 at recipient start-turn in area."
+    ],
+    [
+      [
+        18354
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Critical failure inherits failure and adds Restrained; Escape vs spell DC releases restraint."
+    ],
+    [
+      [
+        18355
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Restrained creature may Escape vs originating spell DC to release restraint, not automatic Escape or termination of all morass effects."
+    ],
+    [
+      [
+        18356,
+        18357
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Stagnate Time failure applies Slowed 1 this turn, critical failure Slowed 2 this turn, not a multi-turn effect."
+    ],
+    [
+      [
+        18358,
+        18359
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Pressure Zone success applies Deafened and Clumsy 1 until next turn end, then one-hour immunity."
+    ],
+    [
+      [
+        18360
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Pressure Zone failure applies Clumsy 2 and Deafened until successful end-turn retry outside zone; then one-hour immunity."
+    ],
+    [
+      [
+        18361
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / condition.remove",
+      "Affected creature spends one action popping ears for Fortitude retry removing only source Deafened on success; anatomy immunity GM-gated."
+    ],
+    [
+      [
+        18362
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Coronal Cloak Hover in storm grants Concealed until movement or next turn start, whichever first."
+    ],
+    [
+      [
+        18363
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Fed by Earth targeted by earth spell/effect grants Concealed for one minute only while flying."
+    ],
+    [
+      [
+        18365
+      ],
+      "mechanical-dependency",
+      "composition.knowledge-state / composition.event-trigger",
+      "Sanguine Knowledge first damaging jaws hit against each creature per encounter grants successful Recall Knowledge information without additional check or action."
+    ],
+    [
+      [
+        18366,
+        18367
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / condition.apply",
+      "Jelly Gluttony detection Fascinates toward food/holder and Off-Guard relative to all other creatures for 1d4 rounds or until consumption; preserve scoped relations and single consumption ending effect."
+    ],
+    [
+      [
+        18368
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment",
+      "Fed by Wood child +1d6 fire jaws damage through next turn end corroborates additional die; trigger wood weapon hit or plant/wood spell effect and breath recharge remain separate."
+    ],
+    [
+      [
+        18369
+      ],
+      "unresolved-intent",
+      "composition.damage-adjustment / effect.duration",
+      "Countered by Water child -1 circumstance attacks and damage roll option corroborate penalty and signal, but needs actual jaws fire suppression and early ending on Exploding Red Breath; trigger damage from cold/water spell, not any cold damage."
+    ],
+    [
+      [
+        18370,
+        18371,
+        18372
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Smoke Vision ignores Concealed specifically from smoke, not all concealment."
+    ],
+    [
+      [
+        18373,
+        18374
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / composition.choice",
+      "Risen Commander permits free Sustain of either owned Summon Undead or Invoke Spirits once per turn; shared frequency, no new cast or free Sustain of arbitrary spells."
+    ],
+    [
+      [
+        18375
+      ],
+      "mechanical-dependency",
+      "composition.counteract / composition.zone",
+      "Globe of Invulnerability counteracts outside spells whose targets/areas enter using Dispel Magic at globe rank minus one; not separate cast."
+    ],
+    [
+      [
+        18376
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Earthquake collapse success halves damage and knocks recipient Prone; preserve collapse-specific branch."
+    ],
+    [
+      [
+        18378
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Divine Aura legacy opposite-alignment effects attempting Controlled increase granted defenses to +4, also attacks by opposite-alignment summons. Do not apply Controlled or convert alignment to remaster without review."
+    ],
+    [
+      [
+        18379
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Opposite-alignment creature hitting protected recipient with melee must Will save or Blinded one minute, then one-minute temporary immunity."
+    ],
+    [
+      [
+        18380
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Prismatic Sphere inherits Prismatic Wall seven-layer effects but 10-foot burst centered on space corner; unobstructed formation gate, no separate wall cast."
+    ],
+    [
+      [
+        18381
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Grease initial ground occupant fails Reflex or Acrobatics vs spell DC falls Prone; movement onto surface requires save/Balance, Step/Crawl exempt."
+    ],
+    [
+      [
+        18382
+      ],
+      "corroborating-rule-reference",
+      "damage.temporary-hp / effect.check-modifier",
+      "Zealous Conviction child 12/18 temp HP and +2/+3 status Will vs mental by rank match parent; compulsory commands and repugnance retry ending owned spell remain separate."
+    ],
+    [
+      [
+        18383
+      ],
+      "descriptive-reference",
+      "composition.target-eligibility",
+      "Disintegrate dust illustrates acceptable tiny remnant for Remake; no invocation, retain remnant and size/level/existence constraints."
+    ],
+    [
+      [
+        18384
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Constant Hidden Mind child +4 status mental saves corroborates modifier but one-day lifetime is not constant, and rank-plus-one counteract of detection/revelation/scrying is missing. Preserve target possessions and selective detection."
+    ],
+    [
+      [
+        18385
+      ],
+      "unresolved-intent",
+      "vitality.healing / composition.event-trigger",
+      "Vital Beacon child badge-dependent healing expression matches dice progression only with controlled badge initialization/decrement; parent requires once-per-round shared Interact, rank-scaled dice, fourth use termination and one active beacon. Do not grant unlimited healing."
+    ],
+    [
+      [
+        18386,
+        18402
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Scintillating Pattern/Confusing Colors imposes Dazzled in area and within 20 feet; separate save events in area at cast, entry, end-turn, Seek/Interact, no repeat saves while affected."
+    ],
+    [
+      [
+        18388,
+        18405
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Critical failure Stunned for rolled 1d4 rounds, then Confused for remaining owning spell duration; second effect begins on first ending."
+    ],
+    [
+      [
+        18389,
+        18390
+      ],
+      "corroborating-rule-reference",
+      "composition.suppression",
+      "At-will Sleep translated suppression of Prone and held-item drop on spell-caused Unconscious entry; retain wake perception check and source-specific scope."
+    ],
+    [
+      [
+        18391
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Bestial Curse success Clumsy 1 one round, recovering ends curse and reverts features."
+    ],
+    [
+      [
+        18392,
+        18393
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Bestial Curse children weakness 1 silver with one-hour/unlimited failure clocks match that subrule only; Clumsy 1, selected natural Strike mutation and manipulate DC5 flat check still required."
+    ],
+    [
+      [
+        18395
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Lignify critical failure starts Slowed 2 instead of 1, inherits ongoing saves and terminal transformation."
+    ],
+    [
+      [
+        18396
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Cloak of Colors dazzles adjacent creatures while adjacent, independent melee-hit Will trigger and immunity."
+    ],
+    [
+      [
+        18397
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Cloak failure Blinded one round on triggering attacker."
+    ],
+    [
+      [
+        18398
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Cloak critical failure Stunned for one round, not value-only Stunned 1."
+    ],
+    [
+      [
+        18399,
+        18400
+      ],
+      "descriptive-reference",
+      "composition.event-trigger",
+      "Fireball and Whirlwind Strike illustrate multi-target hostile actions; Weapon of Judgment Strikes only once per originating action, not once per ally or separate casts."
+    ],
+    [
+      [
+        18401
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Seize Soul forbids all resurrection including Wish while soul held; object destruction or counteract frees it. No ritual invocation."
+    ],
+    [
+      [
+        18403
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Seek of Confusing Colors cloud triggers Will save when not already affected; no automatic Seek."
+    ],
+    [
+      [
+        18406
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.zone",
+      "Tempest Cloak child five-foot aura and +2 circumstance AC vs physical ranged / AC and saves vs auditory corroborate modifiers; difficult terrain and full defense selector scope require native binding."
+    ],
+    [
+      [
+        18407
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Stifling Stillness breathing creature in zone that spends required action straining to breathe takes basic poison damage and becomes Fatigued; preserve holding-breath exception and zone terrain."
+    ],
+    [
+      [
+        18408
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Rushed Transformation inherits Humanoid Form except one-minute duration and no +4 status Deception; preserve Dismiss and form limitations, not extra cast."
+    ],
+    [
+      [
+        18409
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment",
+      "At-will Unfettered Movement translated suppression and Escape automatic success apply only to specified hindering effects, excluding higher-rank magic; no auto Escape or blanket immunity."
+    ]
+  ]
+}

@@ -1,6 +1,6 @@
 import {routeNativePlannedAttack,attackJson} from './nativePlannedAttack';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
-import type {ActionRequest,RandomSource} from '../core/contracts';
+import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,type QuickAlchemyChoice} from './alchemistActions';
 import {planCombatActionDebit} from './combatActionDebit';
@@ -9,7 +9,7 @@ import {cannotAct,hasCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {phaseFamiliarCandidate} from './witchHexEffects';
+import {damageReactionCandidate} from './damageReactionEligibility';
 import {burnItSpellBonus} from '../../spellEffects';
 import type {StrikeGeometry} from './atomicStrike';
 
@@ -34,9 +34,9 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Bomb targeting flat check not migrated';
  if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Bomb manipulate reaction not migrated';
- if(state.some(a=>a.regenerationState||a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect or regeneration authority not available';
+ if(state.some(a=>a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect authority not available';
  const recipients=state.filter(a=>!a.defeated&&(a.id===target.id||a.id!==actor.id&&combatResearchField(actor)!=='Bomber'&&!!item.splashDamage&&creatureDistanceFt(a,target)<=5));
- if(recipients.some(a=>phaseFamiliarCandidate(state,a.id)))return 'Bomb damage reaction not migrated';
+ if(!g.defensiveWindows&&recipients.some(a=>damageReactionCandidate(state,a.id,false)))return 'Bomb damage reaction not migrated';
 }
 function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeometry,random:RandomSource){
  const reason=issue(state,r,c,g);if(reason)throw Error(reason);
@@ -47,7 +47,7 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  if(!p.ok)throw Error((p as {reason:string}).reason);
  return {state:p.state,label:item.name,check:p.plan,damage:p.plan.damage,condition:p.plan.condition};
 }
-export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource){
+export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:sourceFor(c).id,choices:{bomb:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source:sourceFor(c),cost:1,traits:['attack','manipulate'],issue:s=>issue(s,r,c,g),plan:(s,rng)=>run(s,r,c,g,rng)},random);
+ return routeNativePlannedAttack(snapshot,r,g,{source:sourceFor(c),cost:1,traits:['attack','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,c,g),plan:(s,rng)=>run(s,r,c,g,rng)},random,decision);
 }

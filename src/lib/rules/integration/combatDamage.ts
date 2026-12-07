@@ -72,7 +72,6 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const grants=regeneration?.grants.filter(g=>g.recipientId===targetId)??[];
   const hasRegeneration=grants.some(g=>g.activation!=='inactive');
   if(regeneration&&peer&&!peer.defeated&&(hasRegeneration||regeneration.grants.some(g=>g.recipientId===peer.id&&g.activation!=='inactive')))throw Error('Linked regeneration damage requires reviewed shared-pool authority');
-  if(regeneration&&extra?.boneArmor)throw Error('Nested retaliation requires regeneration transaction integration');
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
  // Explicit single-source nonlethal damage; never infer it from damage type.
  const nonlethal=extra?.nonlethal===true;
@@ -300,7 +299,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
      const check=resolveRolledEffectSave(victim,'reflex',roll(20),dc,[],row.cover?[{source:'Area cover',type:'circumstance',value:row.cover}]:[]);
      const amount=scaleDamage(base,basicSaveMultiplier(check.degree));
      const before=victim.currentHp;
-     const hit=applyCombatDamage(updatedList,{targetId:victim.id,rawDamage:amount,damageType:'piercing',isCrit:check.degree==='criticalFailure',extra:{attackerId:targetId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll);
+     const hit=applyCombatDamage(updatedList,{targetId:victim.id,rawDamage:amount,damageType:'piercing',isCrit:check.degree==='criticalFailure',extra:{attackerId:targetId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll,regeneration);
      updatedList=hit.state;
      if(hit.initiativeShift)initiativeShift=hit.initiativeShift;
      boneArmor.hits.push({targetId:victim.id,degree:check.degree,amount:hit.damage,hpLost:Math.max(0,before-(updatedList.find(c=>c.id===victim.id)?.currentHp??before))});

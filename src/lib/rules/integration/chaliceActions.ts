@@ -1,3 +1,4 @@
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -62,7 +63,7 @@ export function createChaliceHandler(geometry:GroundGeometry|undefined,mutate:Mu
  const issue=(state:readonly Combatant[],i:EffectInvocation)=>chaliceIssue(state,i,geometry);
  const settle=(state:readonly Combatant[],i:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution=>{
   const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
-  if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'chalice-window-v1',occurrenceId:i.occurrenceId,inner:resolution.continuation})};
+  if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'chalice-window-v1',occurrenceId:i.occurrenceId,inner:resolution.continuation,regenerationKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration)})};
   const working=applyChanges([...state],changes,mutate,new Set()),ctx=i.action.context,instance=ctx.instance!;
   const actor=working.find(c=>c.id===ctx.actorId)!,target=working.find(c=>c.id===ctx.targetIds[0])!,round=geometry!.strike!.round;
   const change=(mode:Json):StateChange=>({id:i.occurrenceId,type:'thaumaturge.chalice',entityId:actor.id,source:chaliceSource,data:{round,encounterId:geometry!.strike!.encounter.id,mode,targetId:target.id}});
@@ -84,8 +85,8 @@ export function createChaliceHandler(geometry:GroundGeometry|undefined,mutate:Mu
    return settle(state,i,random,driver.open(state,i.action,trigger,random).resolution as EventResolution,trigger);
   },
   resume(state,i,value,decision:ReactionDecision,random){
-   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json};
-   if(saved?.kind!=='chalice-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid chalice continuation');
+   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json;regenerationKey?:string};
+   if(nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration)||saved?.regenerationKey!==staticRegenerationAuthorityKey(geometry?.strike?.regeneration)||saved?.kind!=='chalice-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid chalice continuation');
    return settle(state,i,random,driver.resume(state,i.action,saved.inner,decision,random).resolution as EventResolution);
   }};
 }

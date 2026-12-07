@@ -8,7 +8,8 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {getLevelDC,rollFormula} from '../../pf2eRules';
 import {ancestryFallingDamage} from '../../ancestryHeritageRules';
-import {applyCombatDamage} from './combatDamage';
+import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
+import {nativeRegenerationIssue,directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import {combatActionRestrictions} from './combatConditionProjection';
 
 export interface MovementConsequenceAuthority {
@@ -24,9 +25,10 @@ export function enteredHazardTiles(actor:Combatant,from:MovementPoint,to:Movemen
  });
 }
 /** Existing authored tile-hazard policy, not a generic hazard stat-block interpreter. */
-export function movementConsequenceIssue(actor:Combatant,path:readonly string[],tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,state:readonly Combatant[]){
+export function movementConsequenceIssue(actor:Combatant,path:readonly string[],tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,state:readonly Combatant[],regeneration?:RegenerationDamageAuthority){
  if(!Number.isFinite(authority.encounterLevel)||!authority.turnOwnerId||!state.some(c=>c.id===authority.turnOwnerId))return 'Missing movement consequence authority';
- if(actor.regenerationState||actor.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon'&&c.regenerationState))return 'Movement damage requires reviewed linked-pool/regeneration authority';
+ if(regeneration&&nativeRegenerationIssue(state,regeneration.encounterId,regeneration))return 'Invalid regeneration movement authority';
+ if(actor.regenerationState&&!regeneration||actor.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon'&&c.regenerationState))return 'Movement damage requires reviewed linked-pool/regeneration authority';
  for(const key of path){
    const [x,y]=key.split(',').map(Number),zFt=getTileElevationFt(x,y,tiles);
    if(occupiedSquareKeys({...actor,x,y}).some(k=>(tiles.get(k)?.elevationFt??0)!==zFt))return 'Mixed-height footprint requires manual movement';
@@ -34,16 +36,18 @@ export function movementConsequenceIssue(actor:Combatant,path:readonly string[],
  return undefined;
 }
 /** Replay authorized damage without drawing fresh dice. */
-export function applyMovementEntryDamage(state:readonly Combatant[],change:StateChange){
+export function applyMovementEntryDamage(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority){
  const d=change.data,amount=d.amount,tape=d.recoveryDice;
  if(change.type!=='movement.entry-damage'||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<0||!Array.isArray(tape)||!tape.every(n=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=1)||typeof d.turnOwnerId!=='string'||!['force','bludgeoning'].includes(String(d.damageType)))throw Error('Invalid movement entry damage');
+ const authority=directRegenerationDamageAuthority(regeneration,change.entityId,false);
+ if((d.regenerationBound===true)!==!!authority)throw Error('Movement regeneration receipt authority mismatch');
  const dice=[...tape] as number[];
- const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{falling:d.falling===true}},d.turnOwnerId,sides=>{const n=dice.shift();if(n===undefined||n>sides)throw Error('Invalid movement recovery die');return n;});
+ const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{falling:d.falling===true}},d.turnOwnerId,sides=>{const n=dice.shift();if(n===undefined||n>sides)throw Error('Invalid movement recovery die');return n;},authority);
  if(dice.length)throw Error('Unused movement recovery dice');
  return result.state;
 }
 /** Settle each entered tile before any subsequent departure. */
-export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource){
+export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource,regeneration?:RegenerationDamageAuthority){
  const instance=invocation.action.context.instance!,actorId=instance.actorId;
  let working=[...state];
  const changes:StateChange[]=[],events:RuleEvent[]=[];
@@ -54,8 +58,9 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  const damage=(id:string,raw:number,damageType:'force'|'bludgeoning',critical:boolean,falling:boolean,label:string,key:string)=>{
    if(raw<=0)return;
    const recoveryDice:number[]=[];
-   const result=applyCombatDamage(working,{targetId:actorId,rawDamage:raw,damageType,isCrit:critical,extra:{falling}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
-   changes.push({id:id+':damage',type:'movement.entry-damage',entityId:actorId,source:invocation.action.definition.source,data:{amount:raw,damageType,critical,falling,turnOwnerId:authority.turnOwnerId,recoveryDice}});
+   const regen=directRegenerationDamageAuthority(regeneration,actorId,false);
+   const result=applyCombatDamage(working,{targetId:actorId,rawDamage:raw,damageType,isCrit:critical,extra:{falling}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},regen);
+   changes.push({id:id+':damage',type:'movement.entry-damage',entityId:actorId,source:invocation.action.definition.source,data:{amount:raw,damageType,critical,falling,turnOwnerId:authority.turnOwnerId,recoveryDice,...(regen?{regenerationBound:true}:{})}});
    working=result.state;
    emit(id+':after','damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
  };

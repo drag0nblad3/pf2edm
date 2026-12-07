@@ -1,3 +1,5 @@
+import type {RegenerationDamageAuthority} from './combatDamage';
+import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -57,20 +59,22 @@ export const wolfWorryDefinition:ActionDefinition={id:WOLF_WORRY,source:worrySou
 export function wolfWorryRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:WOLF_WORRY,targetIds:[targetId]};}
 export const mistConstrictDefinition:ActionDefinition={id:MIST_CONSTRICT,source,automation:'automated',traits:{action:[]},costs:[{id:MIST_CONSTRICT+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[heldDamageEffect(MIST_CONSTRICT+':effect',heldPolicies[MIST_CONSTRICT])]};
 export function mistConstrictRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:MIST_CONSTRICT,targetIds:[targetId]};}
-function damage(state:readonly Combatant[],actorId:string,targetId:string,amount:number,critical:boolean,roll:DieRoller,damageType:string){
- return settleSaveOutcome(state,{packets:[{type:damageType,amount}],conditions:[],persistent:[]},{originId:actorId,targetId,turnOwnerId:actorId,fallbackDamageType:damageType,criticalDamage:critical,magical:false,damageSource:{magical:false,ghostTouch:false,materials:[]}},roll);
+function damage(state:readonly Combatant[],actorId:string,targetId:string,amount:number,critical:boolean,roll:DieRoller,damageType:string,regeneration?:RegenerationDamageAuthority){
+ return settleSaveOutcome(state,{packets:[{type:damageType,amount}],conditions:[],persistent:[]},{originId:actorId,targetId,turnOwnerId:actorId,fallbackDamageType:damageType,criticalDamage:critical,magical:false,damageSource:{magical:false,ghostTouch:false,materials:[]},regeneration},roll);
 }
 const definitionFor=(kind:string)=>kind===WOLF_WORRY?wolfWorryDefinition:kind===MIST_CONSTRICT?mistConstrictDefinition:kind===MORAY_PHARYNGEAL_JAWS?morayJawsDefinition:undefined;
 const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
-export function applyHeldTargetDamage(state:readonly Combatant[],change:StateChange):Combatant[]{
+export function applyHeldTargetDamage(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const kind=change.source.id,definition=definitionFor(kind),d=change.data,a=state.find(c=>c.id===d.actorId),t=state.find(c=>c.id===change.entityId),p=a&&profile(a,kind);
  const holds=t?.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===a?.id&&c.expiresOnId===a?.id&&c.expiresAt==='end'&&[1,2].includes(c.durationRounds??0));
  if(change.type!==HELD_TARGET_DAMAGE||!definition||!equal(change.source,definition.source)||!a||!t||!p||a.defeated||t.defeated||t.side==='enemy'||
     holds?.length!==1||p.require==='grabbed'&&holds[0].name!=='Grabbed'||
-    Object.keys(d).length!==4||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||
+    Object.keys(d).length!==(d.regenerationBound===true?5:4)||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||
     d.amount>(p.save?2:1)*(p.die+p.bonus+p.delta)||!p.save&&d.amount<Math.max(0,1+p.bonus+p.delta)||
     typeof d.critical!=='boolean'||!p.save&&d.critical||!Array.isArray(d.recoveryDice))throw Error('Invalid held-target damage delta');
- const tape=[...d.recoveryDice],result=damage(state,a.id,t.id,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid held damage recovery die');return n;},p.damageType);
+ const authority=directRegenerationDamageAuthority(regeneration,t.id,false);
+ if((d.regenerationBound===true)!==!!authority)throw Error('Held damage regeneration authority mismatch');
+ const tape=[...d.recoveryDice],result=damage(state,a.id,t.id,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid held damage recovery die');return n;},p.damageType,authority);
  if(tape.length)throw Error('Unused held damage dice');
  // Source-keyed grants belong to the existing hold, never a separate timer.
  return result.state.map(c=>c.id===a.id&&p.attack?{...c,attacksThisTurn:c.attacksThisTurn+1}:
@@ -91,8 +95,9 @@ export function createHeldTargetDamageHandler(g:StrikeGeometry):EffectHandler<Co
   const {a,t,delta,die,bonus,dc,damageType,kind,source,save,attack}=p,roll=dieRollerFromRandom(random),base=Math.max(0,roll(die)+bonus+delta);
   const check=save?resolveRolledEffectSave(t,save,roll(20),dc+delta,[]):undefined;
   const amount=check?scaleDamage(base,basicSaveMultiplier(check.degree)):base,critical=check?.degree==='criticalFailure',recoveryDice:number[]=[];
-  const result=damage(state,a.id,t.id,amount,critical,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},damageType);
+  const authority=directRegenerationDamageAuthority(g.regeneration,t.id,false);
+  const result=damage(state,a.id,t.id,amount,critical,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},damageType,authority);
   const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix,type,transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:kind,targetIds:[t.id],data});
-  return {status:'continue',changes:[{id:i.occurrenceId+':damage',type:HELD_TARGET_DAMAGE,entityId:t.id,source,data:{actorId:a.id,amount,critical,recoveryDice}}],events:[...(check&&save?[event('save','check.degree',{degree:check.degree,saveType:save,dc:dc+delta})]:[]),event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage})],trace:[{phase:'effect',ruleId:kind,outcome:'applied',detail:source.name+(save?'; basic Fortitude DC '+(dc+delta):'; no save')+(attack?'; counts toward subsequent MAP':''),source}]};
+  return {status:'continue',changes:[{id:i.occurrenceId+':damage',type:HELD_TARGET_DAMAGE,entityId:t.id,source,data:{actorId:a.id,amount,critical,recoveryDice,...(authority?{regenerationBound:true}:{})}}],events:[...(check&&save?[event('save','check.degree',{degree:check.degree,saveType:save,dc:dc+delta})]:[]),event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage})],trace:[{phase:'effect',ruleId:kind,outcome:'applied',detail:source.name+(save?'; basic Fortitude DC '+(dc+delta):'; no save')+(attack?'; counts toward subsequent MAP':''),source}]};
  }};
 }

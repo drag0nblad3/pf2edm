@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        930,
+        935
+      ],
+      [
+        939,
+        941
+      ],
+      [
+        944,
+        945
+      ],
+      [
+        946,
+        956
+      ],
+      [
+        957,
+        958
+      ],
+      [
+        959,
+        979
+      ]
+    ],
+    "occurrences": 78,
+    "lowOccurrences": 78,
+    "definitions": 37,
+    "groupManifestSha256": "b6e58cf0c72998052211d6b14df8b83d3fc2d7b0055577e9b77b1abbd80dd3d1"
+  },
+  "decisions": [
+    [
+      [
+        930
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Grasping Bites critical success Grabs target until end of cobbleswarm next turn; retain Prone and damage separately."
+    ],
+    [
+      [
+        931,
+        932
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Resize Plant chooses Enlarge or Shrink behavior for plant creature for five minutes; unwilling recipient Fortitude DC18, no separate spell cast."
+    ],
+    [
+      [
+        933
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "Death Gaze recipient with Void Healing instead heals 4d6 and gains ten-minute immunity; test existing healing trait, not grant."
+    ],
+    [
+      [
+        934
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Earthbound applies Slowed 1 and prohibits reactions while not touching solid ground."
+    ],
+    [
+      [
+        939,
+        940
+      ],
+      "mechanical-constraint",
+      "composition.suppression / condition.adjust",
+      "Putrid Plague prevents natural improvement of its own Sickened and Unconscious until disease cured; not global prevention or new application."
+    ],
+    [
+      [
+        944
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Thunderstrike metal-wearing or metal-bodied target damaged by spell gains Clumsy 1 one round; retain metal save adjustment."
+    ],
+    [
+      [
+        946
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Boggard tongue hit Grabs with tether rather than immobilization; sever AC15 and at least three slashing damage disables tongue for week without hurting boggard."
+    ],
+    [
+      [
+        947
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Boggard tongue Grab excludes Immobilized but restricts movement beyond reach; no general immunity."
+    ],
+    [
+      [
+        948,
+        949
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Intimidating Display after Stride adjacent creatures failing Will DC21 become Frightened 2 or 3 on critical failure."
+    ],
+    [
+      [
+        950,
+        951
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Frightful Moan living creatures in 30-foot emanation failed Will DC21 become Frightened 2 or 3 on critical failure; success grants ghost-specific immunity one minute."
+    ],
+    [
+      [
+        952
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Undead and allies may Command skeletal steed without skill check; not autonomous command or bypass of action cost."
+    ],
+    [
+      [
+        953
+      ],
+      "mechanical-dependency",
+      "condition.apply / movement.footprint",
+      "Sudden Shove critical success pushes up to ten feet and knocks opponent Prone."
+    ],
+    [
+      [
+        954
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sudden Shove critical failure inherits failure and makes dinosaur itself Off-Guard for one round."
+    ],
+    [
+      [
+        955
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Clobbering Charge subordinate skull Strike critical hit Stunned 1; only if movement ends within reach."
+    ],
+    [
+      [
+        957
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.event-trigger",
+      "Pounce preserves existing Hidden through talon Strike, not a new Hide or global Hidden."
+    ],
+    [
+      [
+        959,
+        961
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Regal Shriek failure Frightened 2, critical failure Frightened 3; independent animal-only followup effects."
+    ],
+    [
+      [
+        960,
+        962
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Regal Shriek animals on failure Slowed 1 or critical failure Paralyzed while frightened; dependent lifetime and animal eligibility."
+    ],
+    [
+      [
+        963,
+        964
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Sinful Bite success Sickened 1 or failure Sickened 2; link-only source-reference does not implement actual save branch."
+    ],
+    [
+      [
+        965
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sinful Bite critical failure Sickened 2 and Clumsy 2 for one minute; preserve distinct condition durations."
+    ],
+    [
+      [
+        966,
+        967
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Plaque Burst death trigger five-foot emanation failed Fortitude DC16 Sickened 1 or 2 on critical failure."
+    ],
+    [
+      [
+        968
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Goblin Scuttle reaction performs Step, not additional paid action."
+    ],
+    [
+      [
+        969
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Breach Swim then vertical Leap up to 25 feet with midair Strike, then return to water; preserve explicit 30-foot target height."
+    ],
+    [
+      [
+        970,
+        971
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Ill Glow start-turn trigger only non-dero living creature Grabbed or Restrained by this strangler while wearing toolkit; not any restraint."
+    ],
+    [
+      [
+        972
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Qualifying Ill Glow start-turn recipient failed Fortitude DC19 becomes Sickened 1."
+    ],
+    [
+      [
+        973
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.check-adjustment",
+      "Stormcalling inherits Control Weather ritual except no secondary casters, Occultism DC23, failure floor, five-mile radius and 4d12-hour duration."
+    ],
+    [
+      [
+        974
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Stormsight ignores Concealed from storms/mist/precipitation and similar weather, not all concealment."
+    ],
+    [
+      [
+        975
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.target-eligibility",
+      "Voice of Storm can Demoralize hearers via dire threats or whispers at seen wind-reachable locations within 50 miles; not automatic fear from every message."
+    ],
+    [
+      [
+        976,
+        977,
+        978
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Storm hag adds Hydraulic Torrent, Lightning Storm and Mariner's Curse to coven spell access; not individual innate cast or automatic invocation."
+    ]
+  ]
+}
