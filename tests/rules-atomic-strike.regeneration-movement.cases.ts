@@ -4,6 +4,8 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveReq
 import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {ancestryFallingDamage} from '../src/lib/ancestryHeritageRules';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {hero,enemy,foe,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
@@ -96,3 +98,32 @@ console.log('Native regeneration movement hazard, immunity, Reactive Strike and 
  assert.throws(()=>replay(changed,recipient.id,1),/committed state differs/);
 }
 console.log('Regeneration checkpoint replay preserves independently settled Dying initiative reorder.');
+
+
+// A fall uses its own damage type and heritage mitigation, and must never
+// fall through to a legacy movement write in an authority-bound encounter.
+{
+ const encounter={...geometry.encounter,id:'regen-move-fall'};
+ const tile:GridTile={x:0,y:0,terrain:'open',elevationFt:10};
+ const tileMap=new Map([['0,0',tile]]);
+ const actor={...hero,zFt:10,currentHp:100,maxHp:100};
+ const other={...enemy,x:5,y:5};
+ const grant={recipientId:actor.id,sourceId:'fixture:move-fall',amount:5,deactivationTypes:['bludgeoning'],activation:'active' as const};
+ const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[actor.id,1]])};
+ const ground={encounter,tileMap,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id},strike:{...geometry.strike,encounter,tileMap,regeneration:authority}};
+ const initial=initialCombatantSnapshot([actor,other]);
+ const request=moveRequest('regen-fall',actor.id,'stride',0,1,['0,0','0,1']);
+ const legacy=planGroundMovement(initial.state,actor.id,'stride',0,1,{...ground,movementConsequences:undefined},['0,0','0,1']);
+ assert.equal(legacy.route,'rejected');
+ const moved=dispatchCombatAction(initial,request,0,ground,new SeededRandom(42));
+ assert.ok(moved.route.route==='resolver'&&['completed','disrupted'].includes(moved.route.result.status),JSON.stringify(moved.route));
+ const expected=ancestryFallingDamage(actor,10);
+ assert.ok(expected>0);
+ assert.equal(moved.snapshot.state[0].currentHp,100-expected);
+ assert.equal(moved.snapshot.state[0].zFt,0);
+ assert.ok(moved.snapshot.state[0].conditions.some(c=>c.name==='Prone'));
+ const receipt=moved.snapshot.receipts[0];
+ assert.ok(receipt.changes.some(c=>c.type==='movement.entry-damage'&&c.data.falling===true&&c.data.regenerationBound===true));
+ assert.equal(replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},moved.snapshot,actor.id,1,ground).committed.get(actor.id)?.suppressions[0].throughTurnEnd,2);
+}
+console.log('Regeneration movement fall and legacy refusal passed.');
