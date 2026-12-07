@@ -1,120 +1,28 @@
 import {lastRoundUse} from '../lib/rules/integration/abilityResources';
 import {CombatBoardActionPips} from './CombatBoardActionPips';
 import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
-import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
-import {liveQuickenedActions} from '../lib/rules/combat/conditionState';
+import { canDragonbloodBreath, dragonbloodBreathSpec } from '../lib/rules/integration/dragonbloodBreath';
 import {combatActionRestrictions} from '../lib/rules/integration/combatConditionProjection';
-import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
-import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
+import { chooseExploit, implementHeld, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
+import { flingMagicRequest, chooseDiverseLore, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
-import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,planCompiledCackle,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
+import { planFreeWitchHex, planCompiledCackle } from '../lib/rules/integration/witchHexEffects';
+import { recordedDragonRageType, elementalRageChoices, canSecondWind } from '../lib/playerRules';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
-import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
-  hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
-} from '../lib/combatEngine';
-import {
-  computeMAP,
-  degreeColorClass,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  extractCritTraitDie,
-  formatMod,
-  getLevelDC,
-  rollD20,
-  rollDie,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
-} from '../lib/pf2eRules';
-import {canPsiBurst,planPsiBurst,type PsiBurstMode} from '../lib/rules/integration/psychicFeats';
-import {ownedPsycheAction,canUsePsycheAction,planPsycheAction,restoreMindEligible,type PsycheAction} from '../lib/rules/integration/psychicActions';
-import {canUnleashPsyche,unleashPsyche,recordPsychicCast,psycheDamageBonus} from '../lib/rules/integration/psychicPsyche';
-import {planSustainSummon,summonSustainReady,sustainConditionChoices,planSustainCondition,dismissSustainChoices,planNativeEffectLifecycle,compiledSustainChoices,planLiveCompiledSustain,eligibleAuraSustain} from '../lib/rules/integration/combatSustain';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
+import { Gavel, Wind } from 'lucide-react';
+import { addOrUpdateCondition, cannotAct, getTargetVisibilityState, hasCondition, removeCondition, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { rollD20 } from '../lib/pf2eRules';
+import { canPsiBurst } from '../lib/rules/integration/psychicFeats';
+import { ownedPsycheAction, canUsePsycheAction, restoreMindEligible } from '../lib/rules/integration/psychicActions';
+import { canUnleashPsyche, unleashPsyche } from '../lib/rules/integration/psychicPsyche';
+import { summonSustainReady, sustainConditionChoices, planSustainCondition, dismissSustainChoices, planNativeEffectLifecycle, compiledSustainChoices, planLiveCompiledSustain, eligibleAuraSustain } from '../lib/rules/integration/combatSustain';
+import { medicineChoices, knownKineticElements, blastElements } from '../lib/playerRules';
+import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
-import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
-  vfxColorForDamageType,
-} from './CombatVfxLayer';
-import {
-  buildCombatantInspect,
-  buildConsumableInspect,
-  buildFeatInspect,
-  buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
-} from './InspectOverlay';
-import { CombatAvatarThumb, CombatantStandeeToken } from './CombatBoardTokens';
+import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
+import { buildCombatantInspect } from './InspectOverlay';
+import { CombatAvatarThumb } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewContext}) {
