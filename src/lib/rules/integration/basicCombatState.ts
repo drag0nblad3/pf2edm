@@ -16,7 +16,7 @@ import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates 
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
 import { applyMorayJaws } from './morayJaws';
-import { applyMistConstrict } from './monsterConstrict';
+import { HELD_BASIC_SAVE_DAMAGE, applyHeldBasicSaveDamage } from './monsterConstrict';
 import { MONSTER_GRAB, applyMonsterGrab, reconcileReviewedMonsterHolds } from './monsterGrab';
 import { WOLF_KNOCKDOWN, applyWolfKnockdownChange } from './packAnimals';
 import { applyAstralBlinkChange } from './astralBlink';
@@ -139,7 +139,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='moray.pharyngeal-jaws')return applyMorayJaws(state,change);
-  if(change.type==='mist.constrict'||change.type==='wolf.worry')return applyMistConstrict(state,change);
+  if(change.type===HELD_BASIC_SAVE_DAMAGE)return applyHeldBasicSaveDamage(state,change);
   if(change.type==='monster.grab')return applyMonsterGrab(state,change);
   if(change.type==='wolf.knockdown')return applyWolfKnockdownChange(state,change);
   if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);

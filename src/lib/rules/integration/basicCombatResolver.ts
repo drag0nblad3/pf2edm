@@ -13,7 +13,7 @@ import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
 import { createMorayJawsHandler } from './morayJaws';
-import { WOLF_WORRY, createMistConstrictHandler } from './monsterConstrict';
+import { WOLF_WORRY, createHeldBasicSaveDamageHandler } from './monsterConstrict';
 import { createMonsterGrabHandler } from './monsterGrab';
 import { createWolfKnockdownHandler } from './packAnimals';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
@@ -77,8 +77,7 @@ if(geometry?.strike){
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createWolfKnockdownHandler(geometry.strike));
  localEffects.register(createMonsterGrabHandler(geometry.strike));
- localEffects.register(createMistConstrictHandler(geometry.strike));
- localEffects.register(createMistConstrictHandler(geometry.strike,WOLF_WORRY));
+ localEffects.register(createHeldBasicSaveDamageHandler(geometry.strike));
  localEffects.register(createMorayJawsHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));
  localEffects.register(createBosunCommandHandler(geometry.strike));
