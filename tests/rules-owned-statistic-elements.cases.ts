@@ -200,3 +200,20 @@ assert.equal(ownedBleed([{...bleedFeat,publishedFeatSourceId:undefined}]).length
 assert.equal(ownedBleed([{...bleedFeat,publishedFeatSourceId:'feats:wrong'}]).length,0);
 assert.equal(ownedBleed([bleedFeat],4).length,0);
 assert.equal(ownedBleed([bleedFeat,{...bleedFeat,id:'duplicate-acquisition'}]).length,1);
+
+// Check actual damage packet mitigation under exact passive resistance ownership.
+import {inheritedResistance,druidFireResistance} from '../src/lib/rules/imports/inheritedResistance';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+const fireFeat=classifyImportedFeat('Fire Resistance','Class',4);
+const fireActor={...fighter,level:4,className:'Druid',feats:[fireFeat]};
+assert.equal(fireFeat.publishedFeatSourceId,'feats:qbH9ns3HMYBxIvEQ');
+assert.equal(druidFireResistance(fireActor),2);
+assert.equal(resolveDamagePackets(fireActor,[{type:'fire',amount:9}]).total,7);
+assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,name:'Renamed'}]}),2);
+assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,publishedFeatSourceId:undefined}]}),0);
+assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,publishedFeatSourceId:'feats:wrong'}]}),0);
+assert.equal(druidFireResistance({...fireActor,feats:[fireFeat,{...fireFeat,id:'duplicate'}]}),2);
+const mentalFeat=classifyImportedFeat('Mental Buffer','Class',1);
+const mentalActor={...fireActor,className:'Psychic',feats:[mentalFeat],psychicPsyche:{activeTurns:1}};
+assert.equal(inheritedResistance(mentalActor,'feats:UtRW3hYBTFG8HQLh'),4);
+assert.equal(inheritedResistance({...mentalActor,feats:[{...mentalFeat,publishedFeatSourceId:'feats:wrong'}]},'feats:UtRW3hYBTFG8HQLh'),0);

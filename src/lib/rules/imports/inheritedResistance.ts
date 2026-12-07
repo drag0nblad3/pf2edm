@@ -3,10 +3,10 @@ import {translatePredicate} from './foundryTranslation.mjs';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import type {RuleContext,RuleElement} from '../core/contracts';
+import {sourceRecords} from './runtimeModifiers';
 import raw from '../../../data/compendium/runtime-resistance-feat-rules.json';
 
 type Actor=Partial<Pick<Combatant,'id'|'side'|'className'|'level'|'feats'|'conditions'|'psychicPsyche'>>;
-const norm=(s:string)=>s.trim().toLowerCase();
 const registry=new RuleRegistry();
 /** Closed expression vocabulary: no eval or general Foundry expression execution. */
 export function resistanceValue(value:unknown,level:number):number|undefined{
@@ -32,8 +32,8 @@ export function resistanceActorOptions(actor:Actor){
  }
  return {options,activeOptions};
 }
-/** Ownership is established by the caller's acquired-feat gate. The adapter
- * executes only the exact reviewed source's Resistance occurrences. */
+/** Exact acquired source identity is the shared authority. The reviewed
+ * class and level constraints are retained at this adapter boundary. */
 export function inheritedResistance(actor:Actor,sourceId:string):number{
  const level=actor.level??0;
  if(actor.side!=='pc'||!Number.isSafeInteger(level)||level<1||level>20)return 0;
@@ -41,7 +41,10 @@ export function inheritedResistance(actor:Actor,sourceId:string):number{
  if(!record)return 0;
  const sourceClass=sourceId==='feats:UtRW3hYBTFG8HQLh'?'psychic':'druid';
  const minLevel=sourceId==='feats:qbH9ns3HMYBxIvEQ'?4:sourceId==='feats:0lieFKdwgNVXep7u'?2:1;
- if(actor.className?.trim().toLowerCase()!==sourceClass||level<minLevel||!actor.feats?.some(f=>f.category==='Class'&&norm(f.name)===norm(record.name)&&f.level<=level))return 0;
+ if(actor.className?.trim().toLowerCase()!==sourceClass||level<minLevel||
+    !actor.feats?.some(f=>f.category==='Class'&&f.level>=minLevel&&f.level<=level&&
+      (f.actions===undefined||f.actions==='passive')&&
+      sourceRecords(f,raw,{requireCompendiumId:true}).some(r=>r.id===sourceId)))return 0;
  const scope=resistanceActorOptions(actor);
  const elements:RuleElement[]=[];
  for(const [index,rule] of record.system.rules.entries()){
@@ -63,9 +66,5 @@ export function inheritedResistance(actor:Actor,sourceId:string):number{
  return Math.max(0,...collected.damageDefenses.map(d=>d.value));
 }
 export function druidFireResistance(actor:Actor):number{
- const level=actor.level??0;
- if(actor.className?.trim().toLowerCase()!=='druid'||level<4)return 0;
- const record=raw.records.find(r=>r.id==='feats:qbH9ns3HMYBxIvEQ')!;
- const owns=actor.feats?.some(f=>f.category==='Class'&&norm(f.name)===norm(record.name)&&f.level>=4&&f.level<=level&&(!f.sourceBook||norm(f.sourceBook)===norm(record.publication.title)||norm(f.sourceBook)==='secrets of magic'));
- return owns?inheritedResistance(actor,record.id):0;
+ return inheritedResistance(actor,'feats:qbH9ns3HMYBxIvEQ');
 }
