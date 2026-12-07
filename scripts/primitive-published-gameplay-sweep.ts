@@ -91,7 +91,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const targetX=S2[row.id]&&sys.area?.type==='burst'?7:2;
   const encounter:CombatEncounterData={id:'primitive-batch:'+row.id,title:'Published spell batch',subtitle:'Coverage',description:'Unmodified published creature and prepared spell',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
    instantiateCreature({compendiumId:wolf.id,id:'batch-target',spawnX:targetX,spawnY:1}),
-   instantiateCreature({compendiumId:wolf.id,id:'batch-peer',spawnX:targetX+1,spawnY:1}),
+   instantiateCreature({compendiumId:wolf.id,id:'batch-peer',spawnX:expanded&&sys.area?.type==='emanation'?1:targetX+1,spawnY:expanded&&sys.area?.type==='emanation'?2:1}),
    instantiateCreature({compendiumId:wolf.id,id:'batch-outside',spawnX:9,spawnY:9})]};
   const actors=initializeCombatants([sheet],encounter,[]),caster=actors.find(a=>a.side==='pc'),target=actors.find(a=>a.side==='enemy'&&a.x===targetX);
   if(!caster||!target){add(item,'acquisition','missing-encounter-participant');continue;}
@@ -105,9 +105,29 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   let request=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)?
     areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='emanation'?undefined:spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
     directSaveSpellRequest('batch:'+row.id,selection,target.id);
-  if(expanded&&!request&&['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)){
-   for(const aim of [{x:target.x,y:target.y},{x:target.x+1,y:target.y},{x:4,y:1},{x:7,y:1},{x:1,y:2}]){
-    request=areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='emanation'?undefined:aim,actors,spell,g);if(request?.targetIds.length)break;
+  const areaType=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType);
+  const describeTargets=(ids:readonly string[])=>ids.map(id=>{
+   const a=actors.find(a=>a.id===id);
+   return {id,side:a?.side,x:a?.x,y:a?.y,linked:Boolean(a?.masterCombatantId||a?.companionKind)};
+  });
+  const initialTargets=describeTargets(request?.targetIds??[]);
+  let aimAttempts=areaType?1:0,nonemptyPlans=request?.targetIds.length?1:0;
+  if(expanded&&areaType&&spell.targetType!=='emanation'&&(!initialTargets.some(a=>a.side==='enemy')||initialTargets.some(a=>a.linked||a.side!=='enemy'))){
+   // Bounded, deterministic search over the real board. No actors are moved,
+   // no legality guard is bypassed, and the original plan stays in the report.
+   const score=(ids:readonly string[])=>{
+    const list=describeTargets(ids);
+    return [list.filter(a=>a.side==='enemy').length?1:0,-list.filter(a=>a.linked).length,-list.filter(a=>a.side!=='enemy').length,list.filter(a=>a.side==='enemy').length];
+   };
+   const better=(a:number[],b:number[])=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]>b[i];}return false;};
+   let best=request?score(request.targetIds):[-1,0,0,0];
+   for(let y=0;y<encounter.gridHeight;y++)for(let x=0;x<encounter.gridWidth;x++){
+    aimAttempts++;
+    const candidate=areaSaveSpellRequest('batch:'+row.id,selection,{x,y},actors,spell,g);
+    if(!candidate?.targetIds.length)continue;
+    nonemptyPlans++;
+    const candidateScore=score(candidate.targetIds);
+    if(better(candidateScore,best)){request=candidate;best=candidateScore;}
    }
   }
   if(expanded&&spell.targetType==='multiEnemy'){
@@ -118,11 +138,15 @@ for await(const line of readline.createInterface({input:createReadStream(input),
     if(resolveSpellTargetSelection(caster,spell,ids,actors,spell.rangeFt,encounter,g.tileMap).ok)request=directSaveSpellRequest('batch:'+row.id,selection,ids);
    }
   }
-  if(!request){add(materialized,'targeting','no-authorized-target-plan');continue;}
+  const targeting={shape:spell.targetType,rangeFt:spell.rangeFt,areaRadiusFt:spell.areaRadiusFt,aimAttempts,nonemptyPlans,initialTargets,
+   selectedAim:request?.choices&&typeof request.choices.aimX==='number'&&typeof request.choices.aimY==='number'?{x:request.choices.aimX,y:request.choices.aimY}:null,
+   selectedTargets:describeTargets(request?.targetIds??[]),participants:describeTargets(actors.map(a=>a.id))};
+  const evidence={...materialized,targeting};
+  if(!request){add(evidence,'targeting','no-authorized-target-plan');continue;}
   const preview=previewDirectSaveSpell(snapshot,request,g);
-  if(!preview.allowed){add({...materialized,issues:preview.issues},'route',preview.issues[0]?.message??'preview-rejected');continue;}
-  if(!canRouteDirectSaveSpell(snapshot,request,g,spell)){add(materialized,'route','board-ownership-rejected');continue;}
-  if(request.targetIds.length===0){add(materialized,'targeting','no-hit-in-test-geometry');continue;}
+  if(!preview.allowed){add({...evidence,issues:preview.issues},'route',preview.issues[0]?.message??'preview-rejected');continue;}
+  if(!canRouteDirectSaveSpell(snapshot,request,g,spell)){add(evidence,'route','board-ownership-rejected');continue;}
+  if(request.targetIds.length===0){add(evidence,'targeting','no-hit-in-test-geometry');continue;}
   const trials=[];
   let reason:string|undefined;
   const batch=S1[row.id]??S2[row.id];
@@ -134,14 +158,14 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const batchDice=batch&&batchTarget&&stat&&typeof dc==='number'?degrees.map((_d,i)=>Array.from({length:20},(_,j)=>j+1).find(n=>degreeIndex(n,batchTarget.saves[stat],dc)===i)):[];
   if(batch&&(!same(spell.damageComponents?.map(d=>d.formula),batch.formulas)||!same(spell.damageComponents?.map(d=>d.type),batch.types)||
      spell.rank!==batch.rank||spell.name!==batch.name||batchDice.some(n=>n===undefined)||batchDice.length!==4)){
-   add(materialized,'execution','S1-source-profile-or-degree-coverage');continue;
+   add(evidence,'execution','S1-source-profile-or-degree-coverage');continue;
   }
   if(batch&&degrees.some((degree,i)=>{
     const o=spell.saveOutcomes?.[degree];
     return !o||o.damageMultiplier!==[2,1,0.5,0][i]||
       !same(o.conditions.map(c=>c.value===undefined?[c.name]:[c.name,c.value]),batch.conditions[i])||
       !same((o.persistent??[]).map(p=>[p.formula,p.type]),batch.persistent[i]);
-  })){add(materialized,'execution','S1-reviewed-outcome-mismatch');continue;}
+  })){add(evidence,'execution','S1-reviewed-outcome-mismatch');continue;}
   for(const natural of [...new Set([1,10,20,...batchDice.filter((n):n is number=>n!==undefined)])]){
    const before=JSON.stringify(snapshot);
    const tx={...request,id:request.id+':'+natural};
@@ -186,13 +210,13 @@ for await(const line of readline.createInterface({input:createReadStream(input),
    if(replay.status!=='replayed'||JSON.stringify(replay.snapshot)!==JSON.stringify(result.snapshot)){reason='replay-invariant';break;}
    trials.push({natural,draws,degrees:saves.map(e=>({recipient:e.data.subjectId,degree:e.data.degree})),damageEvents:result.receipt.events.filter(e=>e.type==='damage.after').length,conditionEvents:result.receipt.events.filter(e=>e.type==='condition.apply').length});
   }
-  if(reason){add({...materialized,trials},'execution',reason);continue;}
-  add({...materialized,trials,...(batch?{s1FourDegrees:true}:{})},'gateway-executed');
+  if(reason){add({...evidence,trials},'execution',reason);continue;}
+  add({...evidence,trials,...(batch?{s1FourDegrees:true}:{})},'gateway-executed');
  }catch(error){add(item,'exception',String(error instanceof Error?error.message:error).replace(/\s+/g,' ').slice(0,240));}
 }
 const stages:Record<string,number>={};
 for(const r of rows)stages[String(r.stage)]=(stages[String(r.stage)]??0)+1;
-const result={schemaVersion:1,scope:expanded?'Published root save spells across four traditions at base rank <=3, excluding focus; one deterministic native caster per source, alternate area aims, multi-target selection. Actual gateway and replay, not universal spell correctness.':'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+const result={schemaVersion:1,scope:expanded?'Published root save spells across four traditions at base rank <=3, excluding focus; one deterministic native caster per source, bounded alternative board aims when the initial plan misses hostiles or includes allies/linked actors, multi-target selection and exact geometry evidence. Actual gateway and replay, not universal spell correctness.':'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
 writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
 console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total:result.total,stages,batches:result.batches,executed:rows.filter(r=>r.stage==='gateway-executed').slice(0,expanded?40:rows.length).map(r=>({id:r.id,name:r.name,rank:r.rank,translation:r.translation}))}));
 
