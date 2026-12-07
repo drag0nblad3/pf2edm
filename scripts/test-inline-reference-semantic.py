@@ -72,6 +72,36 @@ class InlineReviewTest(unittest.TestCase):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 self.expand(batch=batch)
 
+    def test_disjoint_ranges_and_all_selected(self):
+        other = {**self.member, 'sourceId': 'source:two', 'sourceDefinition': 'definition:two'}
+        other['id'] = review.occurrence_id(other, other['sourceFingerprint'])
+        group_two = {**self.group, 'members': [other]}
+        self.ordered.extend([('not-selected', self.group), ('context-two', group_two)])
+        batch = copy.deepcopy(self.batch)
+        batch['selection'] = {'ranges': [[0, 1], [2, 3]], 'occurrences': 2,
+                              'lowOccurrences': 2, 'definitions': 2,
+                              'groupManifestSha256': review.digest([
+                                  ['context', review.digest([self.member['id']]), 1, 1],
+                                  ['context-two', review.digest([other['id']]), 1, 1]])}
+        batch['decisions'][0][0] = 'all-selected'
+        self.assertEqual([r['groupOrdinal'] for r in self.expand(batch=batch)], [0, 2])
+        batch['decisions'][0][0] = [0, 1]
+        with self.assertRaisesRegex(ValueError, 'unknown or duplicate ordinal'):
+            self.expand(batch=batch)
+
+    def test_bad_ranges_rejected(self):
+        self.ordered.extend([('extra', self.group), ('another', self.group)])
+        for ranges in [[], [[0, 2], [1, 3]], [[2, 3], [0, 1]], [[-1, 1]], [[1, 4]], [[1, 1]]]:
+            batch = copy.deepcopy(self.batch)
+            del batch['selection']['start'], batch['selection']['endExclusive']
+            batch['selection']['ranges'] = ranges
+            with self.subTest(ranges=ranges), self.assertRaisesRegex(ValueError, 'group range|group selection'):
+                self.expand(batch=batch)
+        batch = copy.deepcopy(self.batch)
+        batch['selection']['ranges'] = [[0, 1]]
+        with self.assertRaisesRegex(ValueError, 'mixed selection forms'):
+            self.expand(batch=batch)
+
     def test_nonexact_anchor(self):
         self.group['raw'] = '<p>example only</p>'
         with self.assertRaisesRegex(ValueError, 'non-exact evidence anchor'):
