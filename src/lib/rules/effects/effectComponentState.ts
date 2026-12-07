@@ -49,9 +49,9 @@ export function validateEffectCheckpointInventory<S>(snapshot:RuleSnapshot<S>,na
  for(const census of authority.censuses??[]){
   if(!census||!isNonemptyString(census.kind)||typeof census.derive!=='function'||byKind.has(census.kind))throw Error('Invalid or duplicate component census');
   byKind.add(census.kind);
-  const derived=census.derive(snapshot);
-  if(!Array.isArray(derived.groups)||!Array.isArray(derived.bindings)||derived.bindings.some(b=>b.kind!==census.kind||!derived.groups.some(g=>g.id===b.groupId))||
-     derived.groups.some(g=>!derived.bindings.some(b=>b.groupId===g.id)))throw Error('Incomplete derived component parent inventory');
+  const derived:ReturnType<EffectComponentCensus<S>['derive']>=census.derive(snapshot);
+  if(!Array.isArray(derived.groups)||!Array.isArray(derived.bindings)||derived.bindings.some((b:EffectComponentBinding<S>)=>b.kind!==census.kind||!derived.groups.some((g:EffectGroup)=>g.id===b.groupId))||
+     derived.groups.some((g:EffectGroup)=>!derived.bindings.some((b:EffectComponentBinding<S>)=>b.groupId===g.id)))throw Error('Incomplete derived component parent inventory');
   groups.push(...derived.groups);bindings.push(...derived.bindings);
  }
  if(types.some(type=>Object.hasOwn(historicalCensuses,type)&&!byKind.has(historicalCensuses[type])))throw Error('Missing historical effect component census');

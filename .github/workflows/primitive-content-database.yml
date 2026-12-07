@@ -7,6 +7,9 @@ on:
       - 'src/lib/rules/integration/reviewedAfflictionStages.ts'
       - 'src/lib/rules/integration/reviewedAfflictionTransactions.ts'
       - 'src/lib/rules/integration/reviewedAfflictionCheckpoint.ts'
+      - 'src/lib/rules/integration/reviewedAfflictionExposure.ts'
+      - 'src/lib/rules/effects/effectComponentState.ts'
+      - 'tests/primitive-reviewed-affliction-integration.test.mjs'
       - 'scripts/primitive-reviewed-basic-save-profiles.ts'
       - 'scripts/primitive-reviewed-save-wiring.ts'
       - 'tests/rules-primitive-heightened-save.cases.ts'
@@ -65,6 +68,7 @@ jobs:
       - run: node tests/primitive-semantic-family-handoff.test.mjs
       - run: bun tests/primitive-semantic-condition-wiring.test.mjs
       - run: bun tests/primitive-reviewed-affliction-stages.test.mjs
+      - run: bun tests/primitive-reviewed-affliction-integration.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/primitive-canonical-wiring.test.mjs
       - run: bun tests/primitive-execution-wiring.test.mjs
