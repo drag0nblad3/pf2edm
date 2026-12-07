@@ -203,7 +203,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         playSfx('click');pushLog({actorName:actor.name,side:actor.side,action:'Reload (1◆)',detail:'Reloaded Crossbow with a carried bolt.'});
       }
       else if(receipt.request.actionId==='creature:dockhand-draw-bottle'){
-        const weaponId=receipt.changes.find(c=>c.type==='dockhand.bottle-draw')?.data.weaponId;
+        const weaponId=receipt.changes.find(c=>c.type==='weapon.ready')?.data.weaponId;
         const label=actor.weapons.find(w=>w.id===weaponId)?.name??'Bottle';
         pushLog({actorName:actor.name,side:actor.side,action:'Draw '+label+' (1◆)',detail:'Draws one carried '+label.toLowerCase()+'.'});
       }

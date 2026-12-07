@@ -21,8 +21,9 @@ import { WOLF_KNOCKDOWN, applyWolfKnockdownChange } from './packAnimals';
 import { applyAstralBlinkChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
-import { applyGuardReload } from './guardWeapons';
-import { applyDockhandBottleDraw } from './dockhandBottle';
+import { GUARD_RELOAD, reviewedGuardCrossbow, guardBoltIssue } from './guardWeapons';
+import { DOCKHAND_DRAW_BOTTLE, reviewedCarriedThrow, carriedThrowStockIssue } from './dockhandBottle';
+import { WEAPON_READY_EFFECT, applyWeaponReadyChange } from './weaponReadiness';
 import { nativePrimitiveHealing } from './nativePrimitiveHealing';
 import { ABILITY_SPEND_EFFECT, applyAbilitySpendChange } from './abilityResources';
 import { DOCKHAND_SWIG, ownsSwig } from './dockhandSwig';
@@ -118,6 +119,9 @@ export function mutate(state: Readonly<Combatant[]>, change: StateChange): Comba
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)))).map(reconcileCombatTemporaryHp);
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
+export function reviewedReadinessWeapon(actor:Combatant,id:string){
+ return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):id===DOCKHAND_DRAW_BOTTLE?reviewedCarriedThrow(actor):undefined;
+}
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
  return source.id===DOCKHAND_SWIG?ownsSwig(actor):
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
@@ -139,8 +143,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
-  if(change.type==='guard.crossbow-reload')return applyGuardReload(state,change);
-  if(change.type==='dockhand.bottle-draw')return applyDockhandBottleDraw(state,change);
+  if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
+    (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):'Unknown readiness source');
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
   if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change);
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
