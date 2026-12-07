@@ -231,7 +231,14 @@ export interface RuleDegreeAdjustment {
   readonly from: readonly ('criticalFailure' | 'failure' | 'success' | 'criticalSuccess')[];
   readonly shift: 1;
 }
+/** An ephemeral option from an exact owned occurrence, not persisted actor state. */
+export interface RuleRollOption {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly option: string;
+}
 export interface RuleContributions {
+  readonly rollOptions?: readonly RuleRollOption[];
   readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
   readonly elements?: readonly RuleElement[];
   readonly modifiers?: readonly RuleModifier[];

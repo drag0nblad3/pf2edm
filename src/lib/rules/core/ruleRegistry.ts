@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
 
@@ -48,6 +48,30 @@ const degreeImprovement: RuleElementHandler = {
   },
 };
 
+// The derived namespace is reserved for registry output, never for raw
+// activation facts. Producers may only depend on the authoritative base.
+const ownedOptionPrefix = 'owned-option:';
+function usesDerivedOption(p: Predicate | undefined): boolean {
+  if (!p) return false;
+  if ('option' in p) return p.option.startsWith(ownedOptionPrefix);
+  if ('all' in p) return p.all.some(usesDerivedOption);
+  if ('any' in p) return p.any.some(usesDerivedOption);
+  return 'not' in p && usesDerivedOption(p.not);
+}
+const rollOption: RuleElementHandler = {
+  type: 'RollOption',
+  collect(element, context) {
+    const { option, selector } = element.data;
+    if (Object.keys(element.data).length !== 2 || typeof option !== 'string' ||
+        !/^owned-option:[a-z0-9][a-z0-9:_-]*$/.test(option) ||
+        typeof selector !== 'string' || !context.roll ||
+        context.roll.selector !== selector || context.roll.subjectId !== context.actorId ||
+        usesDerivedOption(element.predicate))
+      return invalid(element, 'Expected a scoped literal option from base context');
+    return { rollOptions: [{ id: element.id, source: element.source, option }] };
+  },
+};
+
 /** Construct per ruleset/version; duplicate registrations are configuration errors. */
 export class RuleRegistry {
   private readonly actions = new Map<string, ActionDefinition>();
@@ -57,6 +81,7 @@ export class RuleRegistry {
     this.registerElement(flatModifier);
     this.registerElement(ephemeralOffGuard);
     this.registerElement(degreeImprovement);
+    this.registerElement(rollOption);
   }
 
   registerAction(action: ActionDefinition): void {
@@ -83,11 +108,15 @@ export class RuleRegistry {
     this.handlers.set(handler.type, handler);
   }
   collect(elements: readonly RuleElement[], context: RuleContext): {
+    rollOptions: readonly RuleRollOption[]; options: readonly string[];
     degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const degreeAdjustments: RuleDegreeAdjustment[] = [];
-    const seen = new Set<string>();
+    const seen = new Set<string>(), valid: RuleElement[] = [];
+    const rollOptions: RuleRollOption[] = [];
+    // Strip any preinjected derived values. Every invocation recomputes them.
+    const base = { ...context, options: context.options.filter(o => !o.startsWith(ownedOptionPrefix)) };
     for (const element of elements) {
       if (!validElement(element)) {
         issues.push({ code: 'invalid-element', ruleId: element?.id ?? 'unknown-element', message: 'Malformed rule element' });
@@ -103,14 +132,32 @@ export class RuleRegistry {
         issues.push({ code: 'unsupported-element', ruleId: element.id, message: 'No handler for ' + element.type, source: element.source });
         continue;
       }
-      if (!matchesPredicate(element.predicate, context)) continue;
-      const result = handler.collect(element, context);
+      valid.push(element);
+    }
+    // Option producers precede every consumer irrespective of catalog order.
+    // Reject chains/cycles (including negated dependencies) in this slice.
+    let invalidProducer = false;
+    for (const element of valid.filter(e => e.type === 'RollOption')) {
+      const result = rollOption.collect(element, base);
+      if (result.issues?.length) {
+        issues.push(...result.issues);
+        invalidProducer = true;
+        continue;
+      }
+      if (matchesPredicate(element.predicate, base)) rollOptions.push(...(result.rollOptions ?? []));
+    }
+    const options = [...new Set([...base.options, ...rollOptions.map(o => o.option)])];
+    const effective = { ...base, options };
+    for (const element of valid.filter(e => e.type !== 'RollOption')) {
+      if ((invalidProducer || issues.length > 0) && usesDerivedOption(element.predicate)) continue;
+      if (!matchesPredicate(element.predicate, effective)) continue;
+      const result = this.handlers.get(element.type)!.collect(element, effective);
       modifiers.push(...(result.modifiers ?? []));
       degreeAdjustments.push(...(result.degreeAdjustments ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, degreeAdjustments, exceptions, requirements, issues };
+    return { modifiers, degreeAdjustments, exceptions, requirements, issues, rollOptions, options };
   }
 }

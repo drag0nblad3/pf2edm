@@ -45,7 +45,7 @@ export class ActionResolver<S> {
         else seen.add(entry.id);
       }
     }
-    return { context, issues, modifiers, exceptions, requirements };
+    return { context: { ...context, options: elements.options }, issues, modifiers, exceptions, requirements };
   }
 
   /** Collect freshly scoped modifiers and exceptions for one trusted mechanical occurrence.

@@ -34,6 +34,8 @@ export interface SelectorBinding {
  allowDisplayLabel?:boolean;
  /** Combat statistics require an explicit compendium identity. */
  requireCompendiumId?:boolean;
+ /** Explicit trusted check-window bindings by exact producer occurrence. */
+ scopedRollOptions?:ReadonlyMap<string,{rawOption:string;activationOption:string}>;
  /** Explicit target of a transient attack-only condition contribution. */
  ephemeralTargetId?:string;
 }
@@ -64,6 +66,16 @@ function ephemeralElement(raw:Record<string,unknown>,id:string,source:RuleElemen
 
 export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sourceCatalog:FeatRuleCatalog=catalog):RuntimeModifierCollection{
  const elements:RuleElement[]=[],issues:RuleIssue[]=[];
+ const scoped=binding.scopedRollOptions;
+ const optionMap=new Map(binding.options);
+ const activatedSources=new Set<string>();
+ for(const [occurrence,entry] of scoped??[]){
+   if(!binding.requireCompendiumId||binding.ephemeralTargetId||!binding.ruleIds?.has(occurrence)||!entry.rawOption||!entry.activationOption||entry.activationOption.startsWith('owned-option:'))throw Error('Invalid scoped option binding');
+   const derived='owned-option:'+entry.rawOption;
+   if(optionMap.has(entry.rawOption)&&optionMap.get(entry.rawOption)!==derived)throw Error('Conflicting scoped option binding');
+   optionMap.set(entry.rawOption,derived);
+   if(binding.activeOptions.includes(entry.activationOption))activatedSources.add(occurrence.split('/rule:')[0]);
+ }
  const issue=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
  if(sourceCatalog.schemaVersion!==1||sourceCatalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(sourceCatalog.revision))throw Error('Unverified rule catalog');
  const uniqueSources=new Set<string>(),seenGrants=new Set<string>(),seenOccurrences=new Set<string>();
@@ -81,14 +93,24 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
      if(binding.ephemeralTargetId)return raw.key==='EphemeralEffect'&&Array.isArray(raw.selectors)&&
        raw.selectors.some(s=>attackTargetSelectors.some(a=>a===s));
      if(raw.key==='EphemeralEffect')return false;
+     if(raw.key==='RollOption')return scoped?.has(r.id+'/rule:'+index)===true;
      const rawSelector=Array.isArray(raw.selector)?raw.selector:[raw.selector];
      return rawSelector.some(s=>typeof s==='string'&&selected.get(s)===binding.selector);
    };
    if(!r.system.rules.some(appliesToBinding))continue;
    if(uniqueSources.has(r.id)||(feat.id&&seenGrants.has(feat.id)))continue;
    uniqueSources.add(r.id);if(feat.id)seenGrants.add(feat.id);
-   if(feat.actions!==undefined&&feat.actions!=='passive'){issue('activation-unknown',r.id,'Not a passive acquired feat');continue;}
-   if(r.type!=='feat'||r.parentId||r.system.actionType.value!=='passive'){issue('activation-unknown',r.id,'Not a standalone passive feat');continue;}
+   const active=activatedSources.has(r.id);
+   const passive=r.system.actionType.value==='passive'&&(feat.actions===undefined||feat.actions==='passive');
+   if(r.type!=='feat'||r.parentId||(!passive&&!active)){
+     // A reviewed active source outside its exact window contributes nothing.
+     if(!scoped||![...scoped.keys()].some(k=>k.startsWith(r.id+'/rule:')))issue('activation-unknown',r.id,'Not a standalone passive feat');
+     continue;
+   }
+   if(active&&!passive&&(r.system.actionType.value==='reaction'?feat.actions!=='reaction':
+      r.system.actionType.value==='action'?typeof feat.actions!=='number':true)){
+     issue('activation-unknown',r.id,'Acquired action does not match pinned activation');continue;
+   }
    if(r.level!==undefined&&owner.level!==undefined&&r.level>owner.level)continue;
    if(owner.level!==undefined&&feat.level>owner.level)continue;
    if(r.publication.license!=='ORC'&&r.publication.license!=='OGL'){issue('source-license',r.id,'Source is not open licensed');continue;}
@@ -108,7 +130,18 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
        else issue('unsupported-ephemeral',occurrence,'Unsupported target-local ephemeral rule');
        continue;
      }
-     const translated=translateRule(r,raw,index,{selectors:selected,options:binding.options,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
+     if(raw.key==='RollOption'){
+       const entry=scoped?.get(occurrence);
+       if(!entry||entry.rawOption!==raw.option){issue('unsupported-roll-option',occurrence,'Mismatched scoped option');continue;}
+       const translated=translateRule(r,raw,index,{scopedOptions:new Map([[entry.rawOption,'owned-option:'+entry.rawOption]])});
+       if(translated.status!=='candidate'||!('option' in translated)||typeof translated.option!=='string'){
+         issue('unsupported-roll-option',occurrence,'Unverified scoped option');continue;
+       }
+       elements.push({id,source,type:'RollOption',predicate:{option:entry.activationOption},
+         data:{selector:binding.selector,option:translated.option}});
+       continue;
+     }
+     const translated=translateRule(r,raw,index,{selectors:selected,options:optionMap,authorizedSourceIds:activatedSources,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
      if(translated.status==='disabled')continue;
      if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
      const m=translated.modifier as RuleModifier;
@@ -118,7 +151,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
  }
  const context:RuleContext={actorId:owner.id,targetIds:binding.ephemeralTargetId?[binding.ephemeralTargetId]:[],
    actionId:'stat:'+binding.selector,source:{id:'stat:'+binding.selector,kind:'basic',name:'Statistic'},
-   traits:{},options:binding.activeOptions,facts:{}};
+   traits:{},options:binding.activeOptions,facts:{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
  const collected=registry.collect(elements,context);
  return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues]};
 }
