@@ -202,3 +202,77 @@ assert.throws(()=>saveEncounterCheckpoint(storage,scope,{...checkpoint,ownerId:'
 assert.equal(store.get(scope),original);
 assert.equal(loadEncounterCheckpoint({...storage,getItem:()=>{throw Error('storage unavailable')}},scope,identity).status,'invalid');
 console.log('Versioned encounter checkpoint validation and nested reaction restore passed.');
+
+// Native ordinary Strike uses the same temporary read view as the board.
+// No projected conditions or runic weapon values are committed.
+import {projectCombatReadState,hasLegacyDynamicEffects} from '../src/lib/rules/integration/combatReadProjection';
+{
+ const source:Combatant={...hero,id:'aura-source',x:0,y:1,conditions:[{name:'Bless Aura',auraRadiusFt:15},{name:'Bane Aura',auraRadiusFt:10,affectedIds:[enemy.id]}]};
+ const actor:Combatant={...hero,conditions:[{name:'Runic Weapon',weaponId:sword.id,value:1}]};
+ const defender={...enemy,currentHp:100,maxHp:100};
+ const raw=[actor,defender,source],initial=initialCombatantSnapshot(raw);
+ const before=JSON.stringify(raw);
+ const view=projectCombatReadState(raw,tileMap);
+ assert.equal(hasLegacyDynamicEffects(raw),true);
+ assert.equal(JSON.stringify(raw),before);
+ assert.equal(view[0].conditions.some(k=>k.name==='Blessed'),true);
+ assert.equal(view[1].conditions.some(k=>k.name==='Baned'),true);
+ assert.equal(view[0].weapons[0].attackBonus,sword.attackBonus+1);
+ assert.equal(view[0].weapons[0].damageDice,2);
+ const r=strikeRequest('dynamic-read','hero','enemy','sword');
+ const g={...geometry,strike:{...geometry.strike,legacyDynamicStrike:true}};
+ const unavailable=previewBasicAction(initial,r,geometry);
+ assert.ok(unavailable.route==='resolver'&&!unavailable.result.allowed);
+ const done=dispatchCombatAction(initial,r,0,g,{next:()=>0.5});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const roll=done.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.equal(roll?.data.bonus,sword.attackBonus+2);
+ assert.equal(done.snapshot.state[0].actionsRemaining,2);
+ assert.equal(done.snapshot.state[0].weapons[0].damageDice,sword.damageDice);
+ assert.equal(done.snapshot.state[0].weapons[0].attackBonus,sword.attackBonus);
+ assert.equal(done.snapshot.state[0].conditions.some(k=>k.name==='Blessed'),false);
+ assert.equal(done.snapshot.state[1].conditions.some(k=>k.name==='Baned'),false);
+ assert.deepEqual(dispatchCombatAction(done.snapshot,r,0,g,new SeededRandom(99)).snapshot,done.snapshot);
+ const movement=moveRequest('not-strike','hero','step',0,1);
+ const denied=previewBasicAction(initial,movement,g);
+ assert.ok(denied.route==='resolver'&&!denied.result.allowed);
+ const baneGeometry={...g,strike:{...g.strike,turnOwnerId:'enemy'}};
+ const bane=dispatchCombatAction(initial,strikeRequest('dynamic-bane','enemy','hero','sword'),0,baneGeometry,{next:()=>0.5});
+ assert.ok(bane.route.route==='resolver'&&bane.route.result.status==='completed',JSON.stringify(bane.route));
+ assert.equal(bane.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack')?.data.bonus,sword.attackBonus-1);
+}
+
+// Magic Shield and a held shield share the native damage window, but only
+// the chosen barrier is consumed. Preserve raw packets for one IWR pass.
+{
+ const caster:Combatant={...blocker,conditions:[...blocker.conditions,{name:'Magic Shield',value:5}],resistances:[{type:'physical',value:2}]};
+ const start=initialCombatantSnapshot([enemy,caster]);
+ const r=strikeRequest('magic-shield-window','enemy','hero','sword');
+ const pending=dispatchCombatAction(start,r,0,defensiveGeometry,new SeededRandom(42));
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.deepEqual(prompt.choices.map(c=>c.actionId).sort(),['reaction:magic-shield-block','reaction:shield-block']);
+ const magic=prompt.choices.find(c=>c.actionId==='reaction:magic-shield-block')!;
+ const physical=prompt.choices.find(c=>c.actionId==='reaction:shield-block')!;
+ const decide=(id:string|null)=>combatPromptDecision(prompt,id);
+ const reload=JSON.parse(JSON.stringify(pending.snapshot));
+ const done=resumeCombatAction(reload,decide(magic.id),reload.revision,defensiveGeometry,new SeededRandom(1));
+ const held=resumeCombatAction(reload,decide(physical.id),reload.revision,defensiveGeometry,new SeededRandom(1));
+ const declined=resumeCombatAction(reload,decide(null),reload.revision,defensiveGeometry,new SeededRandom(1));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const m=done.snapshot.state.find(c=>c.id==='hero')!,h=held.snapshot.state.find(c=>c.id==='hero')!,d=declined.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(m.currentHp,d.currentHp+5);
+ assert.equal(h.currentHp,m.currentHp);
+ assert.equal(m.shield!.currentHp,100);
+ assert.ok(h.shield!.currentHp<100);
+ assert.equal(m.reactionAvailable,false);
+ assert.equal(m.conditions.some(c=>c.name==='Magic Shield'),false);
+ assert.equal(m.conditions.find(c=>c.name==='Shield Spell Immunity')?.durationRounds,100);
+ assert.equal(h.conditions.some(c=>c.name==='Magic Shield'),true);
+ assert.equal(d.reactionAvailable,true);
+ assert.equal(d.conditions.some(c=>c.name==='Magic Shield'),true);
+ assert.deepEqual(resumeCombatAction(done.snapshot,decide(magic.id),reload.revision,defensiveGeometry,new SeededRandom(7)).snapshot,done.snapshot);
+ const immune=dispatchCombatAction(initialCombatantSnapshot([enemy,{...caster,immunities:['slashing']}]),r,0,defensiveGeometry,new SeededRandom(42));
+ assert.equal(immune.snapshot.pending,undefined);
+ assert.equal(immune.snapshot.state[1].reactionAvailable,true);
+}
