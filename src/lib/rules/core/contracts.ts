@@ -223,7 +223,45 @@ export interface ResolutionOutput {
 /** Providers return only mechanically applicable contributions for this context.
  * IDs identify occurrences (including owner/instance when necessary), not just compendium names.
  */
+/** Check-local, source-owned improvement candidate. The check owner selects
+ * applicable operations against its original degree and settles them once. */
+export interface RuleDegreeAdjustment {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly from: readonly ('criticalFailure' | 'failure' | 'success' | 'criticalSuccess')[];
+  readonly shift: 1;
+}
+/** An ephemeral option from an exact owned occurrence, not persisted actor state. */
+export interface RuleRollOption {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly option: string;
+}
+/** A check-local, already bound damage term. The native damage owner rolls,
+ * applies critical policy, and settles packets. No dice are rolled here. */
+export interface RuleDamageDice {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly count: number;
+  readonly sides: number;
+  readonly type: string;
+  readonly category: 'ordinary' | 'precision' | 'persistent';
+  readonly criticalOnly: boolean;
+  readonly doubleOnCritical?: boolean;
+}
+/** A bound damage defense candidate, not a second mitigation operation. */
+export interface RuleDamageDefense {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly kind: 'resistance' | 'weakness';
+  readonly require: readonly string[];
+  readonly value: number;
+}
 export interface RuleContributions {
+  readonly damageDefenses?: readonly RuleDamageDefense[];
+  readonly damageDice?: readonly RuleDamageDice[];
+  readonly rollOptions?: readonly RuleRollOption[];
+  readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
   readonly elements?: readonly RuleElement[];
   readonly modifiers?: readonly RuleModifier[];
   readonly exceptions?: readonly RuleException[];

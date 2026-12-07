@@ -4,7 +4,7 @@ import { campaignDefinition } from '../../data/campaigns/definitions';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl, resolveRequestedTokenAsset } from '../../data/tokenAssets';
 import { migrateCampaignState } from '../campaignEngine';
 import { validCampaignGeneralAcquisitions } from '../rules/integration/campaignGeneralAcquisitions';
-import { PROGRESS_PREFIX as SESSION_PROGRESS_PREFIX } from '../deviceBackup';
+import { readSessionProgressRaw } from './storageKeys';
 
 function deriveDefaultPartyName(campaign: CampaignState, index: number): string {
   if (campaign.partyName?.trim()) return campaign.partyName.trim();
@@ -63,9 +63,7 @@ export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, pre
     if (!sess) return false;
     try {
       const source = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage);
-      const raw =
-        source?.getItem(`${SESSION_PROGRESS_PREFIX}${parsed.id}:${sess.id}`) ??
-        (parsed.id === 'camp-starstone-echoes' ? source?.getItem(`${SESSION_PROGRESS_PREFIX}${sess.id}`) : null);
+      const raw = source ? readSessionProgressRaw(source, parsed.id, sess.id) : null;
       const progress = raw ? JSON.parse(raw) : null;
       return !!progress && (progress.schemaVersion ?? 0) === (sess.schemaVersion ?? 0) && Boolean(sess.nodes[progress.currentNodeId]);
     } catch {

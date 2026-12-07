@@ -27,10 +27,6 @@ export interface Combatant {
   orcFerocityChoice?: boolean;
   /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
   cringePenaltyAmount?: number;
-  /** Attackers immune to this creature's Cringe for 24 hours (tracked per encounter). */
-  cringeImmuneByActorId?: string[];
-  /** Targets temporarily immune to this creature's Goblin Song for 1 hour (tracked per encounter). */
-  goblinSongImmuneByActorId?: string[];
   /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
   graspingReachWeaponId?: string;
   dragonbloodBreathReadyRound?:number;
@@ -57,7 +53,7 @@ export interface Combatant {
   temporaryHpSource?: string;
   /** When present, the selected pool expires with this exact live condition application. */
   /** Source turn boundary of the currently selected temporary HP pool. */
-  temporaryHpExpiresAtStartOf?: string;
+  temporaryHpTurnDuration?: Extract<import('../../lib/rules/effects/durations').EffectDuration,{kind:'turns'}>;
   temporaryHpExpiresWith?: {name:ConditionName;sourceId?:string;applicationId?:string};
   hymnTempHpSourceId?:string;
   ac: number;
@@ -152,15 +148,7 @@ export interface Combatant {
   thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
   thaumaturgeImplementWeaponId?: string;
   thaumaturgeWandType?: 'cold'|'electricity'|'fire';
-  wandBoostReadyRound?: number;
   lanternLit?: boolean;
-  /** Encounter-local chalice frequency and last successful drink. */
-  chaliceUsedRound?: number;
-  chaliceLastDrinkRound?: number;
-  chaliceDrained?: boolean;
-  /** Temporary HP granted by a particular chalice, expiring at its owner's next turn end. */
-  chaliceTempHp?: {sourceId:string;turnEndsRemaining:1|2};
-  exploitRound?: number;
   diverseLorePending?: {targetId:string;occurrenceId:string};
   exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};
   exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};

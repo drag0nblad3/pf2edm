@@ -40,6 +40,7 @@ for(let i=0;i<2;i++){
  daggerSnapshot=initialCombatantSnapshot(daggerSnapshot.state.map(c=>c.id===daggerActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
  if(i>0){
   const draw=dispatchCombatAction(daggerSnapshot,dockhandBottleDrawRequest('dagger-draw',daggerActor.id),0,g,{next:()=>0.5});
+  assert.equal(draw.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='weapon.ready').length,1);
   assert.ok(draw.route.route==='resolver'&&draw.route.result.status==='completed',JSON.stringify(draw.route));
   assert.ok(carriedMeleeReady(draw.snapshot.state[0],meleeDagger));daggerSnapshot=draw.snapshot;
  }
