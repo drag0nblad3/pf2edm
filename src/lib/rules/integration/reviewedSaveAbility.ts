@@ -14,7 +14,7 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {spellEffectImmunity} from './spellDisruption';
 import {damageReactionCandidate} from './damageReactionEligibility';
-import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,paySaveHeroPoint,resolveSaveWithHeroPoint,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
@@ -125,14 +125,6 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
 }
-/** The reroll spends one point only in the committed outcome, before damage.
- * This same transition is used for the working preview and receipt mutation. */
-function paySaveHeroPoint(state:readonly Combatant[],targetId:string,spent:boolean):readonly Combatant[]{
- if(!spent)return state;
- const target=state.find(a=>a.id===targetId);
- if(!target||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)throw Error('Hero Point no longer available');
- return state.map(a=>a.id===targetId?{...a,heroPoints:a.heroPoints-1}:a);
-}
 function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
  const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
@@ -169,11 +161,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
           const check=resolveRolledEffectSave(target,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&target.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         };
-        const first=resolve(roll(20));
-        const heroPointSpent=windows?.chooseSaveHeroPoint(target,first,fortuneEnabled)??false;
-        // Hero Point fortune uses the second result, even if it is worse.
-        const check=heroPointSpent?resolve(roll(20)):first;
-        return {kind:'resolved',check:{...check,heroPointSpent}};
+        return {kind:'resolved',check:resolveSaveWithHeroPoint(target,resolve,roll,windows,fortuneEnabled)};
       },
       rollDamage:roll=>d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total})),
       settle:(working,target,check,base,roll)=>{
