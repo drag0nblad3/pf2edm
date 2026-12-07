@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {lookupCreature,instantiateCreature} from '../src/lib/bestiary.ts';
-import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {initializeCombatants,getEffectiveAttackBonus} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {publishedRangedTraitAuthority,supportedStrikeTraits} from '../src/lib/rules/integration/strikeTraitAdmission.ts';
@@ -26,6 +26,7 @@ for(const [id,weaponId] of roots){
  assert.equal(publishedRangedTraitAuthority(origin,{...weapon,reload:1},encounter),false);
  assert.equal(publishedRangedTraitAuthority(origin,{...weapon,attackBonus:weapon.attackBonus+1},encounter),false);
  assert.equal(publishedRangedTraitAuthority(origin,{...weapon,damageBonus:weapon.damageBonus+1},encounter),false);
+ assert.equal(publishedRangedTraitAuthority(origin,{...weapon,attackAttribute:'cha'},encounter),false);
  assert.equal(publishedRangedTraitAuthority(origin,{...weapon,loaded:false},encounter),false);
  assert.equal(publishedRangedTraitAuthority(origin,weapon,{...encounter,enemies:[{...enemy,compendiumId:undefined}]}),false);
  const attacker={...origin,actionsRemaining:3,attacksThisTurn:0};
@@ -39,7 +40,19 @@ for(const [id,weaponId] of roots){
  const next=result.snapshot.state.find(a=>a.id===attacker.id);
  assert.equal(next.actionsRemaining,2);assert.equal(next.attacksThisTurn,1);assert.equal(next.weapons.find(w=>w.id===weapon.id).loaded,true);
  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Unexpected replay RNG')}}).snapshot,result.snapshot);
- if(weapon.traits.includes('brutal'))assert.equal(weaponConditionAttribute(weapon),'str');
+ if(weapon.traits.includes('brutal')){
+  assert.equal(weaponConditionAttribute(weapon),'str');
+  const base=getEffectiveAttackBonus(attacker,weapon,target,0).bonus;
+  assert.equal(getEffectiveAttackBonus({...attacker,conditions:[...attacker.conditions,{name:'Enfeebled',value:2}]},weapon,target,0).bonus,base-2);
+  assert.equal(getEffectiveAttackBonus({...attacker,conditions:[...attacker.conditions,{name:'Clumsy',value:2}]},weapon,target,0).bonus,base);
+ }
+ if(weapon.traits.includes('propulsive')){
+  const roll=()=>4;
+  const base=planStrikeDamage(attacker,target,weapon,[attacker,target],1,false,false,false,undefined,roll).baseDmg;
+  assert.equal(base,weapon.damageDice*4+weapon.damageBonus);
+  const weak={...attacker,conditions:[...attacker.conditions,{name:'Enfeebled',value:2}]};
+  assert.equal(planStrikeDamage(weak,target,weapon,[weak,target],1,false,false,false,undefined,roll).baseDmg,base-2);
+ }
  tested++;
 }
 assert.ok(tested>=2,'Expected at least two exact published ranged cohorts');

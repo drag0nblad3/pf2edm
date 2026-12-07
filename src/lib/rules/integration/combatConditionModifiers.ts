@@ -55,8 +55,8 @@ export function combatStatusBonus(actor:Owner,tag:'attack'|'damage'|'save-fear')
  return stackModifiers(combatStatusCandidates(actor,tag)).total;
 }
 /** Selected weapon attribute, when the imported data explicitly provides it. */
-export function weaponConditionAttribute(weapon:Pick<WeaponAttack,'attackAttribute'|'isRanged'|'traits'>):ConditionCheck['attribute']{
- return weapon.attackAttribute??(weapon.isRanged&&!weapon.traits.some(t=>t.trim().toLowerCase()==='brutal')?'dex':'str');
+export function weaponConditionAttribute(weapon:Pick<WeaponAttack,'attackAttribute'|'isRanged'>&Partial<Pick<WeaponAttack,'traits'>>):ConditionCheck['attribute']{
+ return weapon.attackAttribute??(weapon.isRanged&&!weapon.traits?.some(t=>t.trim().toLowerCase()==='brutal')?'dex':'str');
 }
 
 /** The native typed stack owns both benefits; never add them to baked weapon or save totals. */
