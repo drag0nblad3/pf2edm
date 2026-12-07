@@ -1,3 +1,4 @@
+import {sourceImmunityBlocks,CRINGE_IMMUNITY} from '../../src/lib/rules/integration/combatSourceImmunity';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, WeaponAttack } from '../../src/types/pf2e';
@@ -45,6 +46,7 @@ test('Cringe: source-pinned critical Strike window, level+2 reduction after doub
   const after = JSON.parse(JSON.stringify(done.snapshot.state.find((c) => c.id === defender.id)!)) as Combatant;
   assert.equal(after.currentHp, 18);
   assert.equal(after.reactionAvailable, false);
-  assert.ok(after.cringeImmuneByActorId?.includes(attacker.id));
-  assert.equal(cringeEligible({ ...after, reactionAvailable: true }, attacker, true, 16, true), false);
+  const immune=done.snapshot.state.find(c=>c.id===attacker.id)!;
+  assert.ok(sourceImmunityBlocks(immune,CRINGE_IMMUNITY,defender.id));
+  assert.equal(cringeEligible({ ...after, reactionAvailable: true }, immune, true, 16, true), false);
 });

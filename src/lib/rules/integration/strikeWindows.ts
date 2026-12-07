@@ -10,6 +10,7 @@ import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { applyChanges } from '../core/transactions';
 import { getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC } from '../../combatEngine';
 import {orcFerocityEligible,cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
+import {CRINGE_IMMUNITY,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { canOfferReaction,effectiveShieldHardness } from '../../playerRules';
 import { physicalDamage,resolveDamagePackets } from '../../damagePackets';
 import { evaluateCheckDegree,dieRollerFromRandom } from '../resolution/checks';
@@ -78,7 +79,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    const lights=combatLightsForState(geometry.lightSources,state);
    const attackerSees=getTargetVisibilityState(a,t,geometry.encounter,geometry.tileMap,lights,geometry.darknessZones);
    const aware=unseenStateFor(a,t)!=='undetected'&&!hasCondition(a,'Blinded')&&attackerSees.state!=='hidden';
-   if(cringeEligible(t,a,trigger.data.critical===true,Number(trigger.data.amount),aware))
+   if(cringeEligible(t,a,trigger.data.critical===true,Number(trigger.data.amount),aware,combatImmunityClock(geometry)))
      choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
  }
  if(trigger.data.window==='ferocity'&&orcFerocityEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
@@ -93,7 +94,10 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
  const changes=[change(choice.id+':spend','strike.reaction',t.id,{})];
- if(choice.actionId==='reaction:cringe')changes.push(change(choice.id+':cringe','strike.cringe-choice',t.id,{attackerId:trigger.actorId,penalty:cringeDamagePenalty(t)}));
+ if(choice.actionId==='reaction:cringe'){
+   changes.push(change(choice.id+':cringe','strike.cringe-choice',t.id,{penalty:cringeDamagePenalty(t)}));
+   changes.push(sourceImmunityChange(choice.id+':immune',{id:CRINGE_IMMUNITY,kind:'feat',name:'Cringe'},t.id,trigger.actorId,combatImmunityClock(geometry)));
+ }
  if(choice.actionId==='reaction:reactive-shield')changes.push(change(choice.id+':raise','strike.raiseShield',t.id,{}));
  if(choice.actionId==='reaction:shield-block'){
    const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
