@@ -1,0 +1,88 @@
+import {phaseFamiliarCandidate,phaseFamiliarReactionChange} from './witchHexEffects';
+import {magicShieldHardnessFor} from './magicShieldBlock';
+import {unseenStateFor} from '../combat/conditionState';
+import {combatLightsForState} from './wispAbilities';
+import {hasActionGrant} from '../imports/actionGrants';
+import type {Combatant} from '../../../types/pf2e';
+import type {RandomSource,ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
+import {matchReactionTrigger} from '../resolution/reactionTriggers.mjs';
+import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct} from '../../combatEngine';
+import {orcFerocityEligible,cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
+import {CRINGE_IMMUNITY,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
+import {canOfferReaction,effectiveShieldHardness} from '../../playerRules';
+import {physicalDamage} from '../../damagePackets';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {resolveShieldBlock} from '../resolution/damage';
+import {STRIKE,strikeSource,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage} from './atomicStrike';
+
+const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
+const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
+/** Scope defensive responses to one exact targeting or damage event. */
+export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
+ if(!geometry.defensiveWindows||trigger.actionId!==STRIKE)return [];
+ const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
+ if(!a||!t)return [];
+ // A Hero Point is a fortune decision, not a reaction expenditure.
+ if(trigger.data.window==='hero'){
+   if(!geometry.outcomeWindows||a.side!=='pc'||a.heroPoints<1||trigger.data.fortune===true)return [];
+   return [{id:JSON.stringify([trigger.id,a.id,'hero-point']),eventId:trigger.id,reactorId:a.id,actionId:'fortune:hero-point'}];
+ }
+ if(trigger.data.window==='phase-familiar'){
+  const c=phaseFamiliarCandidate(state,t.id);
+  return c&&Number(trigger.data.amount)>0?[{id:JSON.stringify([trigger.id,c.caster.id,'phase-familiar']),eventId:trigger.id,reactorId:c.caster.id,actionId:'reaction:phase-familiar'}]:[];
+ }
+ if(!canOfferReaction(t)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
+ const choices:ReactionChoice[]=[];
+ const add=(ruleId:string,facts:Record<string,unknown>)=>{
+   if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
+     choices.push({id:JSON.stringify([trigger.id,t.id,ruleId]),eventId:trigger.id,reactorId:t.id,actionId:'reaction:'+ruleId});
+ };
+ if(trigger.data.window==='targeting'&&hasActionGrant(t,'reaction:nimble-dodge')){
+   const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
+   add('nimble-dodge',{checkKind:'attack',targetedByAttack:true,canSeeAttacker:vis.state!=='hidden',encumbered:hasCondition(t,'Encumbered'),checkId:trigger.id});
+ }
+ if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&hasReactiveShield(t)&&t.shield&&!hasCondition(t,'Shield Raised')){
+   add('reactive-shield',{checkKind:'attack',meleeStrike:trigger.data.melee===true,attackerEnemy:a.side==='enemy',degree:trigger.data.degree,shieldWielded:t.shieldHeld!==false,shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',checkId:trigger.id});
+ }
+ if(trigger.data.window==='cringe'){
+   const lights=combatLightsForState(geometry.lightSources,state);
+   const attackerSees=getTargetVisibilityState(a,t,geometry.encounter,geometry.tileMap,lights,geometry.darknessZones);
+   const aware=unseenStateFor(a,t)!=='undetected'&&!hasCondition(a,'Blinded')&&attackerSees.state!=='hidden';
+   if(cringeEligible(t,a,trigger.data.critical===true,Number(trigger.data.amount),aware,combatImmunityClock(geometry)))
+     choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
+ }
+ if(trigger.data.window==='ferocity'&&orcFerocityEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
+ if(trigger.data.window==='damage'&&magicShieldHardnessFor(t)!==undefined&&Array.isArray(trigger.data.packets)&&
+    (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>physicalDamage(p.type)&&p.amount>0)){
+   choices.push({id:JSON.stringify([trigger.id,t.id,'magic-shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:magic-shield-block'});
+ }
+ if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){
+   add('shield-block',{damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:t.shieldHeld!==false&&!isShieldBroken(t.shield),shieldId:t.id+':shield',damageId:trigger.id,damageComponents:trigger.data.packets});
+ }
+ return choices;
+}
+export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
+ if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id))throw Error('Defensive reaction no longer eligible');
+ const t=target(state,choice.reactorId)!;
+ if(choice.actionId==='reaction:phase-familiar'){
+  if(!random)throw Error('Missing reaction RNG');
+  return {status:'finished',changes:[phaseFamiliarReactionChange(state,trigger.targetIds[0],t.id,dieRollerFromRandom(random)(20),choice.id+':protect')],events:[],trace:[]};
+ }
+ if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
+ if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
+ if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!})],events:[],trace:[]};
+ const changes=[change(choice.id+':spend','strike.reaction',t.id,{})];
+ if(choice.actionId==='reaction:cringe'){
+   changes.push(change(choice.id+':cringe','strike.cringe-choice',t.id,{penalty:cringeDamagePenalty(t)}));
+   changes.push(sourceImmunityChange(choice.id+':immune',{id:CRINGE_IMMUNITY,kind:'feat',name:'Cringe'},t.id,trigger.actorId,combatImmunityClock(geometry)));
+ }
+ if(choice.actionId==='reaction:reactive-shield')changes.push(change(choice.id+':raise','strike.raiseShield',t.id,{}));
+ if(choice.actionId==='reaction:shield-block'){
+   const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
+   const physical=packets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
+   const shield=t.shield!;
+   const block=resolveShieldBlock({blockableDamage:physical,hardness:effectiveShieldHardness(t),shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
+   changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
+ }
+ return {status:'finished',changes,events:[],trace:[]};
+}

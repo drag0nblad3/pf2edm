@@ -1,0 +1,801 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "sourceCounts": {
+    "data/pf2e-source/pathfinder-monster-core-001.jsonl": 223,
+    "data/pf2e-source/pathfinder-monster-core-002.jsonl": 228,
+    "data/pf2e-source/pathfinder-monster-core-003.jsonl": 41,
+    "data/pf2e-source/pathfinder-monster-core-2-001.jsonl": 227,
+    "data/pf2e-source/pathfinder-monster-core-2-002.jsonl": 206,
+    "data/pf2e-source/pathfinder-monster-core-2-003.jsonl": 13,
+    "data/pf2e-source/pathfinder-npc-core-001.jsonl": 208,
+    "data/pf2e-source/pathfinder-npc-core-002.jsonl": 63
+  },
+  "rows": [
+    {
+      "parentId": "pathfinder-monster-core-2:1LBt5H8GekcuzDHw",
+      "name": "Two-Headed Troll",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:1LBt5H8GekcuzDHw/item:5NGNNW0sdXN42Pt4",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "fire",
+              "electricity"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:2qAd4TmEu5wexX7U",
+      "name": "Interlocutor",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:2qAd4TmEu5wexX7U/item:YJlp2iyShGnQpO13",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy",
+              "silver"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:4Ay3tf49upoyaJrg",
+      "name": "Jotund Troll",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:4Ay3tf49upoyaJrg/item:jqsf1a89IlYcpeyG",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "fire",
+              "electricity"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 40
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:66MUUmu8950MEXFf",
+      "name": "Evangelist",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:66MUUmu8950MEXFf/item:hEXmoRKHC6BCYDAE",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy",
+              "silver"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 10
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:D5bZbv6KOSyDqEmj",
+      "name": "Bikkhasura",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:D5bZbv6KOSyDqEmj/item:NLbEftfTzEEe0lJa",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:LwpPOXWeDY2KkL9l",
+      "name": "Doprillu",
+      "hpDetail": "regeneration 20 (deactivated by cold)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:LwpPOXWeDY2KkL9l/item:AJ6r1HXEEIIyvlnh",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold"
+            ],
+            "key": "FastHealing",
+            "predicate": [
+              "mask-of-power"
+            ],
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "conditional or otherwise extended rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:TQtISRsI3FI2ddBR",
+      "name": "Mobogo",
+      "hpDetail": "regeneration 30 (deactivated by acid, cold, or fire)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:TQtISRsI3FI2ddBR/item:cXcE5HUwD2KD7fgp",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "acid",
+              "cold",
+              "fire"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 30
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "published HP detail conflicts with rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:Tf1eWEQJmFEtcCps",
+      "name": "Sacristan",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:Tf1eWEQJmFEtcCps/item:ioVbwxzhdiQ3FfzA",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy",
+              "silver"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 10
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:XVEpt8dz9fMBXROb",
+      "name": "Volnagur",
+      "hpDetail": "absolute regeneration 25",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:XVEpt8dz9fMBXROb/item:PxikUNFCB3jNXy1N",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 25
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:coq1W1ZQul6DtH0b",
+      "name": "Ostiarius",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:coq1W1ZQul6DtH0b/item:PAxZwrgCgpnMXxQq",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy",
+              "silver"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 5
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:dmg1WSBW5eWktUYc",
+      "name": "Ice Troll",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:dmg1WSBW5eWktUYc/item:M0Bc0PX8yTuyeWAo",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "fire",
+              "sonic"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 15
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:gTkvu3RRiDHNONzf",
+      "name": "Trollhound",
+      "hpDetail": "regeneration 15 (deactivated by electricity or fire)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:gTkvu3RRiDHNONzf/item:x4OEHVayXoDctjTN",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "fire",
+              "electricity"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 15
+          }
+        }
+      ],
+      "status": "static-reviewed",
+      "issues": []
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:hfA1xQSk1dPVwt00",
+      "name": "Augur",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:hfA1xQSk1dPVwt00/item:78hgkasfMXdBguy4",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy",
+              "silver"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 5
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:oLfyxHNz8IX06ZcU",
+      "name": "Bythos",
+      "hpDetail": "regeneration 15 (deactivated by spirit)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:oLfyxHNz8IX06ZcU/item:v1Nae4WDwZunhsHt",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "spirit"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 15
+          }
+        }
+      ],
+      "status": "static-reviewed",
+      "issues": []
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:yHduMu4VBVUHnssz",
+      "name": "Cavern Troll",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:yHduMu4VBVUHnssz/item:fHxgQ7Fh4dpQe6ZU",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "acid",
+              "sonic"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:yRZhGvSBQSShp9HF",
+      "name": "Sorvuth-Ka",
+      "hpDetail": "absolute regneration 25",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:yRZhGvSBQSShp9HF/item:VvGebuOtezYnHBYc",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 25
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T",
+      "name": "Eremite",
+      "hpDetail": "",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T/item:teom9TUDDfzqDhSs",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy",
+              "silver"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 25
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:0H54u83vZ1w3xHcD",
+      "name": "Tor Linnorm",
+      "hpDetail": "regeneration 20 (deactivated by cold iron)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:0H54u83vZ1w3xHcD/item:nHYtHMopSyGQg3WT",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold-iron"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "non-damage-type suppression selector",
+        "published HP detail conflicts with rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:3IPLvfez8DzwwNqm",
+      "name": "Terotricus",
+      "hpDetail": "regeneration 25 (deactivated by cold)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:3IPLvfez8DzwwNqm/item:xpcbUoWx3vMpIFDi",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 25
+          }
+        }
+      ],
+      "status": "static-reviewed",
+      "issues": []
+    },
+    {
+      "parentId": "pathfinder-monster-core:8w0LwQHkip8nzFo0",
+      "name": "Norn",
+      "hpDetail": "regeneration 20 (deactivated by cold iron)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:8w0LwQHkip8nzFo0/item:3LE8g6DKV4fZYrQq",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold-iron"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "non-damage-type suppression selector",
+        "published HP detail conflicts with rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:Bkr0soTDhQq1qjWx",
+      "name": "Hydra",
+      "hpDetail": "hydra regeneration",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:Bkr0soTDhQq1qjWx/item:034FVVRqSNdvsP3o",
+          "index": 1,
+          "passive": false,
+          "rule": {
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": "@item.system.badge.value * 3"
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "missing corroborating published HP detail",
+        "invalid owned passive occurrence",
+        "non-static healing amount",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR",
+      "name": "Nessari",
+      "hpDetail": "regeneration 30 (deactivated by holy)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR/item:tzsc7ldZ2eR2z0XM",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 30
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:HLM55InRGOAUkqoH",
+      "name": "Pleroma",
+      "hpDetail": "regeneration 20 (deactivated by spirit)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:HLM55InRGOAUkqoH/item:4lmUV3jKmzitWpqc",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "spirit"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "static-reviewed",
+      "issues": []
+    },
+    {
+      "parentId": "pathfinder-monster-core:JRBUBgJymEeEE4hm",
+      "name": "Crag Linnorm",
+      "hpDetail": "regeneration 10 (deactivated by cold iron)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:JRBUBgJymEeEE4hm/item:ErNsSmjjx1k38FuX",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold-iron"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 10
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "non-damage-type suppression selector",
+        "published HP detail conflicts with rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:Np5Z7RMQzvSNnH0h",
+      "name": "Ice Linnorm",
+      "hpDetail": "regeneration 10 (deactivated by cold iron)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:Np5Z7RMQzvSNnH0h/item:B8eTnDbhYn9WARrP",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold-iron"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 10
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "non-damage-type suppression selector",
+        "published HP detail conflicts with rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:P8pNcpNeXQcj6lBB",
+      "name": "Treerazer",
+      "hpDetail": "Regeneration 50 (deactivated by holy)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:P8pNcpNeXQcj6lBB/item:t3USaq2CKWLoaP9A",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "holy"
+            ],
+            "key": "FastHealing",
+            "predicate": [
+              {
+                "not": "self:effect:spore-feedback"
+              }
+            ],
+            "type": "regeneration",
+            "value": 50
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "conditional or otherwise extended rule element",
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:htK4dElL6YvFCLkz",
+      "name": "Forest Troll",
+      "hpDetail": "regeneration 20 (deactivated by electricity or fire)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:htK4dElL6YvFCLkz/item:50Meu5uWTOPYtMu6",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "electricity",
+              "fire"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "static-reviewed",
+      "issues": []
+    },
+    {
+      "parentId": "pathfinder-monster-core:jR4E2I2tmQ6sd5DR",
+      "name": "Dezullon",
+      "hpDetail": "regeneration 15 (deactivated by fire)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:jR4E2I2tmQ6sd5DR/item:XwFOwvH7yRyD2Pn6",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "fire"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 15
+          }
+        }
+      ],
+      "status": "static-reviewed",
+      "issues": []
+    },
+    {
+      "parentId": "pathfinder-monster-core:k0HUy6WdbZUNfG8X",
+      "name": "Tarn Linnorm",
+      "hpDetail": "regeneration 15 (deactivated by cold iron)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:k0HUy6WdbZUNfG8X/item:MrSMiZ1i5groiYX1",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold-iron"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 15
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "non-damage-type suppression selector",
+        "published HP detail conflicts with rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:mQJL411e9Iz8dJoh",
+      "name": "Phoenix",
+      "hpDetail": "regeneration 20 (deactivated by cold or unholy), self-resurrection",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:mQJL411e9Iz8dJoh/item:64oqzNrwPutYdBRh",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "cold",
+              "unholy"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "non-damage-type suppression selector"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:wJH5BXOWZYEyVB3y",
+      "name": "Troll Warleader",
+      "hpDetail": "regeneration 30 (deactivated by acid or fire)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:wJH5BXOWZYEyVB3y/item:M4f06NOUIcSyQNr2",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "electricity",
+              "fire"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "blocked",
+      "issues": [
+        "published HP detail conflicts with rule element"
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:z9jEyLrsoBMmh9qg",
+      "name": "Morrigna",
+      "hpDetail": "regeneration 20 (deactivated by acid or fire)",
+      "occurrences": [
+        {
+          "itemId": "pathfinder-monster-core:z9jEyLrsoBMmh9qg/item:oDkPJwQC7jVjhBRN",
+          "index": 0,
+          "passive": true,
+          "rule": {
+            "deactivatedBy": [
+              "acid",
+              "fire"
+            ],
+            "key": "FastHealing",
+            "type": "regeneration",
+            "value": 20
+          }
+        }
+      ],
+      "status": "static-reviewed",
+      "issues": []
+    }
+  ]
+}
