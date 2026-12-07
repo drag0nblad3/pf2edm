@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import type {Combatant,ConsumableItem} from '../src/types/pf2e';
+import type {Combatant,ConsumableItem,CombatEncounterData} from '../src/types/pf2e';
+import {reconstructEncounterStart,validEncounterStartEvidence} from '../src/lib/rules/integration/encounterStartReplay';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -66,3 +69,27 @@ assert.ok(snapshot.receipts.every(r=>Array.isArray(r.randomDraws)));
 const forged={...snapshot,state:snapshot.state.map(a=>a.id===caster.id?{...a,consumables:a.consumables?.map(i=>({...i,usedThisSession:0}))}:a)};
 assert.throws(()=>restore(forged,caster.id,2),/committed state differs/);
 console.log('Regeneration mixed owned spell, feat, item, bomb, turn and checkpoint replay passed.');
+
+// Reconstruct a genuine builder and published encounter without saved actors.
+// Exploration Investigate also consumes deterministic secret dice/fact IDs.
+{
+ const sheet={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3)),explorationActivity:'Investigate' as const};
+ const troll=searchCreatures({query:'Trollhound'}).find(c=>c.name==='Trollhound');
+ assert.ok(troll);
+ const placement=instantiateCreature({compendiumId:troll.id,id:'start-trollhound',spawnX:7,spawnY:7});
+ const encounter={id:'regen-encounter-start',title:'Start replay',subtitle:'Regression',description:'Regression only',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[placement]} as CombatEncounterData;
+ const evidence={algorithm:'mulberry32-v1' as const,seed:42};
+ const a=reconstructEncounterStart([sheet],encounter,[],'none',evidence);
+ const b=reconstructEncounterStart([sheet],encounter,[],'none',JSON.parse(JSON.stringify(evidence)));
+ assert.deepEqual(a.init,b.init);
+ assert.deepEqual(a.snapshot,b.snapshot);
+ assert.deepEqual(a.authority,b.authority);
+ assert.equal(a.binding.grants.length,1);
+ assert.equal(a.binding.blocked.length,0);
+ assert.equal(a.authority.recipientTurnIndices.get(a.binding.grants[0].recipientId),a.ownerId===a.binding.grants[0].recipientId?1:0);
+ const other=reconstructEncounterStart([sheet],encounter,[],'none',{...evidence,seed:123});
+ assert.notDeepEqual(a.init.initiativeObservations,other.init.initiativeObservations);
+ assert.equal(validEncounterStartEvidence({...evidence,seed:-1}),false);
+ assert.equal(validEncounterStartEvidence({...evidence,actorState:[]}),false);
+ console.log('Deterministic builder, published encounter and exploration startup replay passed.');
+}

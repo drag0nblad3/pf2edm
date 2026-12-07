@@ -9,11 +9,13 @@ import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { hasCondition } from './conditionState';
+import type {RandomSource} from '../core/contracts';
+import {dieRollerFromRandom} from '../resolution/checks';
 
 export function spawnEncounterEnemies(
   combatants: Combatant[], encounter: CombatEncounterData, worldFlags: string[],
   flagSet: Set<string>, tileMap: Map<string, GridTile>,
-  subtierTemplate: 'none' | 'weak' | 'elite', enemiesOffGuard: boolean | undefined, removeConstructRes: boolean | undefined
+  subtierTemplate: 'none' | 'weak' | 'elite', enemiesOffGuard: boolean | undefined, removeConstructRes: boolean | undefined, d20=rollD20
 ): void {
   const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects);
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
@@ -60,7 +62,7 @@ export function spawnEncounterEnemies(
       speedFt: enemy.speedFt,
       perception: enemy.perception,
       // Ambushers use Stealth for initiative (RAW: the activity you were doing sets the initiative skill).
-      initiative: rollD20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
+      initiative: d20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id!==DOCKHAND_BOTTLE_ID })),
@@ -111,8 +113,9 @@ export function spawnEncounterEnemies(
 export function applyPostSpawnExploration(
   combatants: Combatant[], party: CharacterSheet[], encounter: CombatEncounterData,
   avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }>,
-  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>
+  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>, random?:RandomSource
 ): Combatant[] {
+  const d20=random?()=>dieRollerFromRandom(random)(20):undefined;
   // Post-spawn Exploration Activity triggers against live enemies!
   const spawnedEnemies = combatants.filter((c) => c.side === 'enemy');
   const highestEnemyPerceptionDc = spawnedEnemies.reduce(
@@ -174,7 +177,7 @@ export function applyPostSpawnExploration(
         targetComb,
         'lowest_save',
         'weaknesses',
-        bestOpt
+        bestOpt,false,random&&d20?{roll:d20,next:()=>random.next(),factId:(index)=>JSON.stringify(['encounter-recall',encounter.id,pcComb.id,targetComb.id,index])}:undefined
       );
       combatants = updateCombatantsWithEnemyIntel(combatants, targetComb.id, rkResult.applyToIntel);
       explorationLogs.push({
