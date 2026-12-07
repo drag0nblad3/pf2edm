@@ -9,6 +9,8 @@ on:
       - 'src/lib/rules/integration/reviewedAfflictionCheckpoint.ts'
       - 'src/lib/rules/integration/reviewedAfflictionExposure.ts'
       - 'src/lib/rules/effects/effectComponentState.ts'
+      - 'src/lib/rules/effects/elapsedBoundaries.ts'
+      - 'src/lib/campaigns/campaignElapsedTime.ts'
       - 'tests/primitive-reviewed-affliction-integration.test.mjs'
       - 'scripts/primitive-reviewed-basic-save-profiles.ts'
       - 'scripts/primitive-reviewed-save-wiring.ts'

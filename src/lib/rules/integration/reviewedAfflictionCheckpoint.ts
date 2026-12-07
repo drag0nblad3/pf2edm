@@ -2,10 +2,11 @@
 // evidence comes from independently replayed native transactions, never the
 // serialized component or its own receipt assertions.
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionRequest,Json,StateChange,RuleEvent} from '../core/contracts';
+import type {ActionRequest,Json,StateChange,RuleEvent,RandomSource} from '../core/contracts';
 import {equalJson,isJson} from '../core/predicates';
 import {findReceipt,type RuleSnapshot} from '../core/transactions';
 import type {EffectGroup} from '../effects/effectGroups';
+import {selectNextElapsedBoundary} from '../effects/elapsedBoundaries';
 import {validateEffectComponentState,type EffectComponentBinding,type EffectComponentState,type EffectComponentCensus} from '../effects/effectComponentState';
 import type {SaveDegree} from '../effects/afflictions';
 import {campaignElapsedEvent} from '../../campaigns/campaignElapsedTime';
@@ -151,4 +152,29 @@ export function nextReviewedAfflictionBoundary(active:ReviewedAfflictionCheckpoi
  * or saved inventory. A complete independent history is required even after recovery. */
 export function reviewedAfflictionCensus(histories:readonly ReviewedAfflictionHistory[]):EffectComponentCensus<Combatant[]>{
  return {kind:'affliction-stage',derive:snapshot=>projectReviewedAfflictionCheckpoint(snapshot,histories)};
+}
+
+/** The campaign owner supplies the complete native group and independently
+ * replayed affliction census. Never advance past another due effect, even
+ * when an affliction save would otherwise be legal. Publish the returned
+ * native snapshot and component census atomically, then plan again. */
+export function commitNextReviewedAfflictionBoundary(snapshot:Snapshot,expectedRevision:number,histories:readonly ReviewedAfflictionHistory[],
+ otherGroups:readonly EffectGroup[],clock:ReviewedAfflictionClock,authorize:ReviewedAfflictionBoundaryAuthority,random:RandomSource){
+ const reject=(reason:string)=>({status:'rejected' as const,snapshot,reason});
+ try{
+  if(snapshot.revision!==expectedRevision||snapshot.pending)return reject('Stale or pending elapsed transaction');
+  const event=campaignElapsedEvent(clock.campaign,clock.active,clock.previousSeconds);
+  if(!event)return reject('Missing or reversed campaign clock');
+  const projection=projectReviewedAfflictionCheckpoint(snapshot,histories);
+  const due=nextReviewedAfflictionBoundary(projection.active,clock);
+  const selected=selectNextElapsedBoundary([...otherGroups,...projection.groups],due?[{id:due.boundary.id,dueAt:due.boundary.dueAt}]:[],event.nowSeconds,clock.previousSeconds);
+  if(!selected)return {status:'idle' as const,snapshot};
+  if(selected.kind==='expiration')return {status:'expiration-required' as const,snapshot,boundary:selected};
+  if(!due||selected.id!==due.boundary.id)return reject('Missing selected component boundary');
+  const result=commitReviewedAfflictionBoundary({snapshot,application:due.application},expectedRevision,due.profile,due.boundary,clock,authorize,random);
+  if(result.status!=='completed')return reject(result.status==='rejected'?result.reason:'Unexpected boundary replay');
+  // The native receipt provides the outcome, not independent replay authority.
+  // A live owner retains the original authorized clock/roll evidence separately.
+  return {status:'completed' as const,snapshot:result.value.snapshot,application:result.value.application,boundary:due.boundary,profile:due.profile};
+ }catch(e){return reject(e instanceof Error?e.message:String(e));}
 }
