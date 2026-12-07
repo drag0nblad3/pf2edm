@@ -59,6 +59,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: node tests/primitive-wiring-remaining.test.mjs
       - run: node tests/primitive-semantic-family-handoff.test.mjs
+      - run: bun tests/primitive-semantic-condition-wiring.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/primitive-canonical-wiring.test.mjs
       - run: bun tests/primitive-execution-wiring.test.mjs
@@ -114,6 +115,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: oven-sh/setup-bun@v2
       - uses: actions/download-artifact@v4
         with:
           name: primitive-content-database
@@ -143,6 +145,8 @@ jobs:
       - name: Reconcile validated decisions and audit queue delta
         run: |
           node scripts/primitive-wiring-remaining.mjs "$RUNNER_TEMP/current-primitive-content" "$RUNNER_TEMP/semantic-wiring" --semantic-baseline "$RUNNER_TEMP/semantic-baseline.zip"
+      - name: Attempt exact condition references through the native binder
+        run: bun scripts/primitive-semantic-condition-wiring.mjs "$RUNNER_TEMP/current-primitive-content/content.jsonl" "$RUNNER_TEMP/semantic-wiring/semantic-family-handoff.jsonl" "$RUNNER_TEMP/semantic-wiring"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
