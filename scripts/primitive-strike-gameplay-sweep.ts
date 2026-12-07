@@ -2,6 +2,7 @@
  // Diagnostic fixture, not production registration or full creature automation.
 import {createReadStream,writeFileSync} from 'node:fs';
 import readline from 'node:readline';
+import {packs as bestiaryPacks} from './build-pf2e-bestiary.mjs';
 import {lookupCreature,instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -23,12 +24,36 @@ export function exactStrikeWeapon(row:any,weapons:readonly WeaponAttack[]){
  const matches=weapons.filter(w=>w.id===id&&w.name===row.name&&w.attackBonus===row.strikeSource.attack.bonus&&same(w.damageComponents?.map(p=>({formula:p.formula,type:p.type,category:p.category??null})),packet));
  return matches.length===1?matches[0]:undefined;
 }
+/** Read the ordinary native Strike's own event and change, not save events
+ * or a subordinate reaction. Every failed assertion is reported separately. */
+export function verifyStrikeReceipt(before:Parameters<typeof dispatchCombatAction>[0],after:Parameters<typeof dispatchCombatAction>[0],request:Parameters<typeof dispatchCombatAction>[1]){
+ const failures:string[]=[];
+ const initial=before.state.find(c=>c.id===request.actorId),actor=after.state.find(c=>c.id===request.actorId);
+ const receipt=after.receipts.find(r=>r.request.id===request.id);
+ const attacks=receipt?.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.actorId===request.actorId&&e.actionId===request.actionId&&e.transactionId===request.id&&e.targetIds.length===1&&e.targetIds[0]===request.targetIds[0]&&e.data.weaponId===request.choices?.weaponId)??[];
+ const checks=receipt?.changes.filter(c=>c.type==='strike.check'&&c.entityId===request.actorId&&c.data.targetId===request.targetIds[0]&&c.data.weaponId===request.choices?.weaponId)??[];
+ const debits=receipt?.changes.filter(c=>c.type==='strike.debit'&&c.entityId===request.actorId)??[];
+ const expectedDegree=attacks[0]?.data.degree;
+ if(!initial||!actor)failures.push('actor-identity');
+ if(!initial||!actor||actor.actionsRemaining!==initial.actionsRemaining-1)failures.push('action-payment');
+ if(!initial||!actor||actor.attacksThisTurn!==initial.attacksThisTurn+1)failures.push('map-increment');
+ if(!receipt||receipt.status!=='completed'||after.revision!==before.revision+1||receipt.revision!==after.revision||after.receipts.length!==before.receipts.length+1||!same(receipt.request,request))failures.push('receipt-identity');
+ if(debits.length!==1||debits[0].data.cost!==1||debits[0].data.map!==1)failures.push('debit-receipt');
+ if(attacks.length!==1||!['criticalFailure','failure','success','criticalSuccess'].includes(String(expectedDegree)))failures.push('attack-event');
+ if(checks.length!==1||checks[0].data.degree!==expectedDegree||checks[0].data.nat!==attacks[0]?.data.natural||checks[0].data.total!==attacks[0]?.data.total)failures.push('attack-change');
+ return {failures,observed:{actionsBefore:initial?.actionsRemaining,actionsAfter:actor?.actionsRemaining,mapBefore:initial?.attacksThisTurn,mapAfter:actor?.attacksThisTurn,revisionBefore:before.revision,revisionAfter:after.revision,debits:debits.map(c=>c.data),checks:checks.map(c=>c.data),attackEvents:attacks.map(e=>e.data),eventTypes:receipt?.events.map(e=>e.type)??[]},degree:expectedDegree,damageEvents:receipt?.events.filter(e=>e.type==='damage.after').length??0};
+}
+export function classifyMissingParent(parentId:string){
+ const pack=String(parentId).split(':')[0];
+ return {pack,reason:bestiaryPacks.includes(pack)?'selected-pack-parent-missing':'outside-runtime-bestiary-pack-selection'};
+}
 export async function sweepStrikes(input:string,output:string){
  const rows:any[]=[],stages:Record<string,number>={},batches=new Map<string,{count:number,examples:string[]}>();
  const add=(row:any,stage:string,reason?:string,evidence?:unknown)=>{
   stages[stage]=(stages[stage]??0)+1;rows.push({id:row.id,parentId:row.parentId,name:row.name,level:row.priorityLevel,sourceFingerprint:row.sourceFingerprint,stage,reason,evidence});
   if(reason){const key=stage+':'+reason,b=batches.get(key)??{count:0,examples:[]};b.count++;if(b.examples.length<5)b.examples.push(row.id);batches.set(key,b);}
  };
+ const missingPacks=new Map<string,{pack:string;reason:string;strikes:number;parents:Set<string>}>();
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Sweep target',attachCompanion:false});
  for await(const line of readline.createInterface({input:createReadStream(input),crlfDelay:Infinity})){
   if(!line.trim())continue;
@@ -36,7 +61,11 @@ export async function sweepStrikes(input:string,output:string){
   if(!Number.isSafeInteger(row.priorityLevel)||row.priorityLevel>6){add(row,'outside-priority-scope');continue;}
   if(!normalizedStrikePackets(row.strikeSource)){add(row,'source-packet','unsupported source packet');continue;}
   const creature=lookupCreature(row.parentId);
-  if(!creature){add(row,'source-identity','exact published parent absent');continue;}
+  if(!creature){
+   const {pack,reason}=classifyMissingParent(row.parentId),entry=missingPacks.get(pack)??{pack,reason,strikes:0,parents:new Set<string>()};
+   entry.strikes++;entry.parents.add(row.parentId);missingPacks.set(pack,entry);
+   add(row,'source-identity',reason,{pack});continue;
+  }
   try{
    const enemy=instantiateCreature({compendiumId:creature.id,id:'sweep-attacker',spawnX:1,spawnY:1});
    const w=exactStrikeWeapon(row,enemy.weapons);
@@ -56,25 +85,25 @@ export async function sweepStrikes(input:string,output:string){
    const request=strikeRequest('strike:'+row.id,attacker.id,target.id,weapon.id);
    const preview=previewBasicAction(snapshot,request,geometry);
    if(preview.route!=='resolver'||!preview.result.allowed){add(row,'route',preview.route==='resolver'?preview.result.issues[0]?.message??'preview rejected':preview.route);continue;}
-   const trials=[];let failure:string|undefined;
+   const trials=[];let failure:string|undefined;let failureEvidence:unknown;
    for(const natural of [1,10,20]){
     const tx={...request,id:request.id+':'+natural},before=JSON.stringify(snapshot);let draws=0;
     const result=dispatchCombatAction(snapshot,tx,0,geometry,{next:()=>{if(++draws>2000)throw Error('Dice budget exceeded');return (natural-.5)/20;}});
     if(JSON.stringify(snapshot)!==before){failure='source snapshot mutated';break;}
     if(result.route.route!=='resolver'||result.route.result.status!=='completed'){failure=result.route.route==='resolver'?'transaction '+result.route.result.status:result.route.route;break;}
-    const actor=result.snapshot.state.find(c=>c.id===attacker.id),receipt=result.snapshot.receipts[0];
-    if(!actor||actor.actionsRemaining!==2||actor.attacksThisTurn!==1||!receipt||!receipt.events.some(e=>e.type==='check.degree')){failure='action, MAP or check receipt invariant';break;}
+    const verified=verifyStrikeReceipt(snapshot,result.snapshot,tx);
+    if(verified.failures.length){failure=verified.failures.join('+');failureEvidence=verified.observed;break;}
     const replay=dispatchCombatAction(result.snapshot,tx,0,geometry,{next:()=>{throw Error('Replay consumed RNG');}});
     if(!same(result.snapshot,replay.snapshot)){failure='replay invariant';break;}
-    trials.push({natural,draws,degree:receipt.events.find(e=>e.type==='check.degree')?.data.degree,damageEvents:receipt.events.filter(e=>e.type==='damage.after').length});
+    trials.push({natural,draws,degree:verified.degree,damageEvents:verified.damageEvents});
    }
-   if(failure){add(row,'execution',failure,{trials});continue;}
+   if(failure){add(row,'execution',failure,{trials,failureEvidence});continue;}
    // Unreviewed raw rules, sibling riders and prose remain distinct work even
    // when an ordinary Strike transaction completes successfully.
    add(row,'gateway-executed',undefined,{weaponId:weapon.id,trials,sourceRiders:row.strikeSource.effects??[],structuredRules:row.structuredRuleReview?.length??0});
   }catch(e){add(row,'exception',String(e instanceof Error?e.message:e).replace(/\s+/g,' ').slice(0,180));}
  }
- const result={schemaVersion:1,scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+ const result={schemaVersion:2,missingParentPacks:[...missingPacks.values()].map(p=>({...p,parents:p.parents.size})).sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)),scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
  if(!rows.length)throw Error('No translated Strike sources');
  writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log('STRIKE_GAMEPLAY_SWEEP '+JSON.stringify({...result,rows:undefined,batches:result.batches.slice(0,25)}));
