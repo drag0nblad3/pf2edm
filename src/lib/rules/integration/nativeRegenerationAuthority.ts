@@ -79,7 +79,7 @@ export function bindEncounterRegeneration(enemies:readonly RegenerationPlacement
   const occurrence=row.occurrences[0],rule=occurrence?.rule;
   if(row.occurrences.length!==1||!occurrence?.passive||!occurrence.itemId.startsWith(row.parentId+'/item:')||
     !Number.isSafeInteger(occurrence.index)||occurrence.index<0||rule?.key!=='FastHealing'||rule.type!=='regeneration'||
-    typeof rule.value!=='number'||!Array.isArray(rule.deactivatedBy)){
+    typeof rule.value!=='number'||!('deactivatedBy' in rule)||!Array.isArray(rule.deactivatedBy)){
    reject(['Malformed reviewed regeneration occurrence']);return;
   }
   const grant:RegenerationGrant={recipientId:actorId,sourceId:occurrence.itemId+'/rule:'+occurrence.index,amount:rule.value,deactivationTypes:rule.deactivatedBy,activation:'active'};
