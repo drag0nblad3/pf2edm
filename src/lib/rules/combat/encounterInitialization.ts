@@ -6,7 +6,7 @@ import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedW
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
-import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
+import { spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
@@ -25,6 +25,8 @@ import { classifyImportedFeat } from '../../pf2eCompendium';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
 import { rollD20 } from '../../pf2eRules';
+import {dieRollerFromRandom} from '../resolution/checks';
+import type {RandomSource} from '../core/contracts';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
@@ -66,8 +68,10 @@ export function initializeEncounterWithExploration(
   encounter: CombatEncounterData,
   worldFlags: string[],
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none',
-  reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = []
+  reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = [],
+  random?:RandomSource
 ): EncounterInitResult {
+  const d20=random?()=>dieRollerFromRandom(random)(20):rollD20;
   const diehardAcquisitions=expectedDiehardAcquisitions(party);
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
@@ -144,7 +148,7 @@ export function initializeEncounterWithExploration(
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
       initiativeStatistic=statistic;
-      const die=rollD20();
+      const die=d20();
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
       const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[])],statistic);
       const total=die+result.total;
@@ -498,9 +502,9 @@ export function initializeEncounterWithExploration(
     });
   }
 
-  spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes);
+  spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
   combatants = restoreMonsterHunterRewards(combatants);
-  combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs);
+  combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs,random);
 
   // Oracular Warning: the oracle chose (at daily preparations) to warn allies whenever initiative is rolled.
   for (const pc of party) {
@@ -511,16 +515,7 @@ export function initializeEncounterWithExploration(
     explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
   }
 
-  combatants.sort((a, b) => {
-    if (b.initiative !== a.initiative) return b.initiative - a.initiative;
-    if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
-      return a.masterCombatantId ? 1 : -1;
-    }
-    return a.side === 'enemy' ? -1 : 1;
-  });
-
-  const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);
-  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id),witchPuppetWindow:c.id===first?.id&&!!c.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet')}));
+  combatants=finalizeEncounterInitiative(combatants);
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

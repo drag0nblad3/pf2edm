@@ -1,0 +1,43 @@
+import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
+import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAuthoredDamageItem';
+import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from './nativeElementalBlast';
+import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from './nativeBomb';
+import {routePlayerSaveAbility} from './playerSaveAbilities';
+import {DRAGONBLOOD_BREATH_KEY} from './ancestryAuthority';
+import type {ActionRequest,ReactionDecision,RandomSource} from '../core/contracts';
+import type {RuleSnapshot} from '../core/transactions';
+import type {Combatant} from '../../../types/pf2e';
+import type {StrikeGeometry} from './atomicStrike';
+
+/** Rebind an existing native action from authoritative owned state.
+ * Used by board response and independent checkpoint replay, not by a
+ * serialized effect definition. Unknown actions are not executable here. */
+export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
+ const {id,actorId,actionId,targetIds,choices}=request;
+ const targetId=targetIds[0];
+ let route:ReturnType<typeof routeNativeBomb>,itemId:string|undefined;
+ if(actionId===THROW_BOMB||actionId===QUICK_BOMBER){
+   const c=choices?.bomb as unknown as BombChoice;
+   if(!c||!['held','quick'].includes(c.kind))throw Error('Invalid pending bomb choice');
+   if(c.kind==='held')itemId=c.itemId;
+   route=routeNativeBomb(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===USE_AUTHORED_DAMAGE_ITEM){
+   itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
+   if(!itemId)throw Error('Invalid pending damage item');
+   route=routeNativeAuthoredDamageItem(snapshot,id,actorId,targetId,itemId,g,random,decision);
+ }else if(actionId===ELEMENTAL_BLAST){
+   const c=choices?.blast as unknown as BlastActionChoice;
+   if(!c)throw Error('Invalid pending blast choice');
+   route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===DRAGONBLOOD_BREATH_KEY){
+   if(typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid pending breath aim');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'breath',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
+ }else if(actionId==='feats:ryBj7phZqASQSEjV'){
+   if(choices?.damageMode!=='mental'&&choices?.damageMode!=='bludgeoning')throw Error('Invalid pending Psi Burst mode');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'psi',mode:choices.damageMode,targetId},g,random,decision);
+ }else if(actionId.startsWith('spell:direct-save:')){
+   route={kind:'native',result:decision?resumeDirectSaveSpell(snapshot,request,decision,g,random):executeDirectSaveSpell(snapshot,request,snapshot.revision,g,random)};
+ }else return;
+
+ return {route,itemId};
+}

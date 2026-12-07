@@ -69,8 +69,8 @@ export function setDrained(v:Vitality, value:number, level:number):Vitality {
   const maxHp=Math.max(0,v.maxHp-delta);
   return {...v,drained:value,maxHp,hp:Math.min(maxHp,Math.max(0,v.hp-Math.max(0,delta)))};
 }
-export function setDoomed(v:Vitality,value:number,baseDeath=4):Vitality {
-  amount(value);return checkDeath({...v,doomed:value},baseDeath);
+export function setDoomed(v:Vitality,value:number,baseDeath=4,regenerating=false):Vitality {
+  amount(value);return checkDyingDeath({...v,doomed:value},baseDeath,regenerating);
 }
 
 /** Only successful Treat Wounds that actually restores HP, or ten minutes
