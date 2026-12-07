@@ -13,7 +13,7 @@ import {exploitRequest} from '../src/lib/rules/integration/thaumaturgeActions';
 import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {wandDamageDice,wandBoostAvailable,diverseLoreQualified,exploitChoices} from '../src/lib/rules/integration/thaumaturge';
+import {wandDamageDice,wandBoostAvailable,WAND_BOOST_RESOURCE,diverseLoreQualified,exploitChoices} from '../src/lib/rules/integration/thaumaturge';
 import {flingMagicRequest,chooseDiverseLore} from '../src/lib/rules/integration/thaumaturgeActions';
 import {canReloadWeapon} from '../src/lib/playerRules';
 import {drinkChaliceRequest,chaliceCanDrain} from '../src/lib/rules/integration/thaumaturgeActions';
@@ -101,7 +101,7 @@ const wandInitial=initialCombatantSnapshot([wandActor,wandEnemy]);
 const boosted=dispatchCombatAction(wandInitial,flingMagicRequest('boosted',wandActor.id,wandEnemy.id,true),0,wandGeometry,{next:()=>0.5});
 assert.equal(boosted.route.route,'resolver');
 assert.equal(boosted.snapshot.state[0].actionsRemaining,1);
-assert.equal(boosted.snapshot.state[0].wandBoostReadyRound,3);
+assert.equal(lastRoundUse(boosted.snapshot.state[0],WAND_BOOST_RESOURCE),1);
 assert.equal(boosted.snapshot.state[0].attacksThisTurn,wandActor.attacksThisTurn);
 // Constant .5 rolls give four d6 results of 4 and a critical failure save.
 assert.equal(boosted.snapshot.state[1].currentHp,68);
@@ -114,7 +114,7 @@ const unavailable=previewBasicAction(coolingSnapshot,flingMagicRequest('too-soon
 assert.ok(unavailable.route==='resolver'&&!unavailable.result.allowed);
 const ordinary=dispatchCombatAction(coolingSnapshot,flingMagicRequest('ordinary',wandActor.id,wandEnemy.id,false),0,wandGeometry,{next:()=>0.5});
 assert.equal(ordinary.snapshot.state[0].actionsRemaining,1);
-assert.equal(ordinary.snapshot.state[0].wandBoostReadyRound,3);
+assert.equal(lastRoundUse(ordinary.snapshot.state[0],WAND_BOOST_RESOURCE),1);
 assert.equal(ordinary.snapshot.state[1].currentHp,76);
 assert.ok(wandSheet.feats.some(f=>f.name==='Diverse Lore'));
 assert.equal(diverseLoreQualified(wandActor,'success',20,19),true);
