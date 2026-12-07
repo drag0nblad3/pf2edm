@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18815,
+        18818
+      ],
+      [
+        18820,
+        18849
+      ],
+      [
+        18850,
+        18851
+      ],
+      [
+        18852,
+        18856
+      ],
+      [
+        18857,
+        18861
+      ],
+      [
+        18862,
+        18865
+      ]
+    ],
+    "occurrences": 132,
+    "lowOccurrences": 0,
+    "definitions": 34,
+    "groupManifestSha256": "78bc4f70396ccdd13a5a012f94ebf7191d375cc0498de33063431875f9cc0fbe"
+  },
+  "decisions": [
+    [
+      [
+        18815,
+        18816
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Polar Ray spell attack success/critical success applies Drained 2 with full/double damage respectively; do not double condition value on critical hit."
+    ],
+    [
+      [
+        18817
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / detection.observer-state",
+      "At-will Scrying inherits Clairvoyance remote viewpoint except less precise target-relative eye and identity/possession selection with specified DC adjustments; not independent Clairvoyance cast."
+    ],
+    [
+      [
+        18820
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Hypnotize occupants Dazzled while inside cloud; save events separate from continuous Dazzled."
+    ],
+    [
+      [
+        18821
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Seeking or Interacting with cloud triggers Will save, as do cast occupancy, entry and end turn; do not grant a Seek action."
+    ],
+    [
+      [
+        18822
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Skip repeat Hypnotize saves only while Fascinated by this spell instance, not arbitrary fascination."
+    ],
+    [
+      [
+        18823,
+        18824,
+        18825,
+        18826,
+        18827,
+        18828,
+        18829,
+        18830,
+        18831,
+        18832,
+        18833
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Major staff of fire variant lists item spell access at explicit cantrip and ranks one through five; bind each listed rank and staff activation/preparation/charges, not learned spells or automatic casts."
+    ],
+    [
+      [
+        18834
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Chosen Ensnare mode critical Reflex failure Immobilized one round unless Escape; foes in area or up to 20 feet above; failure only Speed penalty."
+    ],
+    [
+      [
+        18835
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Chosen Wall mode inherits Wall of Thorns behavior with one-round duration and greater difficult terrain substitution; no separate cast."
+    ],
+    [
+      [
+        18836
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Swift Sneak replaces Sneak movement limit with full Speed, not automatic movement or Stealth success."
+    ],
+    [
+      [
+        18837,
+        18838
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Quick Draw Interact draws weapon then Strike with that same weapon as subordinate actions."
+    ],
+    [
+      [
+        18839
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.item-mutation",
+      "Rending Mandibles requires target Grabbed by this mantis; hitting armor Hardness at most 12 breaks it but no further damage if already broken."
+    ],
+    [
+      [
+        18840
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Fling requires a Grabbed creature, then throws it up to specified heights/distances with normal fall damage and collision save; no new Grab."
+    ],
+    [
+      [
+        18841
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.knowledge-state",
+      "Commune with Nature inherits Commune ritual but contacts primal spirits with explicitly limited subjects and three-mile radius of location."
+    ],
+    [
+      [
+        18842
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise / composition.source-reference",
+      "Unseen Sight is precise darkvision-like sense independent of eye sockets and inherits Truesight only in region under Yog-Sothoth influence, not free spell cast."
+    ],
+    [
+      [
+        18843
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Forest Walker bypasses Sneak Stealth check only through underbrush, moving at most five feet at a time and never within ten feet of enemy. Separate forest difficult terrain immunity."
+    ],
+    [
+      [
+        18844
+      ],
+      "mechanical-constraint",
+      "composition.transform / movement.footprint",
+      "Swarm Shape removes Squeeze requirement through spaces individual worms fit, drops items and prohibits attacks/spells until coalescing; no automatic Squeeze action."
+    ],
+    [
+      [
+        18845,
+        18846,
+        18847
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Spirit naga adds Hallucination, Mind Probe and Suggestion to coven spell access, not individual innate grants or automatic casting."
+    ],
+    [
+      [
+        18848
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Water form wave hit permits immediately spending one action to push five feet with successful Shove effects, no separate Athletics roll or automatic push on hit."
+    ],
+    [
+      [
+        18850
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Frost Pillar unsuccessful save Restrains target inside destructible ice; free and end spell when ice destroyed. Success pushes to adjacent chosen space instead."
+    ],
+    [
+      [
+        18852
+      ],
+      "descriptive-reference",
+      "composition.predicate",
+      "Enfeebled illustrates Strength-based nature form attacks; not a condition application. Preserve attack ability basis and optional own higher unarmed modifier."
+    ],
+    [
+      [
+        18853,
+        18854
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Nature Incarnate Green Caress nonplant enemies in sixty-foot aura failed Fortitude save gain Clumsy 1 for one round or 2 on critical failure; form-specific ability."
+    ],
+    [
+      [
+        18855
+      ],
+      "mechanical-constraint",
+      "composition.immunity",
+      "Nature Incarnate Unstoppable grants Immobilized immunity plus difficult/greater difficult terrain bypass, not condition application or generic removal of existing effects."
+    ],
+    [
+      [
+        18857
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Lure Dream inherits Summon Animal rules with specified Animate Dream creature replacing ordinary animal eligibility."
+    ],
+    [
+      [
+        18858
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Vitrifying Blast failure Slowed 1 and sonic/bludgeoning weakness three times this spell's Slowed value; ongoing end-turn incapacitation Fortitude adjusts owned value and zero ends effect."
+    ],
+    [
+      [
+        18859
+      ],
+      "mechanical-constraint",
+      "condition.adjust / composition.predicate",
+      "Vitrifying Blast ongoing failed saves increase source-owned Slowed by 1 or 2 critical, capped at 3; success reduces by 1 or 2 critical. Not unconditional application of Slowed 3."
+    ],
+    [
+      [
+        18860
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Vitrifying Blast critical failure starts Slowed 2 instead of 1, retains failure's weakness calculation and repeated saves."
+    ],
+    [
+      [
+        18862
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Imprisonment normally cannot be counteracted but Freedom may end it; preserve exceptions of specific forms and ten-foot proximity during ritual."
+    ],
+    [
+      [
+        18863,
+        18864
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.predicate",
+      "Temporal Stasis variant permits Dispel Magic or Haste to counteract, unlike other Imprisonment forms; no automatic casting or blanket permission for all counteract effects."
+    ]
+  ]
+}

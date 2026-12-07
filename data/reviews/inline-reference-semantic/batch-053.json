@@ -1,0 +1,394 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        2481,
+        2484
+      ],
+      [
+        2486,
+        2509
+      ],
+      [
+        2547,
+        2549
+      ],
+      [
+        2782,
+        2787
+      ],
+      [
+        2816,
+        2823
+      ],
+      [
+        2979,
+        2981
+      ],
+      [
+        3117,
+        3124
+      ],
+      [
+        3441,
+        3448
+      ],
+      [
+        3460,
+        3467
+      ],
+      [
+        3594,
+        3596
+      ]
+    ],
+    "occurrences": 65,
+    "lowOccurrences": 65,
+    "definitions": 29,
+    "groupManifestSha256": "a62fe517f09c21448ab908cc174bcbdee569957c7406eed9041b7ab7c40f9117"
+  },
+  "decisions": [
+    [
+      [
+        2481
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Ghlaunder curse Drained 1 and persistent minimum value one; block reduction below floor while curse remains, not additive drained each turn."
+    ],
+    [
+      [
+        2482
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Eating food not personally grown, gathered or harvested applies Fatigued; no unconditional fatigue when eating own harvest."
+    ],
+    [
+      [
+        2483
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Lamashtu nightmare curse requires 16 hours rest and DC15 flat check for daily recovery; even successful recovery applies Fatigued. Preserve rest/resource gate."
+    ],
+    [
+      [
+        2486
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Abadar Warning once converts malicious Lie success directed exclusively at owner to critical failure; consume same boon use, not independent second trigger."
+    ],
+    [
+      [
+        2487,
+        2488
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Irori curse Clumsy 2 and Encumbered until completion of designated challenging task, not weight-based recovery alone."
+    ],
+    [
+      [
+        2489
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / composition.source-reference",
+      "Death triggers critical-success Resurrect effect without separate ritual casting; vengeance completion, abandonment or failure subsequently destroys restored owner. Preserve narrative termination."
+    ],
+    [
+      [
+        2490
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Recall Knowledge degree worsens by one, not automatic check or all skill penalties."
+    ],
+    [
+      [
+        2491
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Once-daily divine innate Confusion access, not automatic cast."
+    ],
+    [
+      [
+        2492
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.owner",
+      "Constant Know the Way effects, not finite spell activation; separate Sailing Lore training or alternate if already trained."
+    ],
+    [
+      [
+        2493
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / composition.source-reference",
+      "New person desiring vengeance triggers Giant Wasp Venom stage 1, not initial save or repeated exposure from same person; retain new-person identity."
+    ],
+    [
+      [
+        2494
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Single one-minute boon window; each slashing/piercing/bleed damage event generates Grim Tendrils line toward attacker or chosen direction for bleed/self damage; rank ceil(level/2), highest spell DC or 10+level+Wis. No separate spell cast."
+    ],
+    [
+      [
+        2495
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Once upgrade failed Recall Knowledge to critical success; actual check and one-use ledger."
+    ],
+    [
+      [
+        2496
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Grant Harmonize Self occult ki spell; if lacking focus pool create one Focus Point and train occult spell attacks/DCs. No automatic casting or second pool."
+    ],
+    [
+      [
+        2497
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Once-daily divine innate Blood Vendetta automatically heightens to half level as stated; do not assume unrelated spell slot or cast."
+    ],
+    [
+      [
+        2498
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Each failed Fortitude save adds Fatigued to normal outcomes, not all saves or critical success."
+    ],
+    [
+      [
+        2499,
+        2500
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Craft or Repair failure becomes critical failure; not all Crafting skill checks or automatic action."
+    ],
+    [
+      [
+        2501
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Once upgrade Lie failure to critical success, not automatic Lie."
+    ],
+    [
+      [
+        2502
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Permanent Drained 4, removal only by another intercession, not ordinary recovery."
+    ],
+    [
+      [
+        2503
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Particularly chaotic act causes Sickened 1, GM/context-defined trigger not unconditional condition."
+    ],
+    [
+      [
+        2504,
+        2505
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Exposure to starlight imposes Sickened 4 and Slowed 1; track starlight predicate, not permanent conditions outside exposure."
+    ],
+    [
+      [
+        2506
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.event-trigger",
+      "Wielded weapon becomes Broken after Strike with it, except artifacts/similarly powerful weapons; not break on equip or actor condition."
+    ],
+    [
+      [
+        2507,
+        2508
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Grant Specialty Crafting and Virtuosic Performer in all categories, not a single normal choice or feat-slot expenditure."
+    ],
+    [
+      [
+        2547,
+        2548
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Each recipient gains Mental Ward and Soul Ward separately usable once; preserve actual ward action definitions and individual charges, not automatic activation or shared use; independent resistance and temporary HP grants."
+    ],
+    [
+      [
+        2782
+      ],
+      "unresolved-intent",
+      "effect.owner / composition.choice",
+      "Encroaching Presence child repeats backlash prose but only unlimited duration and source-reference operations; no executed degree selection, ten-minute observer concealment or daily-preparation expiry. Bind actual backlash outcome, not grant all conditions."
+    ],
+    [
+      [
+        2783
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Mild backlash applies Frightened 3 to owner, not all backlash branches."
+    ],
+    [
+      [
+        2784
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Moderate backlash all creatures Concealed relative to owner for ten minutes; do not apply globally to other observers."
+    ],
+    [
+      [
+        2785,
+        2786
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Severe backlash Doomed 1 and Drained 2 until next daily preparations, not ordinary 24-hour timer."
+    ],
+    [
+      [
+        2816
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Wraith classification selects Encroaching Presence as backlash contract; each deviation use flat check escalates DC5/10/15/20 on success, failure uses ability then advances backlash and resets DC, severe locks until preparations. Bind specific backlash source, not unconditional application."
+    ],
+    [
+      [
+        2817,
+        2818,
+        2819,
+        2820
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Wraith classification lists Eerie Flicker, Ghostly Grasp, Enervating Wail and Distant Wandering as classification-specific deviant feat choices, not automatic grant; preserve normal acquisition and awakenings."
+    ],
+    [
+      [
+        2821,
+        2822,
+        3122,
+        3123,
+        3446,
+        3447,
+        3465,
+        3466
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Universal deviant Awakened Power and Greater Awakened Power listed as available feat choices across classifications; no automatic grant or use, retain actual owned feat and awakening choices."
+    ],
+    [
+      [
+        2979
+      ],
+      "mechanical-constraint",
+      "composition.choice / composition.item-mutation",
+      "Shifting is one eligible property rune for selected Blessed Armament weapon/handwraps; chosen at preparations, extra rune outside capacity, not permanent rune acquisition or automatic Shift Weapon."
+    ],
+    [
+      [
+        2980
+      ],
+      "unresolved-intent",
+      "composition.choice / composition.item-mutation",
+      "Blessed Armament child weapon/handwrap ChoiceSet, AdjustStrike and critical specialization represent partial payload; child rune list replaces source Vitalizing with Disrupting, includes gated later feats. Resolve variant and exact item selection, extra capacity and daily reselection, not arbitrary additional runes."
+    ],
+    [
+      [
+        3117
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Troll classification selects Strained Metabolism as backlash contract; use shared deviation flat-check escalation/reset, increasing daily backlash severity and severe lockout, not automatic application."
+    ],
+    [
+      [
+        3118,
+        3119,
+        3120,
+        3121
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Troll classification lists Bone Spikes, Titan Swing, High-Speed Regeneration and Tectonic Stomp as eligible deviant feat choices, not automatic grants; preserve acquisition and actual ownership."
+    ],
+    [
+      [
+        3441
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Dragon classification selects Energetic Meltdown backlash contract and chosen energy type; bind shared deviation escalation, daily severity and lockout, not apply backlash on classification selection."
+    ],
+    [
+      [
+        3442,
+        3443,
+        3444,
+        3445
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Dragon classification lists Blasting Beams, Consume Energy, Storming Breath and Propulsive Leap as eligible deviant feat choices; not automatic grants or casts."
+    ],
+    [
+      [
+        3460
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Verdant Core selects Life-Draining backlash contract with shared deviation check escalation, failure reset, daily severity progression and severe lockout; not automatic Drained on selection."
+    ],
+    [
+      [
+        3461,
+        3462,
+        3463,
+        3464
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Verdant Core classification lists Sprout Fruit, Vine Lash, Defensive Growth and Disperse Into Petals as eligible deviant feat choices, not automatic grants or actions."
+    ],
+    [
+      [
+        3594,
+        3595
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Order of Godclaw lesser benefit identifies Dedication to the Five and greater benefit Blessing of the Five; associate correct benefit tier, not automatically grant both at order selection."
+    ]
+  ]
+}

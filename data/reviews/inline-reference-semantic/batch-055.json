@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        7668,
+        7670
+      ],
+      [
+        7968,
+        7976
+      ],
+      [
+        7982,
+        7983
+      ],
+      [
+        8581,
+        8582
+      ],
+      [
+        8783,
+        8784
+      ],
+      [
+        9003,
+        9005
+      ],
+      [
+        9192,
+        9194
+      ],
+      [
+        9212,
+        9214
+      ],
+      [
+        9413,
+        9415
+      ],
+      [
+        9530,
+        9531
+      ],
+      [
+        9775,
+        9777
+      ],
+      [
+        10109,
+        10110
+      ],
+      [
+        10674,
+        10675
+      ],
+      [
+        10916,
+        10918
+      ],
+      [
+        11035,
+        11036
+      ],
+      [
+        11070,
+        11071
+      ],
+      [
+        11084,
+        11085
+      ],
+      [
+        11175,
+        11176
+      ],
+      [
+        11367,
+        11368
+      ],
+      [
+        11409,
+        11410
+      ],
+      [
+        11450,
+        11451
+      ],
+      [
+        11457,
+        11458
+      ],
+      [
+        11461,
+        11462
+      ],
+      [
+        11468,
+        11470
+      ],
+      [
+        11471,
+        11477
+      ],
+      [
+        11482,
+        11484
+      ],
+      [
+        11568,
+        11570
+      ],
+      [
+        11776,
+        11777
+      ]
+    ],
+    "occurrences": 50,
+    "lowOccurrences": 50,
+    "definitions": 29,
+    "groupManifestSha256": "e8b02ad906619b8eee9e811a41d9de8347390599479fb738b4db8f99b070bbbf"
+  },
+  "decisions": [
+    [
+      [
+        7668,
+        7669
+      ],
+      "mechanical-constraint",
+      "composition.requirement / movement.footprint",
+      "Gorilla Pound owned feat plus active Gorilla Stance selects enhanced stance with climb Speed 15, matching BaseSpeed payload; no independent feat grants or duplicate stance."
+    ],
+    [
+      [
+        7968,
+        7970,
+        7974
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.choice",
+      "Blessed Armament origin feature and Radiant Armament or Armament Paragon ownership gate their respective rune choice pools; no grant of linked feature from effect and no simultaneous selection of all tiers."
+    ],
+    [
+      [
+        7969
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.choice",
+      "Shifting is present in existing ChoiceSet for selected owned weapon or handwraps; corroborates one available property rune option, not unconditional rune grant. Actual item mutation and lifetime remain required."
+    ],
+    [
+      [
+        7971,
+        7972,
+        7973
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.choice",
+      "Brilliant, Holy and Unholy are present in existing ChoiceSet gated by Radiant Armament and applicable sanctification for Holy/Unholy; one chosen weapon and rune, not all choices. Preserve other source variants and actual mutation."
+    ],
+    [
+      [
+        7975
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / composition.choice",
+      "Armament Paragon lists Animated but structured weapon rune choices omit it, and item filter selects weapons only; resolve actual eligible item and rune variant before activation."
+    ],
+    [
+      [
+        7982
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / effect.owner",
+      "Iron sweep has parry trait; linked AC effect is optional result of actual Parry use, not automatic AC on entering Ironblood Stance. Bind eligible attack and correct bonus/turn expiry."
+    ],
+    [
+      [
+        8581
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Damaging Strike reduces Frightened by one for visible allies within 20-foot emanation, by two if struck target was their fear source; preserve source provenance and minimum zero."
+    ],
+    [
+      [
+        8783
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Successful melee Strike with two-attack MAP accounting inflicts 1d6 persistent spirit and Stupefied 1 until that damage instance ends; not arbitrary spirit damage or fixed lifetime."
+    ],
+    [
+      [
+        9003
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Righteous Resistance grants twice-daily divine innate Resist Energy self only; fire resistance max(normal spell value, owner level), other damage types ordinary."
+    ],
+    [
+      [
+        9004
+      ],
+      "unresolved-intent",
+      "damage.iwr / composition.predicate",
+      "Child fire resistance max(5, level) matches base-rank fire choice but parent compares actual spell normal value, which may differ; bind self-targeted fire selection and exact cast rank/duration, no unconditional fire resistance."
+    ],
+    [
+      [
+        9192
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Recall Knowledge success identifying animal/beast/fungus/plant upgrades to critical success, not all knowledge checks."
+    ],
+    [
+      [
+        9193
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Qualifying identification critical success, including upgraded success, applies Frightened 1 to identified creature; no additional check."
+    ],
+    [
+      [
+        9212
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.check-modifier",
+      "Successful Recall Knowledge about animal/beast/fungus/plant grants +10 circumstance all Speeds through own turn end; no automatic check or out-of-turn duration invention."
+    ],
+    [
+      [
+        9213
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Trailblazing Stride child +10 circumstance all-speeds matches parent payload; actual successful knowledge check and turn-end clock remain independent, not constant bonus or duplicate grant."
+    ],
+    [
+      [
+        9413
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing GrantItem targets Domain Initiate; retain only duty, might, perfection or protection domain choices and focus spell provenance, no duplicate feat grant."
+    ],
+    [
+      [
+        9414
+      ],
+      "unresolved-intent",
+      "damage.temporary-hp / composition.event-trigger",
+      "Child rank ChoiceSet and TempHP formula 2*rank match amount but arbitrary selection/on-create lacks parent specific focus spell cast, actual rank and one-round clock. Bind cast event and source-owned grant."
+    ],
+    [
+      [
+        9530
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / effect.owner",
+      "Sturdy Bindings upgrades own Grapple critical failure; target grabbed by owner gets Escape failure downgraded to critical failure and critical success to success. No changes to other grab origins or automatic Escape."
+    ],
+    [
+      [
+        9775
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.choice",
+      "Blessing of Five casts three-action Heal at ceil(level/2)-1, choose up to five creatures in area to exclude; alternative resurrection instead, not both."
+    ],
+    [
+      [
+        9776
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.apply",
+      "Alternative restores creature within 30 feet dead within last round to 1 HP and Doomed 1; no Heal branch simultaneously."
+    ],
+    [
+      [
+        10109
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Once-daily innate Locate with tradition choice, heightened to rank five at level 14 only for Order of Gate; not automatic cast."
+    ],
+    [
+      [
+        10674
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Once-daily rank-six innate Summon Fiend of chosen tradition, devil-only eligibility, +1 rank at 14 and every two levels thereafter capped ten at 20."
+    ],
+    [
+      [
+        10916,
+        10917
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sugar Rush immediate Stride or Fly, then Quickened 1d4+1 rounds only for Stride/Fly, followed by Fatigued one minute after rush ends; do not overlap fatigue with active rush."
+    ],
+    [
+      [
+        11035
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Triggered pitfall permits falling creature Grab an Edge reaction to avoid fall; no automatic success or extra action."
+    ],
+    [
+      [
+        11070
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state / composition.event-trigger",
+      "Existing EphemeralEffect for strike attack/damage with aquatic-ambush option corroborates Off-Guard against only the subordinate jaws Strike. Bind actual undetected-target requirement and movement path; not arbitrary toggle or global condition."
+    ],
+    [
+      [
+        11084
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.check-adjustment",
+      "Punish the Fallen subordinate guisarme Strike targets prone foe, shares Trip MAP then increments normally after Strike; no new Prone application."
+    ],
+    [
+      [
+        11175
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Unbalancing Burrow straight 20 feet, creatures traversed basic Reflex DC14 bludgeoning and Prone on failed save; not automatic knockdown of all traversed."
+    ],
+    [
+      [
+        11367
+      ],
+      "mechanical-dependency",
+      "action.reaction / composition.check-adjustment",
+      "Tear Free falling creature may Grab an Edge reaction only after DC11 flat check, failed check edge breaks; preserve ordinary reaction outcome and fall damage."
+    ],
+    [
+      [
+        11409
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crumbling Edge success applies Prone to triggering creature."
+    ],
+    [
+      [
+        11450
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Focused Target +2 circumstance Survival Track for selected visible target until replaced; separate first hit per round precision rider, not automatic Track."
+    ],
+    [
+      [
+        11457
+      ],
+      "mechanical-dependency",
+      "army.condition / composition.event-trigger",
+      "Shaken army Morale penalty equals value; damage triggers DC11 flat check or increment, at value four becomes Routed. Reduce one after inactive kingdom turn; separate army state from combatant conditions."
+    ],
+    [
+      [
+        11461
+      ],
+      "mechanical-constraint",
+      "army.action / composition.action-restriction",
+      "Lost army may only Recover Army to remove lost state; GM determines new location, not automatic relocation or unrestricted activity."
+    ],
+    [
+      [
+        11468
+      ],
+      "mechanical-constraint",
+      "army.action / composition.action-restriction",
+      "Routed army must Retreat on own turn; -2 circumstance Morale, battle ends if all on side routed. Not ordinary Fleeing or automatic movement without war action."
+    ],
+    [
+      [
+        11469
+      ],
+      "mechanical-dependency",
+      "army.condition / composition.event-trigger",
+      "War encounter ending removes Routed and increases army Shaken one; bind encounter clock not actor turn."
+    ],
+    [
+      [
+        11471
+      ],
+      "mechanical-dependency",
+      "army.condition / composition.suppression",
+      "Pinned army also Outflanked and cannot use maneuver war actions or deploy; source-owned relationship, not ordinary creature Off-Guard."
+    ],
+    [
+      [
+        11472
+      ],
+      "mechanical-constraint",
+      "army.action / composition.action-restriction",
+      "Pinned army cannot be deployed, not automatic Deploy Army or universal creature movement ban."
+    ],
+    [
+      [
+        11473
+      ],
+      "mechanical-dependency",
+      "army.action / vitality.recovery",
+      "Defeated army may Recover Army at basic DC+5 to restore 1 HP; any HP restoration to at least one ends defeated condition, not ordinary creature recovery checks."
+    ],
+    [
+      [
+        11474,
+        11475
+      ],
+      "mechanical-constraint",
+      "army.action / composition.action-restriction",
+      "Defeated army Deploy Army limited to one hex at a time and may Disband normally; no other army activities except stated recovery, no war actions."
+    ],
+    [
+      [
+        11476
+      ],
+      "mechanical-dependency",
+      "army.condition / composition.event-trigger",
+      "Damage to defeated army triggers DC16 flat check or Destroyed; all armies defeated on side destroys them. Keep army lifecycle separate from creature death."
+    ],
+    [
+      [
+        11482
+      ],
+      "mechanical-constraint",
+      "army.action / effect.check-modifier",
+      "Mired value is circumstance penalty on all maneuver and Deploy Army checks; not global Speed penalty."
+    ],
+    [
+      [
+        11483
+      ],
+      "mechanical-dependency",
+      "army.condition / composition.event-trigger",
+      "Mired 4 becomes Pinned army; no automatic creature restraint or movement effect."
+    ],
+    [
+      [
+        11568
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Whalesteed swims twice then snout Strike, +1 circumstance attack only if actual movement at least 20 feet."
+    ],
+    [
+      [
+        11569
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Ramming Speed hit Large-or-smaller target failed Fortitude DC16 Slowed 1 one round."
+    ],
+    [
+      [
+        11776
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Unsteadying Magnetism creature within 20 feet wearing metal armor or holding metal item failed Fortitude DC15 Off-Guard until skink next turn start."
+    ]
+  ]
+}

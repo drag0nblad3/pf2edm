@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        2826,
+        2827
+      ],
+      [
+        3681,
+        3687
+      ],
+      [
+        3756,
+        3758
+      ],
+      [
+        3822,
+        3825
+      ],
+      [
+        4170,
+        4175
+      ],
+      [
+        4204,
+        4206
+      ],
+      [
+        4267,
+        4269
+      ],
+      [
+        4352,
+        4359
+      ],
+      [
+        4498,
+        4500
+      ],
+      [
+        4551,
+        4553
+      ],
+      [
+        4702,
+        4704
+      ],
+      [
+        5136,
+        5138
+      ],
+      [
+        5269,
+        5270
+      ],
+      [
+        5336,
+        5337
+      ],
+      [
+        5720,
+        5721
+      ],
+      [
+        5795,
+        5797
+      ],
+      [
+        6232,
+        6234
+      ],
+      [
+        6362,
+        6366
+      ],
+      [
+        6441,
+        6442
+      ],
+      [
+        6506,
+        6507
+      ],
+      [
+        6607,
+        6608
+      ],
+      [
+        6868,
+        6869
+      ],
+      [
+        7181,
+        7182
+      ],
+      [
+        7321,
+        7322
+      ],
+      [
+        7340,
+        7341
+      ],
+      [
+        7346,
+        7347
+      ],
+      [
+        7351,
+        7353
+      ],
+      [
+        7395,
+        7397
+      ],
+      [
+        7458,
+        7459
+      ]
+    ],
+    "occurrences": 60,
+    "lowOccurrences": 60,
+    "definitions": 29,
+    "groupManifestSha256": "102578d753628388ed8554e7b9c5f707cf43fedbbc81f2480be38452582920bc"
+  },
+  "decisions": [
+    [
+      [
+        2826
+      ],
+      "unresolved-intent",
+      "damage.iwr / composition.event-trigger",
+      "Child weakness uses selected energy type and floor(level/3) for moderate/severe badge options; parent requires moderate damage and suppression of existing matching immunity until preparations, severe emanation and unsaved self damage. Preserve exact backlash tier and daily clock, not arbitrary weakness grant."
+    ],
+    [
+      [
+        3681
+      ],
+      "unresolved-intent",
+      "condition.apply / effect.duration",
+      "Child repeats all three Life-Draining tiers without structured recovery rules. Need three consecutive idle actions, timed rest or napping with sunlight reduction, wake interrupt and separate fatigue lifetime; not a second condition grant."
+    ],
+    [
+      [
+        3682
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Mild backlash Drained 1 until three consecutive resting actions, reset progress on interruption."
+    ],
+    [
+      [
+        3683,
+        3684
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moderate backlash Drained 2 and Fatigued until 20 minutes idle recuperation, reduced to ten in sunshine."
+    ],
+    [
+      [
+        3685,
+        3686
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Severe backlash Drained 3 until two-hour nap (one hour in natural sunlight); Unconscious only while napping, can be awakened by manipulate action, separate fatigue until full night's rest."
+    ],
+    [
+      [
+        3756,
+        3757,
+        4204,
+        4205,
+        4267,
+        4268,
+        4498,
+        4499,
+        4551,
+        4552,
+        4702,
+        4703
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Named Hellknight order lists its specific lesser or greater benefit feat. Bind selection to chosen order and attained benefit tier; not automatic grant of both on order selection or direct combat invocation."
+    ],
+    [
+      [
+        3822
+      ],
+      "unresolved-intent",
+      "condition.apply / composition.event-trigger",
+      "Child repeats backlash tiers but has no structured damage, condition or recovery floor rules; apply only selected tier, not child plus duplicate prose effects."
+    ],
+    [
+      [
+        3823
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate Fungal Rot backlash level-scaled damage plus Sickened 2."
+    ],
+    [
+      [
+        3824
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Severe backlash twice-level damage and Sickened 4 with floor one for an hour, not global sickened immunity or indefinite floor."
+    ],
+    [
+      [
+        4170
+      ],
+      "unresolved-intent",
+      "condition.apply / composition.event-trigger",
+      "Child duplicates parent tiers in prose only; needs source-owned recovery gates for bite, full meal and rest; do not apply every tier or duplicate condition effects."
+    ],
+    [
+      [
+        4171,
+        4172
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Mild Enfeebled 1 and Clumsy 1 end when food is eaten, with ordinary retrieval/consumption action cost."
+    ],
+    [
+      [
+        4173
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moderate Fatigued alongside Enfeebled 1 and Clumsy 1 until full meal requiring at least ten minutes."
+    ],
+    [
+      [
+        4174
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Severe Sickened 2; enfeebled/clumsy persist until full meal, unavailable while sickened, with fatigue through full night's rest; separate recovery gates."
+    ],
+    [
+      [
+        4352
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing GrantItem targets exact Fungal Rot class feature, corroborating selected classification's backlash ownership. Escalating flat check DC, reset and actual tier effects remain distinct."
+    ],
+    [
+      [
+        4353,
+        4354,
+        4355,
+        4356,
+        4357,
+        4358
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Blight Soul list defines eligible deviant feats and awakening options; not automatic grants or activation. Preserve prerequisites, acquired feat and chosen lesser/greater awakening; structured option typo in greater Release Spores toxic value must be resolved separately."
+    ],
+    [
+      [
+        5136
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Ka Stone obtained via Ka Stone Ritual feat; acquisition provenance and eligibility, not automatic ritual or repeat grant."
+    ],
+    [
+      [
+        5137
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.choice",
+      "Ka Stone activation casts Enlarge on wearer or a different activation unlocked by later Living Monolith feat; bind chosen available ability and actual activation, not all spells."
+    ],
+    [
+      [
+        5269
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Splendid Skull Mask requires Skull Creeper feat; no automatic feat grant."
+    ],
+    [
+      [
+        5336
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child Qat Stage 1 +1 item Reflex modifier matches stage payload; preserve ten-minute stage, separate onset/addiction and stage transitions, no duplicate bonus."
+    ],
+    [
+      [
+        5720
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Fox Marble +2 item bonus only for Recall Knowledge checks while worn; no automatic check."
+    ],
+    [
+      [
+        5795
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Granted by Orc Warmask identifies originating feat; not an instruction for item to grant feat back. Preserve unique item ownership and acquisition rules separately."
+    ],
+    [
+      [
+        5796
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Chosen tradition trains associated skill and grants Dubious Knowledge bonus feat; item rules only contain choice and item bonus, not this grant. Do not require paid attunement for bonus feat."
+    ],
+    [
+      [
+        6232,
+        6233
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Animal Call grants +1 item Command an Animal and waives language circumstance penalty for Demoralize against matching animal type only, not automatic actions or general language immunity."
+    ],
+    [
+      [
+        6362,
+        6363,
+        6364,
+        6365
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.event-trigger",
+      "Tripod setup/retrieval Interact exception preserves existing Hidden/Undetected only when observers cannot see tripod itself. Hide/Sneak/Step are baseline comparison actions, not granted actions; retain actual visibility and action cost."
+    ],
+    [
+      [
+        6441
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sense Direction/navigation incurs -2 item penalty without compass in uniform magnetic field; no automatic check or arbitrary compass bonus."
+    ],
+    [
+      [
+        6506
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Field Guide consulted for Subsist in its specified region using untrained skill grants +2 circumstance; no automatic Subsist or global skill bonus."
+    ],
+    [
+      [
+        6607,
+        6868
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Deck of Many Things card provenance for Euryale or Throne child; link back does not draw another card or grant deck. Existing child modifier still needs correct typed stacking and card activation."
+    ],
+    [
+      [
+        7181
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / vitality.recovery",
+      "Dig Quickly cone permits extra DC15 flat check for each affected creature's persistent fire damage; no automatic recovery or other damage types."
+    ],
+    [
+      [
+        7321
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Light Hold excludes Immobilized component only for vine lasher's Grabbed; target space and neighbors difficult terrain, lasher follows maintaining within ten feet; no global immobilization immunity."
+    ],
+    [
+      [
+        7340
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Monastic Archer Stance permits Flurry of Blows with qualifying bows; half-first-increment rule applies other normally unarmed feats as specified, not a new Flurry or unconditional all attacks."
+    ],
+    [
+      [
+        7346
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Path of Tempest waives prior Stride requirement for Long Jump this turn; separate +10 status Speed and reaction-free Stride, not automatic jump."
+    ],
+    [
+      [
+        7351,
+        7352
+      ],
+      "mechanical-constraint",
+      "composition.requirement / effect.check-modifier",
+      "Enhanced Cobra stance effect requires Cobra Stance activation and owned Cobra Envenom; +2 circumstance Fortitude saves/DC replaces base bonus, not independent grant of either feat or stacking both effects."
+    ],
+    [
+      [
+        7395,
+        7396
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Existing FlatModifier has inflicts:doomed OR inflicts:frightened and rank-by-level status bonus; link corroborates incoming effect eligibility, not condition application. Runtime option binding remains required."
+    ],
+    [
+      [
+        7458
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Stumbling Stance +1 circumstance Deception Feint only, not all Deception or automatic Feint."
+    ]
+  ]
+}

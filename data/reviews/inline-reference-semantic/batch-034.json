@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1231,
+        1232
+      ],
+      [
+        1240,
+        1243
+      ],
+      [
+        1244,
+        1245
+      ],
+      [
+        1253,
+        1254
+      ],
+      [
+        1256,
+        1259
+      ],
+      [
+        1261,
+        1264
+      ],
+      [
+        1270,
+        1271
+      ],
+      [
+        1275,
+        1276
+      ],
+      [
+        1282,
+        1283
+      ],
+      [
+        1285,
+        1286
+      ],
+      [
+        1291,
+        1292
+      ],
+      [
+        1297,
+        1298
+      ],
+      [
+        1302,
+        1303
+      ],
+      [
+        1310,
+        1311
+      ],
+      [
+        1318,
+        1319
+      ]
+    ],
+    "occurrences": 288,
+    "lowOccurrences": 21,
+    "definitions": 81,
+    "groupManifestSha256": "c9b66cfbc3922b8e6fa5b9a7bb1cf96cfd4fd61322d1226861526080e1c81945"
+  },
+  "decisions": [
+    [
+      [
+        1231
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Freedom of Movement child ten-minute land-speed circumstance penalty suppression matches only part of parent; no conditional automatic Escape rule, and reconcile Speed selector before full binding."
+    ],
+    [
+      [
+        1240
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune",
+      "Ill Omen child has failure/critical-failure ChoiceSet and RollTwice lower attack-roll/skill-check selectors, one-use default on failure and persistent on critical failure for one round; bind actual Will degree rather than independent choice and confirm removal context."
+    ],
+    [
+      [
+        1241,
+        1270
+      ],
+      "unresolved-intent",
+      "composition.transform / variant",
+      "Humanoid Form child size and rank-gated vision choices corroborate some transformation data; chosen ancestry trait, actual assumed-form vision eligibility, size-related reach/equipment restoration and untrained-only level modifier still require authoritative binding. No generic stat replacement or unrestricted vision choice."
+    ],
+    [
+      [
+        1242
+      ],
+      "unresolved-intent",
+      "vitality.healing / composition.event-trigger",
+      "Vital Beacon badge formula matches decreasing healing dice only with badge 4 through 1, actual effective rank and shared once-per-round Interact usage; enforce fourth-use termination and one active beacon, not arbitrary badge or unlimited healing."
+    ],
+    [
+      [
+        1244
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Honeyed Words child status +4 and proficiency level on action:lie only; parent also modifies Deception against truth-detection Perception and implausibility circumstance penalty/DC. Preserve untrained-only level inclusion and actual check context."
+    ],
+    [
+      [
+        1253,
+        1275
+      ],
+      "unresolved-intent",
+      "composition.transform / composition.action-restriction",
+      "Vapor/Gaseous Form child physical resistance 8, precision immunity, fly 10 and item AC suppression match partial stats; missing other armor effects, unarmored proficiency, amorphous and crack movement, cast/activate/attack/manipulate bans and Dismiss. Preserve source duration."
+    ],
+    [
+      [
+        1256,
+        1257
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune",
+      "Outcast's Curse children lower twice on Deception/Diplomacy/Intimidation/Performance, 10 minutes on success or unlimited failure match misfortune subrule; preserve separate one-step/two-step initial attitude and bind save degree rather than activate both."
+    ],
+    [
+      [
+        1258
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Pest Form child BattleForm Tiny AC 15+level, land 20, weakness physical 5, senses and skill overrides and rank-four fly 20 match form stat block. Preserve selected animal, no Strikes, Dismiss and own-stat comparisons without duplicating modifiers."
+    ],
+    [
+      [
+        1261
+      ],
+      "unresolved-intent",
+      "sense.precise-imprecise / variant",
+      "Legacy constant See Invisibility points to ten-minute See the Unseen with extra +2 illusion Perception/Will absent in legacy source; bind visual detection including objects and observer-specific Concealed, not extra modifier or finite lifetime."
+    ],
+    [
+      [
+        1262,
+        1263
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / effect.duration",
+      "Longstrider links Tailwind variants +10 status land Speed, one hour and eight hours match base and rank-two duration; choose actual rank and preserve source speed semantics, not both children simultaneously."
+    ],
+    [
+      [
+        1282
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Entangling Flora child -10 circumstance all Speeds matches failed-save modifier; unlimited default must end on exit or successful Escape, separate critical failure Immobilized and repeated start-turn save."
+    ],
+    [
+      [
+        1285,
+        1297
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Levitate child -2 circumstance attack and stabilized toggle match penalty, but stabilization must spend Interact and expire at end of subject turn. Preserve hover height, reposition up/down action vs Sustain variant, fixed-surface crawl/climb and actual floating eligibility."
+    ],
+    [
+      [
+        1291
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Blink linked Flicker resistance all except force 5+3 per two ranks matches child stat subrule; preserve random ten-foot end-turn and Sustain teleport with no movement reactions, bind rank and lifetime."
+    ],
+    [
+      [
+        1302
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / effect.owner",
+      "Savor the Sting child marked-target +1 status attack/skill while any persistent mental damage; source requires persistent damage from this exact spell, not another mental source. Bind origin, target mark and specific damage instance, including critical failure and expiry."
+    ],
+    [
+      [
+        1310
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint",
+      "Shrink child CreatureSize Tiny, reach override 0, resizeEquipment true matches parent mutation evidence; equipment resize unsupported in lowered review, must restore removed gear, ignore already Tiny, support rank-six target count. No completion promotion."
+    ],
+    [
+      [
+        1318
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / variant",
+      "Legacy Circle of Protection links remaster Protection unconditional +1 status AC/saves for minute; source requires chosen alignment, area membership, enhanced +3 vs direct control/summons, entry Will gating with cached first save and rank-four one-hour duration. Do not apply unconditional child."
+    ]
+  ]
+}

@@ -1,0 +1,636 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1103,
+        1110
+      ],
+      [
+        1114,
+        1123
+      ],
+      [
+        1124,
+        1129
+      ],
+      [
+        1131,
+        1138
+      ],
+      [
+        1139,
+        1149
+      ],
+      [
+        1150,
+        1151
+      ],
+      [
+        1152,
+        1155
+      ],
+      [
+        1156,
+        1158
+      ],
+      [
+        1163,
+        1172
+      ],
+      [
+        1173,
+        1181
+      ],
+      [
+        1185,
+        1187
+      ],
+      [
+        1189,
+        1191
+      ],
+      [
+        1193,
+        1196
+      ],
+      [
+        1198,
+        1202
+      ],
+      [
+        1203,
+        1209
+      ],
+      [
+        1215,
+        1224
+      ]
+    ],
+    "occurrences": 174,
+    "lowOccurrences": 174,
+    "definitions": 55,
+    "groupManifestSha256": "a01885c704f34ccd18b5af629d36749b003739c42286f5c62eb65b31cf48702b"
+  },
+  "decisions": [
+    [
+      [
+        1103
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Vrisk treated as living creature for Daze only; no global living classification or auto cast."
+    ],
+    [
+      [
+        1104
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Vrisk is permanently deaf because no ears, automatic critical failure on hearing Perception and immunity to auditory effects; unfamiliar auditory action DC5 flat check, preserve verbal/command exceptions."
+    ],
+    [
+      [
+        1105,
+        1106
+      ],
+      "mechanical-dependency",
+      "composition.acquisition",
+      "Vrisk explicitly possesses Sign Language and Read Lips skill feats; owned feats, not automatic execution of either activity."
+    ],
+    [
+      [
+        1107
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Blend with Light grants Invisible until entering dim light/darkness or using hostile action, whichever first."
+    ],
+    [
+      [
+        1108,
+        1109
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Intimidating Strike melee hit dealing damage Frightened 1 or 2 on critical hit, no separate Demoralize."
+    ],
+    [
+      [
+        1114
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Drink Blood gives victim Drained 1 and vampire 5 HP/excess temporary HP only if victim not already drained; otherwise increment existing Drained without healing, vessel blood no healing."
+    ],
+    [
+      [
+        1115
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Vampire involuntary entry within ten feet of brandished garlic or non-evil religious symbol Fleeing until ends action beyond range; preserve voluntary-entry prohibition and one-action Will retry after exposure."
+    ],
+    [
+      [
+        1116
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.requirement",
+      "Staked vampire permanently destroyed by severing head and anointing with Holy Water while stake remains; not ordinary Holy Water damage or independent item grant."
+    ],
+    [
+      [
+        1117
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Direct sunlight immediately applies Slowed 1, increases each turn end in sunlight and destroys vampire when all actions lost this way."
+    ],
+    [
+      [
+        1118
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.target-eligibility",
+      "Startling Grasp only against creature to whom bugbear is Undetected; not new Undetected or auto Grapple without check."
+    ],
+    [
+      [
+        1119,
+        1120
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Startling Grasp after up-to-ten-foot Stride and Grapple check success applies Frightened 1 or 2 on critical success."
+    ],
+    [
+      [
+        1121
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Hidden Movement checks rogue Hidden or Undetected relative to specific creature at start of turn, not a new Hide."
+    ],
+    [
+      [
+        1122
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Qualifying observer Off-Guard only against rogue attacks until end of rogue turn, not global Off-Guard."
+    ],
+    [
+      [
+        1124
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Faceglomph performs Athletics Grapple check, not unconditional Grab."
+    ],
+    [
+      [
+        1125
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Successful Faceglomph Grapple Blinds target until Escape, not all grabbed creatures or fixed duration."
+    ],
+    [
+      [
+        1126
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Paralyzing Spew non-elf failing basic Fortitude becomes Paralyzed, end-turn retries with DC cumulatively decreased by 1, ends on successful retry; recharge separate."
+    ],
+    [
+      [
+        1127,
+        1128
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Grotesque Gift damaged by draugr Strike triggers Fortitude DC15, failed Sickened 1 or 2 critical failure."
+    ],
+    [
+      [
+        1131,
+        1132,
+        1133,
+        1134
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.item-mutation",
+      "Trapmaster infused stock two each moderate Acid Flask, moderate Alchemist's Fire, minor Elixir of Life and moderate Vexing Vapor; expires 24 hours or next daily prep, not auto use or permanent stock."
+    ],
+    [
+      [
+        1135,
+        1136
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Otherworldly Mind creature targeting hound with mental effect takes basic Will mental damage and Frightened 1 on failure, 2 critical failure."
+    ],
+    [
+      [
+        1137
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Void zombie Blood Drain victim taking actual bleed damage gains Drained 1 until receives healing of any amount, not arbitrary duration."
+    ],
+    [
+      [
+        1139
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / action.subordinate",
+      "Envelop maintains existing Grab and inherits Engulf mechanics with DC17 Reflex/Escape, acid 1d6 and Rupture 3; no extra paid Engulf action."
+    ],
+    [
+      [
+        1140
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise / effect.owner",
+      "Akata gains Lifesense 30 feet only inside hibernation cocoon; senses living creature or extreme heat ends hibernation after emergence delay."
+    ],
+    [
+      [
+        1141
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sneaky Cast -2 circumstance saves vs Firmagor spells for foes Off-Guard relative to Firmagor, not universal Off-Guard grant."
+    ],
+    [
+      [
+        1142,
+        1145
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Amped Mage Hand Shove uses spell attack vs target Fortitude DC instead of Athletics, target Medium or smaller, speed penalty until spell ends; first Sustain each round permits repeat, no ordinary additional Shove."
+    ],
+    [
+      [
+        1143
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Rank-four amp permits Disarm instead of Shove; dislodged item captured, ends creature manipulation and switches to object carriage, not both actions."
+    ],
+    [
+      [
+        1144,
+        1146,
+        1147
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Amped Telekinetic Rend critical save failure adds Stunned 1 to altered bludgeoning/slashing damage."
+    ],
+    [
+      [
+        1148
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment",
+      "Psychic Practice modifies Tisbah's existing Telekinetic Projectile range to 60 feet; not cast or grant."
+    ],
+    [
+      [
+        1150
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Commander Orders hearing/understanding qualifying Hellknight or Thrune allies Quickened until respective next turn end, extra action Step or Stride only."
+    ],
+    [
+      [
+        1152,
+        1153
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Bloodthirsty Wails failed save self Strike and Clumsy 1 one minute; critical failure Clumsy 2 instead, preserve inherited self Strike."
+    ],
+    [
+      [
+        1154
+      ],
+      "descriptive-reference",
+      "effect.check-modifier / composition.predicate",
+      "Disable Device example of manipulate-trait action checks affected by Shaking Earth in source difficult terrain, not a separate action invocation or exclusive predicate."
+    ],
+    [
+      [
+        1156
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Zombie leshy permanently Slowed 1 and cannot react; source-owned passive condition, not on every turn."
+    ],
+    [
+      [
+        1157
+      ],
+      "descriptive-reference",
+      "composition.knowledge-state",
+      "Hidden treasure is ordinary-language example of knowledge consumed creature had, not Hidden detection condition; preserve once per creature consumed within seven days."
+    ],
+    [
+      [
+        1163
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Animated flame leaving village voluntarily or involuntarily Frightened 2 for two rounds."
+    ],
+    [
+      [
+        1164
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Chameleon Fur variant loses Pounce and begins encounter Invisible; not continuous regrant or generic camouflage."
+    ],
+    [
+      [
+        1165
+      ],
+      "mechanical-constraint",
+      "action.reaction / composition.event-trigger",
+      "Pitfall victim may use Grab an Edge reaction to avoid falling; not automatic reaction or damage prevention without success."
+    ],
+    [
+      [
+        1166
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Zombie leshy horde permanently Slowed 1 and cannot react; not repeated application."
+    ],
+    [
+      [
+        1167
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.counteract",
+      "Accord Essence permanently destroys reacting wisp, restoration only Wish or similarly powerful effect; no effect if destruction prevented (e.g. summon dismissal), not automatic Wish."
+    ],
+    [
+      [
+        1168,
+        1169
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Implant Eggs targets adjacent Paralyzed or Unconscious creature, exposing to wasp larva disease; no new paralysis/unconscious application."
+    ],
+    [
+      [
+        1170
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.acquisition",
+      "Spellstrip Strike successful melee allows Steal to randomly take eligible prepared rank-one spell or unused spontaneous slot, temporary stolen spontaneous slot through Marius next turn end; excludes innate/focus/cantrips."
+    ],
+    [
+      [
+        1171
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Attached geode itself Off-Guard while moving with larger target; separation by kill/push causes bleed, Escape or other removal does not, no target Immobilized."
+    ],
+    [
+      [
+        1173,
+        1174
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Collapse normalizes incoming critical damage and imposes self Immobilized and Off-Guard until single-action reformation standing."
+    ],
+    [
+      [
+        1175
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Flames of Caina casts Darkness on hazard itself then rolls initiative; preserve hazard trigger, not player spell grant."
+    ],
+    [
+      [
+        1176
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "After ranged skull jaws attack, Screaming Skull attempts Demoralize each foe within ten feet of target; not automatic Frightened."
+    ],
+    [
+      [
+        1177
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Skeleton Blinded until thrown skull returns at own next turn start."
+    ],
+    [
+      [
+        1178
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Haunt living targets failing Will DC16 gain Frightened 1 then haunt rolls initiative."
+    ],
+    [
+      [
+        1179
+      ],
+      "descriptive-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Light spell example of magical illumination making attacks against Leaf count as magical when attacker or object in that light; not required Light spell or invocation."
+    ],
+    [
+      [
+        1180
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Grinding Bite success applies Enfeebled 1 until affected creature next turn start."
+    ],
+    [
+      [
+        1185
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Steal Breath failed save Sickened 2 and speech prohibited one minute; preserve separate sickness recovery and speech clock."
+    ],
+    [
+      [
+        1186
+      ],
+      "mechanical-constraint",
+      "composition.suppression / condition.adjust",
+      "Scarlet Apoxia prevents recovering from Fatigued caused by this disease until cured, not general fatigue prevention."
+    ],
+    [
+      [
+        1189,
+        1190
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Stunning Flurry two fist Strikes both hit same target then combined damage for resistance/weakness and incapacitation Fortitude DC22, failure Stunned 1, critical failure 3."
+    ],
+    [
+      [
+        1193,
+        1194
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment / composition.predicate",
+      "Critical Thatchling curse downgrades Survival Sense Direction/Track one degree, speed penalty until removal or originating thatchling permanent destruction; no automatic checks."
+    ],
+    [
+      [
+        1195
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Critical Thatchling curse prohibits Scout exploration activity, not all exploration; retain curse source lifetime."
+    ],
+    [
+      [
+        1198
+      ],
+      "mechanical-dependency",
+      "condition.apply / movement.footprint",
+      "Toss success throws 10 feet then Prone, obstacle impact damage or vertical toss same square with damage; preserve direction choice and geometry."
+    ],
+    [
+      [
+        1199,
+        1200
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-restriction",
+      "Cloak of Shadow explicitly allows Hide using source concealment; not automatic Hide or new concealment grant from this clause."
+    ],
+    [
+      [
+        1201
+      ],
+      "unresolved-intent",
+      "detection.observer-state / composition.predicate",
+      "Cloak text says observant creatures can follow shadow aura, making Undetected difficult, without exact check adjustment or prohibition; preserve qualitative visibility constraint for adjudication rather than invent DC or blanket prohibition."
+    ],
+    [
+      [
+        1203
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Arcane Weaving critical failure all participants Stupefied 1 for 24 hours with floor 1, not ordinary removable condition."
+    ],
+    [
+      [
+        1204
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Giant bee starting turn in heavy smoke gains Slowed 1 for one round, not merely entering smoke."
+    ],
+    [
+      [
+        1205
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "First damage each round from sanctum knight throneglass weapon triggers Will DC21, failure Stupefied 1 minute or 24 hours critical failure; immunity one round regardless."
+    ],
+    [
+      [
+        1206
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.adjust",
+      "Ferocity prevents knockout, remains 1 HP and increments Wounded by one; not healing to arbitrary amount."
+    ],
+    [
+      [
+        1207
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / vitality.recovery",
+      "Ferocity unavailable at Wounded 3, no application of Wounded 3 from eligibility clause."
+    ],
+    [
+      [
+        1208
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Wallow with rider Bucks as free action, temp HP and persistent recovery separate, mud/water/loose soil modifies amount and DC."
+    ],
+    [
+      [
+        1215
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Plucked white hair increments Drained cumulatively with existing condition; count randomly rolled 2d4 hairs, distinct removal paths."
+    ],
+    [
+      [
+        1216
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Plucking hair raising Drained to 5 or more causes Unconscious, not any Drained or hair pluck regardless of threshold."
+    ],
+    [
+      [
+        1217
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.target-eligibility",
+      "Steal white hair from unaware ohancanu, successful theft always noticed; separate plucking action when incapacitated."
+    ],
+    [
+      [
+        1218,
+        1219,
+        1220
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "One-action hair pluck Athletics vs Fortitude or Thievery only when ohancanu Grabbed, Restrained or Stunned; no condition grant."
+    ],
+    [
+      [
+        1221,
+        1222
+      ],
+      "mechanical-constraint",
+      "composition.choice / composition.predicate",
+      "Denuded Outrage may choose Escape instead of fist Strike if already Grabbed or Restrained, not new condition application."
+    ],
+    [
+      [
+        1223
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Denuded Outrage optional Escape replaces triggering-creature fist Strike when grabbed/restrained; preserve choice, no both actions."
+    ]
+  ]
+}

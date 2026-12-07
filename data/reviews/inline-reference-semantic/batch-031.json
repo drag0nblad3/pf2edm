@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        982,
+        983
+      ],
+      [
+        999,
+        1000
+      ],
+      [
+        1006,
+        1008
+      ],
+      [
+        1022,
+        1023
+      ],
+      [
+        1045,
+        1046
+      ],
+      [
+        1047,
+        1048
+      ],
+      [
+        1064,
+        1065
+      ],
+      [
+        1073,
+        1074
+      ],
+      [
+        1095,
+        1096
+      ],
+      [
+        18550,
+        18551
+      ],
+      [
+        18556,
+        18558
+      ],
+      [
+        18571,
+        18573
+      ],
+      [
+        18575,
+        18576
+      ],
+      [
+        18578,
+        18579
+      ],
+      [
+        18582,
+        18583
+      ],
+      [
+        18614,
+        18615
+      ],
+      [
+        18618,
+        18619
+      ]
+    ],
+    "occurrences": 60,
+    "lowOccurrences": 20,
+    "definitions": 23,
+    "groupManifestSha256": "41f7ba0b51654eaac1bd189ba0173e45f8b57ddb1dd51da917beb3c805c14da1"
+  },
+  "decisions": [
+    [
+      [
+        982
+      ],
+      "unresolved-intent",
+      "vitality.healing / composition.event-trigger",
+      "Healer's Blessing child healing-received modifier 2*rank and healing vitality spell predicate match magnitude, but missing first healing per distinct originating spell ledger; repeated healing must not repeatedly receive bonus."
+    ],
+    [
+      [
+        999
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Pest Form child BattleForm size, AC, land speed, weakness, senses, skills and rank-four flight match source statistics; preserve monkey-only selection restriction and no Strikes separately."
+    ],
+    [
+      [
+        1006
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Guard's Parry guard child +2 circumstance attack/damage one round turn-end matches self bonus; preserve reaction trigger, melee reach and separate liege benefit."
+    ],
+    [
+      [
+        1007
+      ],
+      "unresolved-intent",
+      "effect.duration / effect.check-modifier",
+      "Guard's Parry liege child +2 circumstance AC one round turn-start exceeds source triggering attack only; bind exact attack packet and recipient."
+    ],
+    [
+      [
+        1022
+      ],
+      "unresolved-intent",
+      "effect.aura / composition.predicate",
+      "Shared Confidence child +1 status Will unlimited matches modifier only; must track aspirant within 30 feet of at least two allies and revoke for all relevant recipients when threshold fails."
+    ],
+    [
+      [
+        1045
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Untamed Shift child feat-gated choices, second/third choices at rank six/ten, Strikes, resistance, reach and fly speed match source variant; preserve hands-free attack, reach-weapon interpretation, wing two-action cost and rank-scaled dice separately."
+    ],
+    [
+      [
+        1047
+      ],
+      "unresolved-intent",
+      "effect.duration / composition.event-trigger",
+      "Entangling Slime child Clumsy grant and -5 land speed one hour match partial effect; missing three cumulative Interact removal ledger and potential all-Speed scope; bind source-owned slime and end both penalties early."
+    ],
+    [
+      [
+        1064
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / variant",
+      "Guide's Warning child +1 circumstance initiative corroborates source but additional Scout-origin upgrade to +2 not in this specific ability; only warning-triggered allied initiative checks, not ongoing initiative buff."
+    ],
+    [
+      [
+        1073
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.target-eligibility",
+      "Guiding Words child TokenMark and marked-target +1 status attack/damage corroborate Davai's designated foe modifier. Preserve visible foe, allies hearing/seeing origin and origin next-turn-start clock."
+    ],
+    [
+      [
+        1095
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.branch",
+      "Veil of Dreams child -1 status Perception/attack/Will and sleep Will override -2 match success modifier, but no failure-only concentrate DC5 disruption. Bind actual save degree and sustained clock."
+    ],
+    [
+      [
+        18550
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.owner",
+      "Blood Vendetta child weakness 1 piercing/slashing predicates any persistent bleed, while parent expires when this spell's persistent bleed ends. Bind specific originating damage instance and failure or critical failure only."
+    ],
+    [
+      [
+        18556,
+        18571
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint",
+      "Wind Jump child one-minute fly Speed equal to land Speed matches movement grant; end-turn ground/fall obligation and rank-six Acrobatics exception remain independent."
+    ],
+    [
+      [
+        18557
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Gravity Weapon child status damage twice weapon damage dice, excludes unarmed, but manual toggle does not enforce first weapon Strike each round; bind Strike attempt ledger rather than first hit or arbitrary roll."
+    ],
+    [
+      [
+        18572
+      ],
+      "unresolved-intent",
+      "composition.action-adjustment / effect.check-modifier",
+      "Wild Winds Stance child 30-foot wind crash Strike and toggle +2 circumstance AC match payload, but concealment/all-cover bypass is only a note, ranged-attack predicate manual, and stance restrictions need actual context."
+    ],
+    [
+      [
+        18575
+      ],
+      "unresolved-intent",
+      "composition.transform / variant",
+      "Moon Frenzy child rank-scaled HP, silver weakness, attacks and full-moon toggle support parts; land-only Speed, no explicit concentrate restriction, self-ending save or highest-proficiency inclusion. Bind exact source rank and ancestry variant, actual light/size and critical persistent bleed."
+    ],
+    [
+      [
+        18578
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation",
+      "Ghostly Weapon child selects owned weapon and adds ghost-touch property rune and magical trait; corroborates mutation. Preserve targeted weapon identity, incorporeal wielding/object interaction and expiry rather than permanent rune acquisition."
+    ],
+    [
+      [
+        18582
+      ],
+      "unresolved-intent",
+      "damage.iwr / composition.item-mutation",
+      "Weaken Earth child physical weakness formula corroborates target lacking Hardness only; missing alternate hardness decrement, contiguous object dimensions, minimum zero and save negation. Bind correct branch, not both."
+    ],
+    [
+      [
+        18614
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Spirit Sense child +1 status broad selectors with spirit/haunt or manual spirit-sense option support bonuses; missing explicit free detection check outside Search, precise relevant skill predicates and rank-six daily-preparation expiry."
+    ],
+    [
+      [
+        18618
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.event-trigger",
+      "Distracting Whisper child -2 circumstance attack modifier with removeAfterRoll corroborates one triggering attack penalty; bind actual attacking creature and event, blocked modifier-removal context must be resolved before activation."
+    ]
+  ]
+}

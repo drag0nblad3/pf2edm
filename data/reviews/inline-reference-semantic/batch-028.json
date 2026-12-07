@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        956,
+        957
+      ],
+      [
+        18413,
+        18414
+      ],
+      [
+        18423,
+        18424
+      ],
+      [
+        18435,
+        18438
+      ],
+      [
+        18441,
+        18445
+      ],
+      [
+        18451,
+        18452
+      ],
+      [
+        18457,
+        18458
+      ],
+      [
+        18474,
+        18475
+      ],
+      [
+        18484,
+        18497
+      ],
+      [
+        18505,
+        18506
+      ],
+      [
+        18520,
+        18532
+      ],
+      [
+        18533,
+        18544
+      ]
+    ],
+    "occurrences": 238,
+    "lowOccurrences": 2,
+    "definitions": 60,
+    "groupManifestSha256": "9d49147105aaffc56e8bc646786fbfbadfaba3acd010a9e16008ab7fc8d4a965"
+  },
+  "decisions": [
+    [
+      [
+        18413
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Unfettered Movement linked child suppresses land-speed circumstance penalties only; source suppresses Speed penalties and grants conditional automatic Escape success. Bind partial effect, not full equivalent."
+    ],
+    [
+      [
+        18423
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Dragon Form child ChoiceSet and BattleForm corroborate dragon-specific statistics; preserve common/access gate, actual breath choice, tradition resistance, recharge, Dismiss and rank brackets without duplicate form."
+    ],
+    [
+      [
+        18435
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Aerial Form child ChoiceSet and BattleForm corroborate animal form statistics and rank brackets; preserve form access, own-stat comparisons and spell lifetime."
+    ],
+    [
+      [
+        18436
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint",
+      "Standard Potion of Flying child BaseSpeed fly 40 corroborates consumed potion speed grant; preserve one-minute owner clock and activation."
+    ],
+    [
+      [
+        18437
+      ],
+      "unresolved-intent",
+      "composition.event-trigger / effect.owner",
+      "Mirror Image child EphemeralEffect delegates to roll-local target; full image-count tracking, hit redirection, failure destroys image, critical downgrade and zero-image termination require verification. Do not promote child as complete."
+    ],
+    [
+      [
+        18441,
+        18443
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / variant",
+      "Inspire Heroics courage child correctly raises attack/damage status to +3 or +2, but fear-save modifier selector is Will only while text grants saves against fear; bind degree, actual next composition and relevant saves."
+    ],
+    [
+      [
+        18442,
+        18444
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / damage.iwr",
+      "Inspire Heroics defense child +3/+2 status AC and saves corroborates degree-specific bonus, but explicitly omits half-rank physical resistance. Preserve original composition resistance and actual outcome/recipient scope."
+    ],
+    [
+      [
+        18451
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.check-modifier",
+      "Volcanic Eruption child grants Clumsy and -10 status all Speeds; corroborates encased modifiers only. Apply only on failed save and end on Escape or cumulative 50 damage; preserve flight consequences."
+    ],
+    [
+      [
+        18457
+      ],
+      "unresolved-intent",
+      "composition.zone / composition.predicate",
+      "Safe Passage child toggle grants +2 status AC/saves and 5/10/15 resistance, but lacks authoritative environmental hazard selector and zone membership, and structural collapse prevention. Do not make toggle general defense."
+    ],
+    [
+      [
+        18474
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.zone",
+      "Earthquake child -2 circumstance AC, attack and skill checks matches shaking ground modifier; only grounded recipients in affected area, separate terrain/fissure/collapse mechanics."
+    ],
+    [
+      [
+        18484
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 1 applies Frightened 2; only selected branch."
+    ],
+    [
+      [
+        18485
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 2 Confused one round."
+    ],
+    [
+      [
+        18486
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 3 Stupefied 4 one round."
+    ],
+    [
+      [
+        18487
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 4 Blinded one round."
+    ],
+    [
+      [
+        18488,
+        18489
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Unfathomable Song random result 5 Stunned one round and Stupefied 1 unlimited; distinct durations and no value-based Stunned substitution."
+    ],
+    [
+      [
+        18490,
+        18523
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Fire Shield parent specifies cold resistance and touch/melee retaliation but linked child also overrides shield state as raised, introducing legacy shield behavior not in this variant. Bind rank-scaled resistance and retaliation without additional AC/shield mechanics."
+    ],
+    [
+      [
+        18491,
+        18529
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.target-eligibility",
+      "Commanding Lash inherits Command behavior for recently harmed recipient, with source immunity and save adjustments where present; not separate spell cast."
+    ],
+    [
+      [
+        18492,
+        18493
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Commanding Lash target already Frightened, Stupefied or taking persistent damage suffers -2 circumstance save penalty; no condition application or additive penalty per predicate."
+    ],
+    [
+      [
+        18494
+      ],
+      "unresolved-intent",
+      "composition.choice / effect.owner",
+      "Nymph Queen Inspiration child basic modifiers match but muse options tied to feats rather than explicit queen choice, Lore absent, and possession/good standing lifecycle not established. Bind single token recipient and selected additional benefit."
+    ],
+    [
+      [
+        18495
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.transform",
+      "Ethereal Jaunt makes Material Plane concealed to caster within 60 feet and caster unseen by Material creatures; preserve half speeds, plane interaction restrictions and return consequences."
+    ],
+    [
+      [
+        18496
+      ],
+      "descriptive-reference",
+      "composition.action-restriction",
+      "Vapor Form is example of gases blocked by Wall of Wind, not required spell or exclusive creature criterion."
+    ],
+    [
+      [
+        18505
+      ],
+      "unresolved-intent",
+      "composition.grant / effect.owner",
+      "Glass Shield child raised AC 1 and rank-scaled Hardness matches shield state; magical damage Shield Block, explosion and ten-minute lockout require source-owned one-use event; not ordinary permanent equipped shield."
+    ],
+    [
+      [
+        18520
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Killing Shake failed basic Reflex knocks target Prone in addition to damage; successful save prevents Prone, adjacent solid surface adds damage."
+    ],
+    [
+      [
+        18521
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Clumsy Leap failed jaws Strike permits body Strike at same MAP but worm becomes Off-Guard until next turn start; preserve optional followup and adjacency."
+    ],
+    [
+      [
+        18522
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Glass golem treated as unattended object for Shatter, not blanket object status or automatic spell cast."
+    ],
+    [
+      [
+        18524
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Imprisonment generally cannot be counteracted but Freedom may end it; form exceptions preserved."
+    ],
+    [
+      [
+        18525
+      ],
+      "mechanical-constraint",
+      "composition.knowledge-state / composition.counteract",
+      "Powerful magic such as Wish may reveal Oubliette location but cannot free target; explicit divination exception, not spell grant."
+    ],
+    [
+      [
+        18526
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Oubliette only released by rank-ten Freedom ritual, not ordinary counteract."
+    ],
+    [
+      [
+        18527,
+        18528
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Temporal Stasis exception allows Dispel Magic or Haste counteract; not applicable to every Imprisonment form."
+    ],
+    [
+      [
+        18530
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Touch of Obedience success Stupefied 1 until origin current turn end."
+    ],
+    [
+      [
+        18531
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Touch of Obedience failure Stupefied 1 until origin next turn end."
+    ],
+    [
+      [
+        18533
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Drop Dead target Invisible while illusory corpse remains; hostile action ends both, absurd apparent death may permit disbelief."
+    ],
+    [
+      [
+        18534
+      ],
+      "mechanical-dependency",
+      "composition.requirement",
+      "Planar Ally critical failure requires Atone ritual to restore standing; not an automatic cast."
+    ],
+    [
+      [
+        18535
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Summon Fiend inherits Summon Animal summon rules with common fiend level <=5, deity/alignment and GM eligibility overrides; not independent animal summon."
+    ],
+    [
+      [
+        18536
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Power Word Stun level 13 or lower Stunned for 1d6 rounds; duration distinct from action-loss value."
+    ],
+    [
+      [
+        18537
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Power Word Stun level 16 or higher Stunned 1; retain intermediate bracket and immunity."
+    ],
+    [
+      [
+        18538
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Unbalancing Blow rapier hand Strike hit makes target Off-Guard until assassin next turn start."
+    ],
+    [
+      [
+        18539
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Smoke Vision ignores concealment from smoke only."
+    ],
+    [
+      [
+        18540,
+        18541,
+        18542
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Resurrect success applies Clumsy, Drained and Enfeebled 1 for one week, cannot remove or reduce; return 1 HP/no daily resources and preserve old debilitations."
+    ],
+    [
+      [
+        18543
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise",
+      "Moderate Darkvision Elixir child Sense darkvision matches consumed elixir; bind one-hour duration and actual tier."
+    ],
+    [
+      [
+        956
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Take Them Down child +1 status attack and damage corroborates modifier only; apply allied hryngars equal/lower level within twenty feet until taskmaster next turn end."
+    ]
+  ]
+}

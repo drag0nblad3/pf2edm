@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18410,
+        18413
+      ],
+      [
+        18414,
+        18423
+      ],
+      [
+        18424,
+        18435
+      ],
+      [
+        18438,
+        18441
+      ],
+      [
+        18445,
+        18451
+      ],
+      [
+        18452,
+        18457
+      ],
+      [
+        18458,
+        18465
+      ],
+      [
+        18470,
+        18474
+      ],
+      [
+        18475,
+        18481
+      ],
+      [
+        18497,
+        18505
+      ],
+      [
+        18506,
+        18517
+      ]
+    ],
+    "occurrences": 415,
+    "lowOccurrences": 0,
+    "definitions": 101,
+    "groupManifestSha256": "0e8adc2afe0b0529e1cb23c01d4bdc9bb48e66a97a3cad95ae5efa5e106ee379"
+  },
+  "decisions": [
+    [
+      [
+        18410,
+        18411,
+        18412
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment",
+      "Translated automatic Escape success already restricts to Immobilized, Grabbed or Restrained with higher-rank magical exception; no automatic action."
+    ],
+    [
+      [
+        18414
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Translated attitude change excludes prior hostile creatures, removes allies and ends after one round; preserve observer threat state."
+    ],
+    [
+      [
+        18415
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Destroyed supporting surface forces physical form and Stunned 1 on strigoi; not applied on ordinary form change."
+    ],
+    [
+      [
+        18416
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Sunlight exposure in shadow form applies Slowed 2 and end-turn DC16 flat check for destruction."
+    ],
+    [
+      [
+        18417
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Commune critical failure Stupefied 4 for one week, removal prohibited by any means."
+    ],
+    [
+      [
+        18418
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.adjust",
+      "Level 15 target above 50 HP drops to zero and Dying 1 or increments existing Dying; preserve other level brackets and immunity."
+    ],
+    [
+      [
+        18419
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Nightmare failure causes Fatigued on awakening, not immediately on casting."
+    ],
+    [
+      [
+        18420
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Nightmare critical failure Drained 2 lasts until fatigue ends, independent of ordinary drained recovery."
+    ],
+    [
+      [
+        18421
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / detection.observer-state",
+      "Scrying inherits Clairvoyance remote viewpoint with target-relative position, reduced precision and identification-based DC adjustments."
+    ],
+    [
+      [
+        18422,
+        18438
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Nature's Enmity failed start-turn flat check triggers damage and basic Reflex; Off-Guard for one round except critical save success."
+    ],
+    [
+      [
+        18424,
+        18512
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Dominate success already translates Stunned 1; preserve source-specific target eligibility."
+    ],
+    [
+      [
+        18425,
+        18513
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "Dominate failure translates Controlled by origin and optional end-turn Will retry ending owning spell on success."
+    ],
+    [
+      [
+        18426,
+        18427
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Boil Blood translated full/double damage and respective Drained 2/3 for failure/critical failure."
+    ],
+    [
+      [
+        18428
+      ],
+      "mechanical-dependency",
+      "condition.remove / vitality.recovery",
+      "Stone to Flesh restores Petrified creature to normal; separate stone-object conversion, no Petrified application."
+    ],
+    [
+      [
+        18429,
+        18430
+      ],
+      "descriptive-reference",
+      "composition.attitude",
+      "Unfriendly instead of Indifferent illustrates one-step worsening, not fixed attitude values; retain encounter-relative adjustment and ten-minute misfortune."
+    ],
+    [
+      [
+        18431,
+        18432
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Scream in Agony basic Will failure adds Sickened 1, critical failure 2; preserve aura targets and damage."
+    ],
+    [
+      [
+        18433,
+        18455
+      ],
+      "descriptive-reference",
+      "composition.action-restriction",
+      "Vapor Form illustrates gases blocked by Wall of Wind; general gas restriction applies regardless of that specific spell."
+    ],
+    [
+      [
+        18434
+      ],
+      "descriptive-reference",
+      "composition.predicate",
+      "Clumsy illustrates Dexterity-based battle form attacks, not new condition application; preserve attack ability basis."
+    ],
+    [
+      [
+        18439,
+        18440
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.check-adjustment",
+      "Inspire Heroics requires next action cast either composition and Performance check versus very hard highest-target-level DC; not extra spell cast."
+    ],
+    [
+      [
+        18445,
+        18446
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Charm translated pre-effect Friendly to Helpful, otherwise Friendly, relative to origin, with hostile-action restriction."
+    ],
+    [
+      [
+        18447,
+        18448
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.action-restriction",
+      "Blinding Fury success prevents target Observing caster until target turn end; if observed, caster becomes Hidden relative to target only."
+    ],
+    [
+      [
+        18449
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Volcanic Eruption encasement causes Clumsy 1 and speed penalty; bind condition to encasement and separate heat damage."
+    ],
+    [
+      [
+        18450
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Escape against spell DC frees encased creature; alternative cumulative 50 damage also releases, no automatic Escape."
+    ],
+    [
+      [
+        18452
+      ],
+      "mechanical-dependency",
+      "vitality.recovery",
+      "Breath of Life interrupts death and Dying, restores 4d8 plus casting ability HP; preserve disintegrate/death-effect exclusion."
+    ],
+    [
+      [
+        18453
+      ],
+      "mechanical-dependency",
+      "composition.zone / composition.action-restriction",
+      "Quicken Time grants start-turn occupants Quickened extra action restricted to Stride or Strike."
+    ],
+    [
+      [
+        18454
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Quicken Time causes mutual concealment between inside and outside observers, not global concealment."
+    ],
+    [
+      [
+        18456
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Safe Passage explicitly does not suppress precipitation concealment or difficult terrain, nor protect against creatures."
+    ],
+    [
+      [
+        18458
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Tongue Decoy makes dragon Off-Guard during one-minute inflation; interruption resets inflation."
+    ],
+    [
+      [
+        18459
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Tongue always Off-Guard when attacked; damage deflates and leaves dragon Off-Guard while tongue out, retract with two consecutive Interacts."
+    ],
+    [
+      [
+        18460
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Heaving Earth explosion failed Reflex adds ten-foot push and Prone; explosion recipient exempt from tremor save."
+    ],
+    [
+      [
+        18461
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Fog Vision ignores Concealed from fog and clouds only."
+    ],
+    [
+      [
+        18462
+      ],
+      "descriptive-reference",
+      "composition.event-trigger",
+      "Fireball illustrates destruction of occupied flat surface; any surface destruction triggers damage and shunting or destruction."
+    ],
+    [
+      [
+        18463
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Burrowing Pounce subordinate melee Strike critical hit knocks target Prone."
+    ],
+    [
+      [
+        18464
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Rune dragon Off-Guard while transferring rune for one minute; interruption destroys rune."
+    ],
+    [
+      [
+        18470
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.counteract",
+      "Ring activation replicates rank-eight Spell Turning with +35 counteract modifier; reflect triggering spell per inherited outcomes, no independent cast."
+    ],
+    [
+      [
+        18471
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / composition.source-reference",
+      "Revival inherits Raise Dead eligibility/effects but grants temporary HP only, prohibits further restoration and kills at expiry."
+    ],
+    [
+      [
+        18472
+      ],
+      "corroborating-rule-reference",
+      "composition.zone / composition.source-reference",
+      "Cloudkill translated Mist inheritance, round zone translation and breathing-recipient start-turn poison; no independent cast."
+    ],
+    [
+      [
+        18473
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / composition.suppression",
+      "Casting Cleanse Affliction on specific golem disables Breath Weapon for one minute; not ordinary affliction cure or auto cast."
+    ],
+    [
+      [
+        18475
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Earthquake collapse Prone on every basic Reflex outcome except critical success; critical failure also falls in fissure."
+    ],
+    [
+      [
+        18476
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Tactical Direction grants wight allies in emanation Attack of Opportunity until respective next turn end."
+    ],
+    [
+      [
+        18477
+      ],
+      "descriptive-reference",
+      "vitality.recovery",
+      "Disintegrate is example of obliterating graveknight armor, one of permanent-destruction routes; not required spell cast."
+    ],
+    [
+      [
+        18478,
+        18479
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Sever Fate void-damaging Strike heals norn 10 and forces Fortitude DC39; failure Drained 1 or 2 on critical failure."
+    ],
+    [
+      [
+        18480
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sunburst critical failure explicitly full damage and permanent Blinded."
+    ],
+    [
+      [
+        18497,
+        18498
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Translated Spiritual Epidemic success sequence Enfeebled 2 and Stupefied 2 with shared one-round attachment; scope binding remains."
+    ],
+    [
+      [
+        18499,
+        18500
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Failure permanent Enfeebled 1 and Stupefied 1 must survive expiry of one-minute value 2 layers, not additive stacking."
+    ],
+    [
+      [
+        18501,
+        18502
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure temporary Enfeebled 3 and Stupefied 3 for one minute, permanent value 2 layers remain afterward."
+    ],
+    [
+      [
+        18503
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment",
+      "Glass Shield counts as Raise a Shield without hand requirement, +1 circumstance AC until next turn start; not separate action cost."
+    ],
+    [
+      [
+        18504
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Glass Shield grants Shield Block against magic even nonphysical, Hardness 2, nearby breaker shards and ten-minute lockout after block."
+    ],
+    [
+      [
+        18506,
+        18507
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Petrifying Gaze failed save applies Slowed 1 unless already slowed by same ability or Glance, then permanent Petrified. Source-specific prior condition required."
+    ],
+    [
+      [
+        18508
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Petrifying Glance failed save applies Slowed 1 one minute."
+    ],
+    [
+      [
+        18509,
+        18510
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "First Sustain each round damages recipients still grabbed/restrained by owning earth, respectively 1d6/2d6; not arbitrary restraint or new application."
+    ],
+    [
+      [
+        18511
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Escape against originating spell DC releases earth restraint; no automatic check or end entire zone."
+    ],
+    [
+      [
+        18514,
+        18515
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Earthbane submersion in at least one inch of mud/dirt/stone causes Stunned 2 and Clumsy 2 plus aura deactivation; distinct regeneration suppression."
+    ],
+    [
+      [
+        18516
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Pummeling Thrash critical success applies Prone and 4d6 bludgeoning to affected creature as stated."
+    ]
+  ]
+}
