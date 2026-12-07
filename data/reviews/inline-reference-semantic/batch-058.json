@@ -1,0 +1,486 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        13816,
+        13817
+      ],
+      [
+        13823,
+        13824
+      ],
+      [
+        13928,
+        13929
+      ],
+      [
+        13989,
+        13992
+      ],
+      [
+        14008,
+        14009
+      ],
+      [
+        14052,
+        14055
+      ],
+      [
+        14203,
+        14204
+      ],
+      [
+        14250,
+        14251
+      ],
+      [
+        14266,
+        14267
+      ],
+      [
+        14324,
+        14325
+      ],
+      [
+        14533,
+        14536
+      ],
+      [
+        14749,
+        14750
+      ],
+      [
+        14782,
+        14783
+      ],
+      [
+        14835,
+        14836
+      ],
+      [
+        15053,
+        15054
+      ],
+      [
+        15122,
+        15123
+      ],
+      [
+        15235,
+        15237
+      ],
+      [
+        15307,
+        15308
+      ],
+      [
+        15376,
+        15377
+      ],
+      [
+        15448,
+        15449
+      ],
+      [
+        15511,
+        15513
+      ],
+      [
+        15533,
+        15535
+      ],
+      [
+        15607,
+        15608
+      ],
+      [
+        15666,
+        15668
+      ],
+      [
+        15770,
+        15772
+      ],
+      [
+        15776,
+        15782
+      ],
+      [
+        15948,
+        15950
+      ],
+      [
+        15959,
+        15960
+      ],
+      [
+        16050,
+        16051
+      ],
+      [
+        16134,
+        16135
+      ],
+      [
+        17715,
+        17717
+      ],
+      [
+        17739,
+        17740
+      ],
+      [
+        18029,
+        18030
+      ]
+    ],
+    "occurrences": 51,
+    "lowOccurrences": 51,
+    "definitions": 38,
+    "groupManifestSha256": "0881280762010f041543d590233c17fdb01bd68975aad0dd9060696853b9d5b9"
+  },
+  "decisions": [
+    [
+      [
+        13816
+      ],
+      "mechanical-constraint",
+      "condition.apply / composition.predicate",
+      "Scale pursuit Sickened 2 already included in stat block, cannot remove within half mile; preserve location/quest gate and avoid double-counting stats."
+    ],
+    [
+      [
+        13823
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Gecko Climb critical failure becomes failure, not automatic movement."
+    ],
+    [
+      [
+        13928
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Screeching Talon separate 20-foot radius auditory Fortitude DC13 or Deafened one round, includes triggering creature."
+    ],
+    [
+      [
+        13989
+      ],
+      "mechanical-dependency",
+      "action.reaction / composition.check-adjustment",
+      "Falling creature may Grab an Edge DC14; no automatic success."
+    ],
+    [
+      [
+        13990
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / movement.footprint",
+      "Pit wall Climb DC14, not free movement."
+    ],
+    [
+      [
+        13991
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Filth Wave critical Reflex failure adds Prone to acid and one-minute Speed penalty; cleaning reduces penalty separately."
+    ],
+    [
+      [
+        14008
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Lesser Bottled Lightning hit Off-Guard until attacker next turn start, not splash-only damage or global permanent condition."
+    ],
+    [
+      [
+        14052
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Step into target space then Acrobatics vs Reflex DC to attach to shadow; no automatic attachment."
+    ],
+    [
+      [
+        14053
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.owner",
+      "Attached wisp follows target and Off-Guard only to target attacks; target move action Reflex vs wisp Acrobatics DC escapes."
+    ],
+    [
+      [
+        14054
+      ],
+      "descriptive-reference",
+      "damage.iwr / composition.predicate",
+      "Light spell illustrates magical light source for existing weakness; no automatic cast or exclusive spell requirement."
+    ],
+    [
+      [
+        14203,
+        14324,
+        15959
+      ],
+      "mechanical-dependency",
+      "action.reaction / movement.footprint",
+      "Pitfall permits triggering creature Grab an Edge reaction to avoid fall; preserve each hazard's fall and other damage, no automatic success."
+    ],
+    [
+      [
+        14250
+      ],
+      "unresolved-intent",
+      "condition.apply / composition.check-adjustment",
+      "Balance failure Prone and 10-foot slide, collision and secondary Reflex DC14 rider; check markup Acrobatics DC15 conflicts with displayed Athletics. Resolve intended skill."
+    ],
+    [
+      [
+        14266
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Trap Strike triggers Immobilized until trap disabled or Athletics Force Open DC12 succeeds; critical failure deals stated piercing damage to trapped target."
+    ],
+    [
+      [
+        14533,
+        14534,
+        14535
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.requirement",
+      "Fantasy rat harness removal action requires adjacent creature and rat already Grabbed, Restrained or Unconscious (OR). Existing conditions are eligibility only; preserve stated two-action checks, not new condition grant."
+    ],
+    [
+      [
+        14749
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Piercing or slashing damage against already Off-Guard target adds 1 persistent bleed, no new Off-Guard."
+    ],
+    [
+      [
+        14782
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / effect.owner",
+      "Child unlimited +1 status attack/damage lacks designated target, actual allies seeing and hearing origin, and Tsimaan next-turn-start expiry; bind scope, not global bonus."
+    ],
+    [
+      [
+        14835
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Torch critical hit adds 1 persistent fire, not item grant or all attacks."
+    ],
+    [
+      [
+        15053
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Peppery Explosion critical failure Fortitude DC14 full damage plus Sickened 1."
+    ],
+    [
+      [
+        15122
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Tanuki additional 1d6 precision damage only against already Off-Guard target; no condition grant."
+    ],
+    [
+      [
+        15235
+      ],
+      "mechanical-constraint",
+      "effect.duration / composition.event-trigger",
+      "Cower ends on movement, Unconscious or free-action termination; don't apply Unconscious or retain AC/attack tradeoff after ending."
+    ],
+    [
+      [
+        15236
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Frenzied Slashes three same-target claw Strikes at -2 with deferred MAP, then self Clumsy 2 until own next turn start."
+    ],
+    [
+      [
+        15307
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed Acrobatics DC12 on uneven area knocks triggering creature Prone."
+    ],
+    [
+      [
+        15376
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.branch",
+      "Successful Feint Off-Guard against hired hand melee through his next turn end; critical success all melee attacks; optional immediate free Step."
+    ],
+    [
+      [
+        15448
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "After triggering attack resolves attempt Disarm triggering weapon at +1 circumstance, then destroy cloak."
+    ],
+    [
+      [
+        15511
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Living room occupants fail Will DC16 Frightened 1; then haunt rolls initiative."
+    ],
+    [
+      [
+        15512
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Vengeful Judgment critical hit adds Prone."
+    ],
+    [
+      [
+        15533,
+        15534
+      ],
+      "mechanical-dependency",
+      "condition.adjust / effect.owner",
+      "Failed Will DC15 Enfeebled 1 cumulative with specified Leaves and shadows capped at four; Weight of Darkness contribution decreases one per minute, not generic additive conditions."
+    ],
+    [
+      [
+        15607
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / effect.owner",
+      "Child adds 2 to persistent fire recovery DC one minute, but parser also infers persistent-fire application incorrectly. Parent requires hit grease and Interact early removal, not new persistent damage."
+    ],
+    [
+      [
+        15666
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "Accord Essence permanently destroys wisp, only Wish or equivalent restores; if destruction prevented reaction has no effect, not auto ritual."
+    ],
+    [
+      [
+        15667
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Rust Cloud Concealed relative to creatures farther than five feet, not universal concealment."
+    ],
+    [
+      [
+        15770,
+        15771
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Noppera-bo Slowed 1 only while Deafened; bind dependent condition to actual deafness, no new Deafened."
+    ],
+    [
+      [
+        15776,
+        15777
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / effect.duration",
+      "Success/failure children -5 status all Speeds for one round/one minute match respective outcomes; actual save degree required, no simultaneous child activation."
+    ],
+    [
+      [
+        15778,
+        15779
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / effect.owner",
+      "Critical failure curse worsens Survival Sense Direction or Track by one degree until removal or originating thatchling destroyed; no automatic check."
+    ],
+    [
+      [
+        15780
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / effect.owner",
+      "Critical failure prohibits Scout exploration activity for own curse lifetime."
+    ],
+    [
+      [
+        15781
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.check-adjustment",
+      "Critical failure child -5 status all Speeds and Survival action:track/sense-direction degree downgrade match partial payload; Scout restriction and source destruction/curse removal lifecycle separate."
+    ],
+    [
+      [
+        15948,
+        15949
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Web Spray Reflex DC19 failure Clumsy 1 for one minute, critical failure 2; no extra condition grant."
+    ],
+    [
+      [
+        16050
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shade Breath failed basic Reflex DC16 adds Dazzled one round, separate void damage and 1d4 recharge."
+    ],
+    [
+      [
+        16134
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Paint Strike hit Dazzled one round or until Interact removes paint."
+    ],
+    [
+      [
+        17715,
+        17716
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Menacing Sickles adds 1d4 precision against Off-Guard OR Prone, not both bonuses or new conditions."
+    ],
+    [
+      [
+        17739
+      ],
+      "corroborating-rule-reference",
+      "check.fortune-misfortune / effect.owner",
+      "Child RollTwice lower all checks matches failed-save aura payload; preserve initial save, exclusions, 24-hour immunity, source aura scope and departure removal."
+    ],
+    [
+      [
+        18029
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / movement.footprint",
+      "Glider falls 60 feet each round while uncontrolled until successful Take Control; ground collision before control damages pilot and vehicle. No automatic control check."
+    ]
+  ]
+}
