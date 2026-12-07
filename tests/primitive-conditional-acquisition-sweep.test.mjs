@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {probeAcquisition} from '../scripts/primitive-conditional-acquisition-sweep.mjs';
+const fp='a'.repeat(64),revision='fixture',root='feats:root',left='feats:left',right='feats:right',choice=root+'/rule:0';
+const target=documentId=>({documentId,fingerprint:fp,identity:'exact-id',referenceId:'fixture:'+documentId});
+const draft=(id,edges=[],choices=[])=>({source:{id,name:id,kind:'feat',origin:'fixture'},revision,fingerprint:fp,choices,edges});
+const handoff=(draft,options=[])=>({stage:'fixture-handoff',draft,options,facts:[]});
+const edge={occurrenceId:root+'/rule:1',rawFingerprint:fp,minLevel:0,lifecycle:'derived-cascade-no-duplicates',target:{choiceOccurrenceId:choice},predicate:{option:'fixture:enabled'}};
+const rootDraft=draft(root,[edge],[{occurrenceId:choice,rawFingerprint:fp,flag:'choose',alternatives:[{value:'left',target:target(left)},{value:'right',target:target(right)}]}]);
+const hs=[handoff(rootDraft,['fixture:enabled']),handoff(draft(left)),handoff(draft(right))];
+const result=probeAcquisition(root,hs);
+assert.equal(result.stage,'native-acquisition-fixture');assert.equal(result.attempted,24);
+assert.equal(result.granted,8);assert.equal(result.empty,8);assert.equal(result.rejected,8);
+assert.equal(result.productionActivated,false);
+assert.equal(probeAcquisition(root,[handoff(rootDraft,['fixture:enabled','a','b','c','d']),...hs.slice(1)]).stage,'fixture-budget');
+assert.equal(probeAcquisition(root,[handoff(draft(root,[],rootDraft.choices)),...hs.slice(1)]).stage,'native-empty-fixture');
+console.log('Conditional native acquisition fixture tests passed');

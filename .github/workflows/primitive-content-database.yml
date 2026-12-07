@@ -56,6 +56,7 @@ jobs:
       - run: bun tests/primitive-canonical-wiring.test.mjs
       - run: bun tests/primitive-execution-wiring.test.mjs
       - run: bun tests/primitive-effect-lifecycle-sweep.test.mjs
+      - run: bun tests/primitive-conditional-acquisition-sweep.test.mjs
       - run: bun tests/rules-primitive-native-binding.test.ts
       - run: bun tests/rules-primitive-source-bundle.cases.ts
       - run: bun tests/rules-reviewed-lifecycle-effects.cases.ts
@@ -69,6 +70,7 @@ jobs:
       - run: bun scripts/primitive-catalog-wiring.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/catalog-wiring"
       - run: bun scripts/primitive-canonical-wiring.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/canonical-wiring"
       - run: bun scripts/primitive-canonical-reference-wiring.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/canonical-references"
+      - run: bun scripts/primitive-conditional-acquisition-sweep.mjs "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/conditional-acquisition-sweep.json"
       - run: bun scripts/primitive-effect-lifecycle-sweep.mjs "$RUNNER_TEMP/primitive-content/canonical-references.jsonl" "$RUNNER_TEMP/primitive-content/effect-lifecycle-sweep.json"
       - run: bun scripts/primitive-strike-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/strike-gameplay-sweep.json"
       - run: node scripts/primitive-compilation-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/compilation-census.json"
