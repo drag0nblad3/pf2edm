@@ -19,7 +19,7 @@ const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
 const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
-assert.equal(cases.length,13);
+assert.equal(cases.length,18);
 const verified=[];
 for(const profile of cases){
  const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
