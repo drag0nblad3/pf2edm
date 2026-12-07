@@ -3,13 +3,15 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import catalog from '../src/data/compendium/runtime-monster-reload.json';
 import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
-import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates} from '../scripts/primitive-reload-stock-wiring.mjs';
-import {publishedReloadRequest,publishedReloadHistoryIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
+import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,representedOptionalGrip} from '../scripts/primitive-reload-stock-wiring.mjs';
+import {publishedReloadRequest,publishedReloadHistoryIssue,publishedPhysicalWeaponIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {weaponHands} from '../src/lib/playerEquipmentRules.ts';
+import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory.ts';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage.ts';
 
 const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
 const manifest=JSON.parse(readFileSync(new URL('../data/pf2e-source/manifest.json',import.meta.url),'utf8'));
@@ -19,9 +21,8 @@ const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
 const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
-assert.equal(cases.length,18);
-// Real source alias is a unique physical link, not permission to ignore its
-// two-handed RollOption and DamageAlteration rules.
+assert.equal(cases.length,19);
+// Exact alias with independently represented optional grip rule pair.
 const abbot=roots.find(r=>r.id==='pathfinder-npc-core:oAKCSQ9z2bLTO9sr');assert.ok(abbot);
 const cane=abbot.items.find(i=>i.sourceId==='i8T4igNA9npQP3pv');
 const alias=physicalStrikeCandidates(abbot,cane);assert.deepEqual(alias.map(i=>i.sourceId),['YS9jVkfYN5LbkJiC']);
@@ -31,10 +32,16 @@ assert.deepEqual(physicalStrikeCandidates(abbot,{...cane,system:{...cane.system,
 assert.deepEqual(physicalStrikeCandidates(abbot,{...cane,name:'Griffon Cane (Similar to a Staff)'}),[]);
 const abbotCandidate=classifyReloadStock(abbot,abbot.items.find(i=>i.sourceId==='w6s4FoI4lqBRww84'));
 const abbotReview=reviewReloadInventory(abbot,abbotCandidate,strikeCounts);
-assert.deepEqual(abbotReview.blockers,[{reason:'explicit-alias-strike-rule-owner',itemId:cane.sourceId}]);
-assert.equal(abbotReview.physicalItems,undefined);
-assert.equal(catalog.records.some(r=>r.parentId===abbot.id),false);
-const verified=[];
+assert.deepEqual(abbotReview.blockers,[]);
+assert.equal(representedOptionalGrip(alias[0]),true);
+const wrongRule=structuredClone(alias[0]);wrongRule.system.rules[1].value=12;
+assert.equal(representedOptionalGrip(wrongRule),false);
+const wrongPredicate=structuredClone(alias[0]);wrongPredicate.system.rules[1].predicate.push('other-condition');
+assert.equal(representedOptionalGrip(wrongPredicate),false);
+const wrongSelector=structuredClone(alias[0]);wrongSelector.system.rules[1].selectors=['damage'];
+assert.equal(representedOptionalGrip(wrongSelector),false);
+assert.equal(catalog.records.some(r=>r.parentId===abbot.id),true);
+const verified=[],gripVerified=[];
 for(const profile of cases){
  const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
  const root=roots.find(r=>r.id===parentId);assert.ok(root);
@@ -53,7 +60,7 @@ for(const profile of cases){
   assert.equal(v.system.equipped.handsHeld,item.initialHands);
   assert.equal(v.system.equipped.carryType,item.initialHands?'held':'worn');
   assert.equal(v.system.usage.value,item.hands===2?'held-in-two-hands':'held-in-one-hand');
-  assert.deepEqual(root.items.filter(i=>i.type==='melee'&&i.name===v.name).map(i=>i.sourceId),[item.strikeId]);
+  assert.deepEqual(physicalStrikeCandidates(root,v).map(i=>i.sourceId),[item.strikeId]);
  }
  const review=reviewReloadInventory(root,candidate,strikeCounts);
  assert.deepEqual(review.blockers,[],parentId);
@@ -77,6 +84,46 @@ for(const profile of cases){
  for(const item of profile.physicalItems){const w=origin.weapons.find(w=>w.id===item.strikeId);assert.ok(w);assert.equal(weaponHands(w),item.hands,parentId);}
  const actor={...origin,actionsRemaining:3,attacksThisTurn:0};
  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+ // Independently exercise the actual source optional-grip path, not a
+ // synthetic weapon or a new creature-specific damage rule.
+ for(const item of profile.physicalItems){
+  const pinned=root.items.find(i=>i.sourceId===item.strikeId);
+  if(!representedOptionalGrip(pinned))continue;
+  const weapon=actor.weapons.find(w=>w.id===item.strikeId);
+  const close={...target,x:2,y:1};
+  let grip=initialCombatantSnapshot([actor,close]);
+  const owner=()=>grip.state.find(a=>a.id===actor.id);
+  const act=(id,actionId)=>{
+   const req=equipmentRequest(id+':'+parentId,actor.id,actionId,{kind:'weapon',weaponId:weapon.id});
+   const result=dispatchCombatAction(grip,req,grip.revision,geometry,{next:()=>{throw Error('Unexpected grip roll');}});
+   assert.equal(result.route.route,'resolver',JSON.stringify(result.route));
+   assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+   grip=result.snapshot;
+  };
+  if(!item.initialHands)act('grip-draw','basic:draw');
+  const one=owner(),oneSnapshot=grip;
+  assert.equal(one.heldWeaponHands[weapon.id],1);
+  assert.equal(publishedPhysicalWeaponIssue(one,weapon),undefined);
+  assert.equal(liveWeaponTraitProfile(one,weapon,close.id).normalDie,4);
+  act('grip-two','basic:grip-two');
+  const two=owner(),twoSnapshot=grip;
+  assert.equal(two.actionsRemaining,one.actionsRemaining-1);
+  assert.equal(two.heldWeaponHands[weapon.id],2);assert.equal(two.freeHands,0);
+  assert.equal(publishedPhysicalWeaponIssue(two,weapon),undefined);
+  assert.equal(liveWeaponTraitProfile(two,weapon,close.id).normalDie,8);
+  assert.ok(publishedPhysicalWeaponIssue({...two,heldWeaponHands:{...two.heldWeaponHands,[weaponId]:hands}},weapon));
+  const damage=(a)=>planStrikeDamage(a,close,weapon,[a,close],1,false,false,false,undefined,sides=>sides).baseDmg;
+  assert.equal(damage(two)-damage(one),4);
+  const strike=strikeRequest('grip-strike:'+parentId,actor.id,close.id,weapon.id);
+  for(const state of [oneSnapshot,twoSnapshot]){
+   const p=previewBasicAction(state,strike,geometry);assert.equal(p.route==='resolver'&&p.result.allowed,true,JSON.stringify(p));
+   const result=dispatchCombatAction(state,strike,state.revision,geometry,{next:()=>0.01});
+   assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+  }
+  act('grip-release','basic:release-grip');
+  assert.equal(owner().actionsRemaining,two.actionsRemaining);assert.equal(owner().heldWeaponHands[weapon.id],1);
+  gripVerified.push({parentId,weaponId:weapon.id});
+ }
  let snapshot=initialCombatantSnapshot([actor,target]),actions=3;
  const current=()=>snapshot.state.find(a=>a.id===actor.id);
  const allowed=(request)=>{const p=previewBasicAction(snapshot,request,geometry);return p.route==='resolver'&&p.result.allowed;};
@@ -118,4 +165,6 @@ for(const profile of cases){
  assert.equal(publishedReloadHistoryIssue(snapshot,encounter,geometry.strike.round),undefined);
  verified.push({parentId,weaponId,needsStow,hands});
 }
+assert.equal(gripVerified.length,3);
+console.log('PUBLISHED_OPTIONAL_GRIP_EXECUTION '+JSON.stringify(gripVerified));
 console.log('PUBLISHED_STOWED_RELOAD_EXECUTION '+JSON.stringify({count:verified.length,verified,scope:'Source-acquired grip; paid draw/stow/Strike/Reload, stock and receipt consistency, no complete creature promotion'}));
