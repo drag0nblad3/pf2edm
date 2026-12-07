@@ -25,6 +25,11 @@ export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:s
 };
 /** Classify before dispatch; supported ground consequences share the movement transaction. */
 export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false):GroundPlan{
+ const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured);
+ if(plan.route==='legacy'&&geometry.strike?.regeneration?.grants.length)return {route:'rejected',reason:'Regeneration encounter cannot fall back to legacy movement: '+plan.reason};
+ return plan;
+}
+function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
