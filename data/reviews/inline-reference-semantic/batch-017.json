@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18079,
+        18119
+      ]
+    ],
+    "occurrences": 2410,
+    "lowOccurrences": 0,
+    "definitions": 136,
+    "groupManifestSha256": "51c9115c907e6c84b5b98549a9d00c59d480e13d62961fff3a295db03fb9ba95"
+  },
+  "decisions": [
+    [
+      [
+        18079
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Dominate success already translates Stunned 1 on recipient; do not add a second application."
+    ],
+    [
+      [
+        18080
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "Dominate failure translates Controlled by origin and optional recurring end-turn Will save ending owning spell on success."
+    ],
+    [
+      [
+        18081,
+        18082,
+        18083,
+        18084
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment",
+      "Unfettered Movement translated Escape check adjustment is automatic success only against immobilizing, grabbing or restraining effects except higher-rank magic; not immediate Escape or immunity."
+    ],
+    [
+      [
+        18085
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Linked ten-minute child suppresses land-speed circumstance penalties only; parent also governs Escape and all Speed penalties. Bind partial effect and reconcile selector scope, not full equivalence."
+    ],
+    [
+      [
+        18086
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Phantasmal Killer success translates 4d6 mental and Frightened 1."
+    ],
+    [
+      [
+        18087
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Phantasmal Killer failed Will save applies Frightened 2 with rank-scaled mental damage; no translated step here."
+    ],
+    [
+      [
+        18088,
+        18089
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Critical Will failure requires second incapacitation Fortitude save; failed second save kills, successful second save gives rank-scaled damage, Fleeing through next turn end and Frightened 4."
+    ],
+    [
+      [
+        18090
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Divine Decree failure translates full damage plus Enfeebled 2 for one minute."
+    ],
+    [
+      [
+        18091
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Divine Decree critical failure requires additional Will save only for creature level 10 or lower; failure Paralyzed one minute, critical failure death; retain separate plane displacement and damage."
+    ],
+    [
+      [
+        18092
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Regeneration prevents lethal Dying increase and HP-damage death while active; preserve fire/acid suppression and other death routes."
+    ],
+    [
+      [
+        18093
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Wounded 4 or higher is the condition for continued unconsciousness until wounds treated; not an application of Wounded."
+    ],
+    [
+      [
+        18094
+      ],
+      "mechanical-dependency",
+      "condition.apply / vitality.recovery",
+      "Regenerate maintains unconsciousness when Wounded reaches 4 or more until wounds treated; not ordinary new unconscious application on cast."
+    ],
+    [
+      [
+        18095
+      ],
+      "corroborating-rule-reference",
+      "vitality.healing",
+      "Regenerate child FastHealing regeneration 15/20 by rank, acid/fire deactivation matches healing subrule; retain separately death prevention, wounds and organ/reattachment clauses and unresolved native suppression contract."
+    ],
+    [
+      [
+        18096
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Eclipse Burst critical failure applies Blinded indefinitely alongside double damage."
+    ],
+    [
+      [
+        18097
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Phantasmal Calamity critical basic Will failure then failed Reflex gives Stunned for one minute; end-turn Will success ends it, not ordinary value-based Stunned."
+    ],
+    [
+      [
+        18098
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Wall of Force automatically destroyed by Disintegrate of any rank despite general counteract immunity to equal/lower rank; not an automatic cast."
+    ],
+    [
+      [
+        18099
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Banishment critical success Stunned 1 applies to caster, not banishment target."
+    ],
+    [
+      [
+        18100
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Mask of Terror failure applies Frightened 2 before triggering action."
+    ],
+    [
+      [
+        18101
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Mirage disbelief eligible on touch or Seek examination; does not perform Seek for observer."
+    ],
+    [
+      [
+        18102
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Warp Mind instantaneous effect explicitly excludes Dispel Magic and other spell counteract effects."
+    ],
+    [
+      [
+        18103
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Wish or abilities removing nonmagical effects are allowed to counteract Warp Mind; not a grant or cast."
+    ],
+    [
+      [
+        18104
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Warp Mind success affects first action of target's next turn with Confused, not ordinary full-turn confusion."
+    ],
+    [
+      [
+        18105
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Wall of Fire imposes mutual cross-wall concealment; geometry-relative rather than global Concealed state."
+    ],
+    [
+      [
+        18106
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Flicker child Resistance all damage except force, 5 +3 per two ranks, corroborates damage-defense subrule; keep separate turn-end and Sustain teleport events and lifetime."
+    ],
+    [
+      [
+        18107
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.source-reference",
+      "Disappearance applies Invisible across all precise senses, still permits Seek and indirect signs; cannot use visual-only invisibility alone."
+    ],
+    [
+      [
+        18108
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Energy Aegis child Resistance types acid, cold, electricity, fire, force, sonic, vitality, void and 5/10 rank expression match parent; no double resistance application."
+    ],
+    [
+      [
+        18109
+      ],
+      "descriptive-reference",
+      "composition.action-restriction",
+      "Interplanar Teleport is illustrative example of qualifying plane-traversing teleportation; general escape restriction is independent of that spell."
+    ],
+    [
+      [
+        18110
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Black Tentacles successful spell attack vs Fortitude DC gives Grabbed plus damage; end-turn area reattempt or damage to already grabbed."
+    ],
+    [
+      [
+        18111
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / detection.observer-state",
+      "Scrying inherits Clairvoyance remote sensory viewpoint with reduced precision, different eye location and target/DC rules; not separate cast."
+    ],
+    [
+      [
+        18112
+      ],
+      "corroborating-rule-reference",
+      "composition.zone / composition.source-reference",
+      "Toxic Cloud translated source-reference inherits Mist zone behavior, adds round translation and breathing-recipient turn-start poison; preserve unresolved binding, no second cast."
+    ],
+    [
+      [
+        18113
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Phantasmagoria failure translated Confused until start of origin's next turn and full damage."
+    ],
+    [
+      [
+        18114,
+        18115
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Invoke Spirits critically failed basic Will save gives Frightened 2 and Fleeing one round, in addition to damage."
+    ],
+    [
+      [
+        18116
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Overwhelming Presence success Fascinated toward origin during tribute obligation, hostile actions toward origin prohibited; preserve required two tribute actions."
+    ],
+    [
+      [
+        18117
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Slither failure full damage and snake-owned Grabbed; Escape vs spell DC or destroy individual snake; zone remains active."
+    ],
+    [
+      [
+        18118
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Slither critical failure substitutes Restrained for Grabbed and double damage, retains release routes."
+    ]
+  ]
+}
