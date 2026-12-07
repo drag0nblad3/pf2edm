@@ -63,37 +63,9 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const expired=combatants.map(c=>advanceSummonSustain(c,turnOwner.id));
       return {state:tickConditionDurations(expired,[...endingUnitIds],'end',sizeGeometry).combatants,nextIdx:turnIndex,nextRound:round,logs};
     }
-    // Regeneration must heal before the ordinary action/reaction refresh.
-    if(beforeStart)combatants=beforeStart(combatants,originalNext.id,skippedPrimaryIds);
     const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
     const nextActor = settleConditionRecurringHealing(combatants,startIds,'before-duration')[nextIdx];
-    // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
-    const helpless = cannotAct(nextActor);
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
-
-    if (!helpless) {
-      const behaviour = (['Confused', 'Controlled', 'Fleeing', 'Fascinated'] as ConditionName[]).filter((n) =>
-        hasCondition(nextActor, n)
-      );
-      if (behaviour.length > 0) {
-        pushLog({
-          actorName: nextActor.name,
-          side: 'system',
-          action: behaviour.join(', '),
-          detail: behaviour
-            .map((n) =>
-              n === 'Confused'
-                ? 'Confused: can\'t use reactions; it Strikes or harms the nearest creature, friend or foe (DC 11 flat check when damaged to end it).'
-                : n === 'Controlled'
-                ? 'Controlled: the controller decides its actions.'
-                : n === 'Fleeing'
-                ? 'Fleeing: it must spend its actions moving away from the source of fear.'
-                : 'Fascinated: −2 status to Perception and skill checks; no concentrate actions unrelated to the fascination.'
-            )
-            .join(' '),
-        });
-      }
-    }
 
     const prev=combatants;
     const state=(()=>{
@@ -179,7 +151,11 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const crossedState=skippedPrimaryIds.reduce((state,id)=>advanceInactiveTurnDurations(state,id,sizeGeometry),endTick.combatants);
       const now=wrapped?encounterRoundSeconds(encounterStartSeconds,round+1):undefined;
       const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
-      const startTick = tickConditionDurations(timedState, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
+      // A recipient's start occurs after the previous owner's end and any
+      // crossed inactive slots. Regeneration therefore sees the HP cap after
+      // those expirations, but before its own start-duration expiration.
+      const startInput=beforeStart?beforeStart(timedState,nextActor.id,skippedPrimaryIds):timedState;
+      const startTick = tickConditionDurations(startInput, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const healedState=settleConditionRecurringHealing(expireHymnTurnGrants(startState,[nextActor.id,...nextLinkedIds]),[nextActor.id,...nextLinkedIds],'after-duration');
       const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
@@ -195,5 +171,33 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       }));
     })();
+    // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
+    const acting=state.find(c=>c.id===nextActor.id)!;
+    const helpless = cannotAct(acting);
+
+    if (!helpless) {
+      const behaviour = (['Confused', 'Controlled', 'Fleeing', 'Fascinated'] as ConditionName[]).filter((n) =>
+        hasCondition(acting, n)
+      );
+      if (behaviour.length > 0) {
+        pushLog({
+          actorName: acting.name,
+          side: 'system',
+          action: behaviour.join(', '),
+          detail: behaviour
+            .map((n) =>
+              n === 'Confused'
+                ? 'Confused: can\'t use reactions; it Strikes or harms the nearest creature, friend or foe (DC 11 flat check when damaged to end it).'
+                : n === 'Controlled'
+                ? 'Controlled: the controller decides its actions.'
+                : n === 'Fleeing'
+                ? 'Fleeing: it must spend its actions moving away from the source of fear.'
+                : 'Fascinated: −2 status to Perception and skill checks; no concentrate actions unrelated to the fascination.'
+            )
+            .join(' '),
+        });
+      }
+    }
+
     return {state,nextIdx,nextRound:wrapped?round+1:round,logs};
 }
