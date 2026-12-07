@@ -1,6 +1,6 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
-import type {EffectHandler} from '../core/effectRegistry';
+import type {ActionDefinition,ActionRequest} from '../core/contracts';
+import {conditionTransition} from './conditionTransitionDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {withinCreatureReach} from '../combat/gridGeometry';
@@ -55,7 +55,7 @@ export function reconcileClockworkPlates(state:Combatant[]):Combatant[]{
  });
  return changed?next:state;
 }
-export const clockworkDefenseDefinition:ActionDefinition={id:ACTIVATE_DEFENSES,source,automation:'automated',traits:{action:[]},costs:[{id:ACTIVATE_DEFENSES+':cost',resource:'actions',amount:1}],target:{min:0,max:1,kind:'creature'},effects:[{id:ACTIVATE_DEFENSES+':effect',type:ACTIVATE_DEFENSES,data:{}}]};
+export const clockworkDefenseDefinition:ActionDefinition={id:ACTIVATE_DEFENSES,source,automation:'automated',traits:{action:[]},costs:[{id:ACTIVATE_DEFENSES+':cost',resource:'actions',amount:1}],target:{min:0,max:1,kind:'creature'},effects:[conditionTransition(ACTIVATE_DEFENSES+':effect',{operation:'grant-target',name:'Clockwork Defenses',rounds:1,recipient:'selected-or-origin',sourceTag:'definition',exclusive:'reject',value:2})]};
 export function clockworkDefenseRequest(id:string,actorId:string,targetId?:string):ActionRequest{return {id,actorId,actionId:ACTIVATE_DEFENSES,targetIds:targetId&&targetId!==actorId?[targetId]:[]};}
 function recipient(state:readonly Combatant[],id:string,targetId?:string){
  const a=state.find(c=>c.id===id),t=state.find(c=>c.id===(targetId??id));
@@ -68,20 +68,8 @@ export function chooseClockworkDefense(a:Combatant,state:readonly Combatant[],g:
  // Protect an injured adjacent ally when it is more vulnerable than the soldier.
  return candidates.sort((l,r)=>l.currentHp/Math.max(1,l.maxHp)-r.currentHp/Math.max(1,r.maxHp)||(l.id===a.id?-1:r.id===a.id?1:l.id.localeCompare(r.id)))[0]?.id;
 }
-export function applyClockworkDefense(state:readonly Combatant[],change:StateChange):Combatant[]{
- const targetId=change.data.targetId;
- if(change.type!=='clockwork.defense'||change.source.id!==ACTIVATE_DEFENSES||targetId!==undefined&&typeof targetId!=='string')throw Error('Invalid Clockwork defense delta');
- const p=recipient(state,change.entityId,typeof targetId==='string'?targetId:undefined);
- if(!p)throw Error('Invalid Clockwork defense delta');
- const {a,t}=p;
- return state.map(c=>c.id===t.id?{...c,conditions:[...c.conditions,{name:'Clockwork Defenses',sourceId:ACTIVATE_DEFENSES,value:2,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]}:c);
-}
-export function createClockworkDefenseHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
- const valid=(state:readonly Combatant[],id:string,targetId?:string)=>{
-  const p=recipient(state,id,targetId);
-  return p&&id===g.turnOwnerId&&(p.a.id===p.t.id||!checkCreatureLine(p.a,p.t,g.tileMap,5,true).blocked)?p:undefined;
- };
- return {type:ACTIVATE_DEFENSES,validate(state,i){return valid(state,i.action.context.actorId,i.action.context.targetIds[0])?[]:[{code:'clockwork-defense-unavailable',ruleId:ACTIVATE_DEFENSES,message:'Reviewed soldier on its turn, adjacent recipient and no extended plate required',source}];},
- begin(state,i){const id=i.action.context.actorId,p=valid(state,id,i.action.context.targetIds[0]);if(!p)throw Error('Clockwork defense unavailable');
- return {status:'continue',changes:[{id:i.occurrenceId+':plate',type:'clockwork.defense',entityId:id,source,data:{targetId:p.t.id}}],events:[],trace:[{phase:'effect',ruleId:ACTIVATE_DEFENSES,outcome:'applied',detail:'+2 circumstance AC until next source turn or separation',source}]};}};
+/** Existing reviewed recipient admission, without a separate effect executor. */
+export function clockworkDefenseRecipient(state:readonly Combatant[],id:string,targetId:string,geometry?:StrikeGeometry):boolean{
+ const p=recipient(state,id,targetId);
+ return !!p&&(!geometry||id===geometry.turnOwnerId&&(p.a.id===p.t.id||!checkCreatureLine(p.a,p.t,geometry.tileMap,5,true).blocked));
 }

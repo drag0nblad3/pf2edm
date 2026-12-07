@@ -3,7 +3,7 @@ import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
 import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
 import { reconcileCombatTemporaryHp } from './combatTemporaryHp';
-import { CONDITION_TRANSITION, applyConditionTransition } from './conditionTransitions';
+import { CONDITION_TRANSITION, applyConditionTransition, applyTargetConditionTransition } from './conditionTransitions';
 import { agileGripAvailable } from './fighterStances';
 import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaumaturgeActions';
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
@@ -11,7 +11,7 @@ import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceAction
 import { applyAncestryActionChange } from './ancestryActions';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { applyEquipmentChange } from './equipmentActions';
-import { applyClockworkDefense, reconcileClockworkPlates } from './clockworkSoldier';
+import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
 import { applyMorayJaws } from './morayJaws';
@@ -39,7 +39,7 @@ import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { reconcileReachBoundConditions } from '../combat/conditionState';
-import { registry, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
+import { registry, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
 // The synchronous pilot owns combatant state only. Legacy reaction windows,
 // encounter geometry, and persistence remain outside this boundary.
@@ -131,7 +131,6 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
-  if(change.type==='clockwork.defense')return applyClockworkDefense(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='moray.pharyngeal-jaws')return applyMorayJaws(state,change);
   if(change.type==='mist.constrict'||change.type==='wolf.worry')return applyMistConstrict(state,change);
@@ -147,12 +146,11 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
   if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
   if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
-  if(change.type==='shield.devoted-guardian'){
-    const a=actorFor(state,change.entityId),t=typeof change.data.targetId==='string'?actorFor(state,change.data.targetId):undefined;
-    if(!a||!t||!devotedGuardianReady(a,t))throw Error('Devoted Guardian ward unavailable');
-    const value=a.shield!.name.trim().toLowerCase()==='tower shield'?2:1;
-    return state.map(c=>{const conditions=c.conditions.filter(k=>k.name!=='Devoted Guardian'||k.sourceId!==a.id);return c.id===t.id?{...c,conditions:addOrUpdateCondition(conditions,{name:'Devoted Guardian',value,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'})}:conditions.length!==c.conditions.length?{...c,conditions}:c;});
-  }
+  if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
+    return applyTargetConditionTransition(state,change,id=>registry.action(id),
+      (s,id,origin,target)=>id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
+       id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
+      (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
   if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change);
