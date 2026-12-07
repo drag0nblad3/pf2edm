@@ -6,13 +6,11 @@ import type {BoneArmorPlan} from './ruggedTravel';
 import {spendCombatReaction} from './combatReactionDebit';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
-import {reviewedBosunPike} from './bosunPike';
-import {meleeReachFt} from '../combat/sizeEffects';
+import {FORCED_STEP_EFFECT,applyPikeForcedStep} from './bosunPike';
 import {spendGuardBolt} from './guardWeapons';
 import {spendCarriedThrow,SCAVENGER_DAGGER_ID,ORC_JAVELIN_ID,DOCKHAND_BOTTLE_ID} from './dockhandBottle';
 import {isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
-import {getPf2eDistanceFt3D,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
 import {consumeMonsterHunterReward} from './monsterHunter';
 import {recordWeaponAttempt} from './weaponHistory';
 import {hasCondition,isShieldBroken,addOrUpdateCondition,removeCondition} from '../../combatEngine';
@@ -132,12 +130,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!condition?.name)throw Error('Missing critical condition');
    return state.map(c=>c.id===change.entityId?{...c,conditions:addOrUpdateCondition(c.conditions,condition,c.hasBravery)}:c);
  }
- if(change.type==='strike.pike-shift'){
-   const actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===change.entityId);
-   const weapon=actor&&reviewedBosunPike(actor);
-   if(!actor||!weapon||!target||target.defeated||target.x!==d.originX||target.y!==d.originY||target.zFt!==d.originZ||typeof d.x!=='number'||typeof d.y!=='number'||typeof d.zFt!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,d.x,d.y,d.zFt)!==5||!withinCreatureReach(actor,{...target,x:d.x,y:d.y,zFt:d.zFt},meleeReachFt(actor,weapon))||state.some(c=>c.id!==target.id&&!c.defeated&&footprintsOverlap(c,{...target,x:Number(d.x),y:Number(d.y)})))throw Error('Invalid pike reposition delta');
-   return state.map(c=>c.id===target.id?{...c,x:Number(d.x),y:Number(d.y),zFt:Number(d.zFt),conditions:removeCondition(c.conditions,'Taking Cover')}:c);
- }
+ if(change.type===FORCED_STEP_EFFECT)return applyPikeForcedStep(state,change);
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
  if(change.type==='strike.damage'){
    const tape=[...(d.recoveryDice as readonly number[])];
