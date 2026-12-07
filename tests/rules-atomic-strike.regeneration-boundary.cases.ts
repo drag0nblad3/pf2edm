@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {projectRegenerationReceiptClock} from '../src/lib/rules/integration/regenerationReceiptClock';
 import {bindEncounterRegeneration} from '../src/lib/rules/integration/nativeRegenerationAuthority';
 import census from '../src/data/compendium/regeneration-census.json';
 import type {Combatant} from '../src/types/pf2e';
@@ -38,6 +39,17 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
  assert.equal(fourth.snapshot.state[0].actionsRemaining,3);
  assert.deepEqual(fourth.snapshot.receipts.at(-1)?.changes[0].data.regenerationClock,[{actorId:recipient.id,turn:3}]);
  assert.deepEqual(executeEndTurn(fourth.snapshot,endTurnRequest('regen-enemy-end-two',enemy.id),{...g,round:2,turnOwnerId:enemy.id,regeneration:updated},third.snapshot.revision,{next:()=>{throw Error('Replay must not roll');}}).snapshot,fourth.snapshot);
+ const roster=[recipient.id,enemy.id];
+ const project=(snapshot:typeof start,owner:string,round:number)=>projectRegenerationReceiptClock(id,roster,[grant],snapshot,owner,round);
+ assert.deepEqual(project(start,recipient.id,1).recipientTurnIndices,authority.recipientTurnIndices);
+ assert.equal(project(first.snapshot,enemy.id,1).recipientTurnIndices.get(recipient.id),1);
+ assert.equal(project(second.snapshot,recipient.id,2).recipientTurnIndices.get(recipient.id),2);
+ assert.equal(project(fourth.snapshot,recipient.id,3).recipientTurnIndices.get(recipient.id),3);
+ assert.throws(()=>project({...fourth.snapshot,revision:fourth.snapshot.revision+1},recipient.id,3),/unrecorded/);
+ assert.throws(()=>project(fourth.snapshot,enemy.id,3),/initiative differs/);
+ assert.throws(()=>project({...fourth.snapshot,state:[...fourth.snapshot.state].reverse()},recipient.id,3),/roster/);
+ const receipts=fourth.snapshot.receipts.map((r,i)=>i===3?{...r,changes:r.changes.map(c=>({...c,data:{...c.data,regenerationClock:[{actorId:recipient.id,turn:99}]}}))}:r);
+ assert.throws(()=>project({...fourth.snapshot,receipts},recipient.id,3),/differs from derived clock/);
  const foreign={...authority,encounterId:'wrong'};
  assert.equal(previewEndTurn(start,request,{...g,regeneration:foreign}).allowed,false);
 }
