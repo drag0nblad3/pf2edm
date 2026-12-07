@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import catalog from '../src/data/compendium/runtime-monster-reload.json';
 import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
-import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,representedOptionalGrip} from '../scripts/primitive-reload-stock-wiring.mjs';
+import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,representedOptionalGrip,sharedPhysicalWeaponModes} from '../scripts/primitive-reload-stock-wiring.mjs';
 import {publishedReloadRequest,publishedReloadHistoryIssue,publishedPhysicalWeaponIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
@@ -41,6 +41,32 @@ assert.equal(representedOptionalGrip(wrongPredicate),false);
 const wrongSelector=structuredClone(alias[0]);wrongSelector.system.rules[1].selectors=['damage'];
 assert.equal(representedOptionalGrip(wrongSelector),false);
 assert.equal(catalog.records.some(r=>r.parentId===abbot.id),true);
+// Exact paired modes share one source item. The current compact importer
+// drops trait-only thrown range; do not promote either profile by ignoring it.
+for(const [parentId,physicalId,meleeId,thrownId] of [
+ ['pathfinder-npc-core:FBq4bqtKUBpJUCMU','s67Nnro2zsvUm1Io','WOzz2GaTFiLGMKlV','8qgPSrq5yQ1u9viJ'],
+ ['pathfinder-npc-core:MNb1Hjd2gKimnfvV','Q5SFRwPF55cicZ7k','nFYahNWZUkU0gnJ9','6sHclJAOjSOIHd1o'],
+]){
+ const root=roots.find(r=>r.id===parentId);assert.ok(root);
+ const item=root.items.find(i=>i.sourceId===physicalId);
+ const candidate=classifyReloadStock(root,root.items.find(i=>i.sourceId==='WFByucZQz0Q9slLk'));
+ assert.equal(candidate.stage,'stock-binding-candidate');
+ const review=reviewReloadInventory(root,candidate,strikeCounts);
+ const modes=review.mapping.find(i=>i.itemId===physicalId).sharedModes;
+ assert.equal(modes.rangeIncrementFt,10);
+ assert.deepEqual(modes.modes.map(m=>[m.kind,m.strikeId,m.imported]),[['melee',meleeId,true],['thrown',thrownId,false]]);
+ assert.ok(review.blockers.some(b=>b.reason==='shared-physical-weapon-mode-owner'));
+ assert.ok(review.blockers.some(b=>b.reason==='missing-runtime-strike-mode'));
+ assert.ok(review.blockers.some(b=>b.reason==='global-strike-id-collision'));
+ assert.equal(review.physicalItems,undefined);
+ assert.equal(catalog.records.some(r=>r.parentId===parentId),false);
+ const matches=physicalStrikeCandidates(root,item);
+ const wrong=structuredClone(matches);wrong.find(i=>i.sourceId===thrownId).system.traits.value=wrong.find(i=>i.sourceId===thrownId).system.traits.value.map(v=>v==='thrown-10'?'thrown-20':v);
+ assert.equal(sharedPhysicalWeaponModes(root,item,wrong,[]),undefined);
+ assert.equal(sharedPhysicalWeaponModes(root,item,[...matches,matches[0]],[]),undefined);
+ const wrongDamage=structuredClone(matches);Object.values(wrongDamage[0].system.damageRolls)[0].damageType='fire';
+ assert.equal(sharedPhysicalWeaponModes(root,item,wrongDamage,[]),undefined);
+}
 const verified=[],gripVerified=[];
 for(const profile of cases){
  const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
