@@ -1,0 +1,14 @@
+# Catalog-wide translated content wiring
+
+Run in a real checkout with the same pinned archive/localization materialization as the Primitive content database workflow:
+
+```sh
+bun tests/primitive-catalog-wiring.test.mjs
+bun scripts/primitive-catalog-wiring.mjs /path/to/primitive-content/content.jsonl /path/to/new-wiring-report
+```
+
+The existing workflow materializes the database and runs this command before the narrower gameplay sweeps. Its artifact includes `catalog-wiring/summary.json` and `catalog-wiring/sources.jsonl`. The latter is a streaming, exact source ID/fingerprint inventory with individual candidates, diagnostic drafts and failure details. No level cap. Original translation review keys group repeated work; these are not canonical cross-link counts. Reasons overlap and entry counts include individual components and graph attempts.
+
+This is a wiring candidate factory and failure queue, not an alternative interpreter or proof of complete runtime automation. It calls the existing primitive compiler, outcome owner linker, native binding registry and source modifier translator/RuleRegistry. Successful immediate bindings yield **partial** draft definitions; their disposable fixture review is never published, their eligibility ports cannot authorize gameplay, and their assumed ordinary-roll policy is not source approval. Passive prose, alternate ranks and orphan outcome branches are not promoted to free-standing actions. Structured rule families, acquisition, state and lifecycle lanes retain precise owner handoff tasks. The initial structured binding probe handles literal standalone feat FlatModifier rules using the existing translator; other families are reported, not silently emulated. Existing profile and gameplay sweeps still exercise their existing production paths.
+
+Use the summary batches to prioritize high-reuse gaps. Inspect exact row/entry evidence in sources.jsonl; fix general native contracts, rerun, compare equivalent source revisions and review groups. To activate production content, use the existing reviewed source bundle, ownership, resource, target, lifecycle and registration contracts with independent source approval and native gameplay tests. Never import the diagnostic partial drafts directly into production.
