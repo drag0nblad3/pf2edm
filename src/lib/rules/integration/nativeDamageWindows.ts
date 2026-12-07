@@ -16,6 +16,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
  * The event is scoped to one actual damage packet batch, not an action name. */
 export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0){
  let index=0;
+ const receipts=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
  return {
   protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller){
    const amount=packets.reduce((n,p)=>n+p.amount,0);
@@ -46,7 +47,15 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    }
    return {state:working,packets,phaseFamiliarResistance};
   },
-  used(){return index;},
+  record<T>(targetId:string,run:()=>T):T{
+   const first=index,result=run();
+   if(receipts.has(targetId))throw Error('Repeated damage recipient receipt');
+   receipts.set(targetId,{offset:offset+first,decisions:decisions.slice(first,index)});
+   return result;
+  },
+  receipt(targetId:string):Record<string,Json>{
+   const r=receipts.get(targetId);return r?{damageOffset:r.offset,damageDecisions:json(r.decisions)}:{};
+  },
   finish(){if(index!==decisions.length)throw Error('Unused damage responses');}
  };
 }
@@ -68,4 +77,10 @@ export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,dec
  const windows=history?.events.filter(e=>e.type==='damage.before'&&e.id.startsWith(decision.transactionId+':damage-window:'))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
+}
+
+export function damageWindowsForReceipt(request:ActionRequest,data:Readonly<Record<string,Json>>){
+ if(data.damageDecisions===undefined)return;
+ if(typeof data.damageOffset!=='number'||!Number.isSafeInteger(data.damageOffset)||data.damageOffset<0||!Array.isArray(data.damageDecisions))throw Error('Invalid damage window receipt');
+ return createDamageWindows(request,data.damageDecisions as unknown as readonly DamageDecision[],data.damageOffset);
 }

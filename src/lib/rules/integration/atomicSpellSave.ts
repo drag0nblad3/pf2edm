@@ -27,7 +27,7 @@ import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
-import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mitigationEventFields} from '../combat/attackVfx';
@@ -151,7 +151,6 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const sc=caster.spellcasters![plan.casterIndex],dc=resolveSpellDC(caster,sc.spellDC,sc.ability).total;
      const save=spell.saveType;
      const windows=g.defensiveWindows&&!g.reviewedAuras?createDamageWindows(request,decisions):undefined;
-     const perTargetProtection=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
      const batch=composeSaveBatch<ReturnType<typeof resolveSpellSave>,'immune'|'visibility',ReturnType<typeof settle>>(state,caster.id,planned.plan.targets,{
        check:(preEffect,origin,recipient,_plan,die)=>{
          const immune=spellEffectImmunity(recipient,spell);
@@ -170,10 +169,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
-         const offset=windows?.used()??0;
-         const settled=settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,windows);
-         if(windows)perTargetProtection.set(recipient.id,{offset,decisions:decisions.slice(offset,windows.used())});
-         return settled;
+         const run=()=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,windows);
+         return windows?windows.record(recipient.id,run):run();
        }
      },roll);
      windows?.finish();
@@ -183,8 +180,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        const target=actorFor(state,entry.recipient.id)!;
        const {check:result,basePackets:base,recoveryDice,settlement:preview}=entry;
        bloodDegree=result.degree;
-       const protection=perTargetProtection.get(target.id);
-       changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...(protection?{damageOffset:protection.offset,damageDecisions:json(protection.decisions)}:{})}});
+       changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...windows?.receipt(target.id)}});
        events.push(perTarget(target.id,'save','check.degree',{subjectId:target.id,degree:result.degree}));
        if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push(perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}));
        if('boneArmor' in preview)for(const hit of preview.boneArmor?.hits??[]){
@@ -218,7 +214,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      }
      if(change.type==='spell.save-outcome'){
        const tape=[...(change.data.recoveryDice as readonly number[])];
-       const windows=change.data.damageDecisions===undefined?undefined:createDamageWindows(request,change.data.damageDecisions as unknown as readonly DamageDecision[],Number(change.data.damageOffset));
+       const windows=damageWindowsForReceipt(request,change.data);
        const result=settle(state,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
          const n=tape.shift();
          if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
