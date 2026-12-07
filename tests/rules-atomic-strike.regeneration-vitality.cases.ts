@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {instantiateCreature} from '../src/lib/bestiary';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {wispFeedRequest} from '../src/lib/rules/integration/wispAbilities';
+import {wispRootId} from '../src/lib/rules/integration/wispSpellImmunity';
+import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {settleRegenerationActorBoundary} from '../src/lib/rules/integration/regeneration';
+import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+const placement=instantiateCreature({compendiumId:wispRootId,id:'regen-wisp',spawnX:1,spawnY:0});
+const encounter={...geometry.encounter,id:'regen-ordinary-healing',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,currentHp:20,maxHp:60,actionsRemaining:3};
+const victim={...hero,conditions:[{name:'Frightened' as const,value:1}]};
+const grant={recipientId:actor.id,sourceId:'fixture:wisp-regeneration',amount:5,deactivationTypes:['piercing'],activation:'active' as const};
+const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[actor.id,1]])};
+const ground={...geometry,encounter,strike:{...geometry.strike,encounter,turnOwnerId:actor.id,regeneration:authority}};
+const initial=initialCombatantSnapshot([actor,victim]);
+const request=wispFeedRequest('regen-feed',actor.id);
+const done=dispatchCombatAction(initial,request,0,ground,{next:()=>.5});
+assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+assert.equal(done.snapshot.state[0].currentHp,26);
+assert.equal(done.snapshot.state[0].actionsRemaining,2);
+assert.ok(done.snapshot.receipts[0].changes.some(c=>c.type==='primitive.native-healing'));
+assert.equal(replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},JSON.parse(JSON.stringify(done.snapshot)),actor.id,1,ground).committed.size,0);
+assert.equal(dispatchCombatAction(done.snapshot,{...request,id:'regen-feed-repeat'},done.snapshot.revision,ground,{next:()=>.5}).snapshot.revision,done.snapshot.revision);
+
+// Ordinary healing remains available while regeneration is suppressed. It
+// neither clears suppression nor replaces or advances the regeneration clock.
+const damaged=applyCombatDamage(initial.state,{targetId:actor.id,rawDamage:1,damageType:'piercing'},actor.id,()=>1,authority).state;
+const suppressions=damaged[0].regenerationState!.suppressions;
+assert.equal(suppressions[0].throughTurnEnd,2);
+const suppressed=initialCombatantSnapshot(damaged);
+const healed=dispatchCombatAction(suppressed,request,0,ground,{next:()=>.5});
+assert.ok(healed.route.route==='resolver'&&healed.route.result.status==='completed',JSON.stringify(healed.route));
+assert.equal(healed.snapshot.state[0].currentHp,damaged[0].currentHp+6);
+assert.deepEqual(healed.snapshot.state[0].regenerationState,damaged[0].regenerationState);
+const atEnd=settleRegenerationActorBoundary(healed.snapshot.state,[grant],actor.id,encounter.id,1,'end');
+const atStart=settleRegenerationActorBoundary(atEnd,[grant],actor.id,encounter.id,2,'start');
+assert.equal(atStart[0].currentHp,healed.snapshot.state[0].currentHp);
+console.log('Native ordinary healing preserves regeneration suppression and checkpoint ownership.');
