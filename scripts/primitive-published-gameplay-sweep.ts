@@ -9,9 +9,11 @@ import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/p
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,canRouteDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {spellTargetCount,resolveSpellTargetSelection} from '../src/lib/rules/integration/spellTargetSelection';
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {settleMidTurnStun} from '../src/lib/rules/integration/combatTurnSettlement';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
+import {saveRouteEvidence,summarizeSaveRouteEvidence} from './primitive-save-route-diagnostics.mjs';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
 // S1 batch expectations independently reviewed against the pinned archive's
@@ -46,7 +48,9 @@ type SweepRow={
  profiles?:{status:string}[];
 };
 
-const [, , input,output]=process.argv;
+const [, , input,output,mode]=process.argv;
+const expanded=mode==='--expanded';
+if(mode&&!expanded)throw Error('Unknown sweep mode');
 if(!input||!output)throw Error('Usage: bun scripts/primitive-published-gameplay-sweep.ts content.jsonl output.json');
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row] as const;}));
 const catalog=JSON.parse(readFileSync(new URL('../src/data/compendium/runtime-spell-save-rules.json',import.meta.url),'utf8'));
@@ -68,7 +72,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
  const row=JSON.parse(line) as SweepRow;
  if(row.type!=='spell'||row.parentId!==null)continue;
  const raw=archive.get(row.id),sys=raw?.system,traits=sys?.traits?.value??[];
- if(!raw||!Number.isSafeInteger(sys.level?.value)||sys.level.value>3||traits.includes('focus')||!sys.defense?.save||!sys.traits?.traditions?.includes('arcane'))continue;
+ if(!raw||!Number.isSafeInteger(sys.level?.value)||sys.level.value>3||traits.includes('focus')||!sys.defense?.save||!(expanded?sys.traits?.traditions?.some((t:string)=>['arcane','divine','primal','occult'].includes(t)):sys.traits?.traditions?.includes('arcane')))continue;
  const rank=traits.includes('cantrip')?0:sys.level.value,level=Math.max(1,2*rank-1);
  const baseClauses=(row.compositionReview?.layers??[]).filter(l=>l.sourceLayer==='base').flatMap(l=>l.segments.flatMap(s=>[...s.clauses,...Object.values(s.branches).flat()]));
  const plans=baseClauses.map(c=>compilePrimitiveSteps(c.steps));
@@ -77,9 +81,10 @@ for await(const line of readline.createInterface({input:createReadStream(input),
  try{
   const hit=lookupCompendiumSpell(raw.name);
   if(hit?.sourceId!==row.id){add(item,'source-identity','exact-compendium-source-unavailable');continue;}
-  const recommended=createRecommendedDraft('Wizard',level);
+  const tradition=expanded?['arcane','divine','primal','occult'].find(t=>sys.traits.traditions.includes(t))!:'arcane';
+  const recommended=createRecommendedDraft(({arcane:'Wizard',divine:'Cleric',primal:'Druid',occult:'Bard'} as Record<string,string>)[tradition],level);
   const picked=(names:string[])=>[raw.name,...names.filter(n=>n!==raw.name)];
-  const draft={...recommended,name:'Published batch '+raw.name,attachCompanion:false,
+  const draft={...recommended,...(expanded&&tradition==='primal'?{subclassName:'Storm Order'}:{}),name:'Published batch '+raw.name,attachCompanion:false,
    ...(rank===0?{selectedCantrips:picked(recommended.selectedCantrips)}:rank===1?{selectedRank1Spells:picked(recommended.selectedRank1Spells)}:rank===2?{selectedRank2Spells:picked(recommended.selectedRank2Spells)}:{selectedRank3Spells:picked(recommended.selectedRank3Spells)})};
   const sheet=buildCharacterSheetFromDraft(draft);
   // Long-range burst cohort: actual reachable aim outside the caster's
@@ -87,25 +92,62 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const targetX=S2[row.id]&&sys.area?.type==='burst'?7:2;
   const encounter:CombatEncounterData={id:'primitive-batch:'+row.id,title:'Published spell batch',subtitle:'Coverage',description:'Unmodified published creature and prepared spell',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
    instantiateCreature({compendiumId:wolf.id,id:'batch-target',spawnX:targetX,spawnY:1}),
-   instantiateCreature({compendiumId:wolf.id,id:'batch-peer',spawnX:targetX+1,spawnY:1}),
+   instantiateCreature({compendiumId:wolf.id,id:'batch-peer',spawnX:expanded&&sys.area?.type==='emanation'?1:targetX+1,spawnY:expanded&&sys.area?.type==='emanation'?2:1}),
    instantiateCreature({compendiumId:wolf.id,id:'batch-outside',spawnX:9,spawnY:9})]};
   const actors=initializeCombatants([sheet],encounter,[]),caster=actors.find(a=>a.side==='pc'),target=actors.find(a=>a.side==='enemy'&&a.x===targetX);
   if(!caster||!target){add(item,'acquisition','missing-encounter-participant');continue;}
-  const option=buildCastOptions(caster).find(o=>o.spell.name===raw.name&&!o.bondedRecall&&(rank===0?o.kind==='cantrip':o.kind==='prepared'&&o.defaultRank===rank));
+  const option=buildCastOptions(caster).find(o=>o.spell.name===raw.name&&!o.bondedRecall&&(rank===0?o.kind==='cantrip':(expanded||o.kind==='prepared')&&o.defaultRank===rank));
   if(!option?.usable){add(item,'acquisition','no-native-prepared-cast-option');continue;}
-  const spell=option.spell,materialized={...item,manualOnly:spell.manualOnly,ruleStatus:spell.ruleStatus,targetType:spell.targetType,reviewedDirectRoute:reviewedAtomicDirectSaveSource(spell,caster.level)===row.id};
+  const spell=option.spell,materialized={...item,manualOnly:spell.manualOnly,ruleStatus:spell.ruleStatus,targetType:spell.targetType,reviewedDirectRoute:reviewedAtomicDirectSaveSource(spell,caster.level)===row.id,fixture:{className:draft.className,subclassName:draft.subclassName,tradition,companionCount:actors.filter(a=>a.masterCombatantId).length},mechanicalEvidence:saveRouteEvidence(raw,row,spell,plans,reviewedAtomicDirectSaveSource(spell,caster.level)===row.id)};
   const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
   const snapshot=initialCombatantSnapshot(actors);
   if(spell.actions!==1&&spell.actions!==2&&spell.actions!==3){add(materialized,'route','variable-or-non-action-cast');continue;}
   const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:spell.actions};
-  const request=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)?
-    areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
+  let request=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)?
+    areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='emanation'?undefined:spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
     directSaveSpellRequest('batch:'+row.id,selection,target.id);
-  if(!request){add(materialized,'targeting','no-authorized-target-plan');continue;}
+  const areaType=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType);
+  const describeTargets=(ids:readonly string[])=>ids.map(id=>{
+   const a=actors.find(a=>a.id===id);
+   return {id,side:a?.side,x:a?.x,y:a?.y,linked:Boolean(a?.masterCombatantId||a?.companionKind)};
+  });
+  const initialTargets=describeTargets(request?.targetIds??[]);
+  let aimAttempts=areaType?1:0,nonemptyPlans=request?.targetIds.length?1:0;
+  if(expanded&&areaType&&spell.targetType!=='emanation'&&(!initialTargets.some(a=>a.side==='enemy')||initialTargets.some(a=>a.linked||a.side!=='enemy'))){
+   // Bounded, deterministic search over the real board. No actors are moved,
+   // no legality guard is bypassed, and the original plan stays in the report.
+   const score=(ids:readonly string[])=>{
+    const list=describeTargets(ids);
+    return [list.filter(a=>a.side==='enemy').length?1:0,-list.filter(a=>a.linked).length,-list.filter(a=>a.side!=='enemy').length,list.filter(a=>a.side==='enemy').length];
+   };
+   const better=(a:number[],b:number[])=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]>b[i];}return false;};
+   let best=request?score(request.targetIds):[-1,0,0,0];
+   for(let y=0;y<encounter.gridHeight;y++)for(let x=0;x<encounter.gridWidth;x++){
+    aimAttempts++;
+    const candidate=areaSaveSpellRequest('batch:'+row.id,selection,{x,y},actors,spell,g);
+    if(!candidate?.targetIds.length)continue;
+    nonemptyPlans++;
+    const candidateScore=score(candidate.targetIds);
+    if(better(candidateScore,best)){request=candidate;best=candidateScore;}
+   }
+  }
+  if(expanded&&spell.targetType==='multiEnemy'){
+   const peer=actors.find(a=>a.side==='enemy'&&a.id!==target.id&&a.x===targetX+1);
+   const count=spellTargetCount(spell);
+   if(peer&&count&&count.min<=2&&count.max>=2){
+    const ids=[target.id,peer.id];
+    if(resolveSpellTargetSelection(caster,spell,ids,actors,spell.rangeFt,encounter,g.tileMap).ok)request=directSaveSpellRequest('batch:'+row.id,selection,ids);
+   }
+  }
+  const targeting={shape:spell.targetType,rangeFt:spell.rangeFt,areaRadiusFt:spell.areaRadiusFt,aimAttempts,nonemptyPlans,initialTargets,
+   selectedAim:request?.choices&&typeof request.choices.aimX==='number'&&typeof request.choices.aimY==='number'?{x:request.choices.aimX,y:request.choices.aimY}:null,
+   selectedTargets:describeTargets(request?.targetIds??[]),participants:describeTargets(actors.map(a=>a.id))};
+  const evidence={...materialized,targeting};
+  if(!request){add(evidence,'targeting','no-authorized-target-plan');continue;}
   const preview=previewDirectSaveSpell(snapshot,request,g);
-  if(!preview.allowed){add({...materialized,issues:preview.issues},'route',preview.issues[0]?.message??'preview-rejected');continue;}
-  if(!canRouteDirectSaveSpell(snapshot,request,g,spell)){add(materialized,'route','board-ownership-rejected');continue;}
-  if(request.targetIds.length===0){add(materialized,'targeting','no-hit-in-test-geometry');continue;}
+  if(!preview.allowed){add({...evidence,issues:preview.issues},'route',preview.issues[0]?.message??'preview-rejected');continue;}
+  if(!canRouteDirectSaveSpell(snapshot,request,g,spell)){add(evidence,'route','board-ownership-rejected');continue;}
+  if(request.targetIds.length===0){add(evidence,'targeting','no-hit-in-test-geometry');continue;}
   const trials=[];
   let reason:string|undefined;
   const batch=S1[row.id]??S2[row.id];
@@ -117,14 +159,14 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const batchDice=batch&&batchTarget&&stat&&typeof dc==='number'?degrees.map((_d,i)=>Array.from({length:20},(_,j)=>j+1).find(n=>degreeIndex(n,batchTarget.saves[stat],dc)===i)):[];
   if(batch&&(!same(spell.damageComponents?.map(d=>d.formula),batch.formulas)||!same(spell.damageComponents?.map(d=>d.type),batch.types)||
      spell.rank!==batch.rank||spell.name!==batch.name||batchDice.some(n=>n===undefined)||batchDice.length!==4)){
-   add(materialized,'execution','S1-source-profile-or-degree-coverage');continue;
+   add(evidence,'execution','S1-source-profile-or-degree-coverage');continue;
   }
   if(batch&&degrees.some((degree,i)=>{
     const o=spell.saveOutcomes?.[degree];
     return !o||o.damageMultiplier!==[2,1,0.5,0][i]||
       !same(o.conditions.map(c=>c.value===undefined?[c.name]:[c.name,c.value]),batch.conditions[i])||
       !same((o.persistent??[]).map(p=>[p.formula,p.type]),batch.persistent[i]);
-  })){add(materialized,'execution','S1-reviewed-outcome-mismatch');continue;}
+  })){add(evidence,'execution','S1-reviewed-outcome-mismatch');continue;}
   for(const natural of [...new Set([1,10,20,...batchDice.filter((n):n is number=>n!==undefined)])]){
    const before=JSON.stringify(snapshot);
    const tx={...request,id:request.id+':'+natural};
@@ -169,15 +211,15 @@ for await(const line of readline.createInterface({input:createReadStream(input),
    if(replay.status!=='replayed'||JSON.stringify(replay.snapshot)!==JSON.stringify(result.snapshot)){reason='replay-invariant';break;}
    trials.push({natural,draws,degrees:saves.map(e=>({recipient:e.data.subjectId,degree:e.data.degree})),damageEvents:result.receipt.events.filter(e=>e.type==='damage.after').length,conditionEvents:result.receipt.events.filter(e=>e.type==='condition.apply').length});
   }
-  if(reason){add({...materialized,trials},'execution',reason);continue;}
-  add({...materialized,trials,...(batch?{s1FourDegrees:true}:{})},'gateway-executed');
+  if(reason){add({...evidence,trials},'execution',reason);continue;}
+  add({...evidence,trials,...(batch?{s1FourDegrees:true}:{})},'gateway-executed');
  }catch(error){add(item,'exception',String(error instanceof Error?error.message:error).replace(/\s+/g,' ').slice(0,240));}
 }
 const stages:Record<string,number>={};
 for(const r of rows)stages[String(r.stage)]=(stages[String(r.stage)]??0)+1;
-const result={schemaVersion:1,scope:'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+const result={schemaVersion:1,scope:expanded?'Published root save spells across four traditions at base rank <=3, excluding focus; one deterministic native caster per source, bounded alternative board aims when the initial plan misses hostiles or includes allies/linked actors, multi-target selection and exact geometry evidence. Actual gateway and replay, not universal spell correctness.':'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,mechanicalBacklog:summarizeSaveRouteEvidence(rows),batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
 writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
-console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total:result.total,stages,batches:result.batches,executed:rows.filter(r=>r.stage==='gateway-executed').map(r=>({id:r.id,name:r.name,rank:r.rank,translation:r.translation}))}));
+console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total:result.total,stages,batches:result.batches,mechanicalBacklog:{blocked:result.mechanicalBacklog.blocked,withEvidence:result.mechanicalBacklog.withEvidence,withoutEvidence:result.mechanicalBacklog.withoutEvidence,buckets:result.mechanicalBacklog.buckets.slice(0,25)},executed:rows.filter(r=>r.stage==='gateway-executed').slice(0,expanded?40:rows.length).map(r=>({id:r.id,name:r.name,rank:r.rank,translation:r.translation}))}));
 
 // A diagnostic sweep must retain all failures. This separate expectation gate
 // prevents promotion of the S1 cohort unless every independently reviewed
@@ -185,8 +227,8 @@ console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total
 const expected=Object.keys(S1),successful=new Set(rows.filter(r=>r.stage==='gateway-executed'&&r.s1FourDegrees===true).map(r=>r.id));
 const missing=expected.filter(id=>!successful.has(id));
 console.log('S1_BATCH_VERIFICATION '+JSON.stringify({expected:expected.length,passed:expected.length-missing.length,missing}));
-if(missing.length)throw Error('S1 batch did not complete: '+missing.join(', '));
+if(!expanded&&missing.length)throw Error('S1 batch did not complete: '+missing.join(', '));
 
 const expectedS2=Object.keys(S2),missingS2=expectedS2.filter(id=>!successful.has(id));
 console.log('S2_BATCH_VERIFICATION '+JSON.stringify({expected:expectedS2.length,passed:expectedS2.length-missingS2.length,missing:missingS2,failures:rows.filter(r=>missingS2.includes(String(r.id))).map(r=>({id:r.id,stage:r.stage,reason:r.reason}))}));
-if(missingS2.length)throw Error('S2 batch did not complete: '+missingS2.join(', '));
+if(!expanded&&missingS2.length)throw Error('S2 batch did not complete: '+missingS2.join(', '));
