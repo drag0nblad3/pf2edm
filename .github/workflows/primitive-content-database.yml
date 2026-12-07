@@ -54,6 +54,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/primitive-content-database.test.mjs tests/primitive-mechanical-catalog.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs tests/primitive-batch-backlog.test.mjs tests/primitive-outcome-census.test.mjs tests/primitive-rank-binding.test.mjs
       - uses: oven-sh/setup-bun@v2
+      - run: node tests/primitive-wiring-remaining.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/primitive-canonical-wiring.test.mjs
       - run: bun tests/primitive-execution-wiring.test.mjs
@@ -90,6 +91,7 @@ jobs:
       - run: bun scripts/primitive-translated-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/translated-native-sweep.json"
       - run: bun scripts/primitive-published-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/published-gameplay-sweep.json"
       - run: bun scripts/primitive-published-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/expanded-gameplay-sweep.json" --expanded
+      - run: node scripts/primitive-wiring-remaining.mjs "$RUNNER_TEMP/primitive-content" "$RUNNER_TEMP/primitive-content/wiring-remaining"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
