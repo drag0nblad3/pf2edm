@@ -1,0 +1,1288 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        13000,
+        13004
+      ],
+      [
+        13019,
+        13025
+      ],
+      [
+        13084,
+        13085
+      ],
+      [
+        13092,
+        13094
+      ],
+      [
+        13135,
+        13137
+      ],
+      [
+        13147,
+        13151
+      ],
+      [
+        13180,
+        13181
+      ],
+      [
+        13210,
+        13212
+      ],
+      [
+        13220,
+        13221
+      ],
+      [
+        13280,
+        13285
+      ],
+      [
+        13291,
+        13292
+      ],
+      [
+        13301,
+        13303
+      ],
+      [
+        13316,
+        13317
+      ],
+      [
+        13339,
+        13341
+      ],
+      [
+        13342,
+        13343
+      ],
+      [
+        13411,
+        13412
+      ],
+      [
+        13413,
+        13416
+      ],
+      [
+        13444,
+        13446
+      ],
+      [
+        13483,
+        13488
+      ],
+      [
+        13516,
+        13517
+      ],
+      [
+        13518,
+        13520
+      ],
+      [
+        13533,
+        13536
+      ],
+      [
+        13581,
+        13585
+      ],
+      [
+        13589,
+        13591
+      ],
+      [
+        13603,
+        13605
+      ],
+      [
+        13627,
+        13628
+      ],
+      [
+        13633,
+        13636
+      ],
+      [
+        13640,
+        13643
+      ],
+      [
+        13664,
+        13666
+      ],
+      [
+        13669,
+        13672
+      ],
+      [
+        13701,
+        13703
+      ],
+      [
+        13709,
+        13711
+      ],
+      [
+        13809,
+        13810
+      ],
+      [
+        13819,
+        13820
+      ],
+      [
+        13822,
+        13823
+      ],
+      [
+        13855,
+        13856
+      ],
+      [
+        13870,
+        13873
+      ],
+      [
+        13889,
+        13891
+      ],
+      [
+        13894,
+        13895
+      ],
+      [
+        13909,
+        13910
+      ],
+      [
+        13917,
+        13918
+      ],
+      [
+        13926,
+        13928
+      ],
+      [
+        13980,
+        13981
+      ],
+      [
+        13982,
+        13984
+      ],
+      [
+        13996,
+        13998
+      ],
+      [
+        14009,
+        14010
+      ],
+      [
+        14029,
+        14031
+      ],
+      [
+        14057,
+        14058
+      ],
+      [
+        14070,
+        14071
+      ],
+      [
+        14093,
+        14094
+      ],
+      [
+        14100,
+        14101
+      ],
+      [
+        14110,
+        14112
+      ],
+      [
+        14115,
+        14117
+      ],
+      [
+        14121,
+        14122
+      ],
+      [
+        14155,
+        14157
+      ],
+      [
+        14177,
+        14180
+      ],
+      [
+        14227,
+        14229
+      ],
+      [
+        14241,
+        14242
+      ],
+      [
+        14258,
+        14259
+      ],
+      [
+        14296,
+        14299
+      ],
+      [
+        14320,
+        14324
+      ],
+      [
+        14381,
+        14384
+      ],
+      [
+        14416,
+        14417
+      ],
+      [
+        14418,
+        14419
+      ],
+      [
+        14423,
+        14425
+      ],
+      [
+        14441,
+        14442
+      ],
+      [
+        14491,
+        14493
+      ],
+      [
+        14518,
+        14519
+      ],
+      [
+        14520,
+        14521
+      ],
+      [
+        14565,
+        14567
+      ],
+      [
+        14577,
+        14578
+      ],
+      [
+        14585,
+        14586
+      ],
+      [
+        14633,
+        14634
+      ],
+      [
+        14662,
+        14664
+      ],
+      [
+        14666,
+        14667
+      ],
+      [
+        14722,
+        14723
+      ],
+      [
+        14731,
+        14732
+      ],
+      [
+        14739,
+        14740
+      ],
+      [
+        14754,
+        14755
+      ],
+      [
+        14756,
+        14757
+      ],
+      [
+        14794,
+        14795
+      ],
+      [
+        14796,
+        14797
+      ],
+      [
+        14804,
+        14808
+      ],
+      [
+        14823,
+        14824
+      ],
+      [
+        14830,
+        14831
+      ],
+      [
+        14860,
+        14861
+      ],
+      [
+        14868,
+        14869
+      ],
+      [
+        14875,
+        14876
+      ],
+      [
+        14917,
+        14920
+      ],
+      [
+        14934,
+        14935
+      ],
+      [
+        14968,
+        14969
+      ],
+      [
+        14971,
+        14976
+      ],
+      [
+        14979,
+        14980
+      ],
+      [
+        14995,
+        15000
+      ]
+    ],
+    "occurrences": 175,
+    "lowOccurrences": 175,
+    "definitions": 107,
+    "groupManifestSha256": "ebe2f9d9f80b1b4bc30644772866dcd886ab79114bf17321c4db8da806be4dbf"
+  },
+  "decisions": [
+    [
+      [
+        13000
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Forge aura failed Fort16 Fatigued while inside; heat immunity/fire resistance exempt."
+    ],
+    [
+      [
+        13001,
+        13002,
+        13003
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Successful Grapple/Reposition/Shove adds 1d6 fire; Strike extra damage already included."
+    ],
+    [
+      [
+        13019
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Natural Invisible within sight of bound home, may selectively reveal."
+    ],
+    [
+      [
+        13020
+      ],
+      "mechanical-dependency",
+      "condition.remove / vitality.recovery",
+      "Mending restores item HP per rank and removes Broken past threshold, not destroyed item."
+    ],
+    [
+      [
+        13021,
+        13022,
+        13023,
+        13024
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Craft/Earn Income/Repair/Subsist in bound home +2 friendly or -2 unfriendly."
+    ],
+    [
+      [
+        13084
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Enemy within reach of kinmate and another strix off-guard to all strix."
+    ],
+    [
+      [
+        13092
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Critical Trip flips crab."
+    ],
+    [
+      [
+        13093
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Flipped crab off-guard AC penalty -4 instead of -2."
+    ],
+    [
+      [
+        13135
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Inhabited vessel jaws Strike gains Grab rider."
+    ],
+    [
+      [
+        13136
+      ],
+      "mechanical-constraint",
+      "composition.requirement / vitality.recovery",
+      "Broken bonded vessel must be repaired before cub reforms 3d4 days."
+    ],
+    [
+      [
+        13147,
+        13148
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Puppetmaster requires living Small/Medium unconscious or restrained by incutilis."
+    ],
+    [
+      [
+        13149,
+        13445,
+        13487,
+        13533,
+        13535,
+        13627,
+        14156,
+        14323,
+        14722,
+        14998
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Isolated linked effect requires parent trigger, target, branch and duration equivalence check, no automatic additional application."
+    ],
+    [
+      [
+        13150
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Abandon living puppet unconscious with 24h immunity to same incutilis."
+    ],
+    [
+      [
+        13180
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Mass Wriggle failed Will15 Frightened1."
+    ],
+    [
+      [
+        13210,
+        13702
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Unconscious ends rage, retain specific other end triggers and cooldown."
+    ],
+    [
+      [
+        13211,
+        13701
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Rage concentrate actions forbidden except Seek."
+    ],
+    [
+      [
+        13220,
+        14868
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Rolling Charge jaws Strike after two Strides gains Knockdown."
+    ],
+    [
+      [
+        13280,
+        13281
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Kappa prone Reflex15 or unconscious automatically spills head bowl."
+    ],
+    [
+      [
+        13282,
+        13283,
+        13284
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Grabbed/restrained/stunned kappa eligible for one-action Athletics vs Fort spill."
+    ],
+    [
+      [
+        13291
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Blood Drain deals any damage causes Drained1 until any healing."
+    ],
+    [
+      [
+        13301,
+        14381
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Feign Death collapsed actor off-guard, mind-only actions allowed; others end."
+    ],
+    [
+      [
+        13302
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / movement.footprint",
+      "Own tail-grabbed Small/Tiny creature dragged during Stride."
+    ],
+    [
+      [
+        13316,
+        14971
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Slayer subjected to Mariner Curse Will17, ends calm-sea burial or week."
+    ],
+    [
+      [
+        13339,
+        13340,
+        14227,
+        14228
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Grabbed or off-guard target -2 save vs breath/gasp."
+    ],
+    [
+      [
+        13342
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Poison Gasp failure Enfeebled1 round plus poison damage."
+    ],
+    [
+      [
+        13411
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Reduce newly gained Frightened by one."
+    ],
+    [
+      [
+        13413,
+        13414
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "No off-guard while Balancing."
+    ],
+    [
+      [
+        13415
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Acrobatics alternative to Reflex Grab Edge."
+    ],
+    [
+      [
+        13444
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.action-adjustment",
+      "Group Impression compares one Diplomacy check to up to four Will DCs."
+    ],
+    [
+      [
+        13483,
+        14423,
+        14662
+      ],
+      "mechanical-constraint",
+      "composition.predicate / detection.observer-state",
+      "Existing frightened gates off-guard to specific owner; no frightened application."
+    ],
+    [
+      [
+        13484,
+        14424,
+        14663
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Frightened creatures off-guard to bandit/guard/enforcer respectively."
+    ],
+    [
+      [
+        13485,
+        13486
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.requirement",
+      "Object disguise only found by active Search/Seek vs camoufleur Stealth DC."
+    ],
+    [
+      [
+        13516,
+        13909,
+        13982,
+        14416,
+        14520,
+        14577,
+        14754,
+        14794
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Brutal Beating damaging crit Frightened1 and optional push up to 10ft."
+    ],
+    [
+      [
+        13518
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Combat Grab hit grabs until next turn end or Escape."
+    ],
+    [
+      [
+        13519
+      ],
+      "mechanical-constraint",
+      "condition.remove / composition.event-trigger",
+      "Escape ends Combat Grab early."
+    ],
+    [
+      [
+        13534
+      ],
+      "mechanical-constraint",
+      "condition.adjust / composition.predicate",
+      "Debtor frightened floor1 while in loan shark aura, separate Will DC penalty."
+    ],
+    [
+      [
+        13581
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Spice Mix Dazzled until Interact clears."
+    ],
+    [
+      [
+        13582
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Angry Rant ally Quickened round, extra action restricted movement/interact/food tasks."
+    ],
+    [
+      [
+        13583
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Angry Rant ally Frightened1 alongside Quickened."
+    ],
+    [
+      [
+        13584
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Angry Rant enemy critical failure Frightened2 plus doubled mental damage."
+    ],
+    [
+      [
+        13589,
+        13590,
+        14093
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.suppression",
+      "Sentry Strike ignores concealed/lesser/standard cover and reduces greater to standard."
+    ],
+    [
+      [
+        13603,
+        13604
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed trap save Immobilized and Off-Guard round plus bleed."
+    ],
+    [
+      [
+        13633
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.predicate",
+      "False Blessing Religion15 or witness Deception attempts deity first-rank spell, Phantom Pain for Zon-Kuthon."
+    ],
+    [
+      [
+        13634,
+        13635
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical success casts then Stunned action cost minus1; crit failure no cast, mental damage and Stunned1."
+    ],
+    [
+      [
+        13640,
+        13641,
+        13642
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Treat Disease/Poison/Wounds crit failure becomes failure."
+    ],
+    [
+      [
+        13664,
+        13665
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Successful Drone Performance vs observer Will Fascinated and off-guard round."
+    ],
+    [
+      [
+        13669
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Flick Ink failed Reflex18 blinded before attack, through next turn end or successful rub-eye save."
+    ],
+    [
+      [
+        13670,
+        13671
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Cry of Ages failed Will17 Frightened1, crit also Stupefied1 minute; immunity minute."
+    ],
+    [
+      [
+        13709,
+        13710
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.item-mutation",
+      "Restrained or unconscious ends juggle and drops all items."
+    ],
+    [
+      [
+        13809,
+        13996
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Pitfall Grab Edge reaction avoids fall, use listed DC."
+    ],
+    [
+      [
+        13819
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Blazing Talon hit permits free Grab."
+    ],
+    [
+      [
+        13822
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Explosive Deathdrop success damage and lands prone in chosen adjacent unoccupied space."
+    ],
+    [
+      [
+        13855
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Storm Smite crit failure Deafened round."
+    ],
+    [
+      [
+        13870
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Failed Thrum Fascinated, all actions approach avoiding obvious hazards; adjacent stays still."
+    ],
+    [
+      [
+        13871
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Feed Thoughts humanoid within reach willing, unconscious or Thrum-fascinated."
+    ],
+    [
+      [
+        13872
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Feed Thoughts failed Fort18 Stupefied1 plus damage; crit double damage, no end fascination."
+    ],
+    [
+      [
+        13889
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Screeching Talon failed Fort16 Deafened round."
+    ],
+    [
+      [
+        13890,
+        14121
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Brutish Shove eligible hit off-guard through current turn end, auto shove separate."
+    ],
+    [
+      [
+        13894
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Trash Sickened1 unless Fort18 save negates."
+    ],
+    [
+      [
+        13917
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Luring Whispers failure Confused round or crit 1d6+1 rounds."
+    ],
+    [
+      [
+        13926,
+        13927
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Throw Drink failed Fort18 Dazzled round or crit Blinded instead; Interact ends."
+    ],
+    [
+      [
+        13980,
+        14418,
+        14518,
+        14756,
+        14796
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Snagging Strike hit off-guard until next turn start or target leaves reach."
+    ],
+    [
+      [
+        13983
+      ],
+      "mechanical-constraint",
+      "spell.cast / vitality.healing",
+      "Harm damages living, caster recovers spell rank HP."
+    ],
+    [
+      [
+        13997
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / movement.footprint",
+      "Pit Climb DC18."
+    ],
+    [
+      [
+        14009
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Berserk Slam hit extra damage and prone."
+    ],
+    [
+      [
+        14029
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Cheap Shot extra1d4 precision vs already Blinded."
+    ],
+    [
+      [
+        14030
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dirty Trick success piercing and blinded round."
+    ],
+    [
+      [
+        14057
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Mummy shambler permanently Slowed1, no reactions."
+    ],
+    [
+      [
+        14070
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Nonboggard croak aura failed Will18 Frightened1."
+    ],
+    [
+      [
+        14100
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Filth Wave crit failure additionally prone; speed penalty cleaned separately."
+    ],
+    [
+      [
+        14110,
+        14111
+      ],
+      "mechanical-constraint",
+      "composition.suppression / vitality.recovery",
+      "Filth fever Sickened and Unconscious do not improve naturally until cured."
+    ],
+    [
+      [
+        14115,
+        14116
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Constrict only own grabbed/restrained creatures, basic Fort per target."
+    ],
+    [
+      [
+        14155
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Bushwhack Stride10 then Grapple undetected observer; success fist damage."
+    ],
+    [
+      [
+        14177
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Flare failure Dazzled round."
+    ],
+    [
+      [
+        14178,
+        14179
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Flare crit failure Blinded round then Dazzled round, sequential."
+    ],
+    [
+      [
+        14241
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Grasping Bites crit success grabbed through next turn end plus prone and damage."
+    ],
+    [
+      [
+        14258
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Eruption crit failure Fleeing round plus Frightened2."
+    ],
+    [
+      [
+        14296,
+        14297,
+        14298
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "Invisible self spell becomes undetected to all, detected observers transition hidden; ends after hostile action."
+    ],
+    [
+      [
+        14320
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.target-eligibility",
+      "Grab larger creature triggers attachment."
+    ],
+    [
+      [
+        14321
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Attached grabbed target not immobilized; carries grindylow."
+    ],
+    [
+      [
+        14322
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Grindylow off-guard while attached, separate size-based speed penalty on target."
+    ],
+    [
+      [
+        14382,
+        14383
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Successful Seek Perception or RK Medicine DC18 detects feigned death."
+    ],
+    [
+      [
+        14441
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Trap jaws immobilize until disabled or Force Open14, crit failure tighter trap damage."
+    ],
+    [
+      [
+        14491
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Enchanting Beat failure Slowed1/fascinated while hearing within30ft, cannot willingly leave."
+    ],
+    [
+      [
+        14492
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "After metronome stops target Fatigued hour."
+    ],
+    [
+      [
+        14565,
+        14566
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moan living within15ft Will18 failure Frightened1 crit2; success immunity minute."
+    ],
+    [
+      [
+        14585
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moon Frenzy end at moonset/sunrise Fatigued2d4 hours."
+    ],
+    [
+      [
+        14633
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Panicked Flutter failure Dazzled round."
+    ],
+    [
+      [
+        14666
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Temporal Shudder crit failure Slowed1 round."
+    ],
+    [
+      [
+        14731
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Piercing/slashing vs off-guard adds persistent bleed1."
+    ],
+    [
+      [
+        14739,
+        14875
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Wayfinder activation rank1 Light targets itself."
+    ],
+    [
+      [
+        14804,
+        14805
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Gaze failure frightened1/slowed1 round, crit frightened2/slowed1 minute."
+    ],
+    [
+      [
+        14806,
+        14807
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Nightmarish Wounds Fort17 failure Stupefied1 day; crit or repeat failed save Stupefied2 day."
+    ],
+    [
+      [
+        14823,
+        14830
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Necromantic Discharge success half damage and Enfeebled1 hour."
+    ],
+    [
+      [
+        14860
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Redact or other text-erasing spell triggers Will18 or death; not granted spell."
+    ],
+    [
+      [
+        14917
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sedation success Stupefied1 minute."
+    ],
+    [
+      [
+        14918,
+        14919
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sedation failure Stupefied1 hour and Unconscious, no prone/drop, normal wake or automatic minute."
+    ],
+    [
+      [
+        14934,
+        14979
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Death Roll jaws hit grabbed target prone; miss releases."
+    ],
+    [
+      [
+        14968
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Pepper Explosion critical failure Sickened1 plus full poison damage."
+    ],
+    [
+      [
+        14972,
+        14973
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.branch",
+      "Breath Weapon distinct branches apply Charm or Sleep spell effects; no extra casting."
+    ],
+    [
+      [
+        14974,
+        14975
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Euphoria branch Stupefied2 and Slowed1 minute."
+    ],
+    [
+      [
+        14995,
+        14996,
+        14999
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "End turn in Churning Gaze Fort18 failure Sickened1 crit2, crit success immunity24h."
+    ],
+    [
+      [
+        14997
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "No adjacent <=90-degree structural angle suppresses resistance and Sickened1 cannot recover until adjacent."
+    ]
+  ]
+}
