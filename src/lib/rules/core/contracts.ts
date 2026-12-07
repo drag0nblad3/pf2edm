@@ -249,7 +249,16 @@ export interface RuleDamageDice {
   readonly criticalOnly: boolean;
   readonly doubleOnCritical?: boolean;
 }
+/** A bound damage defense candidate, not a second mitigation operation. */
+export interface RuleDamageDefense {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly kind: 'resistance' | 'weakness';
+  readonly require: readonly string[];
+  readonly value: number;
+}
 export interface RuleContributions {
+  readonly damageDefenses?: readonly RuleDamageDefense[];
   readonly damageDice?: readonly RuleDamageDice[];
   readonly rollOptions?: readonly RuleRollOption[];
   readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
