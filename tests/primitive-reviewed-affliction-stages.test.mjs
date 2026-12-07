@@ -168,7 +168,7 @@ for(const p of profiles){
 console.log('All eight reviewed afflictions settle campaign-clock onset/save transactions with native Fortitude, receipts and recovery replay');
 
 import {commitResolution} from '../src/lib/rules/core/transactions.ts';
-import {prepareReviewedAfflictionExposure,projectReviewedAfflictionCheckpoint,validateReviewedAfflictionCheckpoint,nextReviewedAfflictionBoundary} from '../src/lib/rules/integration/reviewedAfflictionCheckpoint.ts';
+import {prepareReviewedAfflictionExposure,projectReviewedAfflictionCheckpoint,validateReviewedAfflictionCheckpoint,nextReviewedAfflictionBoundary,reviewedAfflictionCensus} from '../src/lib/rules/integration/reviewedAfflictionCheckpoint.ts';
 for(const p of profiles){
  const before={revision:0,receipts:[],state:initial.map(a=>({...a,saves:{fortitude:50,reflex:0,will:0},weapons:[]}))};
  const exposure={before,request:{id:'exposure',actionId:'fixture-native-exposure',actorId:'origin',targetIds:['target']},originId:'origin',recipientId:'target',instanceId:'checkpoint',nowSeconds:0,degree:'failure',...(p.rolledOnset?{onsetRoll:1}:{})};
@@ -211,3 +211,45 @@ for(const p of profiles){
  assert.throws(()=>projectReviewedAfflictionCheckpoint(snapshot,[]),/census/);
 }
 console.log('All reviewed affliction profiles reconstruct generic checkpoint components from independent exposure and boundary replay, including recovery and tamper rejection');
+
+import {decodeEncounterCheckpoint,loadEncounterCheckpoint,saveEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint.ts';
+import {validateEffectCheckpointInventory} from '../src/lib/rules/effects/effectComponentState.ts';
+for(const p of profiles){
+ const before={revision:0,receipts:[],state:initial.map(a=>({...a,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,saves:{fortitude:50,reflex:0,will:0},weapons:[]}))};
+ const exposure={before,request:{id:'codec-exposure',actionId:'fixture-native-exposure',actorId:'origin',targetIds:['target']},originId:'origin',recipientId:'target',instanceId:'codec',nowSeconds:0,degree:'failure',...(p.rolledOnset?{onsetRoll:1}:{})};
+ const exposed=prepareReviewedAfflictionExposure(p,exposure);
+ let snapshot=commitResolution(before,exposed.combatants,exposure.request,{changes:[exposed.change],events:[],trace:[]},'completed').snapshot;
+ let application=exposed.application;
+ const history={profile:p,exposure,boundaries:[]};
+ const census=reviewedAfflictionCensus([history]),authority={components:[],censuses:[census]};
+ const args=[...Array(12).fill(undefined),authority];
+ const checkpoint=()=>({version:1,identity:'affliction-codec',snapshot,ownerId:'origin',round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active',effectComponents:projectReviewedAfflictionCheckpoint(snapshot,[history]).components});
+ const storage={value:null,getItem(){return this.value;},setItem(_k,v){this.value=v;},removeItem(){this.value=null;}};
+ const roundTrip=()=>{
+  const cp=checkpoint();
+  saveEncounterCheckpoint(storage,'key',cp,...args);
+  const loaded=loadEncounterCheckpoint(storage,'key',cp.identity,...args);
+  assert.equal(loaded.status,'loaded',JSON.stringify(loaded));assert.deepEqual(loaded.value,JSON.parse(JSON.stringify(cp)));
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(cp),cp.identity,...Array(12).fill(undefined),{components:[]}),/Missing historical/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(cp),cp.identity),/authoritative component/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(cp),cp.identity,...Array(12).fill(undefined),{components:[],censuses:[reviewedAfflictionCensus([])]}),/census/);
+  assert.throws(()=>validateEffectCheckpointInventory(snapshot,[],cp.effectComponents,{components:[],censuses:[census,census]}),/duplicate/);
+  if(cp.effectComponents.length){
+   const forged=structuredClone(cp);forged.effectComponents[0].value.state.stage=99;
+   assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(forged),cp.identity,...args),/differs/);
+  }
+ };
+ roundTrip();
+ while(application){
+  const b=planReviewedAfflictionBoundary(p,application,application.state.nextSaveAt),clock=clockAt(b.dueAt);
+  history.boundaries.push({before:snapshot,boundary:b,clock,authorize:allow,...(b.kind==='save'?{natural:20}:{})});
+  const result=commitReviewedAfflictionBoundary({snapshot,application},snapshot.revision,p,b,clock,allow,b.kind==='save'?{next:()=>0.99}:noRoll);
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  snapshot=result.value.snapshot;application=result.value.application;
+  roundTrip();
+ }
+ assert.deepEqual(checkpoint().effectComponents,[]);
+ const pending={...snapshot,pending:{changes:[{type:'affliction.exposure'}]}};
+ assert.throws(()=>validateEffectCheckpointInventory(pending,[],undefined),/Pending composed/);
+}
+console.log('Native encounter save/load admits independent historical affliction censuses and rejects missing, forged and pending components across all eight profiles');
