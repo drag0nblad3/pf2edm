@@ -33,7 +33,8 @@ import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
 
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
-import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
+import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBomb';
+import { executeBoardConsumable, presentBombPlan, replayableRandom,isAlchemistInfusion } from '../lib/rules/integration/boardConsumableActions';
 import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 
@@ -617,16 +618,32 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
+  const publishNativeActivity=(result:import('../lib/rules/core/resolverContracts').ExecutionResult<Combatant[]>)=>{
+    if(result.status!=='completed'&&result.status!=='disrupted'){setPilotError('Native activity was not committed.');return false;}
+    pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
+    setCombatantSnapshot(prev=>prev.revision===combatantSnapshot.revision?result.snapshot:prev);
+    return true;
+  };
+  const tryNativeBomb=(choice:BombChoice,targetId:string)=>{
+    const g=boardStrikeGeometry().strike;
+    if(!g||!activeCombatant||interactionBlocked()||pendingSpellCast)return false;
+    const route=routeNativeBomb(combatantSnapshot,'board:bomb:'+(++pilotSequence.current),activeCombatant.id,targetId,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported')return false;
+    const result=route.result;
+    if(publishNativeActivity(result)&&result.status==='completed'){
+      const item=choice.kind==='held'?activeCombatant.consumables?.find(i=>i.id===choice.itemId):undefined;
+      const pc=activeCombatant.sourceCharacterId;
+      if(item&&pc&&!isAlchemistInfusion(item))setConsumablesUsedByPc(prev=>({...prev,[pc]:[...(prev[pc]??[]),item.name]}));
+    }
+    return true;
+  };
   const tryNativeAbility=(choice:PlayerSaveChoice)=>{
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant)return false;
     const route=routePlayerSaveAbility(combatantSnapshot,'board:ability:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(route.kind==='unsupported')return false;
     const result=route.result;
-    if(result.status==='completed'||result.status==='disrupted'){
-      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
-      setCombatantSnapshot(prev=>prev.revision===combatantSnapshot.revision?result.snapshot:prev);
-    }else pushLog({actorName:'Rules engine',side:'system',action:'Ability rejected',detail:'Native action was not committed.'});
+    publishNativeActivity(result);
     return true;
   };
   const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
@@ -679,6 +696,7 @@ function useTacticalBoardController({
   };
   const handleQuickBomber=(choice:QuickAlchemyChoice)=>{
     if(!activeCombatant||!turnOwner||!selectedTarget)return;
+    if(tryNativeBomb({kind:'quick',choice},selectedTarget.id))return;
     const rnd=replayableRandom(),target=selectedTarget;
     const opts={damageType:choice.mode==='quick-vial'?choice.damageType:undefined,selectiveSplash:combatResearchField(activeCombatant)==='Bomber'};
     const r=runEnginePlan('Quick Bomber (1◆)',s=>planQuickBomber(s,activeCombatant.id,turnOwner.id,target.id,choice,round,rnd(),tileMap,opts));
@@ -741,7 +759,7 @@ function useTacticalBoardController({
   /**
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
-  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ pendingHeroReroll, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
+  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ pendingHeroReroll, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
 
   /**
    * PF2e Remastered Companion, Eidolon & Minion RAW Controls

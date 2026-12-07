@@ -1,3 +1,4 @@
+import {THROW_BOMB,QUICK_BOMBER} from '../lib/rules/integration/nativeBomb';
 import {END_TURN} from '../lib/rules/integration/nativeTurnBoundary';
 import {presentPlayerAbilityReceipt} from './presentPlayerAbilityReceipt';
 import {STRIKE_FOLLOWUP} from '../lib/rules/integration/strikeFollowupDefinitions';
@@ -67,6 +68,11 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
+        if([THROW_BOMB,QUICK_BOMBER].includes(event.actionId)&&a&&t){
+          if(event.type==='check.degree')pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:'Roll '+event.data.total+' — '+degreeLabel(event.data.degree as DegreeOfSuccess),degree:event.data.degree as DegreeOfSuccess});
+          if(event.type==='damage.after'){const amount=Number(event.data.amount);spawnFloat(t.x,t.y,'-'+amount,amount?'hit':'miss');pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:t.name+' takes '+amount+' '+event.data.damageType+' damage.'});}
+          if(event.type==='condition.apply')pushLog({actorName:a.name,side:a.side,action:'Bomb rider',detail:t.name+' gains '+event.data.condition+'.'});
+        }
         if(event.actionId===END_TURN&&a){
           if(event.type==='damage.after'){
             const amount=Number(event.data.amount);
