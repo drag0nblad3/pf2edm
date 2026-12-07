@@ -101,6 +101,7 @@ jobs:
       - run: bun tests/primitive-published-ranged-traits.test.mjs
       - run: bun tests/primitive-reload-stock-wiring.test.mjs
       - run: bun tests/primitive-published-reload.test.mjs
+      - run: bun tests/primitive-published-stowed-reload.test.mjs
       - run: node scripts/build-published-maneuver-sources.mjs --check
       - run: bun tests/primitive-published-maneuvers.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs

@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import catalog from '../src/data/compendium/runtime-monster-reload.json';
+import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
+import {classifyReloadStock} from '../scripts/primitive-reload-stock-wiring.mjs';
+import {publishedReloadRequest,publishedReloadHistoryIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
+import {instantiateCreature} from '../src/lib/bestiary.ts';
+import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
+import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {weaponHands} from '../src/lib/playerEquipmentRules.ts';
+
+const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
+const manifest=JSON.parse(readFileSync(new URL('../data/pf2e-source/manifest.json',import.meta.url),'utf8'));
+assert.equal(manifest.revision,catalog.revision);
+const roots=readSourcePacks(archive,manifest,['pathfinder-monster-core','pathfinder-monster-core-2','pathfinder-npc-core']);
+const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
+const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
+assert.equal(cases.length,13);
+const verified=[];
+for(const profile of cases){
+ const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
+ const root=roots.find(r=>r.id===parentId);assert.ok(root);
+ const source=root.items.find(i=>i.sourceId===weaponId),carried=root.items.find(i=>i.sourceId===carriedId);
+ const candidate=classifyReloadStock(root,source);
+ assert.equal(candidate.stage,'stock-binding-candidate',parentId);
+ assert.equal(candidate.initialReadiness,'requires-draw');assert.equal(candidate.requiredHands,hands);
+ assert.equal(candidate.weaponId,carried.id);assert.equal(candidate.ammoId,parentId+'/item:'+ammoId);assert.equal(candidate.quantity,quantity);
+ assert.equal(roots.flatMap(r=>r.items??[]).filter(i=>i.type==='melee'&&i.sourceId===weaponId).length,1);
+ // Do not fabricate free hands or drop ambiguous physical items.
+ const physical=root.items.filter(i=>i.type==='weapon'||i.type==='shield'||i.system?.equipped?.carryType==='held');
+ assert.deepEqual(profile.physicalItems.map(i=>i.itemId).sort(),physical.map(i=>i.sourceId).sort());
+ for(const item of profile.physicalItems){
+  const v=physical.find(i=>i.sourceId===item.itemId);assert.equal(v.type,'weapon');
+  assert.equal(v.system.quantity,1);
+  assert.equal(v.system.equipped.handsHeld,item.initialHands);
+  assert.equal(v.system.equipped.carryType,item.initialHands?'held':'worn');
+  assert.equal(v.system.usage.value,item.hands===2?'held-in-two-hands':'held-in-one-hand');
+  assert.deepEqual(root.items.filter(i=>i.type==='melee'&&i.name===v.name).map(i=>i.sourceId),[item.strikeId]);
+ }
+ const enemy=instantiateCreature({compendiumId:parentId,id:'stowed',spawnX:1,spawnY:1});
+ const encounter={id:'stowed:'+parentId,title:'Fixture',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:16,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
+ const actors=initializeCombatants([sheet],encounter,[]),origin=actors.find(a=>a.sourceEnemyId==='stowed'),target={...actors.find(a=>a.side==='pc'),reactionAvailable:false,currentHp:1000,maxHp:1000};
+ const expected=Object.fromEntries(profile.physicalItems.filter(i=>i.initialHands).map(i=>[i.strikeId,i.initialHands]));
+ assert.deepEqual(origin.heldWeaponHands,expected,parentId);
+ assert.equal(origin.freeHands,2-Object.values(expected).reduce((n,h)=>n+h,0));assert.equal(origin.shieldHeld,false);
+ for(const item of profile.physicalItems){const w=origin.weapons.find(w=>w.id===item.strikeId);assert.ok(w);assert.equal(weaponHands(w),item.hands,parentId);}
+ const actor={...origin,actionsRemaining:3,attacksThisTurn:0};
+ const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+ let snapshot=initialCombatantSnapshot([actor,target]),actions=3;
+ const current=()=>snapshot.state.find(a=>a.id===actor.id);
+ const allowed=(request)=>{const p=previewBasicAction(snapshot,request,geometry);return p.route==='resolver'&&p.result.allowed;};
+ const take=(request,random={next:()=>{throw Error('Unexpected equipment roll');}})=>{
+  assert.equal(allowed(request),true,JSON.stringify({parentId,request,preview:previewBasicAction(snapshot,request,geometry)}));
+  const rev=snapshot.revision;
+  const result=dispatchCombatAction(snapshot,request,rev,geometry,random);
+  assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+  snapshot=result.snapshot;actions--;assert.equal(current().actionsRemaining,actions);
+  assert.deepEqual(dispatchCombatAction(snapshot,request,rev,geometry,{next:()=>{throw Error('Replay rolled');}}).snapshot,snapshot);
+ };
+ const shot=strikeRequest('shot:'+parentId,actor.id,target.id,weaponId);
+ const reload=publishedReloadRequest('reload:'+parentId,actor,weaponId);
+ const draw=equipmentRequest('draw:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId});
+ assert.ok(reload);assert.equal(allowed(shot),false);assert.equal(allowed(reload),false);
+ const needsStow=origin.freeHands<hands;
+ if(needsStow){
+  assert.equal(allowed(draw),false);
+  for(const sibling of Object.keys(expected))take(equipmentRequest('stow:'+sibling,actor.id,'basic:stow',{kind:'weapon',weaponId:sibling}));
+ }
+ take(draw);assert.equal(current().heldWeaponHands[weaponId],hands);
+ assert.equal(current().weapons.find(w=>w.id===weaponId).loaded,true); // Existing initial-loaded NPC convention, not a source fact.
+ assert.equal(current().abilityResources?.entries.some(e=>e.key===candidate.ammoId)??false,false);
+ take(shot,{next:()=>0.01});
+ assert.equal(current().attacksThisTurn,1);assert.equal(current().weapons.find(w=>w.id===weaponId).loaded,false);
+ assert.equal(current().abilityResources.entries.find(e=>e.key===candidate.ammoId).uses.length,1);
+ assert.equal(publishedReloadHistoryIssue(snapshot,encounter,1),undefined);
+ assert.equal(allowed(strikeRequest('unloaded:'+parentId,actor.id,target.id,weaponId)),false);
+ if(actions===0){
+  assert.equal(allowed(reload),false);
+  // Advance the fixture turn budget explicitly; the ammunition history remains
+  // intact. Do not grant an extra action to complete the original turn.
+  snapshot={...snapshot,state:snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:3,attacksThisTurn:0}:a)};
+  actions=3;geometry.strike.round=2;
+ }
+ assert.equal(allowed(equipmentRequest('bypass:'+parentId,actor.id,'basic:reload',{kind:'weapon',weaponId})),false);
+ take(reload);assert.equal(current().weapons.find(w=>w.id===weaponId).loaded,true);
+ assert.equal(current().abilityResources.entries.find(e=>e.key===candidate.ammoId).uses.length,1);
+ assert.equal(publishedReloadHistoryIssue(snapshot,encounter,geometry.strike.round),undefined);
+ verified.push({parentId,weaponId,needsStow,hands});
+}
+console.log('PUBLISHED_STOWED_RELOAD_EXECUTION '+JSON.stringify({count:verified.length,verified,scope:'Source-acquired grip; paid draw/stow/Strike/Reload, stock and receipt consistency, no complete creature promotion'}));
