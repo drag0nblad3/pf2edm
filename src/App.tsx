@@ -64,7 +64,7 @@ export default function App() {
   const {dmMode}=useDmMode();
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const [openImportModal, setOpenImportModal] = useState(false);
-  const {store,setStore,storageWarning,backupNotice,setBackupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
+  const {store,setStore,storageWarning,backupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
   const campaign=store.campaigns.find(c=>c.id===store.activeCampaignId)??store.campaigns[0];
 
   const updateActiveCampaign = (updater: (prev: CampaignState) => CampaignState) => {
@@ -215,7 +215,7 @@ export default function App() {
     // Legacy single-slot backups have no expedition progress: import as a copy,
     // never overwrite a current slot or inherit its unrelated progress.
     const copy = store.campaigns.some(c=>c.id===restored.id) ? {...restored,id:crypto.randomUUID(),partyName:(restored.partyName || restored.campaignTitle)+' (restored)'} : restored;
-    const migrated = sanitizeAndMigrateSlot(copy, store.campaigns.length);
+    const migrated = sanitizeAndMigrateSlot(copy,store.campaigns.length,false,campaignStorage);
     setStore((prev) => {
       const existsIdx = prev.campaigns.findIndex((c) => c.id === migrated.id);
       if (existsIdx >= 0) {

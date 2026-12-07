@@ -57,9 +57,12 @@ async function initialize(){
   if(!rows.has(initializedKey)){
    // One-time best-effort import; never delete old saves before durable commit.
    const imported:Changes=new Map([[initializedKey,'1']]);
-   try{for(const key of matchingStorageKeys(localStorage,managed)){
-    const value=localStorage.getItem(key);if(value!==null&&!rows.has(key))imported.set(key,value);
-   }}catch{/* fresh IndexedDB still works when localStorage is unavailable */}
+   try{const legacy=new Map<string,string>();
+    for(const key of matchingStorageKeys(localStorage,managed)){
+     const value=localStorage.getItem(key);if(value!==null&&!rows.has(key))legacy.set(key,value);
+    }
+    for(const [key,value] of legacy)imported.set(key,value);
+   }catch{/* inaccessible legacy saves remain untouched */}
    await commit(database,imported);
    for(const [key,value] of imported)if(value!==null)rows.set(key,value);
    try{for(const key of imported.keys())if(managed(key))localStorage.removeItem(key);}catch{/* copy is already durable */}
