@@ -8,8 +8,11 @@ import {publishedManeuverWeapon} from '../src/lib/rules/integration/publishedMan
 import {monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab.ts';
 import {wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals.ts';
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions.ts';
+import {strikeFixtureTargetPosition} from '../scripts/primitive-strike-gameplay-sweep.ts';
+import {normalizeCreatureSize,creatureDistanceFt,canShareFootprint} from '../src/lib/rules/combat/gridGeometry.ts';
+import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects.ts';
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Maneuver target',attachCompanion:false});
-const counts={grab:0,knockdown:0},rejections={},expanded=[];
+const counts={grab:0,knockdown:0},rejections={},expanded=[],tinyJourneys=[];
 for(const p of catalog.records){
  const source=lookupCreature(p.parentId);
  if(!source){rejections[p.parentId]='missing selected parent';continue;}
@@ -27,8 +30,12 @@ for(const p of catalog.records){
   assert.equal(publishedManeuverWeapon(origin,{...weapon,damageComponents:[weapon.damageComponents[0],{...weapon.damageComponents[1],formula:'9d6'},...weapon.damageComponents.slice(2)]},p.effect),false);
  }
  const actor={...origin,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
- // Use legal close placement in the fixture; source size and stats preserved.
- const size=String(actor.size).toLowerCase(),target={...recipient,x:1+(size==='large'?2:size==='huge'?3:size==='gargantuan'?4:1),y:1,zFt:0,reactionAvailable:false,currentHp:200,maxHp:200,saves:{...recipient.saves,fortitude:0,reflex:0}};
+ // A Tiny attacker can maneuver a Small fixture defender but not a Medium
+ // one; zero-reach melee legally shares a square. The attacker is unchanged.
+ const tiny=normalizeCreatureSize(actor.size)==='Tiny';
+ const target={...recipient,...strikeFixtureTargetPosition(actor,weapon),...(tiny?{size:'Small',spaceSquares:undefined}:{}),zFt:0,reactionAvailable:false,currentHp:200,maxHp:200,saves:{...recipient.saves,fortitude:0,reflex:0}};
+ assert.ok(canShareFootprint(actor,[target]),'Fixture attacker cannot legally occupy target square');
+ assert.ok(creatureDistanceFt(actor,target)<=meleeReachFt(actor,weapon),'Fixture must be within native melee reach');
  const before=initialCombatantSnapshot([actor,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
  const request=(p.effect==='grab'?monsterGrabRequest:wolfKnockdownRequest)('rider:'+p.weaponId,actor.id,target.id);
  const pre=previewBasicAction(before,request,geometry);
@@ -42,6 +49,11 @@ for(const p of catalog.records){
  if(p.packets.length>1){assert.ok(damage);for(const part of p.packets.slice(1))assert.ok(damage.data.packets.some(d=>d.type===part.type&&d.amount>0),JSON.stringify(damage));}
  if(p.traits.includes('magical'))assert.equal(damage?.data.damageSource?.magical,true);
  if(hitActor.lastStrikeHit?.weaponId!==weapon.id){rejections[p.parentId]='no hit';continue;}
+ if(tiny){
+  const oversized={...hit.snapshot,state:hit.snapshot.state.map(c=>c.id===target.id?{...c,size:'Medium'}:c)};
+  const blocked=previewBasicAction(oversized,request,geometry);
+  assert.ok(blocked.route!=='resolver'||!blocked.result.allowed,'Tiny maneuver must not admit Medium defender');
+ }
  const riderPreview=previewBasicAction(hit.snapshot,request,geometry);
  if(riderPreview.route!=='resolver'||!riderPreview.result.allowed){rejections[p.parentId]=JSON.stringify(riderPreview);continue;}
  const rider=dispatchCombatAction(hit.snapshot,request,hit.snapshot.revision,geometry,{next:()=>0.99});
@@ -53,8 +65,9 @@ for(const p of catalog.records){
  assert.equal(rider.snapshot.receipts.at(-1).changes.filter(c=>c.type===STRIKE_FOLLOWUP).length,1);
  assert.deepEqual(dispatchCombatAction(rider.snapshot,request,hit.snapshot.revision,geometry,{next:()=>{throw Error('Unexpected replay RNG')}}).snapshot,rider.snapshot);
  counts[p.effect]++;
+ if(tiny)tinyJourneys.push({parentId:p.parentId,distanceFt:creatureDistanceFt(actor,target),reachFt:meleeReachFt(actor,weapon)});
  if(p.packets.length>1||p.traits.some(t=>['magical','holy','unholy'].includes(t)))expanded.push(p.parentId);
 }
 assert.ok(counts.grab>=5,JSON.stringify({counts,rejections}));
 assert.ok(counts.knockdown>=2,JSON.stringify({counts,rejections}));
-console.log('PUBLISHED_MANEUVER_EXECUTION '+JSON.stringify({counts,expanded,rejections}));
+console.log('PUBLISHED_MANEUVER_EXECUTION '+JSON.stringify({counts,expanded,tinyJourneys,rejections}));

@@ -10,11 +10,19 @@ import {lookupCreature,instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
-import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
+import {footprintWidth,normalizeCreatureSize,creatureDistanceFt} from '../src/lib/rules/combat/gridGeometry';
+import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {bindReviewedFormula} from '../src/lib/rules/integration/reviewedPrimitiveValues';
 import type {CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+/** Diagnostic placement only: a Tiny creature with zero melee reach must
+ * share a target square. Use native reach/footprint projections; never alter
+ * the published attacker or extend a weapon's range to pass the fixture. */
+export function strikeFixtureTargetPosition(actor:Combatant,weapon:WeaponAttack){
+ const shared=!weapon.isRanged&&normalizeCreatureSize(actor.size)==='Tiny'&&meleeReachFt(actor,weapon)===0;
+ return {x:actor.x+(shared?0:footprintWidth(actor)),y:actor.y};
+}
 export function normalizedStrikePackets(s:any){
  if(!s||!Array.isArray(s.packets)||!s.packets.length||s.packets.some((p:any)=>p.status!=='literal-candidate'||!bindReviewedFormula(p.formula)||typeof p.type!=='string'))return;
  return s.packets.map((p:any)=>({formula:p.formula,type:p.type,category:p.category??null}));
@@ -124,12 +132,13 @@ export async function sweepStrikes(input:string,output:string){
    // Explicit fixture target: no defensive reactions or special effects; use
    // actual source attacker, unmodified weapon and native geometry.
    const attacker={...a,actionsRemaining:3,attacksThisTurn:0};
-   const target={...t,x:attacker.x+footprintWidth(attacker),y:attacker.y,reactionAvailable:false};
+   const target={...t,...strikeFixtureTargetPosition(attacker,weapon),reactionAvailable:false};
+   const fixture={attackerSize:attacker.size,targetSize:target.size,distanceFt:creatureDistanceFt(attacker,target),meleeReachFt:weapon.isRanged?null:meleeReachFt(attacker,weapon)};
    const state=[attacker,target],snapshot=initialCombatantSnapshot(state);
    const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id}};
    const request=strikeRequest('strike:'+row.id,attacker.id,target.id,weapon.id);
    const preview=previewBasicAction(snapshot,request,geometry);
-   if(preview.route!=='resolver'||!preview.result.allowed){add(row,'route',preview.route==='resolver'?preview.result.issues[0]?.message??'preview rejected':preview.route,{weaponTraits:weapon.traits,attackEffects:weapon.attackEffects??[],isRanged:weapon.isRanged});continue;}
+   if(preview.route!=='resolver'||!preview.result.allowed){add(row,'route',preview.route==='resolver'?preview.result.issues[0]?.message??'preview rejected':preview.route,{weaponTraits:weapon.traits,attackEffects:weapon.attackEffects??[],isRanged:weapon.isRanged,fixture});continue;}
    const trials=[];let failure:string|undefined;let failureEvidence:unknown;
    for(const natural of [1,10,20]){
     const tx={...request,id:request.id+':'+natural},before=JSON.stringify(snapshot);let draws=0;
@@ -145,7 +154,7 @@ export async function sweepStrikes(input:string,output:string){
    if(failure){add(row,'execution',failure,{trials,failureEvidence});continue;}
    // Unreviewed raw rules, sibling riders and prose remain distinct work even
    // when an ordinary Strike transaction completes successfully.
-   add(row,'gateway-executed',undefined,{weaponId:weapon.id,trials,sourceRiders:row.strikeSource.effects??[],structuredRules:row.structuredRuleReview?.length??0});
+   add(row,'gateway-executed',undefined,{weaponId:weapon.id,trials,fixture,sourceRiders:row.strikeSource.effects??[],structuredRules:row.structuredRuleReview?.length??0});
   }catch(e){add(row,'exception',String(e instanceof Error?e.message:e).replace(/\s+/g,' ').slice(0,180));}
  }
  const sourceAudit=auditMissingParents(rows);
@@ -159,7 +168,7 @@ export async function sweepStrikes(input:string,output:string){
   const traits=[...new Set(row.evidence?.weaponTraits??[])].sort() as string[],key=JSON.stringify(traits),group=traitGroups.get(key)??{traits,strikes:0,examples:[]};
   group.strikes++;if(group.examples.length<5)group.examples.push(row.id);traitGroups.set(key,group);
  }
- const result={schemaVersion:3,unboundRiderGroups:[...riderGroups.values()].sort((a,b)=>b.strikes-a.strikes),unsupportedTraitGroups:[...traitGroups.values()].sort((a,b)=>b.strikes-a.strikes),sourceAudit,missingParentPacks:[...missingPacks.values()].map(p=>({...p,parents:p.parents.size})).sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)),scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+ const result={schemaVersion:4,fixturePolicy:'Native footprint adjacency; Tiny zero-reach melee uses legal shared square. Defender remains the original Fighter fixture.',unboundRiderGroups:[...riderGroups.values()].sort((a,b)=>b.strikes-a.strikes),unsupportedTraitGroups:[...traitGroups.values()].sort((a,b)=>b.strikes-a.strikes),sourceAudit,missingParentPacks:[...missingPacks.values()].map(p=>({...p,parents:p.parents.size})).sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)),scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
  if(!rows.length)throw Error('No translated Strike sources');
  writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log('STRIKE_GAMEPLAY_SWEEP '+JSON.stringify({...result,sourceAudit:{groups:sourceAudit.groups.slice(0,30),parents:sourceAudit.details.length},rows:undefined,batches:result.batches.slice(0,25)}));
