@@ -25,6 +25,10 @@ export class ActionResolver<S> {
     const active = this.ports.contribute?.(state, definition, context, phase) ?? {};
     const elements = this.registry.collect([...(definition.elements ?? []), ...(active.elements ?? [])], context);
     const issues = [...(active.issues ?? []), ...elements.issues];
+    // General action dispatch has not yet adopted degree candidates. Do not
+    // silently accept an action graph whose outcome contributions go unused.
+    for (const adjustment of [...(active.degreeAdjustments ?? []), ...elements.degreeAdjustments])
+      issues.push(issue('unbound-degree-adjustment', adjustment.id, 'Degree candidate requires a native check consumer'));
     const modifiers = [...(active.modifiers ?? []), ...elements.modifiers];
     const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions, ...extraExceptions];
     const requirements = [...(active.requirements ?? []), ...elements.requirements];
