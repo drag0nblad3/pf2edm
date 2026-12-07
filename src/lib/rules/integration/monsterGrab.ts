@@ -55,14 +55,14 @@ export function validatedHoldModifiers(a:Combatant|undefined,t:Combatant,c:Condi
     !Array.isArray(rows)||!rows.length||rows.length>16)return;
  const ids=new Set<string>(),sources=new Set<string>();
  for(const row of rows){
-  if(!row||!isJson(row))return;
+  if(!row||typeof row!=='object'||typeof row.sourceId!=='string'||typeof row.selector!=='string')return;
   const key=JSON.stringify([row.sourceId,row.selector]);
   if(ids.has(key))return;
   ids.add(key);
   const policy=holdGrantPolicies.get(row.sourceId);
   const expected=policy?.owns(a)?policy.grants.find(m=>m.selector===row.selector):undefined;
   sources.add(row.sourceId);
-  if(!expected||!isJson(expected)||!equalJson(row,expected))return;
+  if(!expected||!isJson(row)||!isJson(expected)||!equalJson(row,expected))return;
  }
  // Each reviewed grant must carry its full declared selector set.
  for(const sourceId of sources)if(holdGrantPolicies.get(sourceId)!.grants.some(grant=>!ids.has(JSON.stringify([sourceId,grant.selector]))))return;
