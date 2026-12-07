@@ -1,8 +1,8 @@
-import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
-import React, { useEffect, useState } from 'react';
-import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib/deviceBackup';
 import { rebaseSavedAssets } from './lib/assetPaths';
-import { downloadTextFile } from './lib/handoffPacket';
+import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
+import React, { useState } from 'react';
+import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
+import {campaignStorage} from './lib/campaigns/indexedSaveStorage';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -26,8 +26,7 @@ import {
 } from './types/pf2e';
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
-import { sanitizeAndMigrateSlot, loadCampaignStore, persistCampaignStore, clearCampaignScopedSessionStorage } from './lib/campaigns/campaignStore';
-import type { CampaignSlotStore } from './lib/deviceBackup';
+import { sanitizeAndMigrateSlot, clearCampaignScopedSessionStorage } from './lib/campaigns/campaignStore';
 import { matchLootToConsumable } from './data/outfitterCatalog';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
@@ -63,39 +62,10 @@ import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 
 export default function App() {
   const {dmMode}=useDmMode();
-  const [store, setStore] = useState<CampaignSlotStore>(loadCampaignStore);
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const [openImportModal, setOpenImportModal] = useState(false);
-  const [backupNotice, setBackupNotice] = useState('');
-  const [storageWarning, setStorageWarning] = useState('');
-
-  const campaign =
-    store.campaigns.find((c) => c.id === store.activeCampaignId) ?? store.campaigns[0];
-
-  useEffect(() => {
-    try {
-      persistCampaignStore(store);
-      setStorageWarning('');
-    } catch {
-      setStorageWarning('Browser storage is full or unavailable. Export a device backup immediately to avoid losing changes.');
-    }
-  }, [store, campaign]);
-
-  const exportDevice = () => {
-    try { downloadTextFile('wayfinder-device-backup.json', buildDeviceBackup(store), 'application/json'); setBackupNotice('Complete device backup downloaded.'); }
-    catch (error) { setBackupNotice(error instanceof Error ? error.message : 'Backup failed.'); }
-  };
-  const importDevice = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]; event.target.value = '';
-    if (!file) return;
-    try {
-      const backup = parseDeviceBackup(await file.text());
-      if (!window.confirm(`Restore ${backup.store.campaigns.length} campaigns and their saved expedition progress? This replaces all current slots. Export a backup first if needed.`)) return;
-      const migrated = { ...backup.store, campaigns: backup.store.campaigns.map((c,i)=>sanitizeAndMigrateSlot(c,i,true)) };
-      restoreDeviceBackup({ ...backup, store: migrated, progress: rebaseSavedAssets(backup.progress) });
-      setStore(migrated); setActiveView('lodge'); setBackupNotice('Device backup restored.');
-    } catch (error) { setBackupNotice(error instanceof Error ? error.message : 'Restore failed.'); }
-  };
+  const {store,setStore,storageWarning,backupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
+  const campaign=store.campaigns.find(c=>c.id===store.activeCampaignId)??store.campaigns[0];
 
   const updateActiveCampaign = (updater: (prev: CampaignState) => CampaignState) => {
     setStore((prevStore) => {
@@ -219,7 +189,7 @@ export default function App() {
   };
 
   const handleDeleteCampaignSlot = (campaignId: string) => {
-    clearCampaignScopedSessionStorage(campaignId);
+    clearCampaignScopedSessionStorage(campaignId,campaignStorage);
     setStore((prev) => {
       const remaining = prev.campaigns.filter((c) => c.id !== campaignId);
       if (remaining.length === 0) {
@@ -245,7 +215,7 @@ export default function App() {
     // Legacy single-slot backups have no expedition progress: import as a copy,
     // never overwrite a current slot or inherit its unrelated progress.
     const copy = store.campaigns.some(c=>c.id===restored.id) ? {...restored,id:crypto.randomUUID(),partyName:(restored.partyName || restored.campaignTitle)+' (restored)'} : restored;
-    const migrated = sanitizeAndMigrateSlot(copy, store.campaigns.length);
+    const migrated = sanitizeAndMigrateSlot(copy,store.campaigns.length,false,campaignStorage);
     setStore((prev) => {
       const existsIdx = prev.campaigns.findIndex((c) => c.id === migrated.id);
       if (existsIdx >= 0) {
