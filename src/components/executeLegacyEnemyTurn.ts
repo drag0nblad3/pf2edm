@@ -154,9 +154,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     const timer = setTimeout(() => {
       if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
       const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
-      if(boardStrikeGeometry().strike?.regeneration?.grants.length&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike'].includes(decision.type)){
-        pushLog({actorName:activeCombatant.name,side:'enemy',action:'Native action unavailable',detail:'Unsupported legacy action '+decision.type+'; ending turn.'});handleEndTurn();return;
-      }
+      if(boardStrikeGeometry().strike?.regeneration?.grants.length&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike'].includes(decision.type)){handleEndTurn();return;}
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -168,7 +166,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       }
       if (decision.type === 'regrip') {
         spendActions(activeCombatant.id, 1);
-        // Interact is a manipulate action: grabbed creatures need a DC 5 flat check.
         if (hasCondition(activeCombatant, 'Grabbed')) {
           const flat = rollD20();
           if (flat < 5) {
@@ -353,8 +350,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         const target=combatants.find(c=>c.id===decision.targetId);
         const weapons=[decision.weapon.id,...(decision.followupWeaponId?[decision.followupWeaponId]:[])];
         if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,weapons,geometry.strike).length){
-          // An admitted transaction owns its outcome; never retry a failed
-          // dispatch through the legacy Strike path.
+          // Never retry native settlement through legacy Strike.
           dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,weapons),geometry);return;
         }
         if(target)executeStrike(activeCombatant,target,decision.weapon);
@@ -548,7 +544,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
               1050
             );
 
-            // PF2e Summoner RAW: If Summoner & Eidolon are both caught in an AoE, both roll saves and their Shared HP pool takes ONLY the worse damage once!
+            // Shared HP: use the worse AoE damage once.
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
             const conditionVictimIds: string[] = [];
