@@ -1,3 +1,4 @@
+import {resumeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
 import type {ReactionDecision} from '../lib/rules/core/contracts';
@@ -93,6 +94,8 @@ export function resumeNativeAttackRoute(snapshot:RuleSnapshot<Combatant[]>,decis
  }else if(actionId==='feats:ryBj7phZqASQSEjV'){
    if(choices?.damageMode!=='mental'&&choices?.damageMode!=='bludgeoning')throw Error('Invalid pending Psi Burst mode');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'psi',mode:choices.damageMode,targetId},g,random,decision);
+ }else if(actionId.startsWith('spell:direct-save:')){
+   route={kind:'native',result:resumeDirectSaveSpell(snapshot,request,decision,g,random)};
  }else return;
  const actor=snapshot.state.find(a=>a.id===actorId),item=actor?.consumables?.find(i=>i.id===itemId);
  return {route,consumed:route.kind==='native'&&route.result.status==='completed'&&actor?.sourceCharacterId&&item&&!isAlchemistInfusion(item)?{pc:actor.sourceCharacterId,name:item.name}:undefined};
