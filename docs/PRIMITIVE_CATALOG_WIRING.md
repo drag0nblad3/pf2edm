@@ -113,3 +113,11 @@ node scripts/primitive-wiring-remaining.mjs /path/to/primitive-content /path/to/
 ```
 
 This is the runnable wiring-tool completion checkpoint, not a claim that all content is automated. Remaining content/engine work is explicitly queued; separate browser persistence failure remains open. Full new-head verification and integration remain required.
+
+### Integrated verification and queue prioritization
+
+Database run [47753053486](https://github.com/drag0nblad3/pf2edm/actions/runs/47753053486) and installable web build succeeded. All 360 gateway journeys across 90 rank profiles passed; staging check reported 10 unchanged, zero ready or blocked. The full consolidated report includes 65,116 canonical definitions (516,483 entry-level queue records), 130,940 reference occurrences (85,458 queued), 249 spell attempts (227 blocked), 13,375 Strike sources (714 ordinary gateway successes, 5,529 blocked, 7,132 outside priority scope), 2,430 acquisition roots (526 fixture-success, 1,904 blocked), 553 effect definitions (41 fixture-success), 3,586 linked outcome blocks (316 complete review candidates). Do not sum these units into a whole-content coverage number. Of the 227 blocked spell sources, 91 have partial owner-bound tables; 117 have local scope errors and 28 have local scope errors with no compiled owner table. These overlap.
+
+Five workflows failed the same outdated assertion that rank 4 Enfeeble/Stupefy must reject. Commit 1271cc48 updates this test to expect exact admitted rank 4 and additionally rejects invalid rank 11 and tampered outcomes, without dropping original checkpoint replay coverage. Browser persistence remains independently failed. Main 6faa0cf7 incorporated by two-parent merge c3785797, verified exactly four disjoint generated player report files changed; PR mergeable after integration.
+
+Queue schema v2 separates generic authority requirements from actual observed blockers, retains primitive-specific issue codes, reports distinct affected subjects and known low-level subjects in each batch, ranks by low-level reach and distinct source/group reach rather than repeated entry count, and deduplicates examples. Full JSONL evidence remains available. Per-lane counts still describe different scopes; low-level markers are only counted where explicit, not inferred. Exact latest-head CI pending, no merge.
