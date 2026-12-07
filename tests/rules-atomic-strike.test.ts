@@ -17,3 +17,4 @@ import './rules-atomic-strike.regeneration-activities.cases';
 import './rules-atomic-strike.regeneration-retaliation.cases';
 import './rules-atomic-strike.regeneration-vitality.cases';
 import './rules-atomic-strike.regeneration-held-actions.cases';
+import './rules-atomic-strike.regeneration-native-families.cases';
