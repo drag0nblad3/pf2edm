@@ -137,5 +137,132 @@
         }
       ]
     }
+  },
+  {
+    "id": "spells:nplNt08TvokZUxtR",
+    "fingerprint": "328dd13612c4f7a5f3af7b8011ad5a3a2657df526f1c54a63603346607481d7f",
+    "baseRank": 3,
+    "statistic": "will",
+    "area": null,
+    "size": 0,
+    "range": 60,
+    "packetId": "0",
+    "type": "mental",
+    "baseFormula": "4d6",
+    "interval": 1,
+    "increment": "2d6",
+    "explicitConditions": {
+      "success": [
+        {
+          "id": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+        }
+      ],
+      "failure": [
+        {
+          "id": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+        }
+      ],
+      "criticalFailure": [
+        {
+          "id": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "spells:J7Y7tl0bbdz7TcCc",
+    "fingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4",
+    "baseRank": 1,
+    "statistic": "fortitude",
+    "area": null,
+    "size": 0,
+    "range": 30,
+    "conditionOnly": true,
+    "explicitConditions": {
+      "success": [
+        {
+          "id": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 1,
+          "duration": {
+            "value": 1,
+            "unit": "round"
+          }
+        }
+      ],
+      "failure": [
+        {
+          "id": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+            "value": 1,
+            "unit": "minute"
+          }
+        }
+      ],
+      "criticalFailure": [
+        {
+          "id": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 3,
+          "duration": {
+            "value": 1,
+            "unit": "minute"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "spells:CQb8HtQ1BPeZmu9h",
+    "fingerprint": "f3f1fbee90384e79ef8ee2e37da8d76feac481502bcc53ea8fd7ee4e46eac6ad",
+    "baseRank": 2,
+    "statistic": "will",
+    "area": null,
+    "size": 0,
+    "range": 30,
+    "conditionOnly": true,
+    "explicitConditions": {
+      "success": [
+        {
+          "id": "conditions:e1XGnhKNSQIm5IXg",
+          "name": "Stupefied",
+          "value": 1,
+          "duration": {
+            "value": 1,
+            "unit": "round"
+          }
+        }
+      ],
+      "failure": [
+        {
+          "id": "conditions:e1XGnhKNSQIm5IXg",
+          "name": "Stupefied",
+          "value": 2,
+          "duration": {
+            "value": 1,
+            "unit": "minute"
+          }
+        }
+      ],
+      "criticalFailure": [
+        {
+          "id": "conditions:e1XGnhKNSQIm5IXg",
+          "name": "Stupefied",
+          "value": 3,
+          "duration": {
+            "value": 1,
+            "unit": "minute"
+          }
+        }
+      ]
+    }
   }
 ]
