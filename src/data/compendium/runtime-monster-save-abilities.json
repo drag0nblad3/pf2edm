@@ -1,0 +1,121 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "parentId": "pathfinder-monster-core:4n0nhynklrs2iHUJ",
+      "source": {
+        "name": "Scree Breath",
+        "action": "action",
+        "actions": 2,
+        "traits": [
+          "arcane",
+          "earth"
+        ],
+        "text": "The earth scamp breathes rocks in a @Template[cone|distance:15] that deals @Damage[2d6[bludgeoning]|options:area-damage] damage to each creature within the area (@Check[reflex|dc:17|basic|options:area-effect] save).\n\nThe earth scamp can't use Scree Breath again for [[/gmr 1d4 #Recharge Scree Breath]]{1d4 rounds}."
+      },
+      "mechanics": {
+        "actions": 2,
+        "save": "reflex",
+        "dc": 17,
+        "magical": true,
+        "target": {
+          "kind": "area",
+          "shape": "cone",
+          "rangeFt": 15,
+          "sizeFt": 15,
+          "includeOrigin": false
+        },
+        "damage": [
+          {
+            "formula": "2d6",
+            "type": "bludgeoning"
+          }
+        ],
+        "frequency": {
+          "kind": "recharge",
+          "clock": "round",
+          "delay": {
+            "kind": "die",
+            "sides": 4
+          }
+        },
+        "outcomes": {
+          "criticalSuccess": {
+            "damageMultiplier": 0,
+            "conditions": []
+          },
+          "success": {
+            "damageMultiplier": 0.5,
+            "conditions": []
+          },
+          "failure": {
+            "damageMultiplier": 1,
+            "conditions": []
+          },
+          "criticalFailure": {
+            "damageMultiplier": 2,
+            "conditions": []
+          }
+        }
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+      "source": {
+        "name": "Acid Breath",
+        "action": "action",
+        "actions": 2,
+        "traits": [
+          "acid",
+          "arcane"
+        ],
+        "text": "The water scamp breathes acid in a @Template[cone|distance:15] that deals @Damage[2d6[acid]|options:area-damage] damage to each creature within the area (@Check[reflex|dc:17|basic|options:area-effect] save).\n\nThe water scamp can't use Acid Breath again for [[/gmr 1d4 #Recharge Acid Breath]]{1d4 rounds}."
+      },
+      "mechanics": {
+        "actions": 2,
+        "save": "reflex",
+        "dc": 17,
+        "magical": true,
+        "target": {
+          "kind": "area",
+          "shape": "cone",
+          "rangeFt": 15,
+          "sizeFt": 15,
+          "includeOrigin": false
+        },
+        "damage": [
+          {
+            "formula": "2d6",
+            "type": "acid"
+          }
+        ],
+        "frequency": {
+          "kind": "recharge",
+          "clock": "round",
+          "delay": {
+            "kind": "die",
+            "sides": 4
+          }
+        },
+        "outcomes": {
+          "criticalSuccess": {
+            "damageMultiplier": 0,
+            "conditions": []
+          },
+          "success": {
+            "damageMultiplier": 0.5,
+            "conditions": []
+          },
+          "failure": {
+            "damageMultiplier": 1,
+            "conditions": []
+          },
+          "criticalFailure": {
+            "damageMultiplier": 2,
+            "conditions": []
+          }
+        }
+      }
+    }
+  ]
+}
