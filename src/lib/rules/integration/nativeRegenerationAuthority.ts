@@ -88,3 +88,10 @@ export function bindEncounterRegeneration(enemies:readonly RegenerationPlacement
  });
  return {revision:regenerationCensus.revision,grants,blocked};
 }
+
+/** Direct damage admission is shared by planning and mutation. Even damage
+ * against a different actor can trigger nested retaliation into a grant owner. */
+export function directRegenerationDamageAuthority(authority:RegenerationDamageAuthority|undefined,targetId:string,nested:boolean){
+ if(authority?.grants.length&&nested)throw Error('Nested retaliation requires regeneration transaction integration');
+ return authority?.grants.some(g=>g.recipientId===targetId)?authority:undefined;
+}

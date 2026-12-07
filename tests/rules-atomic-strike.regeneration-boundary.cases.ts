@@ -155,5 +155,35 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
  assert.throws(()=>restore(bad),/native receipt differs|missing dice draw/);
  const request=attack.snapshot.receipts[1].request;
  const forged={...attack.snapshot,receipts:[attack.snapshot.receipts[0],{...attack.snapshot.receipts[1],request:{...request,targetIds:[third.id]}}]};
- assert.throws(()=>restore(forged),/unbound historical/);
+ assert.throws(()=>restore(forged),/native receipt differs|unused dice draws/);
+}
+
+// Real direct Strike settlement, including post-IWR suppression. Both planner
+// and deterministic mutation receive the same independent grant authority.
+{
+ const encounterId='regen-strike',id=enemy.id;
+ const target={...enemy,currentHp:100,maxHp:100};
+ const origin:Combatant={...hero,weapons:hero.weapons.map(w=>({...w,damageType:'fire'}))};
+ const grant={recipientId:id,sourceId:'fixture:regen-strike',amount:5,deactivationTypes:['fire'],activation:'active' as const};
+ const authority={encounterId,grants:[grant],recipientTurnIndices:new Map([[id,0]])};
+ const encounter={...ordinaryGeometry.encounter,id:encounterId};
+ const geom={...ordinaryGeometry,encounter,strike:{...ordinaryGeometry.strike,encounter,regeneration:authority}};
+ const request=strikeRequest('regen-fire-strike',hero.id,id,'sword');
+ const start=initialCombatantSnapshot([origin,target]);
+ const hit=dispatchCombatAction(start,request,0,geom,new SeededRandom(42));
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ assert.ok(hit.snapshot.state[1].currentHp<100);
+ assert.equal(hit.snapshot.state[1].regenerationState?.suppressions[0].throughTurnEnd,1);
+ assert.equal(hit.snapshot.receipts[0].changes.find(c=>c.type==='strike.damage')?.data.regenerationBound,true);
+ const recovered=replayRegenerationCheckpoint(encounterId,start.state,[grant],{},hit.snapshot,hero.id,1,geom);
+ assert.equal(recovered.committed.get(id)?.suppressions[0].throughTurnEnd,1);
+ const immune=initialCombatantSnapshot([origin,{...target,immunities:['fire']}]);
+ const noDamage=dispatchCombatAction(immune,request,0,geom,new SeededRandom(42));
+ assert.ok(noDamage.route.route==='resolver'&&noDamage.route.result.status==='completed',JSON.stringify(noDamage.route));
+ assert.equal(noDamage.snapshot.state[1].currentHp,100);
+ assert.deepEqual(noDamage.snapshot.state[1].regenerationState?.suppressions,[]);
+ const foreign={...geom,strike:{...geom.strike,regeneration:{...authority,encounterId:'wrong'}}};
+ assert.equal(dispatchCombatAction(start,request,0,foreign,new SeededRandom(42)).snapshot.revision,0);
+ const wrongClock={...geom,strike:{...geom.strike,regeneration:{...authority,recipientTurnIndices:new Map<string,number>()}}};
+ assert.equal(dispatchCombatAction(start,request,0,wrongClock,new SeededRandom(42)).snapshot.revision,0);
 }
