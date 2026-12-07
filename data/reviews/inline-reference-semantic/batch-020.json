@@ -6,28 +6,16 @@
   "selection": {
     "ranges": [
       [
-        18178,
-        18179
-      ],
-      [
         18180,
         18241
       ]
     ],
-    "occurrences": 908,
+    "occurrences": 891,
     "lowOccurrences": 0,
     "definitions": 165,
-    "groupManifestSha256": "fa42f7cf48f30287db355c71221171e1932cd02a4bb8d3bd9d55e92eff0c9775"
+    "groupManifestSha256": "dd8578bd6946e4a1e1867d68f5a4fe278e0da64f935568b6550296d6f749e684"
   },
   "decisions": [
-    [
-      [
-        18178
-      ],
-      "corroborating-rule-reference",
-      "condition.apply / effect.duration",
-      "Flesh to Stone success already translates Slowed 1 for one round."
-    ],
     [
       [
         18180
