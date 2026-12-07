@@ -96,3 +96,22 @@ export function damageWindowsForReceipt(request:ActionRequest,data:Readonly<Reco
  if(typeof data.damageOffset!=='number'||!Number.isSafeInteger(data.damageOffset)||data.damageOffset<0||!Array.isArray(data.damageDecisions))throw Error('Invalid damage window receipt');
  return createDamageWindows(request,data.damageDecisions as unknown as readonly DamageDecision[],data.damageOffset);
 }
+
+/** Shared receipt mutation for a selected Hero Point fortune result. */
+export function paySaveHeroPoint(state:readonly Combatant[],targetId:string,spent:boolean):readonly Combatant[]{
+ if(!spent)return state;
+ const target=state.find(a=>a.id===targetId);
+ if(!target||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)throw Error('Hero Point no longer available');
+ return state.map(a=>a.id===targetId?{...a,heroPoints:a.heroPoints-1}:a);
+}
+
+/** The authoritative check owner supplies its normal resolver; always use
+ * the second d20 when fortune is accepted. The same modifiers and degree
+ * transformations are applied to both checks. */
+export function resolveSaveWithHeroPoint<C extends {natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess}>(
+ target:Combatant,resolve:(natural:number)=>C,roll:DieRoller,windows:ReturnType<typeof createDamageWindows>|undefined,fortuneEnabled:boolean
+):C&{heroPointSpent:boolean}{
+ const first=resolve(roll(20));
+ const heroPointSpent=windows?.chooseSaveHeroPoint(target,first,fortuneEnabled)??false;
+ return {...(heroPointSpent?resolve(roll(20)):first),heroPointSpent};
+}

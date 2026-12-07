@@ -21,4 +21,5 @@ import './rules-atomic-strike.regeneration-native-families.cases';
 import './rules-native-authored-feat-damage.cases';
 import './rules-atomic-strike.published-monster-save.cases';
 import './rules-atomic-strike.save-fortune-window.cases';
+import './rules-atomic-strike.published-spell-fortune.cases';
 import './rules-atomic-strike.hp-cost.cases';
