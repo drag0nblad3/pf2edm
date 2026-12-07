@@ -2,7 +2,9 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
-import {reviewedHeldTarget,reviewedGrabWeapon} from './monsterGrab';
+import {reviewedHeldTarget,reviewedGrabWeapon,reviewedMorayPharyngealJaws} from './monsterGrab';
+import {MORAY_PHARYNGEAL_JAWS,morayJawsDefinition,morayHeldDamagePolicy,planMorayHeldDamage} from './morayJaws';
+import {HELD_TARGET_DAMAGE,heldDamageEffect,type HeldDamagePolicy} from './heldDamageDefinitions';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {canOfferReaction} from '../../playerRules';
 import {resolveRolledEffectSave} from '../combat/statistics';
@@ -13,17 +15,17 @@ import {equalJson,isJson} from '../core/predicates';
 
 export const MIST_CONSTRICT='creature:mist-constrict';
 export const WOLF_WORRY='creature:dire-wolf-worry';
-export const HELD_BASIC_SAVE_DAMAGE='save.held-basic-damage';
-const heldPolicies={
- [WOLF_WORRY]:{save:'fortitude',die:10,bonus:2,dc:20,damageType:'piercing',attack:true},
- [MIST_CONSTRICT]:{save:'fortitude',die:8,bonus:4,dc:21,damageType:'bludgeoning',attack:false},
-} as const;
+const heldPolicies:Record<string,HeldDamagePolicy>={
+ [WOLF_WORRY]:{save:'fortitude',die:10,bonus:2,dc:20,damageType:'piercing',attack:true,require:'hold',reinforceHold:false},
+ [MIST_CONSTRICT]:{save:'fortitude',die:8,bonus:4,dc:21,damageType:'bludgeoning',attack:false,require:'hold',reinforceHold:false},
+};
 const worrySource={id:WOLF_WORRY,kind:'creature' as const,name:'Worry'};
 const worryText='Published rule (manual unless separately automated): Requirements The dire wolf has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained] in its jaws Effect The dire wolf fiercely shakes the creature with its teeth, dealing @Damage[(1d10+2)[piercing]] damage with a @Check[fortitude|dc:20|basic] save.';
 const source={id:MIST_CONSTRICT,kind:'creature' as const,name:'Constrict'};
 const text='Published rule (manual unless separately automated): @Damage[(1d8+4)[bludgeoning]] damage, @Check[fortitude|dc:21|basic] [Reference: Constrict]';
 /** Pinned Mist Stalker action zvR7MSF9WZcsx83r and its Tentacle. */
 function profile(a:Combatant,kind=MIST_CONSTRICT){
+ if(kind===MORAY_PHARYNGEAL_JAWS){const w=reviewedMorayPharyngealJaws(a);return w&&{delta:w.attackBonus-15,weaponId:w.id,...morayHeldDamagePolicy};}
  if(kind===WOLF_WORRY){
   const w=a.weapons?.find(w=>w.id==='16mvgME2H3Zp8aMW');
   if(!w||!reviewedGrabWeapon(a,w)||a.abilities?.filter(v=>v.name==='Worry').length!==1||!a.abilities.some(v=>v.name==='Worry'&&v.type==='manual'&&v.actions===1&&v.traits?.length===1&&v.traits[0]==='attack'&&v.description.replace(/\s+/g,' ')===worryText))return;
@@ -36,7 +38,7 @@ function profile(a:Combatant,kind=MIST_CONSTRICT){
  return {delta:w.attackBonus-14,weaponId:w.id,...heldPolicies[MIST_CONSTRICT]};
 }
 function plan(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,kind=MIST_CONSTRICT){
- const hold=reviewedHeldTarget(state,actorId,targetId,g),p=hold&&profile(hold.a,kind);
+ const hold=kind===MORAY_PHARYNGEAL_JAWS?planMorayHeldDamage(state,actorId,targetId,g):reviewedHeldTarget(state,actorId,targetId,g),p=hold&&profile(hold.a,kind);
  if(!hold||!p||(p.attack&&hold.a.finisherUsed)||combatActionRestrictions(hold.a,{id:kind,traits:p.attack?['attack']:[]}).length)return;
  // Constrict is a non-attack basic save; do not route it through Strike/MAP.
  // Unsupported Champion damage-redirection windows remain manual.
@@ -51,40 +53,47 @@ export function chooseWolfWorry(a:Combatant,state:readonly Combatant[],g:StrikeG
  if(a.actionsRemaining<1||!profile(a,WOLF_WORRY))return;
  return state.find(t=>!!plan(state,a.id,t.id,g,WOLF_WORRY))?.id;
 }
-export const wolfWorryDefinition:ActionDefinition={id:WOLF_WORRY,source:worrySource,automation:'automated',traits:{action:[{id:'attack'}]},costs:[{id:WOLF_WORRY+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:WOLF_WORRY+':effect',type:HELD_BASIC_SAVE_DAMAGE,data:heldPolicies[WOLF_WORRY]}]};
+export const wolfWorryDefinition:ActionDefinition={id:WOLF_WORRY,source:worrySource,automation:'automated',traits:{action:[{id:'attack'}]},costs:[{id:WOLF_WORRY+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[heldDamageEffect(WOLF_WORRY+':effect',heldPolicies[WOLF_WORRY])]};
 export function wolfWorryRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:WOLF_WORRY,targetIds:[targetId]};}
-export const mistConstrictDefinition:ActionDefinition={id:MIST_CONSTRICT,source,automation:'automated',traits:{action:[]},costs:[{id:MIST_CONSTRICT+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:MIST_CONSTRICT+':effect',type:HELD_BASIC_SAVE_DAMAGE,data:heldPolicies[MIST_CONSTRICT]}]};
+export const mistConstrictDefinition:ActionDefinition={id:MIST_CONSTRICT,source,automation:'automated',traits:{action:[]},costs:[{id:MIST_CONSTRICT+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[heldDamageEffect(MIST_CONSTRICT+':effect',heldPolicies[MIST_CONSTRICT])]};
 export function mistConstrictRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:MIST_CONSTRICT,targetIds:[targetId]};}
 function damage(state:readonly Combatant[],actorId:string,targetId:string,amount:number,critical:boolean,roll:DieRoller,damageType:string){
  return settleSaveOutcome(state,{packets:[{type:damageType,amount}],conditions:[],persistent:[]},{originId:actorId,targetId,turnOwnerId:actorId,fallbackDamageType:damageType,criticalDamage:critical,magical:false,damageSource:{magical:false,ghostTouch:false,materials:[]}},roll);
 }
-export function applyHeldBasicSaveDamage(state:readonly Combatant[],change:StateChange):Combatant[]{
- const kind=change.source.id;
- const expected=kind===WOLF_WORRY?worrySource:kind===MIST_CONSTRICT?source:undefined;
- const d=change.data,a=state.find(c=>c.id===d.actorId),t=state.find(c=>c.id===change.entityId),p=a&&profile(a,kind);
- if(change.type!==HELD_BASIC_SAVE_DAMAGE||!expected||change.source.kind!==expected.kind||change.source.name!==expected.name||!a||!t||!p||t.side==='enemy'||!t.conditions.some(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===a.id&&c.expiresOnId===a.id&&c.expiresAt==='end'&&[1,2].includes(c.durationRounds??0))||typeof d.amount!=='number'||!Number.isInteger(d.amount)||d.amount<0||d.amount>2*(p.die+p.bonus+p.delta)||typeof d.critical!=='boolean'||!Array.isArray(d.recoveryDice))throw Error('Invalid Constrict delta');
- const tape=[...d.recoveryDice];
- const result=damage(state,a.id,t.id,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Constrict recovery die');return n;},p.damageType);
- if(tape.length)throw Error('Unused Constrict dice');
- return p.attack?result.state.map(c=>c.id===a.id?{...c,attacksThisTurn:c.attacksThisTurn+1}:c):result.state;
+const definitionFor=(kind:string)=>kind===WOLF_WORRY?wolfWorryDefinition:kind===MIST_CONSTRICT?mistConstrictDefinition:kind===MORAY_PHARYNGEAL_JAWS?morayJawsDefinition:undefined;
+const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
+export function applyHeldTargetDamage(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const kind=change.source.id,definition=definitionFor(kind),d=change.data,a=state.find(c=>c.id===d.actorId),t=state.find(c=>c.id===change.entityId),p=a&&profile(a,kind);
+ const holds=t?.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===a?.id&&c.expiresOnId===a?.id&&c.expiresAt==='end'&&[1,2].includes(c.durationRounds??0));
+ if(change.type!==HELD_TARGET_DAMAGE||!definition||!equal(change.source,definition.source)||!a||!t||!p||a.defeated||t.defeated||t.side==='enemy'||
+    holds?.length!==1||p.require==='grabbed'&&holds[0].name!=='Grabbed'||
+    Object.keys(d).length!==4||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||
+    d.amount>(p.save?2:1)*(p.die+p.bonus+p.delta)||!p.save&&d.amount<Math.max(0,1+p.bonus+p.delta)||
+    typeof d.critical!=='boolean'||!p.save&&d.critical||!Array.isArray(d.recoveryDice))throw Error('Invalid held-target damage delta');
+ const tape=[...d.recoveryDice],result=damage(state,a.id,t.id,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid held damage recovery die');return n;},p.damageType);
+ if(tape.length)throw Error('Unused held damage dice');
+ // A reinforcement belongs to the existing hold, not a separately expiring
+ // condition. The legacy hold marker remains until generic hold metadata adoption.
+ return result.state.map(c=>c.id===a.id&&p.attack?{...c,attacksThisTurn:c.attacksThisTurn+1}:
+  c.id===t.id&&p.reinforceHold&&!c.defeated&&c.currentHp>0?{...c,conditions:c.conditions.map(k=>k.name==='Grabbed'&&k.sourceId===a.id&&k.expiresOnId===a.id&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)?{...k,pharyngealJaws:true as const}:k)}:c);
 }
-/** One handler dispatches registered, source-bound held-target damage.
- * The hold admission and native save/damage kernels remain authoritative. */
-export function createHeldBasicSaveDamageHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+/** One damage settlement for source-bound held-target abilities. A basic save
+ * is optional; it is never synthesized for an unconditional damage policy. */
+export function createHeldTargetDamageHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
-  const kind=i.action.definition.id;
-  const definition=kind===WOLF_WORRY?wolfWorryDefinition:kind===MIST_CONSTRICT?mistConstrictDefinition:undefined;
-  if(!definition||!isJson(i.action.definition)||!isJson(definition)||!equalJson(i.action.definition,definition)||
-     !isJson(i.effect)||!isJson(definition.effects[0])||!equalJson(i.effect,definition.effects[0]))return;
-  const p=plan(state,i.action.context.actorId,i.action.context.targetIds[0],g,kind);
+  const kind=i.action.definition.id,definition=definitionFor(kind),ctx=i.action.context;
+  if(!definition||!equal(i.action.definition,definition)||!equal(i.effect,definition.effects[0])||ctx.targetIds.length!==1||!ctx.instance||ctx.instance.mode!=='ordinary'||i.targetId!==undefined)return;
+  const p=plan(state,ctx.actorId,ctx.targetIds[0],g,kind);
   return p&&{...p,kind,source:definition.source};
  };
- return {type:HELD_BASIC_SAVE_DAMAGE,validate(state,i){return read(state,i)?[]:[{code:'held-save-unavailable',ruleId:i.effect.id,message:'Requires exact reviewed creature and legal current hold',source:i.action.definition.source}];},
+ return {type:HELD_TARGET_DAMAGE,validate(state,i){return read(state,i)?[]:[{code:'held-damage-unavailable',ruleId:i.effect.id,message:'Requires exact reviewed creature and legal current hold',source:i.action.definition.source}];},
  begin(state,i,random){
-  const p=read(state,i);if(!p)throw Error('Held-target save unavailable');
-  const {a,t,delta,die,bonus,dc,damageType,kind,source,save,attack}=p,roll=dieRollerFromRandom(random),base=Math.max(0,roll(die)+bonus+delta),check=resolveRolledEffectSave(t,save,roll(20),dc+delta,[]),amount=scaleDamage(base,basicSaveMultiplier(check.degree)),recoveryDice:number[]=[];
-  const result=damage(state,a.id,t.id,amount,check.degree==='criticalFailure',sides=>{const n=roll(sides);recoveryDice.push(n);return n;},damageType);
+  const p=read(state,i);if(!p)throw Error('Held-target damage unavailable');
+  const {a,t,delta,die,bonus,dc,damageType,kind,source,save,attack}=p,roll=dieRollerFromRandom(random),base=Math.max(0,roll(die)+bonus+delta);
+  const check=save?resolveRolledEffectSave(t,save,roll(20),dc+delta,[]):undefined;
+  const amount=check?scaleDamage(base,basicSaveMultiplier(check.degree)):base,critical=check?.degree==='criticalFailure',recoveryDice:number[]=[];
+  const result=damage(state,a.id,t.id,amount,critical,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},damageType);
   const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix,type,transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:kind,targetIds:[t.id],data});
-  return {status:'continue',changes:[{id:i.occurrenceId+':damage',type:HELD_BASIC_SAVE_DAMAGE,entityId:t.id,source,data:{actorId:a.id,amount,critical:check.degree==='criticalFailure',recoveryDice}}],events:[event('save','check.degree',{degree:check.degree,saveType:save,dc:dc+delta}),event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage})],trace:[{phase:'effect',ruleId:kind,outcome:'applied',detail:source.name+'; basic Fortitude DC '+(dc+delta)+(attack?'; counts toward subsequent MAP':''),source}]};
+  return {status:'continue',changes:[{id:i.occurrenceId+':damage',type:HELD_TARGET_DAMAGE,entityId:t.id,source,data:{actorId:a.id,amount,critical,recoveryDice}}],events:[...(check&&save?[event('save','check.degree',{degree:check.degree,saveType:save,dc:dc+delta})]:[]),event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage})],trace:[{phase:'effect',ruleId:kind,outcome:'applied',detail:source.name+(save?'; basic Fortitude DC '+(dc+delta):'; no save')+(attack?'; counts toward subsequent MAP':''),source}]};
  }};
 }
