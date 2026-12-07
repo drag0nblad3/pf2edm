@@ -10,7 +10,7 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
 // supplies the exact source and the latest recipient-slot clock.
 {
  const id='regen-boundary',recipient:Combatant={...hero,id:'regen-owner',currentHp:10,maxHp:100,conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'1'}],heroPoints:0};
- const g={turnOwnerId:recipient.id,round:1,sizeGeometry:{encounter:{...equipmentGeometry.strike.encounter,id},tileMap:equipmentGeometry.strike.tileMap}};
+ const g={turnOwnerId:recipient.id,round:1,encounterId:id,sizeGeometry:{encounter:{...equipmentGeometry.strike.encounter,id},tileMap:equipmentGeometry.strike.tileMap}};
  const grant={recipientId:recipient.id,sourceId:'reviewed:regeneration-fixture',amount:5,deactivationTypes:['fire'],activation:'active' as const};
  const authority={grants:[grant],encounterId:id,recipientTurnIndices:new Map([[recipient.id,1]])};
  const start=initialCombatantSnapshot([recipient,{...enemy,currentHp:100,maxHp:100}]);

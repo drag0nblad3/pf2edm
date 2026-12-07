@@ -38,7 +38,7 @@ export function createNativeRegenerationLifecycle(authority:RegenerationDamageAu
  };
  return {
   preventsDeath(actor:Combatant){return has(actor.id)&&regenerationPreventsDeath(grants,actor.regenerationState?.suppressions??[],actor.id,authority?.clock);},
-  damageAuthority():RegenerationDamageAuthority|undefined{return authority&&grants.length?{...authority,recipientTurnIndices:indices}:undefined;},
+  damageAuthority(targetId:string):RegenerationDamageAuthority|undefined{return authority&&has(targetId)?{...authority,recipientTurnIndices:indices}:undefined;},
   end(state:Combatant[]){return boundary(state,ownerId,'end');},
   beforeStart(state:Combatant[],nextId:string,skipped:readonly string[]){
    let working=state;
