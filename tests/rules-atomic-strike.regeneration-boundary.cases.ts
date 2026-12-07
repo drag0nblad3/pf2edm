@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {routeNativePlannedAttack,type NativeAttackBinding} from '../src/lib/rules/integration/nativePlannedAttack';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
 import {projectRegenerationReceiptClock} from '../src/lib/rules/integration/regenerationReceiptClock';
 import {bindEncounterRegeneration} from '../src/lib/rules/integration/nativeRegenerationAuthority';
@@ -218,4 +220,32 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
  assert.equal(blocked.snapshot.state[1].currentHp,100);
  assert.deepEqual(restore(blocked.snapshot).committed.get(recipient.id)?.suppressions,[]);
  assert.equal(restore(plain.snapshot).committed.get(recipient.id)?.suppressions[0].throughTurnEnd,1);
+}
+
+// Both native planned attacks and the shared save-outcome path use the
+// same actual mitigation-aware regeneration transition.
+{
+ const encounterId='regen-save',target={...enemy,currentHp:100,maxHp:100};
+ const grant={recipientId:target.id,sourceId:'fixture:regen-save',amount:5,deactivationTypes:['fire'],activation:'active' as const};
+ const authority={encounterId,grants:[grant],recipientTurnIndices:new Map([[target.id,0]])};
+ const encounter={...ordinaryGeometry.encounter,id:encounterId};
+ const geom={...ordinaryGeometry.strike,encounter,regeneration:authority};
+ const start=initialCombatantSnapshot([hero,target]);
+ const source={id:'fixture:regen-attack',kind:'basic' as const,name:'Fire fixture'};
+ const request={id:'regen-attack',actorId:hero.id,actionId:source.id,targetIds:[target.id]};
+ const binding:NativeAttackBinding={source,cost:1,traits:['attack'],damageWindows:true,issue:()=>undefined,
+  plan:actors=>({state:actors.map(a=>a.id===hero.id?{...a,actionsRemaining:a.actionsRemaining-1}:a),label:source.name,damage:[{targetId:target.id,type:'fire',amount:10,isCrit:false,magical:true}]})};
+ const route=routeNativePlannedAttack(start,request,geom,binding,new SeededRandom(42));
+ assert.ok(route.kind==='native'&&route.result.status==='completed',JSON.stringify(route));
+ assert.equal(route.result.snapshot.state[1].currentHp,90);
+ assert.equal(route.result.snapshot.state[1].regenerationState?.suppressions[0].throughTurnEnd,1);
+ const invalid=routeNativePlannedAttack(start,request,{...geom,regeneration:{...authority,encounterId:'wrong'}},binding,new SeededRandom(42));
+ assert.equal(invalid.kind,'unsupported');
+ const context={originId:hero.id,targetId:target.id,turnOwnerId:hero.id,fallbackDamageType:'fire',criticalDamage:false,magical:true,regeneration:authority};
+ const outcome={packets:[{type:'fire',amount:10}],conditions:[],persistent:[]};
+ const saved=settleSaveOutcome(start.state,outcome,context,()=>1);
+ assert.equal(saved.state[1].regenerationState?.suppressions[0].throughTurnEnd,1);
+ const immune=settleSaveOutcome([hero,{...target,immunities:['fire']}],outcome,context,()=>1);
+ assert.equal(immune.state[1].currentHp,100);
+ assert.deepEqual(immune.state[1].regenerationState?.suppressions,[]);
 }
