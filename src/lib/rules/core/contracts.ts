@@ -237,7 +237,20 @@ export interface RuleRollOption {
   readonly source: RuleSource;
   readonly option: string;
 }
+/** A check-local, already bound damage term. The native damage owner rolls,
+ * applies critical policy, and settles packets. No dice are rolled here. */
+export interface RuleDamageDice {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly count: number;
+  readonly sides: number;
+  readonly type: string;
+  readonly category: 'ordinary' | 'precision' | 'persistent';
+  readonly criticalOnly: boolean;
+  readonly doubleOnCritical?: boolean;
+}
 export interface RuleContributions {
+  readonly damageDice?: readonly RuleDamageDice[];
   readonly rollOptions?: readonly RuleRollOption[];
   readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
   readonly elements?: readonly RuleElement[];
