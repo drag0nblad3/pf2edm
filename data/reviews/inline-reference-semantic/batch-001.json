@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "start": 0,
+    "endExclusive": 70,
+    "groupManifestSha256": "fa0e9c11749b9abb6b591b2ff4cd6c0444dde8bdb39be46e1dd35ddea6dd85b8",
+    "occurrences": 9882,
+    "lowOccurrences": 3516,
+    "definitions": 609
+  },
+  "columns": [
+    "groupOrdinals",
+    "disposition",
+    "family",
+    "rationale"
+  ],
+  "decisions": [
+    [
+      [
+        0,
+        48
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Fear success applies frightened 1 to the recipient; matching condition.apply in the success clause. Not an additional condition grant."
+    ],
+    [
+      [
+        1,
+        49
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Fear failure applies frightened 2 to the recipient; matching condition.apply in the failure clause."
+    ],
+    [
+      [
+        2,
+        50
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Fear critical failure applies frightened 3; matching condition.apply within the sequence. Preserve separate duration-attachment blocker; no fixed frightened expiry inferred."
+    ],
+    [
+      [
+        3,
+        51
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Fear critical failure also makes the recipient fleeing for 1 round. Existing sequence has a durationAttachment requiring scope review; bind the one-round expiry to fleeing, not frightened."
+    ],
+    [
+      [
+        4
+      ],
+      "unresolved-intent",
+      "sense.illumination / effect.duration",
+      "Light child TokenLight corroborates the attached orb and 20/60-foot bright radius, but its one-day timer differs from next daily preparations. Do not treat the bare link as an independent grant; reconcile source lifecycle."
+    ],
+    [
+      [
+        5,
+        15,
+        37
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Daze applies stunned 1 only to the recipient on a critical failure of the basic Will save; matching branch and condition.apply in each independently grouped legacy/remaster clause. Damage formulas differ and remain separate."
+    ],
+    [
+      [
+        6
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Detect Magic uses Invisibility Potion only as an example of an illusion aura not deceptive in appearance. Detection eligibility applies to the general category; no potion grant, use, or dependency."
+    ],
+    [
+      [
+        7
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Shield explicitly permits the caster's Shield Block reaction with the magical shield during its effect, hardness 5 with rank scaling, extending the trigger to magical damage; settlement ends shield and starts ten-minute cooldown."
+    ],
+    [
+      [
+        8,
+        12
+      ],
+      "corroborating-rule-reference",
+      "action.raise-shield / effect.check-modifier",
+      "Linked Shield effect represents the same +1 circumstance AC, magical raised-shield state and rank-scaled hardness, with next-turn expiry. Source already translates raise-shield, reaction permission and settlement; retain the version-specific trigger exception and avoid duplicate AC."
+    ],
+    [
+      [
+        9
+      ],
+      "corroborating-rule-reference",
+      "resource.frequency",
+      "Shield Immunity effect repeats the ten-minute caster cooldown after Shield Block. Source event-trigger and resource.frequency encode it; do not grant at initial cast."
+    ],
+    [
+      [
+        10
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Legacy Shield explicitly permits the caster's Shield Block reaction using magical shield, hardness 5 with explicit heightened ranks, until spell ends; after block settlement ends spell and starts ten-minute cooldown. Requires the actual Shield Block rule and specific Force Barrage exception."
+    ],
+    [
+      [
+        11
+      ],
+      "mechanical-constraint",
+      "composition.grant / trigger-exception",
+      "Force Barrage is a named exception to the ordinary Shield Block trigger, not a spell to cast or grant; preserve the Shield reaction's source-specific eligibility extension."
+    ],
+    [
+      [
+        13
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Figment permits caster to Create a Diversion when casting or sustaining, with +2 circumstance Deception bonus; failed attempt against a creature causes disbelief. Invoke action semantics only on optional event, not every cast."
+    ],
+    [
+      [
+        14
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Figment child FlatModifier gives +2 circumstance Deception only for Create a Diversion; same bonus is already in source clause. Child is an alternate representation, not additional bonus or unrelated grant; preserve sustain and action scoping."
+    ],
+    [
+      [
+        16
+      ],
+      "unresolved-intent",
+      "sense.illumination / variant",
+      "Legacy Light targets a glowing object and replaces the previous casting; linked remaster effect describes a creature-attached orb. Also one-day versus daily-preparations expiry differs. Do not assume variant-equivalent effect ownership."
+    ],
+    [
+      [
+        17,
+        62
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Charm failure changes recipient attitude toward caster to Friendly unless already Friendly; matching pre-effect attitude branch, not an independent globally applied condition."
+    ],
+    [
+      [
+        18,
+        63
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Charm failure changes an already Friendly recipient to Helpful toward caster; matching branch in composition.attitude. Preserve relative actor and prior-attitude predicate."
+    ],
+    [
+      [
+        19
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Legacy Tanglefoot critical spell-attack success applies Immobilized to recipient for one round, with heightened duration and Escape removal. Clause lacks translated steps; do not infer application on normal success."
+    ],
+    [
+      [
+        20
+      ],
+      "mechanical-dependency",
+      "effect.duration / condition.remove",
+      "Second Immobilized link in legacy Tanglefoot critical-success clause refers to removal of that source-owned condition upon successful Escape against caster spell DC, not another condition application."
+    ],
+    [
+      [
+        21
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Tanglefoot's bare linked Tangle Vine effect has conditional immobilization and speed penalty, while this legacy critical-success clause has no translated steps and link appears after success. Resolve outcome owner and variant lifetime before suppressing evidence."
+    ],
+    [
+      [
+        22
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Void Warp critical failure of recipient's basic Fortitude save applies enfeebled 1 until start of caster's next turn; matching branch and condition.apply with exact boundary."
+    ],
+    [
+      [
+        23
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / condition.apply",
+      "Tangle Vine effect repeats -10-foot circumstance Speeds and immobilization only on critical success. Source success/critical success operations encode both and Escape removal; retain source-owned duration and rank patches, no duplicate grant."
+    ],
+    [
+      [
+        24
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Tangle Vine critical success applies source-owned Immobilized for one round with heightened duration patches; matching condition.apply. Escape removes that instance together with speed penalty."
+    ],
+    [
+      [
+        25
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.escape",
+      "Tangle Vine grants affected recipient optional Escape against caster spell DC to remove the source-owned penalty and Immobilized; dependency is Escape action resolution and success cleanup, not new condition application."
+    ],
+    [
+      [
+        26
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Ray of Enfeeblement success applies enfeebled 1 to recipient; matching condition.apply, preserve owning spell duration."
+    ],
+    [
+      [
+        27
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Ray of Enfeeblement failure applies enfeebled 2 to recipient; matching condition.apply, preserve owning spell duration."
+    ],
+    [
+      [
+        28
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Ray of Enfeeblement critical failure applies enfeebled 3 to recipient; matching condition.apply, preserve owning spell duration."
+    ],
+    [
+      [
+        29
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Chill Touch living creature critical Fortitude failure adds enfeebled 1 for one round; matching living branch and nested condition.apply."
+    ],
+    [
+      [
+        30
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Chill Touch undead recipient failed Fortitude save becomes off-guard for one round; matching undead branch and condition.apply."
+    ],
+    [
+      [
+        31
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Chill Touch undead critical Fortitude failure triggers Will save; fleeing for one round only if Will save fails. Matching nested check and condition.apply."
+    ],
+    [
+      [
+        32
+      ],
+      "mechanical-dependency",
+      "composition.choice / action-restriction",
+      "Command's run-away option invokes fleeing behavior as if condition applied, only after relevant Will outcome. Use compelled movement behavior without silently applying unrestricted Fleeing as a separate condition."
+    ],
+    [
+      [
+        33
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Command's drop-prone choice requires compelled target to become prone at the applicable Will-save outcome; do not apply on unselected option or successful save."
+    ],
+    [
+      [
+        34
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Command prohibits Delay and reactions until command is obeyed or effect ends under failed-save outcomes; link is a restriction on target action eligibility, never an invocation."
+    ],
+    [
+      [
+        35
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Rank-four Darkness makes viewed targets concealed only for observers with darkvision but not greater darkvision looking through the zone; matching rank-mode and observer-state predicate, not a global condition."
+    ],
+    [
+      [
+        36
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Ray of Frost linked child repeats -10-foot status penalty to Speeds for one round, explicitly critical success only in source effect.check-modifier. Do not apply child on ordinary success."
+    ],
+    [
+      [
+        38
+      ],
+      "mechanical-dependency",
+      "composition.transform / action.impersonate",
+      "Illusory Disguise counts as disguise setup for Impersonate, with scoped Deception penalty exception, +4 status and level even untrained; linked action defines subsequent disguise checks, not an automatically taken action."
+    ],
+    [
+      [
+        39
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Illusory Disguise effect repeats +4 status to resisting discovery and level even untrained. Source transform/check-modifier already express those; preserve disguise scope and one-hour source lifetime."
+    ],
+    [
+      [
+        40,
+        43
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Invisibility makes recipient invisible; matching condition.apply for owning spell. Keep source variants distinct and hostile-action expiry/rank rules separately reviewed."
+    ],
+    [
+      [
+        41,
+        44
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Invisibility initially makes recipient undetected to other creatures; matching observer-state. This is relational detection, not a second unconditional global condition."
+    ],
+    [
+      [
+        42,
+        45
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Successful detection changes invisible target to hidden relative to discovering observer; matching event-trigger and observer-state. Preserve observer scope."
+    ],
+    [
+      [
+        46
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Soothe child FlatModifier repeats +2 status to saves against mental effects for one minute; source check-modifier already scoped to incoming mental trait. Healing is separate on cast."
+    ],
+    [
+      [
+        47
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Blur applies concealed during effect; matching condition.apply. Separate predicate prevents using this particular concealment to Hide or Sneak; do not suppress that restriction."
+    ],
+    [
+      [
+        52
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Guidance child confirms source +1 status bonus on one elected eligible roll before expiry; source check-modifier has matching selectors and single use. Child's amped upgrade is conditional, not granted by this base reference."
+    ],
+    [
+      [
+        53
+      ],
+      "corroborating-rule-reference",
+      "composition.immunity-window",
+      "Guidance Immunity child repeats one-hour immunity after receiving Guidance, whether bonus used or not; source has explicit temporary immunity rule. Do not start it only on bonus consumption."
+    ],
+    [
+      [
+        54
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier",
+      "Read Aura bonus is +2 circumstance only to Identify Magic on the selected item by caster or someone advised about that aura; selector, recipient and item constraints must survive, no automatic Identify Magic action."
+    ],
+    [
+      [
+        55
+      ],
+      "unresolved-intent",
+      "effect.owner / effect.duration",
+      "Read Aura child modifier matches +2 Identify Magic but has zero-round turn-end duration and generic action selector, unlike source knowledge-bound selected-item and advised-person scope. Reconcile actual applicability/expiry; do not grant broad bonus."
+    ],
+    [
+      [
+        56
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Paranoia success makes recipient unfriendly to others not already hostile, treats no one as ally, and ends after one round; matching relative attitude and duration. Do not overwrite hostile attitude."
+    ],
+    [
+      [
+        57
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation",
+      "Mending removes Broken only if selected item's restored HP exceeds Broken Threshold; matching branch and remove-condition operation. Not an application of Broken."
+    ],
+    [
+      [
+        58
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Sleep's Unconscious reference identifies source-specific entry consequences to suppress; recipient falling unconscious through this spell does not drop items or fall prone, but normal Perception wake check remains. Do not globally change Unconscious."
+    ],
+    [
+      [
+        59
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Sleep explicitly prevents automatic Prone when recipient falls unconscious from this spell. This negates a normal consequence rather than applying Prone; preserve only source-specific scope."
+    ],
+    [
+      [
+        60
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Legacy Guidance source states same one elected +1 status bonus; target FlatModifier is corroborating structured representation. Legacy paragraph lacks compiled steps: keep prose blocker and don't treat child amped upgrade as base."
+    ],
+    [
+      [
+        61
+      ],
+      "mechanical-constraint",
+      "composition.immunity-window",
+      "Legacy Guidance explicitly makes recipient immune for one hour whether bonus is used or not; child duration supports it, but legacy source only has hypothesis. Require source-specific immunity window, not blanket immunity."
+    ],
+    [
+      [
+        64
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Zombie passive Slow imposes permanent slowed 1 on owning zombie, separately prohibiting reactions. No translated condition step or structured rule; needs persistent owner-bound condition, not cast or transient action."
+    ],
+    [
+      [
+        65
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Slow success applies slowed 1 to target for one round; matching condition.apply."
+    ],
+    [
+      [
+        66
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Slow failure applies slowed 1 to target for one minute; matching condition.apply."
+    ],
+    [
+      [
+        67
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Slow critical failure applies slowed 2 to target for one minute; matching condition.apply."
+    ],
+    [
+      [
+        68
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Blood Vendetta failure child Weakness represents source's weakness 1 to piercing/slashing while owning persistent bleed continues. Source explicitly has alternate-effect representation; preserve ownership, not any unrelated bleed, and avoid double weakness."
+    ],
+    [
+      [
+        69
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Grease area option requires creatures on greasy ground to succeed at Reflex save or Acrobatics against caster DC or fall prone; source clause lacks steps. Preserve area mode, entry/movement checks and Step/Crawl exception; never blanket apply on cast."
+    ]
+  ]
+}
