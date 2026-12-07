@@ -225,8 +225,7 @@ function useTacticalBoardController({
     setSpellshapeActive(null);
     setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision));
   };
-  // Ownership is classified before dispatch. Ordinary Strike can consume the
-  // shared read-only projection; other actions retain the existing guard.
+  // Ordinary Strike uses the shared read projection; other actions retain the guard.
   const boardStrikeGeometry=(allowDynamicStrike=false):GroundGeometry=>{
     const base:GroundGeometry={encounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
     const dynamic=hasLegacyDynamicEffects(storedCombatants);
@@ -270,8 +269,7 @@ function useTacticalBoardController({
       pilotOwnerRef.current=undefined;
     }
   },[combatantSnapshot]);
-  // Enemy reactions follow the existing automatic policy. Player reactions
-  // use explicit choices; never call the old callback-based reaction queue.
+  // Automatic enemy reactions; explicit player decisions.
   useEffect(()=>{
     if(resolverPending?.reactorSide==='enemy'&&!pilotError){
       const timer=setTimeout(()=>respondToPilot(resolverPending.choices[0].id),180);
@@ -346,7 +344,7 @@ function useTacticalBoardController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnIndex]);
 
-  // Spell Target Selection helper info (valid tokens & live AoE/Cone/Line/Emanation preview cells with LoE!)
+  // Spell target and area previews.
   const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
 
   const handleAttemptObjective=useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled});
