@@ -121,7 +121,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(!targets)return 'Illegal target plan';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
-   if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&(!g.outcomeWindows||isOwnedSaveAbility(d)))return 'Save response window not migrated';
+   if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&!g.defensiveWindows&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
@@ -151,7 +151,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
-    const fortuneEnabled=!isOwnedSaveAbility(d)&&g.outcomeWindows===true;
+    const fortuneEnabled=g.outcomeWindows===true;
     const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions):undefined;
     const batch=composeSaveBatch(state,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
@@ -209,7 +209,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
     const windows=damageWindowsForReceipt(r,change.data);
-    const paid=applyNativeSaveResponses(state,change.entityId,{save:d.save,traits:d.traits,magical:d.magical},change.data,!isOwnedSaveAbility(d)&&g.outcomeWindows===true);
+    const paid=applyNativeSaveResponses(state,change.entityId,{save:d.save,traits:d.traits,magical:d.magical},change.data,g.outcomeWindows===true);
     const result=settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
       const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;
     },windows);
