@@ -4,7 +4,7 @@ import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkin
 import { canDragonbloodBreath, dragonbloodBreathSpec } from '../lib/rules/integration/dragonbloodBreath';
 import {combatActionRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import { chooseExploit, implementHeld, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
-import { flingMagicRequest, chooseDiverseLore, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
+import { flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
 import { planFreeWitchHex, planCompiledCackle } from '../lib/rules/integration/witchHexEffects';
