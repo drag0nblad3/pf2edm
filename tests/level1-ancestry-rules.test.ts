@@ -431,6 +431,9 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.equal(finalKobold.y, 8);
   assert.equal(finalKobold.currentHp, 24, 'Reactive Strike roll 19 missed AC 20 thanks to Scamper +2 circumstance AC');
   assert.ok(!finalKobold.conditions.some((c) => c.name === 'Scamper'), 'Scamper condition cleared after movement finishes');
+  const scamperChanges=finished.snapshot.receipts.at(-1)!.changes;
+  assert.equal(scamperChanges.filter(c=>c.type==='ancestry.scamper-start').length,1);
+  assert.equal(scamperChanges.filter(c=>c.type==='ancestry.scamper-end').length,1);
 }
 
 // 6. Cringe defensive reaction window: reduces critical Strike damage by level + 2 after doubling & sets immunity
