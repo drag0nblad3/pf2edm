@@ -9,6 +9,8 @@ import {registry} from './basicCombatRegistry';
 import {regenerationBasicActionSupported,regenerationDamageChangeCovers,regenerationHealingChangeCovers} from './nativeRegenerationAuthority';
 import type {GroundGeometry} from './groundMovement';
 import type {ExecutionResult} from '../core/resolverContracts';
+import {combatLightsForState} from './wispAbilities';
+import {projectBattlefieldTiles} from './battlefieldObjects';
 import {encounterRoundSeconds} from './encounterTime';
 import {projectRegenerationReceiptClock} from './regenerationReceiptClock';
 import {regenerationCheckpointIssue,type RegenerationCheckpointAuthority,type RegenerationGrant,type RegenerationActorState} from './regeneration';
@@ -94,9 +96,13 @@ export function replayRegenerationCheckpoint(
  let owner=roster[0],round=1;
  let clock=projectRegenerationReceiptClock(encounterId,roster,grants,current,owner,round);
  const rosterKey=JSON.stringify([...roster].sort());
- const geometryFor=():NativeTurnGeometry=>({...geometry,turnOwnerId:owner,round,encounterId,regeneration:clock});
+ const geometryFor=():NativeTurnGeometry=>{
+  const tiles=ground?projectBattlefieldTiles(ground.encounter,current.receipts,current.state,ground.tileMap):undefined;
+  return {...geometry,...(geometry.sizeGeometry&&tiles?{sizeGeometry:{...geometry.sizeGeometry,tileMap:tiles}}:{}),...(geometry.auraGeometry?{auraGeometry:{...geometry.auraGeometry,lightSources:combatLightsForState(geometry.auraGeometry.lightSources,current.state)}}:{}),turnOwnerId:owner,round,encounterId,regeneration:clock};
+ };
+ const groundFor=()=>ground?.strike?{...ground,strike:{...ground.strike,lightSources:combatLightsForState(ground.strike.lightSources,current.state)}}:ground;
  for(const receipt of saved.receipts){
-  const result=replayAction(current,receipt.request,replayBinding(receipt.request,geometryFor(),ground),receipt.randomDraws,receipt.decisions??[]);
+  const result=replayAction(current,receipt.request,replayBinding(receipt.request,geometryFor(),groundFor()),receipt.randomDraws,receipt.decisions??[]);
   if((result.status!=='completed'&&result.status!=='disrupted')||!same(result.receipt,receipt))fail('native receipt differs from replay');
   current=result.snapshot;
   // Initiative order is the output of the actual native settlement, not
@@ -128,7 +134,7 @@ export function replayRegenerationCheckpoint(
  const committed=states(current.state);
  let pending:ReadonlyMap<string,RegenerationActorState>|undefined;
  if(saved.pending){
-  const result=replayAction(current,saved.pending.request,replayBinding(saved.pending.request,geometryFor(),ground),saved.pending.random.draws,saved.pending.decisions);
+  const result=replayAction(current,saved.pending.request,replayBinding(saved.pending.request,geometryFor(),groundFor()),saved.pending.random.draws,saved.pending.decisions);
   if(result.status!=='pending'||!result.snapshot.pending)fail('pending action did not replay to a window');
   // The recorded draw stream and cursor must match. A generator's future
   // source checkpoint is validated by the outer checkpoint codec; replay
