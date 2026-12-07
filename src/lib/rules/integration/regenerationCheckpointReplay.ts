@@ -6,7 +6,7 @@ import {END_TURN,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from './n
 import {projectRegenerationReceiptClock} from './regenerationReceiptClock';
 import {regenerationCheckpointIssue,type RegenerationCheckpointAuthority,type RegenerationGrant,type RegenerationActorState} from './regeneration';
 
-const fail=(message:string):never=>{throw Error('Regeneration replay: '+message);};
+function fail(message:string):never{throw Error('Regeneration replay: '+message);}
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 type Snapshot=RuleSnapshot<Combatant[]>;
 function states(actors:readonly Combatant[]){
