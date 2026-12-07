@@ -158,7 +158,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
     (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):'Unknown readiness source');
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
-  if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change);
+  if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change,regeneration);
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
   if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
   if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);

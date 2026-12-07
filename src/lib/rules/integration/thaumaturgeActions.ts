@@ -18,7 +18,8 @@ import {combatLightsForState} from './wispAbilities';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
-import {applyCombatDamage} from './combatDamage';
+import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
+import {directRegenerationDamageAuthority,staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {buildTrueAnswer} from '../combat/recallAnswers';
 import {updateCombatantsWithEnemyIntel} from '../combat/enemyDeduction';
@@ -88,7 +89,7 @@ export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:Mu
  const issue=(state:readonly Combatant[],i:EffectInvocation)=>validateExploit(state,i.action.context.actorId,i.action.context.targetIds[0],geometry);
  const settle=(state:readonly Combatant[],i:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution=>{
   const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
-  if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'exploit-window-v1',occurrenceId:i.occurrenceId,inner:resolution.continuation})};
+  if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'exploit-window-v1',occurrenceId:i.occurrenceId,inner:resolution.continuation,regenerationKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration)})};
   const context=i.action.context,instance=context.instance!;
   const working=applyChanges([...state],changes,mutate,new Set());
   const actor=working.find(c=>c.id===context.actorId)!,target=working.find(c=>c.id===context.targetIds[0])!;
@@ -120,8 +121,8 @@ export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:Mu
    return settle(state,i,random,driver.open(state,i.action,trigger,random).resolution as EventResolution,trigger);
   },
   resume(state,i,value,decision:ReactionDecision,random){
-   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json};
-   if(saved?.kind!=='exploit-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid Exploit Vulnerability continuation');
+   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json;regenerationKey?:string};
+   if(nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration)||saved?.regenerationKey!==staticRegenerationAuthorityKey(geometry?.strike?.regeneration)||saved?.kind!=='exploit-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid Exploit Vulnerability continuation');
    return settle(state,i,random,driver.resume(state,i.action,saved.inner,decision,random).resolution as EventResolution);
   }};
 }
@@ -145,7 +146,7 @@ function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:Groun
  if(combatActionRestrictions(actor,{id:FLING_MAGIC,traits:wandTraits}).length||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Cannot voluntarily Fling Magic';
  if(manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))return 'Unsupported Manipulate reaction; manual adjudication required';
 }
-export function applyWandChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+export function applyWandChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const d=change.data;
  if(change.type==='thaumaturge.wand-recharge'){
   const actor=state.find(c=>c.id===change.entityId);
@@ -155,9 +156,11 @@ export function applyWandChange(state:readonly Combatant[],change:StateChange):C
  }
  const actor=state.find(c=>c.id===d.actorId);
  if(change.type!=='thaumaturge.wand-damage'||!actor||actor.thaumaturgeImplement!=='wand'||d.damageType!==actor.thaumaturgeWandType||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice))throw Error('Invalid wand damage');
+ const authority=d.amount?directRegenerationDamageAuthority(regeneration,change.entityId,false):undefined;
+ if((d.regenerationBound===true)!==!!authority)throw Error('Wand regeneration authority mismatch');
  const tape=[...d.recoveryDice];
  if(!d.amount)return [...state];
- const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:d.amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid wand recovery die');return n;});
+ const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:d.amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid wand recovery die');return n;},authority);
  if(tape.length)throw Error('Unused wand recovery dice');
  return result.state;
 }
@@ -166,7 +169,7 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
  const issue=(state:readonly Combatant[],i:EffectInvocation)=>wandIssue(state,i,geometry);
  const settle=(state:readonly Combatant[],i:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution=>{
   const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
-  if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'wand-window-v1',occurrenceId:i.occurrenceId,inner:resolution.continuation})};
+  if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'wand-window-v1',occurrenceId:i.occurrenceId,inner:resolution.continuation,regenerationKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration)})};
   const working=applyChanges([...state],changes,mutate,new Set()),context=i.action.context,instance=context.instance!;
   if(resolution.status==='disrupted'||issue(working,i))return {status:'disrupted',changes,events,trace};
   const actor=working.find(c=>c.id===context.actorId)!,target=working.find(c=>c.id===context.targetIds[0])!,round=geometry!.strike!.round;
@@ -183,8 +186,9 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   const base=Array.from({length:dice},()=>roll(sides)).reduce((n,v)=>n+v,0);
   const save=resolveRolledEffectSave(target,'reflex',roll(20),actor.classDC!,[...wandTraits,damageType]);
   const amount=scaleDamage(base,basicSaveMultiplier(save.degree)),recoveryDice:number[]=[];
-  const result=amount?applyCombatDamage(working,{targetId:target.id,rawDamage:amount,damageType,isCrit:save.degree==='criticalFailure',extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=roll(sides);recoveryDice.push(n);return n;}):undefined;
-  changes.push({id:i.occurrenceId+':damage',type:'thaumaturge.wand-damage',entityId:target.id,source:wandSource,data:{actorId:actor.id,amount,damageType,critical:save.degree==='criticalFailure',recoveryDice}});
+  const authority=amount?directRegenerationDamageAuthority(geometry?.strike?.regeneration,target.id,false):undefined;
+  const result=amount?applyCombatDamage(working,{targetId:target.id,rawDamage:amount,damageType,isCrit:save.degree==='criticalFailure',extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority):undefined;
+  changes.push({id:i.occurrenceId+':damage',type:'thaumaturge.wand-damage',entityId:target.id,source:wandSource,data:{actorId:actor.id,amount,damageType,critical:save.degree==='criticalFailure',recoveryDice,...(authority?{regenerationBound:true}:{})}});
   events.push(event('save','check.degree',{subjectId:target.id,degree:save.degree,saveType:'reflex'}),event('damage','damage.after',{amount:result?.damage??0,hpLost:result?.hpDamage??0,damageType,boost,...mitigationEventFields(result?.mitigation)}));
   return {status:'continue',changes,events,trace};
  };
@@ -196,8 +200,8 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
    return settle(state,i,random,driver.open(state,i.action,trigger,random).resolution as EventResolution,trigger);
   },
   resume(state,i,value,decision:ReactionDecision,random){
-   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json};
-   if(saved?.kind!=='wand-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid Fling Magic continuation');
+   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json;regenerationKey?:string};
+   if(nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration)||saved?.regenerationKey!==staticRegenerationAuthorityKey(geometry?.strike?.regeneration)||saved?.kind!=='wand-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid Fling Magic continuation');
    return settle(state,i,random,driver.resume(state,i.action,saved.inner,decision,random).resolution as EventResolution);
   }};
 }
