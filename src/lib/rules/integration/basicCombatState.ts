@@ -22,7 +22,7 @@ import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
 import {STRIKE_FOLLOWUP} from './strikeFollowupDefinitions';
 import {applyStrikeFollowup} from './strikeFollowup';
 import { WOLF_KNOCKDOWN } from './packAnimals';
-import { applyAstralBlinkChange } from './astralBlink';
+import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
 import { GUARD_RELOAD, reviewedGuardCrossbow, guardBoltIssue } from './guardWeapons';
@@ -143,7 +143,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change);
-  if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);
+  if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
