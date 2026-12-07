@@ -910,7 +910,8 @@ import { CombatBoardCommandDeck } from './CombatBoardCommandDeck';
 import { CombatBoardRecallDialog } from './CombatBoardRecallDialog';
 import { CombatBoardDialogs } from './CombatBoardDialogs';
 
-export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = (props) => {
+import {TacticalRegenerationAdmission} from './TacticalRegenerationAdmission';
+const TacticalCombatBoardSession: React.FC<TacticalCombatBoardProps> = (props) => {
   const context = useTacticalBoardController(props);
   const { encounter, checkpointKey, checkpointWarning, regenerationIssue,nativeRegeneration,resolverPending, scoundrelStepDraft, pendingReaction, pendingHeroReroll, checkpointBlocked } = context;
   return (<>
@@ -929,3 +930,5 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = (props) =
 <CombatBoardDialogs context={context}/>
   </>);
 };
+
+export const TacticalCombatBoard:React.FC<TacticalCombatBoardProps>=props=><TacticalRegenerationAdmission key={props.checkpointKey??props.encounter.id} props={props} render={mode=><TacticalCombatBoardSession {...props} nativeRegeneration={mode}/>}/>;

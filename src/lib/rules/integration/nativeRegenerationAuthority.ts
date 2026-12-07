@@ -59,6 +59,16 @@ export function createNativeRegenerationLifecycle(authority:RegenerationDamageAu
 type RegenerationPlacement=Pick<EnemyStatblock,'id'|'compendiumId'|'conditionalFlag'|'spawnOnlyIfFlag'>;
 type RegenerationRecipient=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'masterCombatantId'|'companionKind'|'isSummoned'>;
 const regenerationByParent=new Map(regenerationCensus.rows.map(row=>[row.parentId,row]));
+/** Admission uses authored placement identities, not saved actor flags. The full
+ * binding below still validates each actual recipient after initialization. */
+export function reviewedRegenerationEncounter(enemies:readonly RegenerationPlacement[],worldFlags:readonly string[]){
+ const flags=new Set(worldFlags);
+ const rows=enemies.filter(p=>!p.conditionalFlag||Boolean(p.spawnOnlyIfFlag)===flags.has(p.conditionalFlag)).flatMap(p=>{
+  const row=p.compendiumId?regenerationByParent.get(p.compendiumId):undefined;
+  return row?[row]:[];
+ });
+ return rows.length===0?'none':rows.every(row=>row.status==='static-reviewed')?'reviewed':'blocked';
+}
 export function bindEncounterRegeneration(enemies:readonly RegenerationPlacement[],worldFlags:readonly string[],actors:readonly RegenerationRecipient[]){
  const grants:RegenerationGrant[]=[];
  const blocked:{actorId:string;parentId:string;issues:readonly string[]}[]=[];

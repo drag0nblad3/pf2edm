@@ -27,7 +27,7 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const trustedEidolonArmor=useMemo(()=>expectedEidolonArmor(party),[party]);
   const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects),[encounter.enemies,worldFlags,encounter.flagEffects]);
   const [trustedStartSeconds]=useState(()=>encounterRoundSeconds(encounterStartSeconds,1));
-  const checkpointIdentity=encounterCheckpointIdentity(encounterTimeScope(checkpointKey??'',trustedStartSeconds),encounter.id,encounter.creatureTemplates&&Object.keys(encounter.creatureTemplates).length?subtierTemplate+':'+JSON.stringify(Object.entries(encounter.creatureTemplates).sort()):subtierTemplate,party,worldFlags);
+  const checkpointIdentity=encounterCheckpointIdentity(encounterTimeScope((checkpointKey??'')+(nativeRegeneration?':native-regeneration-v1':''),trustedStartSeconds),encounter.id,encounter.creatureTemplates&&Object.keys(encounter.creatureTemplates).length?subtierTemplate+':'+JSON.stringify(Object.entries(encounter.creatureTemplates).sort()):subtierTemplate,party,worldFlags);
   // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
   const [trustedDiehard]=useState(()=>expectedDiehardAcquisitions(party));
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
@@ -48,12 +48,14 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
     if(!nativeRegeneration||!startEvidence)return undefined;
     try{return reconstructEncounterStart(party,encounter,worldFlags,subtierTemplate,startEvidence,reviewedInitiativeAuthority);}catch{return undefined;}
   });
-  const [regenerationFailure,setRegenerationFailure]=useState(()=>nativeRegeneration&&(!nativeStart||nativeStart.binding.blocked.length||!nativeStart.binding.grants.length)?'Native regeneration requires a seeded encounter with fully reviewed placements.':'');
+  const [regenerationFailure,setRegenerationFailure]=useState(()=>nativeRegeneration&&(!nativeStart||nativeStart.binding.blocked.length||!nativeStart.binding.grants.length||!!encounter.objectives?.length)?'Native regeneration requires a seeded, objective-free encounter with fully reviewed placements.':'');
   const [pilotError,setPilotError]=useState('');
   const snapshotRef=useRef(combatantSnapshot);
+  const verifiedCache=useRef<{snapshot:CombatantSnapshot;authority:ReturnType<typeof replayBoundEncounterRegeneration>}|undefined>(undefined);
   const verified=useMemo(()=>{
     if(!nativeStart||regenerationFailure)return undefined;
-    try{return replayBoundEncounterRegeneration(nativeStart,party,encounter,{snapshot:combatantSnapshot,...regenerationSnapshotBoundary(nativeStart,combatantSnapshot)},trustedStartSeconds);}catch{return undefined;}
+    if(verifiedCache.current?.snapshot===combatantSnapshot)return verifiedCache.current.authority;
+    try{const authority=replayBoundEncounterRegeneration(nativeStart,party,encounter,{snapshot:combatantSnapshot,...regenerationSnapshotBoundary(nativeStart,combatantSnapshot)},trustedStartSeconds);verifiedCache.current={snapshot:combatantSnapshot,authority};return authority;}catch{return undefined;}
   },[nativeStart,combatantSnapshot,regenerationFailure]);
   const regenerationIssue=regenerationFailure||(nativeRegeneration&&!verified?'Native regeneration history is not independently replayable.':'');
   const setCombatantSnapshot=useCallback((update:React.SetStateAction<CombatantSnapshot>)=>{
@@ -63,8 +65,8 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
     if(next===previous)return;
     try{
       if(next.revision!==previous.revision+1)throw Error('Unrecorded native publication');
-      replayBoundEncounterRegeneration(nativeStart,party,encounter,{snapshot:next,...regenerationSnapshotBoundary(nativeStart,next)},trustedStartSeconds);
-      snapshotRef.current=next;publishSnapshot(next);
+      const authority=replayBoundEncounterRegeneration(nativeStart,party,encounter,{snapshot:next,...regenerationSnapshotBoundary(nativeStart,next)},trustedStartSeconds);
+      verifiedCache.current={snapshot:next,authority};snapshotRef.current=next;publishSnapshot(next);
     }catch(e){setRegenerationFailure('Native publication refused: '+String(e));}
   },[nativeRegeneration,nativeStart,regenerationIssue]);
   const storedCombatants = combatantSnapshot.state;
