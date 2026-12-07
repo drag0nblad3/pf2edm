@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {createNativeDamageRoutes,resumeNativeBoardDamage} from './createNativeDamageRoutes';
 import { hasLegacyDynamicEffects } from '../lib/rules/integration/combatReadProjection';
 import { useTacticalBoardPresentationState } from './useTacticalBoardPresentationState';
@@ -329,7 +330,7 @@ function useTacticalBoardController({
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
       ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
       presentedReceipts:presentedPilotReceipts.current,lightSources:storedLightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome,completedObjectiveIds,objectiveProgress};
-    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard);setCheckpointWarning('');}
+    try{saveEncounterCheckpoint(campaignStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
   },[checkpointKey,checkpointIdentity,trustedAncestries,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,trustedDiehard,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,completedObjectiveIds,objectiveProgress,pendingReaction,pendingHeroReroll]);
 

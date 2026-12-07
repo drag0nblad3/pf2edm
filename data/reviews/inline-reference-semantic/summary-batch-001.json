@@ -1,0 +1,48 @@
+{
+  "baselineOccurrences": 79739,
+  "baselineDefinitions": 26264,
+  "baselineLowOccurrences": 25591,
+  "reviewedOccurrences": 9882,
+  "reviewedDefinitions": 609,
+  "reviewedLowOccurrences": 3516,
+  "unreviewedOccurrences": 69857,
+  "unreviewedLowOccurrences": 22075,
+  "classifiedWithoutUnresolvedIntent": 9242,
+  "dispositions": {
+    "corroborating-rule-reference": 6493,
+    "mechanical-dependency": 1671,
+    "unresolved-intent": 640,
+    "descriptive-reference": 407,
+    "mechanical-constraint": 671
+  },
+  "lowDispositions": {
+    "corroborating-rule-reference": 2218,
+    "mechanical-dependency": 722,
+    "unresolved-intent": 266,
+    "descriptive-reference": 85,
+    "mechanical-constraint": 225
+  },
+  "mechanicalAndUnresolvedBacklogByFamily": {
+    "condition.apply / effect.duration": 404,
+    "sense.illumination / effect.duration": 261,
+    "composition.grant / action.reaction": 373,
+    "composition.grant / trigger-exception": 166,
+    "action.subordinate": 181,
+    "sense.illumination / variant": 137,
+    "condition.apply": 85,
+    "effect.duration / condition.remove": 85,
+    "effect.owner / variant": 85,
+    "composition.grant / action.escape": 105,
+    "composition.choice / action-restriction": 143,
+    "composition.choice / condition.apply": 143,
+    "composition.action-restriction": 143,
+    "composition.transform / action.impersonate": 83,
+    "effect.check-modifier": 157,
+    "effect.owner / effect.duration": 157,
+    "composition.suppression": 146,
+    "composition.immunity-window": 59,
+    "condition.apply / permanent-owner": 29,
+    "composition.zone / condition.apply": 40
+  },
+  "activationOrCompletionPromotion": 0
+}
