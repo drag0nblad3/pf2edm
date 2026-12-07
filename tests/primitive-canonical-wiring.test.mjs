@@ -23,3 +23,22 @@ assert.throws(()=>inspectCanonical(group,{...row,sourceFingerprint:'c'.repeat(64
 const s=summarize();s.add(r);assert.equal(s.finish().sources,2);assert.equal(s.finish().groups,1);assert.equal(s.finish().capabilityDemand[0].stage,'implemented');
 assert.throws(()=>s.add(r),/Duplicate canonical key/);
 console.log('Canonical wiring regressions passed');
+
+import {normalizeDamagePacket,probeNormalizedPacket} from '../scripts/primitive-damage-packet-wiring.mjs';
+const ordinary={formula:'2d6+1',type:'fire',applyMod:false,category:null,kinds:['damage'],materials:[]};
+const damage=probeNormalizedPacket(ordinary,'spell');
+assert.equal(damage.ok,true);assert.deepEqual(damage.fixture,{amount:5,critical:10,immune:0,resisted:4,precisionImmune:null});
+const legacy=probeNormalizedPacket({damage:'1d6+2',damageType:'negative',category:null},'melee');
+assert.equal(legacy.ok,true);assert.equal(legacy.packet.type,'void');
+assert.equal(normalizeDamagePacket({damage:'1d6',damageType:'fire'},'spell').code,'legacy-packet-owner');
+assert.equal(probeNormalizedPacket({...ordinary,category:'precision'},'spell').fixture.precisionImmune,0);
+assert.equal(probeNormalizedPacket({...ordinary,category:'splash'},'spell').fixture.critical,5);
+assert.deepEqual(probeNormalizedPacket({...ordinary,category:'persistent'},'spell').fixture.ticks,[{type:'fire',rawDamage:5}]);
+assert.equal(normalizeDamagePacket({...ordinary,applyMod:true},'spell').code,'packet-attribute-binding');
+assert.equal(normalizeDamagePacket({...ordinary,materials:['silver']},'spell').code,'packet-material-binding');
+assert.equal(normalizeDamagePacket({...ordinary,kinds:['damage','healing']},'spell').code,'packet-role-binding');
+assert.equal(normalizeDamagePacket({...ordinary,formula:'101d6'},'spell').code,'packet-formula');
+assert.equal(normalizeDamagePacket({...ordinary,formula:'-3'},'spell').code,'packet-formula');
+assert.equal(normalizeDamagePacket({...ordinary,type:'choose'},'spell').code,'packet-type');
+assert.equal(normalizeDamagePacket({...ordinary,criticalOnly:true},'spell').code,'packet-fields:criticalOnly');
+console.log('Native damage packet normalization and kernel fixtures passed');
