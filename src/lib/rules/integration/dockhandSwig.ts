@@ -1,6 +1,6 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {conditionTransition} from './conditionTransitions';
+import {conditionTransition} from './conditionTransitionDefinitions';
 import {abilityResourceIssue,abilitySpendEffect,type AbilityClock} from './abilityResources';
 import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
 import {combatActionRestrictions} from './combatConditionProjection';

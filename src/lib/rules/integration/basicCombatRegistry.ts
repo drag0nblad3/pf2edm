@@ -27,7 +27,7 @@ import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition, isShieldBroken } from '../../combatEngine';
 import type { ActionDefinition, ActionRequest } from '../core/contracts';
 import { RuleRegistry } from '../core/ruleRegistry';
-import {conditionTransition} from './conditionTransitions';
+import {conditionTransition} from './conditionTransitionDefinitions';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 
 export const DEVOTED_GUARDIAN='feat:devoted-guardian';
