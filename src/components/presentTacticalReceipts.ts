@@ -1,3 +1,4 @@
+import {presentPlayerAbilityReceipt} from './presentPlayerAbilityReceipt';
 import {STRIKE_FOLLOWUP} from '../lib/rules/integration/strikeFollowupDefinitions';
 import {movementMotions} from '../lib/rules/integration/movementPresentation';
 import { presentSpellReceipt } from './presentSpellReceipt';
@@ -111,24 +112,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
           showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:strikeImmune?t.name+' Immune':'Hit '+t.name,highlightValue:strikeImmune?'IMMUNE':'-'+amount+' HP',detail:strikeImmune?t.name+' is immune to the damage.':t.name+' takes '+amount+' damage.',tone:strikeImmune?'info':'hit'});
         }
       }
-      if(receipt.changes.some(c=>c.type==='ability.debit')){
-        const source=receipt.changes.find(c=>c.type==='ability.debit')!.source;
-        const saves=receipt.events.filter(e=>e.type==='check.degree');
-        for(const save of saves){
-          const target=combatantSnapshot.state.find(c=>c.id===save.targetIds[0]);
-          const damage=receipt.events.find(e=>e.type==='damage.after'&&e.targetIds[0]===save.targetIds[0]);
-          if(!target)continue;
-          const amount=Number(damage?.data.amount??0);
-          spawnFloat(target.x,target.y,'-'+amount,amount?'hit':'miss');
-          pushLog({actorName:actor.name,side:actor.side,action:source.name,detail:target.name+' '+degreeLabel(save.data.degree as DegreeOfSuccess)+' · '+amount+' '+String(damage?.data.damageType??'')+' damage.'});
-        }
-        for(const skipped of receipt.events.filter(e=>e.type==='check.after'&&e.data.reason)){
-          const target=combatantSnapshot.state.find(c=>c.id===skipped.targetIds[0]);
-          if(target)pushLog({actorName:actor.name,side:actor.side,action:source.name,detail:target.name+': '+String(skipped.data.reason)});
-        }
-        if(!saves.length&&!receipt.events.some(e=>e.data.reason))pushLog({actorName:actor.name,side:actor.side,action:source.name,detail:receipt.status==='disrupted'?'Action disrupted.':'No creatures affected.'});
-        continue;
-      }
+      if(presentPlayerAbilityReceipt(receipt,actor,combatantSnapshot.state,pushLog,spawnFloat))continue;
       if(receipt.request.actionId===DRINK_CHALICE){
         const change=receipt.changes.find(c=>c.type==='thaumaturge.chalice');
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
