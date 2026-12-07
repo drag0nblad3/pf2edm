@@ -1405,6 +1405,7 @@
     },
     {
       "id": "spells:nplNt08TvokZUxtR",
+      "primitiveReviewFingerprint": "328dd13612c4f7a5f3af7b8011ad5a3a2657df526f1c54a63603346607481d7f",
       "name": "Agonizing Despair",
       "file": "spells/spells/rank-3/agonizing-despair.json",
       "publication": {
@@ -1766,6 +1767,7 @@
     },
     {
       "id": "spells:J7Y7tl0bbdz7TcCc",
+      "primitiveReviewFingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4",
       "name": "Enfeeble",
       "file": "spells/spells/rank-1/enfeeble.json",
       "publication": {
@@ -2223,6 +2225,7 @@
     },
     {
       "id": "spells:CQb8HtQ1BPeZmu9h",
+      "primitiveReviewFingerprint": "f3f1fbee90384e79ef8ee2e37da8d76feac481502bcc53ea8fd7ee4e46eac6ad",
       "name": "Stupefy",
       "file": "spells/spells/rank-2/stupefy.json",
       "publication": {
