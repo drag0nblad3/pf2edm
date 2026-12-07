@@ -1,3 +1,4 @@
+import {createNativeDamageRoutes} from './createNativeDamageRoutes';
 import { hasLegacyDynamicEffects } from '../lib/rules/integration/combatReadProjection';
 import { useTacticalBoardPresentationState } from './useTacticalBoardPresentationState';
 import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
@@ -22,7 +23,6 @@ import { executeLegacyEnemyTurn } from './executeLegacyEnemyTurn';
 
 import { settleCombatConditionGrants } from '../lib/rules/integration/combatConditionGrants';
 
-import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import {createBoardPlayerSaveActions} from '../lib/rules/integration/boardPlayerSaveActions';
 import { canDragonbloodBreath, planDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
 
@@ -33,8 +33,7 @@ import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
 
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
-import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBomb';
-import { executeBoardConsumable, presentBombPlan, replayableRandom,isAlchemistInfusion } from '../lib/rules/integration/boardConsumableActions';
+import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
 import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 
@@ -618,34 +617,7 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const publishNativeActivity=(result:import('../lib/rules/core/resolverContracts').ExecutionResult<Combatant[]>)=>{
-    if(result.status!=='completed'&&result.status!=='disrupted'){setPilotError('Native activity was not committed.');return false;}
-    pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
-    setCombatantSnapshot(prev=>prev.revision===combatantSnapshot.revision?result.snapshot:prev);
-    return true;
-  };
-  const tryNativeBomb=(choice:BombChoice,targetId:string)=>{
-    const g=boardStrikeGeometry().strike;
-    if(!g||!activeCombatant||interactionBlocked()||pendingSpellCast)return false;
-    const route=routeNativeBomb(combatantSnapshot,'board:bomb:'+(++pilotSequence.current),activeCombatant.id,targetId,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
-    if(route.kind==='unsupported')return false;
-    const result=route.result;
-    if(publishNativeActivity(result)&&result.status==='completed'){
-      const item=choice.kind==='held'?activeCombatant.consumables?.find(i=>i.id===choice.itemId):undefined;
-      const pc=activeCombatant.sourceCharacterId;
-      if(item&&pc&&!isAlchemistInfusion(item))setConsumablesUsedByPc(prev=>({...prev,[pc]:[...(prev[pc]??[]),item.name]}));
-    }
-    return true;
-  };
-  const tryNativeAbility=(choice:PlayerSaveChoice)=>{
-    const g=boardStrikeGeometry().strike;
-    if(!g||!activeCombatant)return false;
-    const route=routePlayerSaveAbility(combatantSnapshot,'board:ability:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
-    if(route.kind==='unsupported')return false;
-    const result=route.result;
-    publishNativeActivity(result);
-    return true;
-  };
+  const {tryNativeBomb,tryNativeAbility}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
   const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
