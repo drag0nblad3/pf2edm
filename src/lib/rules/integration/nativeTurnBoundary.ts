@@ -5,7 +5,7 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {planPersistentDamageBatch} from './persistentDamage';
-import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey,directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
+import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {applyCombatDamage,type CombatDamageInput,type RegenerationDamageAuthority} from './combatDamage';
 import {oracleCurseFireDamage} from '../../oracleClass';
 import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
@@ -65,8 +65,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   const protection=windows.protect(working,targetId,false,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],label,roll);
   working=protection.state;
   const boneArmor=g.sizeGeometry&&(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}]).some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,working,g.sizeGeometry.tileMap):undefined;
-  directRegenerationDamageAuthority(g.regeneration,targetId,!!boneArmor);
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,phaseFamiliarResistance:protection.phaseFamiliarResistance}},r.actorId,roll,regeneration.damageAuthority(targetId));
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,phaseFamiliarResistance:protection.phaseFamiliarResistance}},r.actorId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
   working=result.state;
   event('damage.after',targetId,{label,amount:result.damage,hpLost:result.hpDamage,damageType:input.damageType,packets:json(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}])});
   for(const check of result.persistentRecovery??[])event('check.after',targetId,{label:'Persistent '+check.type+' recovery',natural:check.recovery.natural,dc:check.recovery.dc,success:check.recovery.success});
