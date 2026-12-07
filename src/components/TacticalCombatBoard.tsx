@@ -1,4 +1,4 @@
-import {createNativeDamageRoutes,resumeNativeAttackRoute} from './createNativeDamageRoutes';
+import {createNativeDamageRoutes,resumeNativeBoardDamage} from './createNativeDamageRoutes';
 import { hasLegacyDynamicEffects } from '../lib/rules/integration/combatReadProjection';
 import { useTacticalBoardPresentationState } from './useTacticalBoardPresentationState';
 import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
@@ -270,15 +270,7 @@ function useTacticalBoardController({
     const geometry=boardStrikeGeometry(resolverPending.actionId==='basic:strike');
     if(!geometry.strike){setPilotError('Reaction geometry is unavailable. No changes have been committed.');return;}
     const decision=combatPromptDecision(resolverPending,choiceId);
-    const native=resumeNativeAttackRoute(combatantSnapshot,decision,geometry.strike);
-    if(native){
-      const {route,consumed}=native;
-      if(route.kind==='unsupported'||route.result.status==='rejected'){setPilotError(route.kind==='unsupported'?route.reason:route.result.status==='rejected'?route.result.issues.map(i=>i.message).join('; '):'Reaction rejected');return;}
-      pilotBusyRef.current=true;setPilotError('');
-      setCombatantSnapshot(previous=>previous.revision===resolverPending.revision?route.result.snapshot:previous);
-      if(consumed)setConsumablesUsedByPc(prev=>({...prev,[consumed.pc]:[...(prev[consumed.pc]??[]),consumed.name]}));
-      return;
-    }
+    if(resumeNativeBoardDamage(combatantSnapshot,decision,geometry.strike,{pilotBusyRef,setPilotError,setCombatantSnapshot,setConsumablesUsedByPc}))return;
     const result=resumeCombatAction(combatantSnapshot,decision,resolverPending.revision,geometry,new SeededRandom(0));
     if(result.route.route!=='resolver'||!['completed','pending','disrupted'].includes(result.route.result.status)){
       setPilotError(result.route.route==='resolver'&&result.route.result.status==='rejected'?result.route.result.issues.map(i=>i.message).join('; '):'Reaction could not be committed.');

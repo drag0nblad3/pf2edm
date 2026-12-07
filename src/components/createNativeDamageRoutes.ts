@@ -97,3 +97,20 @@ export function resumeNativeAttackRoute(snapshot:RuleSnapshot<Combatant[]>,decis
  const actor=snapshot.state.find(a=>a.id===actorId),item=actor?.consumables?.find(i=>i.id===itemId);
  return {route,consumed:route.kind==='native'&&route.result.status==='completed'&&actor?.sourceCharacterId&&item&&!isAlchemistInfusion(item)?{pc:actor.sourceCharacterId,name:item.name}:undefined};
 }
+
+/** Board publication uses the same revision lease as ordinary resolver
+ * responses. Only the committed item debit affects campaign use tracking. */
+export function resumeNativeBoardDamage(snapshot:RuleSnapshot<Combatant[]>,decision:ReactionDecision,g:StrikeGeometry,ports:Pick<Ports,'pilotBusyRef'|'setPilotError'|'setCombatantSnapshot'|'setConsumablesUsedByPc'>){
+ try{
+  const native=resumeNativeAttackRoute(snapshot,decision,g);
+  if(!native)return false;
+  const {route,consumed}=native;
+  if(route.kind==='unsupported'){ports.setPilotError(route.reason);return true;}
+  const result=route.result;
+  if(result.status==='rejected'){ports.setPilotError(result.issues.map(i=>i.message).join('; '));return true;}
+  ports.pilotBusyRef.current=true;ports.setPilotError('');
+  ports.setCombatantSnapshot(previous=>previous.revision===snapshot.revision?result.snapshot:previous);
+  if(consumed)ports.setConsumablesUsedByPc(prev=>({...prev,[consumed.pc]:[...(prev[consumed.pc]??[]),consumed.name]}));
+  return true;
+ }catch(error){ports.setPilotError(String(error));return true;}
+}
