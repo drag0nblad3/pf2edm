@@ -13,7 +13,7 @@ import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombat
 import {footprintWidth,normalizeCreatureSize,creatureDistanceFt} from '../src/lib/rules/combat/gridGeometry';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {bindReviewedFormula} from '../src/lib/rules/integration/reviewedPrimitiveValues';
-import type {CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
+import type {Combatant,CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 /** Diagnostic placement only: a Tiny creature with zero melee reach must
