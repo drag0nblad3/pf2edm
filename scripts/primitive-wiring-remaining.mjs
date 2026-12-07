@@ -8,6 +8,7 @@ import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import readline from 'node:readline';
+import {makeSemanticFamilyHandoff} from './primitive-semantic-family-handoff.mjs';
 const sorted=xs=>[...new Set(xs.filter(x=>typeof x==='string'&&x.length))].sort();
 const bump=(o,k)=>{o[k]=(o[k]??0)+1;};
 const array=x=>Array.isArray(x)?x:[];
@@ -108,7 +109,7 @@ export async function run(root,out,semanticBaseline){
  const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
  if(canonical.repositoryRevision!==revision)throw Error('Canonical sweep revision differs from checkout');
  mkdirSync(out);
- let semanticIndex,sourceIndex;
+ let semanticIndex,sourceIndex,familyHandoff;
  if(semanticBaseline){
   const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..'),batchDir=join(repo,'data/reviews/inline-reference-semantic');
   const batches=readdirSync(batchDir).filter(f=>/^batch-\d+\.json$/.test(f)).sort().map(f=>join(batchDir,f));
@@ -117,6 +118,7 @@ export async function run(root,out,semanticBaseline){
   execFileSync('python3',[join(repo,'scripts/validate-inline-reference-semantic.py'),resolve(semanticBaseline),...batches,'--out',reviewOut],{stdio:'inherit'});
   const decisions=[];for await(const row of lines(join(reviewOut,'decisions.jsonl')))decisions.push(row);
   semanticIndex=semanticReferenceIndex(decisions);
+  familyHandoff=makeSemanticFamilyHandoff(JSON.parse(readFileSync(join(repo,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8')));
   sourceIndex=new Map();
   for await(const row of lines(join(root,'content.jsonl'))){
    if(sourceIndex.has(row.id))throw Error('Duplicate current source '+row.id);
@@ -143,6 +145,7 @@ export async function run(root,out,semanticBaseline){
    if(original)originalReferenceQueue++;
    if(original?.status==='semantic-review')originalSemanticQueue++;
    const source=sourceIndex?.get(row.sourceId),decision=semanticIndex?.match(row,source);
+   if(decision)familyHandoff?.add(decision,source);
    const work=referenceWork(row,decision);
    if(work)await push('reference-occurrence',references,{id:row.sourceId,path:row.path,targetId:row.targetId,reference:row.reference,...(source?{low:source.low}:{}),...(decision?{semanticOccurrenceId:decision.id}:{})},work);
   }
@@ -176,6 +179,12 @@ export async function run(root,out,semanticBaseline){
   Object.assign(semanticReview,auditSemanticQueueDelta(semanticReview,originalReferenceQueue,originalSemanticQueue,finished.lanes['reference-occurrence']));
   writeFileSync(join(out,'semantic-reference-application.json'),JSON.stringify(semanticReview,null,2)+'\n',{flag:'wx'});
   console.log('SEMANTIC_REFERENCE_APPLICATION '+JSON.stringify(semanticReview));
+  const families=familyHandoff.finish();
+  if(families.summary.mechanicalOccurrences!==semanticReview.mechanicalOccurrencesReclassified)throw Error('Semantic family census mismatch');
+  writeFileSync(join(out,'semantic-family-summary.json'),JSON.stringify(families.summary,null,2)+'\n',{flag:'wx'});
+  const packets=createWriteStream(join(out,'semantic-family-handoff.jsonl'),{flags:'wx'});
+  try{for(const row of families.rows)if(!packets.write(JSON.stringify(row)+'\n'))await once(packets,'drain');}finally{packets.end();await once(packets,'finish');}
+  console.log('SEMANTIC_FAMILY_HANDOFF '+JSON.stringify({...families.summary,families:families.summary.families.slice(0,25)}));
  }
  const report={schemaVersion:2,repositoryRevision:revision,...(semanticReview?{semanticReview}:{}),scope:'Cross-lane index of remaining work from one complete sweep. Units and scopes differ; fixture and shape success require source/instance review. Semantic review and authority requirements are separate from engine defects. Distinct subjects count canonical keys or exact source IDs per lane and reason; lowPrioritySubjects counts known low-level subjects only. Successful gameplay is not full RAW certification.',...finished};
  if(report.lanes['canonical-definition']?.observed!==canonical.groups||report.lanes['reference-occurrence']?.observed!==read('canonical-references.json').edges)throw Error('Incomplete remaining work inventory');
