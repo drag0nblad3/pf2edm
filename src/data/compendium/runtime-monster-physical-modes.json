@@ -1,0 +1,106 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "parentId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+      "itemId": "s67Nnro2zsvUm1Io",
+      "quantity": 1,
+      "melee": {
+        "id": "WOzz2GaTFiLGMKlV",
+        "name": "Dagger",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 5,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+5",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "8qgPSrq5yQ1u9viJ",
+        "name": "Dagger",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 5,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+5",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:MNb1Hjd2gKimnfvV",
+      "itemId": "Q5SFRwPF55cicZ7k",
+      "quantity": 1,
+      "melee": {
+        "id": "nFYahNWZUkU0gnJ9",
+        "name": "Club",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 5,
+        "damageType": "bludgeoning",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [],
+        "damageComponents": [
+          {
+            "formula": "1d6+5",
+            "type": "bludgeoning"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "6sHclJAOjSOIHd1o",
+        "name": "Club",
+        "attackBonus": 8,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 5,
+        "damageType": "bludgeoning",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown-10"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+5",
+            "type": "bludgeoning"
+          }
+        ],
+        "attackEffects": []
+      }
+    }
+  ]
+}
