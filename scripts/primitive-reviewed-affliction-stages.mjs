@@ -69,9 +69,45 @@ export function readReviewedAfflictionProfiles(){
  }
  return profiles;
 }
+// Exact source-context review: the weapon attackEffects field is the
+// exposure link, not the disease's name appearing elsewhere in prose.
+// Co-riders and area effects retain explicit owner blockers.
+const strikeReview={
+ 'Avernal Fever':{weapon:'kwMV2uj1jCdvIm7J',slug:'avernal-fever',name:'Beard'},
+ 'Cocytan Filth':{weapon:'DlQoJTMEjgmsWgCa',slug:'cocytan-filth',name:'Mandibles'}
+};
+export function readReviewedAfflictionExposureBindings(){
+ const bindings=[],blocked=[];
+ for(const approval of approvals){
+  const roots=new Map(read(approval.archiveFile).map(x=>[x.id,x]));
+  for(const identity of approval.sources){
+   const parentId=identity.id.split('/item:')[0],parent=roots.get(parentId);
+   const source=parent?.items?.find(i=>i.id===identity.id);
+   materializeReviewedAffliction(source,approval,identity);
+   const base={sourceId:identity.id,sourceFingerprint:identity.fingerprint,parentId,parentFingerprint:hash(parent)};
+   const review=strikeReview[approval.name];
+   if(review){
+    const weaponId=parentId+'/item:'+review.weapon,weapon=parent.items.find(i=>i.id===weaponId);
+    if(!weapon||weapon.type!=='melee'||weapon.name!==review.name||weapon.system.description?.value!==''||
+       !same(weapon.system.attackEffects?.value,[review.slug])||weapon.system.attackEffects?.custom)
+      throw Error('Stale reviewed affliction Strike linkage');
+    bindings.push({...base,weaponId,weaponFingerprint:hash(weapon),trigger:'ordinary-strike-hit',effectSlug:review.slug});
+   }else if(parentId==='pathfinder-bestiary-2:le7VaOJyQQnl37Wa'){
+    const weapon=parent.items.find(i=>i.id===parentId+'/item:n6zbDHFEoD3NyVNv');
+    if(!weapon||weapon.type!=='melee'||!same(weapon.system.attackEffects?.value,['attach','tick-fever']))throw Error('Stale co-rider review');
+    blocked.push({...base,triggerId:weapon.id,triggerFingerprint:hash(weapon),reason:'attach-co-rider-order-unbound'});
+   }else if(parentId==='pathfinder-bestiary-2:jgMFqFDNUWsrnnBH'){
+    const action=parent.items.find(i=>i.id===parentId+'/item:fVaZtygxTBUfppLk');
+    if(!action||action.type!=='action'||action.system.description?.value!=="<p>Each enemy in the swarm's space takes @Damage[3d6[piercing]|options:area-damage] damage (@Check[reflex|dc:28|basic|options:area-effect] save) plus Cling and exposure to tick fever.</p>")throw Error('Stale area exposure review');
+    blocked.push({...base,triggerId:action.id,triggerFingerprint:hash(action),reason:'area-cling-and-exposure-order-unbound'});
+   }else throw Error('Missing explicit affliction exposure review');
+  }
+ }
+ return {bindings,blocked};
+}
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const out=process.argv[2];if(!out)throw Error('Expected output path');
- const profiles=readReviewedAfflictionProfiles();
- writeFileSync(out,JSON.stringify({schemaVersion:1,profiles,productionActivated:0},null,2)+'\n',{flag:'wx'});
- console.log('REVIEWED_AFFLICTION_STAGES '+JSON.stringify({sources:profiles.length,stages:profiles.reduce((n,p)=>n+p.grants.length,0),productionActivated:0}));
+ const profiles=readReviewedAfflictionProfiles(),exposure=readReviewedAfflictionExposureBindings();
+ writeFileSync(out,JSON.stringify({schemaVersion:1,profiles,exposure,productionActivated:0},null,2)+'\n',{flag:'wx'});
+ console.log('REVIEWED_AFFLICTION_STAGES '+JSON.stringify({sources:profiles.length,stages:profiles.reduce((n,p)=>n+p.grants.length,0),strikeExposureCandidates:exposure.bindings.length,blockedExposure:exposure.blocked.length,productionActivated:0}));
 }
