@@ -3,6 +3,7 @@ import type {ActionRequest,Json,ReactionDecision,RandomSource} from '../core/con
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {END_TURN,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from './nativeTurnBoundary';
+import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {dispatchCombatAction,resumeCombatAction,RAISE_SHIELD,STAND} from './basicCombatActions';
 import type {GroundGeometry} from './groundMovement';
 import type {ExecutionResult} from '../core/resolverContracts';
@@ -40,10 +41,20 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
  };
  // Only ordinary actions bound to the shared native regeneration path.
  const grantIds=new Set(geometry.regeneration?.grants.map(g=>g.recipientId));
- if(!ground||![RAISE_SHIELD,STAND,'basic:strike'].includes(request.actionId)||request.actorId!==geometry.turnOwnerId||
+ if(!ground||request.actorId!==geometry.turnOwnerId||
    request.actionId==='basic:strike'&&!ground.strike)
   fail('unbound historical or pending action');
  const g:GroundGeometry={...ground,...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration}}:{})};
+ if(![RAISE_SHIELD,STAND,'basic:strike'].includes(request.actionId)){
+  const strike=g.strike;
+  if(!strike)fail('unbound historical or pending action');
+  const dispatch=(s:Snapshot,r:RandomSource,d?:ReactionDecision)=>{
+   const native=routeNativeDamageRequest(s,request,strike,r,d);
+   if(!native||native.route.kind!=='native')fail('unbound historical or pending action');
+   return native.route.result;
+  };
+  return {begin:(s,_q,r)=>dispatch(s,r),resume:(s,d,r)=>dispatch(s,r,d)};
+ }
  const verify=(before:Snapshot,out:ReturnType<typeof dispatchCombatAction>)=>{
   if(out.route.route!=='resolver')fail('native dispatch declined replay');
   const result=out.route.result;
