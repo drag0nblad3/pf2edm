@@ -97,7 +97,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
      const profile=tileHazardProfile(tile,authority.encounterLevel);
      if(!profile)throw Error('Unsupported authored tile hazard profile');
      const {dc,saveType,damageType,formula}=profile;
-     const natural=roll(20),save=resolveRolledEffectSave(actor,saveType,natural,dc,[...(tile.hazardKind==='trap'?['trap']:[]),...(damageType==='mental'?['mental']:[])]);
+     const natural=roll(20),save=resolveRolledEffectSave(actor,saveType,natural,dc,tile.hazardKind==='trap'?['trap']:[]);
      const total=save.rollTotal,degree=save.degree,label=tile.label??'Hazard';
      emit(id+':save','check.degree',{degree,natural,total,dc,saveType,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
      const amount=scaleDamage(Math.max(0,rollFormula(formula,roll).total),basicSaveMultiplier(degree));
