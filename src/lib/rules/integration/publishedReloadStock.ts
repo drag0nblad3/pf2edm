@@ -4,7 +4,7 @@ import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/t
 import {lookupCreature} from '../../bestiary';
 import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {ownsPhysicalRoot} from './physicalWeaponModes';
+import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock} from './physicalWeaponModes';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
 import {exactPublishedRangedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';
@@ -46,12 +46,21 @@ function exactOwnedWeapon(a:Combatant,b:Binding):WeaponAttack|undefined{
 export function publishedPhysicalWeaponHands(a:Combatant,weaponId:string):number|undefined{
  const b=ownerBinding(a),item=b?.physicalItems.find(i=>i.strikeId===weaponId);
  if(!b||!item)return;
+ if(isPublishedPhysicalMeleeId(weaponId)){
+  const pair=publishedPhysicalThrowBinding(a,weaponId);
+  if(!pair||!physicalModeHasStock(a,pair))return;
+ }
  const source=lookupCreature(b.parentId)?.strikes.filter(w=>w.id===weaponId),owned=a.weapons.filter(w=>w.id===weaponId);
  if(source?.length!==1||owned.length!==1||owned[0].propertyRunes.length||!samePublishedRangedWeapon(source[0],owned[0]))return;
  return item.hands;
 }
 export function publishedPhysicalWeaponIssue(a:Combatant,w:WeaponAttack):string|undefined{
  const b=ownerBinding(a);
+ if(a.side==='enemy'&&(isPublishedPhysicalThrowId(w.id)||isPublishedPhysicalMeleeId(w.id))){
+  const pair=publishedPhysicalThrowBinding(a,w.id);
+  if(!b||!pair||!physicalModeReady(a,pair,w))return 'Draw the exact source-owned physical weapon first';
+  return;
+ }
  if(!b?.physicalItems.some(i=>i.strikeId===w.id))return;
  const hands=publishedPhysicalWeaponHands(a,w.id),owned=a.weapons.find(v=>v.id===w.id),map=a.heldWeaponHands;
  const held=map?.[w.id],traits=owned&&weaponGripTraits(owned);
@@ -65,6 +74,8 @@ export function publishedPhysicalWeaponIssue(a:Combatant,w:WeaponAttack):string|
 export function projectPublishedReloadGrip(a:Combatant,encounter:CombatEncounterData):Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>|undefined{
  const b=ownerBinding(a),w=b&&exactOwnedWeapon(a,b);
  if(!b||!w||a.heldWeaponHands!==undefined||a.shield||!exactPublishedRangedPlacement(a,w,encounter))return;
+ const pair=publishedPhysicalThrowBinding(a);
+ if(b.physicalItems.some(i=>i.strikeId&&isPublishedPhysicalMeleeId(i.strikeId))&&(!pair||publishedPhysicalThrowPlacementIssue(a,pair,encounter)))return;
  const held:Record<string,number>={};
  for(const item of b.physicalItems){
   if(!item.strikeId||publishedPhysicalWeaponHands(a,item.strikeId)!==item.hands||![0,item.hands].includes(item.initialHands))return;
