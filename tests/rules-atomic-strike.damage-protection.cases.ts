@@ -1,11 +1,11 @@
-import {drawingHero,drawBlade,equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import {drawingHero,drawBlade,equipmentGeometry,dual} from './rules-atomic-strike.outcome-and-paired-actions.cases';
 import {routeNativePlannedAttack,type NativeAttackBinding} from '../src/lib/rules/integration/nativePlannedAttack';
 import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
-import {initialCombatantSnapshot,strikeRequest,quickDrawRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,strikeRequest,quickDrawRequest,pairedActivityRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -227,4 +227,36 @@ assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,
  assert.equal(accepted.snapshot.state[0].heldWeaponHands?.[drawBlade.id],1);
  assert.equal(accepted.snapshot.state.find(a=>a.id===owner.id)?.focusPointsCurrent,0);
  assert.equal(accepted.snapshot.state.find(a=>a.id===defender.id)?.currentHp,declined.snapshot.state.find(a=>a.id===defender.id)!.currentHp+7);
+}
+
+ // Same-target combined Strikes must offer exactly one damage reaction
+ // after both child rolls, with no second action debit or MAP increment.
+{
+ const attacker:Combatant={...dual,attacksThisTurn:0,weapons:dual.weapons.map(w=>({...w,attackBonus:20}))};
+ const owner:Combatant={...witch,side:'enemy',id:'paired-witch',x:2,y:2};
+ const defender:Combatant={...familiar,side:'enemy',id:'paired-familiar',masterCombatantId:owner.id,x:1,y:0};
+ const initial=initialCombatantSnapshot([attacker,defender,owner]);
+ const geometry={...equipmentGeometry,strike:{...equipmentGeometry.strike,defensiveWindows:true}};
+ const request=pairedActivityRequest('double-familiar','double-slice',attacker.id,defender.id,['sword','other']);
+ const waiting=dispatchCombatAction(initial,request,0,geometry,{next:()=>.5});
+ assert.ok(waiting.snapshot.pending,JSON.stringify(waiting.route));
+ const prompt=pendingCombatPrompt(waiting.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
+ assert.equal(waiting.snapshot.pending!.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack').length,2);
+ assert.equal(waiting.snapshot.state[1].currentHp,100);
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const accepted=resumeCombatAction(JSON.parse(JSON.stringify(waiting.snapshot)),accept,waiting.snapshot.revision,geometry,{next:()=>.5});
+ const declined=resumeCombatAction(waiting.snapshot,decline,waiting.snapshot.revision,geometry,{next:()=>.5});
+ assert.ok(accepted.route.route==='resolver'&&accepted.route.result.status==='completed',JSON.stringify(accepted.route));
+ assert.ok(declined.route.route==='resolver'&&declined.route.result.status==='completed',JSON.stringify(declined.route));
+ assert.equal(accepted.snapshot.state[0].actionsRemaining,attacker.actionsRemaining-2);
+ assert.equal(accepted.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(accepted.snapshot.state[2].focusPointsCurrent,0);
+ assert.equal(declined.snapshot.state[2].focusPointsCurrent,1);
+ assert.equal(accepted.snapshot.state[1].currentHp,declined.snapshot.state[1].currentHp+7);
+ const receipt=accepted.snapshot.receipts[0];
+ assert.equal(receipt.events.filter(e=>e.type==='damage.after').length,1);
+ assert.equal(receipt.events.filter(e=>e.type==='damage.before'&&e.data.window==='phase-familiar').length,1);
+ assert.equal(receipt.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack').length,2);
+ assert.deepEqual(resumeCombatAction(accepted.snapshot,accept,waiting.snapshot.revision,geometry,new SeededRandom(1)).snapshot,accepted.snapshot);
 }
