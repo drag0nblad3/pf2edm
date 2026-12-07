@@ -2,7 +2,7 @@ import {thaumaturgeLanternLights} from './thaumaturge';
 import type {Combatant,GridTile,MapLightSource,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
-import {conditionTransition} from './conditionTransitions';
+import {conditionTransition} from './conditionTransitionDefinitions';
 import {hasReviewedWispImmunity,wispRootId} from './wispSpellImmunity';
 import {abilityResourceIssue,abilitySpendEffect,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
