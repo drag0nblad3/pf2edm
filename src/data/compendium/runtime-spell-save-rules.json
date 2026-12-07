@@ -2636,6 +2636,7 @@
     },
     {
       "id": "spells:wzLkNU3AAqOSKFPR",
+      "primitiveReviewFingerprint": "9b5ce4fc5f3528d72164a84e08f96bc7ef58bfc9ffd9e554096e1930bee33809",
       "name": "Noise Blast",
       "file": "spells/spells/rank-2/noise-blast.json",
       "publication": {
@@ -7399,6 +7400,7 @@
     },
     {
       "id": "spells:alG1y2mnNZGRywad",
+      "primitiveReviewFingerprint": "47b9238465405381d49b77a289c0a1bc87904d7c49fb98f58716c0d8c7dabb0b",
       "name": "Gravity Wave",
       "file": "spells/spells/rank-3/gravity-wave.json",
       "publication": {
