@@ -2,7 +2,7 @@
 // evidence comes from independently replayed native transactions, never the
 // serialized component or its own receipt assertions.
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionRequest,Json,StateChange} from '../core/contracts';
+import type {ActionRequest,Json,StateChange,RuleEvent} from '../core/contracts';
 import {equalJson,isJson} from '../core/predicates';
 import {findReceipt,type RuleSnapshot} from '../core/transactions';
 import type {EffectGroup} from '../effects/effectGroups';
@@ -26,6 +26,9 @@ export interface ReviewedAfflictionExposureEvidence {
  readonly nowSeconds:number;
  readonly degree:SaveDegree;
  readonly onsetRoll?:number;
+ /** Independently replayed parent working state at the exact exposure site. */
+ readonly workingState?:Combatant[];
+ readonly trigger?:RuleEvent;
 }
 /** Prepare the private exposure mutation/marker for the actual native action
  * owner. The owner must independently prove exposure eligibility, save and
@@ -35,11 +38,12 @@ export function prepareReviewedAfflictionExposure(profile:ReviewedAfflictionStag
  if(e.before.pending||e.request.actorId!==e.originId||!e.request.targetIds.includes(e.recipientId)||
     !e.before.state.some(a=>a.id===e.originId&&!a.defeated)||!e.before.state.some(a=>a.id===e.recipientId&&!a.defeated))
   throw Error('Unbound reviewed affliction exposure');
- const result=settleReviewedAfflictionStage(profile,e.before.state,{kind:'expose',originId:e.originId,recipientId:e.recipientId,instanceId:e.instanceId,nowSeconds:e.nowSeconds,degree:e.degree,...(e.onsetRoll===undefined?{}:{onsetRoll:e.onsetRoll})});
+ if((e.workingState===undefined)!==(e.trigger===undefined)||e.trigger&&e.trigger.transactionId!==e.request.id)throw Error('Incomplete affliction trigger evidence');
+ const result=settleReviewedAfflictionStage(profile,e.workingState??e.before.state,{kind:'expose',originId:e.originId,recipientId:e.recipientId,instanceId:e.instanceId,nowSeconds:e.nowSeconds,degree:e.degree,...(e.onsetRoll===undefined?{}:{onsetRoll:e.onsetRoll})});
  const applicationKey=key(profile.sourceId,e.instanceId,e.originId,e.recipientId);
  const change:StateChange={id:JSON.stringify([e.request.id,applicationKey,'exposure']),type:'affliction.exposure',entityId:e.recipientId,
   source:{id:profile.sourceId,kind:'creature',name:profile.sourceId},
-  data:{applicationKey,sourceFingerprint:profile.sourceFingerprint,nowSeconds:e.nowSeconds,degree:e.degree,onsetRoll:e.onsetRoll??null,after:json(result.application)}};
+  data:{applicationKey,sourceFingerprint:profile.sourceFingerprint,nowSeconds:e.nowSeconds,degree:e.degree,onsetRoll:e.onsetRoll??null,after:json(result.application),...(e.trigger?{trigger:json(e.trigger)}:{})}};
  return {...result,change};
 }
 export interface ReviewedAfflictionBoundaryEvidence {
@@ -73,7 +77,7 @@ export function deriveReviewedAfflictionApplication(snapshot:Snapshot,history:Re
  const rows=receiptRows(snapshot,applicationKey),activation=findReceipt(snapshot,exposure.request);
  if(!activation||activation.status!=='completed'||activation.revision!==exposure.before.revision+1||
     rows.length!==boundaries.length+1||rows[0].receipt.request.id!==activation.request.id||
-    !same(rows[0].change,prepared.change))throw Error('Missing or inconsistent affliction exposure receipt');
+    !same(rows[0].change,prepared.change)||exposure.trigger&&!activation.events.some(e=>same(e,exposure.trigger)))throw Error('Missing or inconsistent affliction exposure receipt');
  let application=prepared.application,previousRevision=activation.revision,previousObserved=exposure.nowSeconds;
  for(const [index,e] of boundaries.entries()){
   if(!application||e.before.revision<previousRevision)throw Error('Invalid affliction boundary sequence');

@@ -253,3 +253,40 @@ for(const p of profiles){
  assert.throws(()=>validateEffectCheckpointInventory(pending,[],undefined),/Pending composed/);
 }
 console.log('Native encounter save/load admits independent historical affliction censuses and rejects missing, forged and pending components across all eight profiles');
+
+import {readReviewedAfflictionExposureBindings} from '../scripts/primitive-reviewed-affliction-stages.mjs';
+import {prepareReviewedStrikeExposure} from '../src/lib/rules/integration/reviewedAfflictionExposure.ts';
+const links=readReviewedAfflictionExposureBindings();
+assert.equal(links.bindings.length,6);assert.equal(links.blocked.length,2);
+assert.deepEqual(links.blocked.map(b=>b.reason).sort(),['area-cling-and-exposure-order-unbound','attach-co-rider-order-unbound']);
+for(const binding of links.bindings){
+ const p=profiles.find(p=>p.sourceId===binding.sourceId);
+ const before={revision:0,receipts:[],state:initial.map(a=>({...a,saves:{fortitude:0,reflex:0,will:0},weapons:a.id==='origin'?[{id:'runtime-weapon'}]:[]}))};
+ const request={id:'strike-exposure',actionId:'basic:strike',actorId:'origin',targetIds:['target']};
+ const instance={id:request.id,rootId:request.id,mode:'ordinary',actorId:request.actorId,actionId:request.actionId};
+ const attackEvent={id:'hit',type:'check.after',transactionId:request.id,actorId:'origin',actionId:request.actionId,instance,targetIds:['target'],data:{kind:'attack',weaponId:'runtime-weapon',degree:'success'}};
+ const workingState=before.state.map(a=>a.id==='target'?{...a,currentHp:35}:a);
+ const input={before,workingState,request,instance,attackEvent,recipientId:'target',runtimeWeaponId:'runtime-weapon',clock:clockAt(0),consumed:new Set()};
+ const auth=(b,i)=>b.weaponId===binding.weaponId&&i.runtimeWeaponId==='runtime-weapon'?allow():undefined;
+ assert.equal(prepareReviewedStrikeExposure(p,binding,{...input,attackEvent:{...attackEvent,data:{...attackEvent.data,degree:'failure'}}},auth,noRoll),null);
+ assert.throws(()=>prepareReviewedStrikeExposure(p,binding,input,()=>undefined,noRoll),/authority/);
+ assert.throws(()=>prepareReviewedStrikeExposure(p,{...binding,sourceFingerprint:'f'.repeat(64)},input,auth,noRoll),/Unbound/);
+ const immune={...input,workingState:workingState.map(a=>a.id==='target'?{...a,immunities:['disease']}:a)};
+ assert.equal(prepareReviewedStrikeExposure(p,binding,immune,auth,noRoll),null);
+ let rolls=0;
+ const result=prepareReviewedStrikeExposure(p,binding,input,auth,{next:()=>{rolls++;return 0;}});
+ assert.equal(rolls,p.rolledOnset?2:1);
+ assert.equal(result.event.data.degree,'criticalFailure');
+ assert.equal(result.event.data.dc,p.save.dc);assert.equal(result.combatants[1].currentHp,35);
+ assert.equal(result.application.state.stage,2);
+ assert.equal(prepareReviewedStrikeExposure(p,binding,{...input,consumed:new Set([result.key])},auth,noRoll),null);
+ const snapshot=commitResolution(before,result.combatants,request,{changes:[result.change],events:[attackEvent,result.event],trace:[]},'completed').snapshot;
+ const history={profile:p,exposure:result.evidence,boundaries:[]};
+ assert.equal(projectReviewedAfflictionCheckpoint(snapshot,[history]).active.length,1);
+ const wrong=structuredClone(snapshot);wrong.receipts[0].events[0].data.degree='failure';
+ assert.throws(()=>projectReviewedAfflictionCheckpoint(wrong,[history]),/inconsistent/);
+ const high={...input,workingState:workingState.map(a=>a.id==='target'?{...a,saves:{...a.saves,fortitude:50}}:a)};
+ rolls=0;const resisted=prepareReviewedStrikeExposure(p,binding,high,auth,{next:()=>{rolls++;return 0.99;}});
+ assert.equal(rolls,1);assert.equal(resisted.application,null);
+}
+console.log('Six exact published Strike exposure links bind native post-hit selection and private save/onset settlement; two compound triggers remain explicit');
