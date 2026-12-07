@@ -192,16 +192,33 @@
     {
       "id": "spells:cB17yFc9456Pyfec",
       "ranks": [
-        2
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
-      "kind": "legacy-reviewed-profile"
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "c06c6796ef20eac89aa76fc8be7655f8a229b74cc44aed4149cb077bbac2d76e"
     },
     {
       "id": "spells:dgMauNKWeRIu8pMN",
       "ranks": [
-        3
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
-      "kind": "legacy-reviewed-profile"
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "8f31675bc7ff7e8c63da85a7225d5370334c9332092eb4ca6c83bca2b5dd8d45"
     },
     {
       "id": "spells:Aap7nGpC7neTWm78",
