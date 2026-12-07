@@ -118,3 +118,51 @@ for(const p of profiles){
  assert.equal(nextBoundary.dc,p.save.dc);
 }
 console.log('All reviewed afflictions expose distinct onset and save boundaries with exact source identity and stale receipt rejection, including overdue clock jumps');
+
+import {commitReviewedAfflictionBoundary} from '../src/lib/rules/integration/reviewedAfflictionTransactions.ts';
+const clockAt=seconds=>({campaign:{activeSessionId:'session',completedSessions:[]},active:{sessionId:'session',clock:{totalMinutes:seconds/60}},previousSeconds:0});
+const allow=()=>({ordinaryRollAuthorized:true,originTraits:[]});
+const noRoll={next:()=>{throw Error('Unexpected draw');}};
+for(const p of profiles){
+ // Native six-second campaign ticks, not a wall clock or raw due-time input.
+ const onsetRoll=p.rolledOnset?1:undefined;
+ const setup=settleReviewedAfflictionStage(p,initial.map(a=>({...a,saves:{fortitude:0,reflex:0,will:0},weapons:[]})),{kind:'expose',originId:'origin',recipientId:'target',instanceId:'transaction',nowSeconds:0,degree:'failure',...(onsetRoll===undefined?{}:{onsetRoll})});
+ let value={snapshot:{revision:0,state:setup.combatants,receipts:[]},application:setup.application};
+ let due=value.application.state.nextSaveAt;
+ let b=planReviewedAfflictionBoundary(p,value.application,due);
+ const input=JSON.stringify(value);
+ assert.equal(commitReviewedAfflictionBoundary(value,0,p,b,clockAt(due-6),allow,noRoll).status,'rejected');
+ assert.equal(commitReviewedAfflictionBoundary(value,1,p,b,clockAt(due),allow,noRoll).status,'rejected');
+ assert.equal(commitReviewedAfflictionBoundary(value,0,p,b,clockAt(due),()=>undefined,noRoll).status,'rejected');
+ assert.equal(commitReviewedAfflictionBoundary(value,0,p,b,{...clockAt(due),previousSeconds:due+6},allow,noRoll).status,'rejected');
+ assert.equal(JSON.stringify(value),input);
+ if(b.kind==='onset'){
+  const applied=commitReviewedAfflictionBoundary(value,0,p,b,clockAt(due),allow,noRoll);
+  assert.equal(applied.status,'completed',JSON.stringify(applied));assert.equal(applied.value.snapshot.receipts[0].events.length,0);
+  assert.equal(commitReviewedAfflictionBoundary(applied.value,0,p,b,clockAt(due),allow,noRoll).status,'replayed');
+  value=applied.value;due=value.application.state.nextSaveAt;b=planReviewedAfflictionBoundary(p,value.application,due);
+ }
+ assert.equal(b.kind,'save');
+ let draws=0;
+ const rng={next:()=>{draws++;return 0.99;}};
+ // Use a high native modifier so all reviewed DC variants recover from stage one.
+ value={...value,snapshot:{...value.snapshot,state:value.snapshot.state.map(a=>a.id==='target'?{...a,saves:{...a.saves,fortitude:50}}:a)}};
+ const rev=value.snapshot.revision;
+ const saved=commitReviewedAfflictionBoundary(value,rev,p,b,clockAt(due),allow,rng);
+ assert.equal(saved.status,'completed',JSON.stringify(saved));assert.equal(draws,1);
+ assert.equal(saved.value.application,null);
+ const receipt=saved.value.snapshot.receipts.at(-1);
+ assert.equal(receipt.events[0].data.degree,'criticalSuccess');
+ assert.equal(receipt.events[0].data.dc,p.save.dc);
+ assert.equal(receipt.events[0].data.natural,20);
+ assert.equal(receipt.changes[0].data.after,null);
+ assert.equal(receipt.changes[0].data.dueAt,due);
+ assert.equal(saved.value.snapshot.revision,rev+1);
+ assert.deepEqual(saved.value.snapshot.state[1].conditions,[otherGrant]);
+ const replay=commitReviewedAfflictionBoundary(saved.value,rev,p,b,clockAt(due),()=>{throw Error('Replay authority');},noRoll);
+ assert.equal(replay.status,'replayed');assert.equal(replay.value,saved.value);
+ // Even an old whole application with the new snapshot must fail closed.
+ const stale={...saved.value,application:value.application};
+ assert.equal(commitReviewedAfflictionBoundary(stale,rev,p,b,clockAt(due),allow,noRoll).status,'rejected');
+}
+console.log('All eight reviewed afflictions settle campaign-clock onset/save transactions with native Fortitude, receipts and recovery replay');
