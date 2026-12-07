@@ -46,7 +46,9 @@ type SweepRow={
  profiles?:{status:string}[];
 };
 
-const [, , input,output]=process.argv;
+const [, , input,output,mode]=process.argv;
+const expanded=mode==='--expanded';
+if(mode&&!expanded)throw Error('Unknown sweep mode');
 if(!input||!output)throw Error('Usage: bun scripts/primitive-published-gameplay-sweep.ts content.jsonl output.json');
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row] as const;}));
 const catalog=JSON.parse(readFileSync(new URL('../src/data/compendium/runtime-spell-save-rules.json',import.meta.url),'utf8'));
@@ -68,7 +70,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
  const row=JSON.parse(line) as SweepRow;
  if(row.type!=='spell'||row.parentId!==null)continue;
  const raw=archive.get(row.id),sys=raw?.system,traits=sys?.traits?.value??[];
- if(!raw||!Number.isSafeInteger(sys.level?.value)||sys.level.value>3||traits.includes('focus')||!sys.defense?.save||!sys.traits?.traditions?.includes('arcane'))continue;
+ if(!raw||!Number.isSafeInteger(sys.level?.value)||sys.level.value>3||traits.includes('focus')||!sys.defense?.save||!(expanded?sys.traits?.traditions?.some((t:string)=>['arcane','divine','primal','occult'].includes(t)):sys.traits?.traditions?.includes('arcane')))continue;
  const rank=traits.includes('cantrip')?0:sys.level.value,level=Math.max(1,2*rank-1);
  const baseClauses=(row.compositionReview?.layers??[]).filter(l=>l.sourceLayer==='base').flatMap(l=>l.segments.flatMap(s=>[...s.clauses,...Object.values(s.branches).flat()]));
  const plans=baseClauses.map(c=>compilePrimitiveSteps(c.steps));
@@ -77,7 +79,8 @@ for await(const line of readline.createInterface({input:createReadStream(input),
  try{
   const hit=lookupCompendiumSpell(raw.name);
   if(hit?.sourceId!==row.id){add(item,'source-identity','exact-compendium-source-unavailable');continue;}
-  const recommended=createRecommendedDraft('Wizard',level);
+  const tradition=expanded?['arcane','divine','primal','occult'].find(t=>sys.traits.traditions.includes(t))!:'arcane';
+  const recommended=createRecommendedDraft(({arcane:'Wizard',divine:'Cleric',primal:'Druid',occult:'Bard'} as Record<string,string>)[tradition],level);
   const picked=(names:string[])=>[raw.name,...names.filter(n=>n!==raw.name)];
   const draft={...recommended,name:'Published batch '+raw.name,attachCompanion:false,
    ...(rank===0?{selectedCantrips:picked(recommended.selectedCantrips)}:rank===1?{selectedRank1Spells:picked(recommended.selectedRank1Spells)}:rank===2?{selectedRank2Spells:picked(recommended.selectedRank2Spells)}:{selectedRank3Spells:picked(recommended.selectedRank3Spells)})};
@@ -91,16 +94,25 @@ for await(const line of readline.createInterface({input:createReadStream(input),
    instantiateCreature({compendiumId:wolf.id,id:'batch-outside',spawnX:9,spawnY:9})]};
   const actors=initializeCombatants([sheet],encounter,[]),caster=actors.find(a=>a.side==='pc'),target=actors.find(a=>a.side==='enemy'&&a.x===targetX);
   if(!caster||!target){add(item,'acquisition','missing-encounter-participant');continue;}
-  const option=buildCastOptions(caster).find(o=>o.spell.name===raw.name&&!o.bondedRecall&&(rank===0?o.kind==='cantrip':o.kind==='prepared'&&o.defaultRank===rank));
+  const option=buildCastOptions(caster).find(o=>o.spell.name===raw.name&&!o.bondedRecall&&(rank===0?o.kind==='cantrip':(expanded||o.kind==='prepared')&&o.defaultRank===rank));
   if(!option?.usable){add(item,'acquisition','no-native-prepared-cast-option');continue;}
   const spell=option.spell,materialized={...item,manualOnly:spell.manualOnly,ruleStatus:spell.ruleStatus,targetType:spell.targetType,reviewedDirectRoute:reviewedAtomicDirectSaveSource(spell,caster.level)===row.id};
   const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
   const snapshot=initialCombatantSnapshot(actors);
   if(spell.actions!==1&&spell.actions!==2&&spell.actions!==3){add(materialized,'route','variable-or-non-action-cast');continue;}
   const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:spell.actions};
-  const request=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)?
+  let request=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)?
     areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
     directSaveSpellRequest('batch:'+row.id,selection,target.id);
+  if(expanded&&!request&&['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)){
+   for(const aim of [{x:target.x,y:target.y},{x:target.x+1,y:target.y},{x:4,y:1},{x:7,y:1},{x:1,y:2}]){
+    request=areaSaveSpellRequest('batch:'+row.id,selection,aim,actors,spell,g);if(request?.targetIds.length)break;
+   }
+  }
+  if(expanded&&spell.targetType==='multiEnemy'){
+   const peer=actors.find(a=>a.side==='enemy'&&a.id!==target.id&&a.x===targetX+1);
+   if(peer&&spell.targetCount&&spell.targetCount>=2)request=directSaveSpellRequest('batch:'+row.id,selection,[target.id,peer.id]);
+  }
   if(!request){add(materialized,'targeting','no-authorized-target-plan');continue;}
   const preview=previewDirectSaveSpell(snapshot,request,g);
   if(!preview.allowed){add({...materialized,issues:preview.issues},'route',preview.issues[0]?.message??'preview-rejected');continue;}
@@ -175,9 +187,9 @@ for await(const line of readline.createInterface({input:createReadStream(input),
 }
 const stages:Record<string,number>={};
 for(const r of rows)stages[String(r.stage)]=(stages[String(r.stage)]??0)+1;
-const result={schemaVersion:1,scope:'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+const result={schemaVersion:1,scope:expanded?'Published root save spells across four traditions at base rank <=3, excluding focus; one deterministic native caster per source, alternate area aims, multi-target selection. Actual gateway and replay, not universal spell correctness.':'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
 writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
-console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total:result.total,stages,batches:result.batches,executed:rows.filter(r=>r.stage==='gateway-executed').map(r=>({id:r.id,name:r.name,rank:r.rank,translation:r.translation}))}));
+console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total:result.total,stages,batches:result.batches,executed:rows.filter(r=>r.stage==='gateway-executed').slice(0,expanded?40:rows.length).map(r=>({id:r.id,name:r.name,rank:r.rank,translation:r.translation}))}));
 
 // A diagnostic sweep must retain all failures. This separate expectation gate
 // prevents promotion of the S1 cohort unless every independently reviewed
@@ -185,8 +197,8 @@ console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total
 const expected=Object.keys(S1),successful=new Set(rows.filter(r=>r.stage==='gateway-executed'&&r.s1FourDegrees===true).map(r=>r.id));
 const missing=expected.filter(id=>!successful.has(id));
 console.log('S1_BATCH_VERIFICATION '+JSON.stringify({expected:expected.length,passed:expected.length-missing.length,missing}));
-if(missing.length)throw Error('S1 batch did not complete: '+missing.join(', '));
+if(!expanded&&missing.length)throw Error('S1 batch did not complete: '+missing.join(', '));
 
 const expectedS2=Object.keys(S2),missingS2=expectedS2.filter(id=>!successful.has(id));
 console.log('S2_BATCH_VERIFICATION '+JSON.stringify({expected:expectedS2.length,passed:expectedS2.length-missingS2.length,missing:missingS2,failures:rows.filter(r=>missingS2.includes(String(r.id))).map(r=>({id:r.id,stage:r.stage,reason:r.reason}))}));
-if(missingS2.length)throw Error('S2 batch did not complete: '+missingS2.join(', '));
+if(!expanded&&missingS2.length)throw Error('S2 batch did not complete: '+missingS2.join(', '));

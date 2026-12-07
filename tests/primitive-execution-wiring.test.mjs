@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {classifyReference} from '../scripts/primitive-canonical-reference-wiring.mjs';
+import {exactStrikeWeapon,normalizedStrikePackets} from '../scripts/primitive-strike-gameplay-sweep.ts';
+const row={id:'npc:item/item:weapon',parentId:'npc:item',name:'Jaws',sourceFingerprint:'a'.repeat(64),strikeSource:{attack:{bonus:7},packets:[{status:'literal-candidate',formula:'1d6+2',type:'piercing',category:null}]}};
+const w={id:'weapon',name:'Jaws',attackBonus:7,damageComponents:[{formula:'1d6+2',type:'piercing'}]};
+assert.equal(exactStrikeWeapon(row,[w]),w);
+assert.equal(exactStrikeWeapon(row,[{...w,id:'other'}]),undefined);
+assert.equal(exactStrikeWeapon(row,[{...w,attackBonus:8}]),undefined);
+assert.equal(exactStrikeWeapon(row,[{...w,damageComponents:[{formula:'1d8',type:'piercing'}]}]),undefined);
+assert.equal(normalizedStrikePackets({...row.strikeSource,packets:[{status:'review-required'}]}),undefined);
+const index=new Map([['target',{key:'canonical',fingerprint:'b'.repeat(64)}]]);
+assert.equal(classifyReference(row,{status:'exact-source',targetId:'target'},index).stage,'canonical-identity-bound');
+assert.equal(classifyReference(row,{status:'name-review',targetId:'target'},index).stage,'unresolved-identity');
+assert.equal(classifyReference(row,{status:'name-review',targetId:'target',identity:{disposition:'upstream-compiled-name'}},index).stage,'stale-proof');
+assert.equal(classifyReference(row,{status:'exact-source',targetId:'missing'},index).stage,'outside-catalog');
+assert.equal(classifyReference(row,{status:'exact-source',targetId:'target',disabled:true},index).stage,'supporting');
+console.log('Exact reference and Strike identity regressions passed');
