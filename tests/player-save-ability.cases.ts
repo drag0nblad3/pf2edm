@@ -14,7 +14,7 @@ assert.equal(canDragonbloodBreath(afterBreath,3,encounter.id),false);assert.equa
 assert.equal(canDragonbloodBreath(afterBreath,4,'foreign-encounter'),false);
 assert.equal(planDragonbloodBreath([afterBreath,breathAlly,breathEnemy],afterBreath.id,afterBreath.id,3,{x:4,y:1},encounter,new Map()),undefined);
 
- const snapshot=initialCombatantSnapshot(breathState.map(c=>c.id===breathActor.id?c:{...c,currentHp:30,maxHp:30,tempHp:0,saves:{fortitude:-10,reflex:-10,will:-10},weaknesses:[],resistances:[],immunities:[],conditions:[]}));
+ const snapshot=initialCombatantSnapshot(breathState.map(c=>c.id===breathActor.id?c:{...c,heroPoints:0,currentHp:30,maxHp:30,tempHp:0,saves:{fortitude:-10,reflex:-10,will:-10},weaknesses:[],resistances:[],immunities:[],conditions:[]}));
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:breathActor.id};
  const choice={kind:'breath',aim:{x:4,y:1}} as const;
  const route=routePlayerSaveAbility(snapshot,'native-breath',breathActor.id,choice,g,{next:()=>0.5});
@@ -30,6 +30,31 @@ assert.equal(planDragonbloodBreath([afterBreath,breathAlly,breathEnemy],afterBre
   assert.equal(next.state.find(c=>c.id===breathAlly.id)?.currentHp,24);
   assert.equal(snapshot.state.find(c=>c.id===breathEnemy.id)?.currentHp,30);
   assert.equal(routePlayerSaveAbility(next,'native-breath-repeat',breathActor.id,choice,g,{next:()=>{throw Error('No roll on cooldown');}}).kind,'unsupported');
+ }
+ // Owned breath and monster abilities use the same save fortune contract.
+ const fortune=initialCombatantSnapshot(snapshot.state.map(c=>c.id===breathAlly.id?{...c,heroPoints:1}:c));
+ const fortuneGeometry={...g,outcomeWindows:true,defensiveWindows:true};
+ assert.equal(routePlayerSaveAbility(fortune,'breath-disabled',breathActor.id,choice,g,{next:()=>{throw Error('Missing outcome window');}}).kind,'unsupported');
+ const pending=routePlayerSaveAbility(fortune,'breath-fortune',breathActor.id,choice,fortuneGeometry,{next:()=>.5});
+ assert.ok(pending.kind==='native'&&pending.result.status==='pending',JSON.stringify(pending));
+ if(pending.kind==='native'&&pending.result.status==='pending'){
+  assert.deepEqual(pending.result.snapshot.state,fortune.state);
+  const prompt=pendingCombatPrompt(pending.result.snapshot)!;
+  assert.equal(prompt.reactorId,breathAlly.id);
+  assert.equal(prompt.choices[0].actionId,'fortune:hero-point');
+  const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+  const yes=routePlayerSaveAbility(pending.result.snapshot,'breath-fortune',breathActor.id,choice,fortuneGeometry,{next:()=>.99},accept);
+  const no=routePlayerSaveAbility(pending.result.snapshot,'breath-fortune',breathActor.id,choice,fortuneGeometry,{next:()=>.5},combatPromptDecision(prompt,null));
+  assert.ok(yes.kind==='native'&&yes.result.status==='completed'&&no.kind==='native'&&no.result.status==='completed');
+  if(yes.kind==='native'&&no.kind==='native'){
+   const a=yes.result.snapshot,b=no.result.snapshot;
+   assert.equal(a.state.find(c=>c.id===breathActor.id)?.actionsRemaining,1);
+   assert.equal(a.state.find(c=>c.id===breathActor.id)?.abilityResources?.entries[0].readyRound,4);
+   assert.equal(a.state.find(c=>c.id===breathAlly.id)?.heroPoints,0);
+   assert.equal(b.state.find(c=>c.id===breathAlly.id)?.heroPoints,1);
+   assert.ok(a.state.find(c=>c.id===breathAlly.id)!.currentHp>=b.state.find(c=>c.id===breathAlly.id)!.currentHp);
+   assert.equal(a.receipts[0].changes.filter(c=>c.type==='ability.debit').length,1);
+  }
  }
  // An ally's magical Shield can interrupt a real native breath batch.
  const shielded=initialCombatantSnapshot(snapshot.state.map(c=>c.id===breathAlly.id?{...c,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}:c));
