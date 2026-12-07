@@ -4,6 +4,7 @@ import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature} from '../../bestiary';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
+import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
@@ -29,9 +30,12 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const exact=(list:EnemyAbility[]|undefined)=>list?.filter(x=>x.ruleSlug===expected.ruleSlug).length===1&&list.some(x=>same(x,expected));
  if(!exact(placed.abilities)||!exact(actor.abilities))return;
  const m=row.mechanics;
+ // JSON numbers widen at import; use the shared four-degree validator before
+ // narrowing, rather than accepting an unchecked multiplier or effect table.
+ if(validateExplicitSaveOutcomes(m.outcomes))return;
  return {id,source:{id,kind:'creature',name:a.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify([row.parentId,row.source]),creatureId:placed.id,nativeAbility:expected,review:'complete',
   actions:m.actions as 2,traits:[...a.traits],save:m.save as 'reflex',dc:m.dc,magical:m.magical,
-  target:m.target as ReviewedSaveAbility['target'],damage:structuredClone(m.damage),frequency:m.frequency as ReviewedSaveAbility['frequency'],outcomes:structuredClone(m.outcomes)};
+  target:m.target as ReviewedSaveAbility['target'],damage:structuredClone(m.damage),frequency:m.frequency as ReviewedSaveAbility['frequency'],outcomes:structuredClone(m.outcomes) as ReviewedSaveAbility['outcomes']};
 }
 
 /** Until shared save-outcome choice windows cover these, preserve their
