@@ -25,7 +25,7 @@ import {updateCombatantsWithEnemyIntel} from '../combat/enemyDeduction';
 import {RECALL_QUESTIONS} from '../combat/recallKnowledge';
 import {getLevelDC} from '../../pf2eRules';
 import {consumeGuidance,guidanceBonus} from '../../playerRules';
-import {isThaumaturge,implementHeld,exploitChoices,exploitCreatureKey,chooseExploit,wandDamageDice,wandBoostAvailable,diverseLoreQualified,acquiredThaumaturgeFeat} from './thaumaturge';
+import {isThaumaturge,implementHeld,exploitChoices,exploitCreatureKey,chooseExploit,wandDamageDice,wandBoostAvailable,WAND_BOOST_RESOURCE,diverseLoreQualified,acquiredThaumaturgeFeat} from './thaumaturge';
 
 export const EXPLOIT_VULNERABILITY='class:exploit-vulnerability';
 const source={id:EXPLOIT_VULNERABILITY,kind:'class' as const,name:'Exploit Vulnerability'};
@@ -149,8 +149,9 @@ export function applyWandChange(state:readonly Combatant[],change:StateChange):C
  const d=change.data;
  if(change.type==='thaumaturge.wand-recharge'){
   const actor=state.find(c=>c.id===change.entityId);
-  if(!actor||actor.thaumaturgeImplement!=='wand'||!isThaumaturge(actor)||typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||!wandBoostAvailable(actor,d.round))throw Error('Invalid wand recharge');
-  return state.map(c=>c.id===actor.id?{...c,wandBoostReadyRound:Number(d.round)+2}:c);
+  if(!actor||change.source.id!==FLING_MAGIC||actor.thaumaturgeImplement!=='wand'||!isThaumaturge(actor)||typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||typeof d.encounterId!=='string'||!wandBoostAvailable(actor,d.round))throw Error('Invalid wand recharge');
+  const next=spendRoundUse(actor,WAND_BOOST_RESOURCE,{encounterId:d.encounterId,round:d.round});
+  return state.map(c=>c.id===actor.id?next:c);
  }
  const actor=state.find(c=>c.id===d.actorId);
  if(change.type!=='thaumaturge.wand-damage'||!actor||actor.thaumaturgeImplement!=='wand'||d.damageType!==actor.thaumaturgeWandType||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice))throw Error('Invalid wand damage');
@@ -175,7 +176,7 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   if(flat){const result=resolveFlatCheck(flat.dc,roll);events.push(event('manipulate-flat','check.after',{kind:'flat',natural:result.natural,dc:flat.dc,success:result.success}));if(!result.success)return {status:'disrupted',changes,events,trace};}
   // Once the boosted energy is released, the recharge occurs even if the
   // visibility flat check or Reflex save prevents damage.
-  if(boost)changes.push({id:i.occurrenceId+':recharge',type:'thaumaturge.wand-recharge',entityId:actor.id,source:wandSource,data:{round}});
+  if(boost)changes.push({id:i.occurrenceId+':recharge',type:'thaumaturge.wand-recharge',entityId:actor.id,source:wandSource,data:{round,encounterId:geometry!.strike!.encounter.id}});
   const visibility=getTargetVisibilityState(actor,target,geometry!.encounter,geometry!.tileMap,combatLightsForState(geometry!.strike!.lightSources,working),geometry!.strike!.darknessZones);
   if(visibility.flatCheckDC){const result=resolveFlatCheck(visibility.flatCheckDC,roll);events.push(event('targeting-flat','check.after',{kind:'flat',natural:result.natural,dc:visibility.flatCheckDC,success:result.success}));if(!result.success)return {status:'continue',changes,events,trace};}
   const dice=wandDamageDice(actor.level),sides=boost?6:4;

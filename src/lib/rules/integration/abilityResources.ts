@@ -171,7 +171,7 @@ export function roundUseIssue(actor:Combatant,key:string,clock:AbilityClock){
 export function spendRoundUse(actor:Combatant,key:string,clock:AbilityClock):Combatant{
  return {...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,key,oncePerRound,clock)};
 }
-export function lastRoundUse(actor:Combatant,key:string):number|undefined{
+export function lastRoundUse(actor:Pick<Combatant,'id'|'abilityResources'>,key:string):number|undefined{
  const ledger=actor.abilityResources;
  if(!ledger)return;
  const issue=validateAbilityResourceState(ledger,actor.id);
@@ -179,4 +179,14 @@ export function lastRoundUse(actor:Combatant,key:string):number|undefined{
  const entry=ledger.entries.find(e=>e.key===key);
  if(entry&&!samePolicy(entry.policy,oncePerRound))throw Error('Unexpected round use policy');
  return entry?.lastRound;
+}
+
+/** Fixed round spacing on an existing frequency entry. No second timer
+ * or actor-turn approximation. An unknown owner or invalid clock blocks. */
+export function roundCooldownReady(actor:Partial<Pick<Combatant,'id'|'abilityResources'>>,key:string,round:number,delay:number):boolean{
+ if(!positive(round)||!positive(delay)||!id(key)||!actor.id)return false;
+ try{
+  const last=lastRoundUse({id:actor.id,abilityResources:actor.abilityResources},key);
+  return last===undefined||round-last>=delay;
+ }catch{return false;}
 }
