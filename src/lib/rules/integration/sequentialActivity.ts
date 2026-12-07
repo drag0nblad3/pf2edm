@@ -18,6 +18,8 @@ export interface SequentialActivityPorts<S,C extends SequentialContinuation>{
  initialize?(state:Readonly<S>,saved:C):Output;
  /** Optional cleanup of per-child prepared data. */
  finished?(saved:C,index:number):void;
+ /** Parent cleanup settles once, on completion or disruption, never on pause. */
+ finalize?(state:Readonly<S>,saved:C):Output;
 }
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 /** Shared driver for sequential, non-grouped activities. The children own
@@ -66,5 +68,6 @@ export function runSequentialActivity<S,C extends SequentialContinuation>(state:
    const pending=settle(ports.begin(working,saved,index,id,random),id);
    if(pending)return pending;
  }
+ if(ports.finalize)append(ports.finalize(working,saved));
  return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
 }
