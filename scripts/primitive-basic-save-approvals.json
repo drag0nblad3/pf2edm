@@ -344,5 +344,72 @@
       "baseFormula": "1",
       "increment": "1"
     }
+  },
+  {
+    "id": "spells:3GXU3ugrwLv0P7AH",
+    "fingerprint": "03dd5f567896ca72c5bd0312cf09a8d425d223dfcb099ddeaf6310fb8d1a6968",
+    "baseRank": 2,
+    "statistic": "reflex",
+    "area": "burst",
+    "size": 10,
+    "range": 60,
+    "packetId": "0",
+    "type": "fire",
+    "baseFormula": "1d8",
+    "interval": 2,
+    "increment": "1d8",
+    "additionalInitial": [
+      {
+        "packetId": "1",
+        "type": "sonic",
+        "baseFormula": "1d8",
+        "increment": "1d8"
+      }
+    ],
+    "emptyHeighteningKeys": [
+      "2",
+      "3"
+    ],
+    "rankedPersistent": {
+      "criticalFailure": [
+        {
+          "formula": "1d4",
+          "type": "fire",
+          "increment": "1d4"
+        }
+      ]
+    },
+    "explicitConditions": {
+      "success": [
+        {
+          "id": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "duration": {
+            "value": 1,
+            "unit": "round"
+          }
+        }
+      ],
+      "failure": [
+        {
+          "id": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "duration": {
+            "value": 3,
+            "unit": "rounds"
+          }
+        }
+      ],
+      "criticalFailure": [
+        {
+          "id": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "duration": {
+            "value": 1,
+            "unit": "minute"
+          }
+        }
+      ]
+    }
   }
 ]
