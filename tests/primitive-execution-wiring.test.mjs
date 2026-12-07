@@ -99,3 +99,28 @@ assert.deepEqual(backlog.buckets.find(b=>b.key==='operation:damage.apply').bySta
 assert.equal(backlog.buckets.find(b=>b.key==='compiler:movement.forced/unsupported').sources,2);
 assert.throws(()=>summarizeSaveRouteEvidence([{id:'x',stage:'route'},{id:'x',stage:'route'}]),/Duplicate/);
 console.log('Save route evidence separates observed gates and overlapping mechanical demand without promoting candidates');
+
+import {outcomeOwnerEvidence} from '../scripts/primitive-save-route-diagnostics.mjs';
+import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
+const outcomeSteps=Object.fromEntries([['criticalSuccess',0],['success',.5],['failure',1],['criticalFailure',2]].map(([degree,multiplier])=>[degree,[{clauseKey:degree,steps:[multiplier===0?{primitive:'composition.branch',input:{recipient:'recipient',outcome:'unaffected'}}:{primitive:'damage.combat-application',input:{recipient:'recipient',multiplier,damageBinding:'owning-action-damage'}}]}]]));
+const outcomeSegment={kind:'outcomes',section:null,heightened:null,list:null,branches:outcomeSteps,unresolved:[]};
+const linkedRow={...saveRow,type:'spell',parentId:null,sourceFingerprint:'a'.repeat(64),operations:[{primitive:'check.roll',evidence:'system.defense.save',input:{statistic:'reflex',basic:false}}],compositionReview:{layers:[{sourceLayer:'base',localizationKey:null,key:'base',segments:[outcomeSegment]}]}};
+const linked=outcomeOwnerEvidence(linkedRow);
+assert.equal(linked.full,1);assert.equal(linked.blocks[0].owner,'structured-source-save');
+assert.ok(linked.blocks[0].operations.includes('damage.scale-owning'));
+const partial=outcomeOwnerEvidence({...linkedRow,compositionReview:{layers:[{...linkedRow.compositionReview.layers[0],segments:[{...outcomeSegment,unresolved:[{degree:'failure'}]}]}]}});
+assert.equal(partial.full,0);assert.equal(partial.partial,1);assert.deepEqual(partial.blocks[0].unresolvedDegrees,['failure']);
+const ambiguous=outcomeOwnerEvidence({...linkedRow,compositionReview:{layers:[{...linkedRow.compositionReview.layers[0],segments:[outcomeSegment,outcomeSegment]}]}});
+assert.equal(ambiguous.unlinked,2);assert.equal(ambiguous.full,0);
+const localPlans=Object.values(outcomeSteps).flat().map(c=>compilePrimitiveSteps(c.steps));
+const linkedEvidence=saveRouteEvidence(rawSave,linkedRow,routeSpell,localPlans,false);
+assert.ok(linkedEvidence.ownerFlags.includes('clause-local-scope-error'));
+assert.ok(linkedEvidence.ownerFlags.includes('complete-owner-bound-table'));
+assert.ok(linkedEvidence.scopeIssues.length>0);
+assert.equal(linkedEvidence.compilerIssues.length,0);
+assert.equal(linkedEvidence.productionActivated,false);
+const linkedBacklog=summarizeSaveRouteEvidence([{...linkedRow,rank:1,stage:'route',mechanicalEvidence:linkedEvidence}]);
+assert.equal(linkedBacklog.buckets.find(b=>b.key==='outcome:complete-owner-bound-table').sources,1);
+assert.equal(linkedBacklog.buckets.find(b=>b.key==='outcome-operation:damage.scale-owning').sources,1);
+assert.ok(!linkedBacklog.buckets.some(b=>b.key.startsWith('compiler:')&&b.key.endsWith('/outcome-scope-required')));
+console.log('Outcome-owner diagnostics preserve complete, partial and ambiguous evidence without promoting a source');
