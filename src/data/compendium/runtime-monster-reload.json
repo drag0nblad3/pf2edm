@@ -506,28 +506,6 @@
           "initialHands": 0
         }
       ]
-    },
-    {
-      "parentId": "pathfinder-npc-core:oAKCSQ9z2bLTO9sr",
-      "weaponId": "w6s4FoI4lqBRww84",
-      "carriedId": "I4lDIA8ba2TnxW4D",
-      "ammoId": "E9emwnqa1otk3g3e",
-      "quantity": 10,
-      "hands": 2,
-      "physicalItems": [
-        {
-          "itemId": "I4lDIA8ba2TnxW4D",
-          "strikeId": "w6s4FoI4lqBRww84",
-          "hands": 2,
-          "initialHands": 0
-        },
-        {
-          "itemId": "i8T4igNA9npQP3pv",
-          "strikeId": "YS9jVkfYN5LbkJiC",
-          "hands": 1,
-          "initialHands": 1
-        }
-      ]
     }
   ]
 }
