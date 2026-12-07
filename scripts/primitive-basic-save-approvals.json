@@ -68,5 +68,74 @@
     "baseFormula": "2d6",
     "interval": 1,
     "increment": "2d6"
+  },
+  {
+    "id": "spells:alG1y2mnNZGRywad",
+    "fingerprint": "47b9238465405381d49b77a289c0a1bc87904d7c49fb98f58716c0d8c7dabb0b",
+    "baseRank": 3,
+    "statistic": "fortitude",
+    "area": "cone",
+    "size": 30,
+    "range": 30,
+    "packetId": "ddEj42eWCuh21j4Y",
+    "type": "bludgeoning",
+    "baseFormula": "6d4",
+    "interval": 1,
+    "increment": "2d4",
+    "explicitConditions": {
+      "failure": [
+        {
+          "id": "conditions:j91X7x0XSomq8d60",
+          "name": "Prone"
+        }
+      ],
+      "criticalFailure": [
+        {
+          "id": "conditions:j91X7x0XSomq8d60",
+          "name": "Prone"
+        }
+      ]
+    }
+  },
+  {
+    "id": "spells:wzLkNU3AAqOSKFPR",
+    "fingerprint": "9b5ce4fc5f3528d72164a84e08f96bc7ef58bfc9ffd9e554096e1930bee33809",
+    "baseRank": 2,
+    "statistic": "fortitude",
+    "area": "burst",
+    "size": 10,
+    "range": 30,
+    "packetId": "0",
+    "type": "sonic",
+    "baseFormula": "2d10",
+    "interval": 1,
+    "increment": "1d10",
+    "explicitConditions": {
+      "failure": [
+        {
+          "id": "conditions:9PR9y0bi4JPKnHPR",
+          "name": "Deafened",
+          "duration": {
+            "value": 1,
+            "unit": "round"
+          }
+        }
+      ],
+      "criticalFailure": [
+        {
+          "id": "conditions:9PR9y0bi4JPKnHPR",
+          "name": "Deafened",
+          "duration": {
+            "value": 1,
+            "unit": "minute"
+          }
+        },
+        {
+          "id": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+        }
+      ]
+    }
   }
 ]
