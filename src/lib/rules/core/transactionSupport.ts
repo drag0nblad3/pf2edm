@@ -108,3 +108,17 @@ export class RecordedRandom implements RandomSource {
     this.cursor = cursor;
   }
 }
+
+/** Encounter-start entropy, not a serialized combatant roster. A checkpoint
+ * seed reproduces the original draws; it does not authenticate their fairness.
+ * Character sheets, placements, flags, templates and approved initiative
+ * sources must still come from the independent encounter owner. */
+export interface EncounterStartEvidence {
+ readonly algorithm:'mulberry32-v1';
+ readonly seed:number;
+}
+export function validEncounterStartEvidence(value:unknown):value is EncounterStartEvidence{
+ if(!value||typeof value!=='object')return false;
+ const row=value as Partial<EncounterStartEvidence>;
+ return Object.keys(row).length===2&&row.algorithm==='mulberry32-v1'&&typeof row.seed==='number'&&Number.isSafeInteger(row.seed)&&row.seed>=0&&row.seed<=0xffffffff;
+}

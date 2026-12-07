@@ -1,3 +1,4 @@
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
 import type { Combatant, CombatEncounterData, ConditionInstance, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
@@ -359,7 +360,7 @@ function planScamperMove(state: readonly Combatant[], actorId: string, x: number
   return { move: plan };
 }
 
-type SavedScamper={kind:'scamper-v2';activity:ReturnType<typeof createActivity>;move:ResolvedMove;child?:{id:string;continuation:Json}};
+type SavedScamper={kind:'scamper-v2';regenerationKey?:string;activity:ReturnType<typeof createActivity>;move:ResolvedMove;child?:{id:string;continuation:Json}};
 
 export function createScamperHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,
  movement:EffectHandler<Combatant[]>,stride:ActionDefinition):EffectHandler<Combatant[]>{
@@ -389,10 +390,10 @@ export function createScamperHandler(geometry:GroundGeometry|undefined,mutate:Mu
  return {type:SCAMPER,validate,begin(state,i,random){
   const parent=i.action.context.instance,{x,y}=coords(i),{issue,move}=planScamperMove(state,i.action.context.actorId,x,y,geometry);
   if(issue||!move||!parent)throw Error(issue??'Scamper unavailable');
-  return run(state,i,{kind:'scamper-v2',activity:createActivity(plan,parent.id),move},random);
+  return run(state,i,{kind:'scamper-v2',activity:createActivity(plan,parent.id),move,regenerationKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration)},random);
  },resume(state,i,value,decision,random){
   const saved=structuredClone(value) as unknown as SavedScamper;
-  if(saved?.kind!=='scamper-v2')throw Error('Invalid Scamper continuation');
+  if(nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration)||saved?.regenerationKey!==staticRegenerationAuthorityKey(geometry?.strike?.regeneration)||saved?.kind!=='scamper-v2')throw Error('Invalid Scamper continuation');
   return run(state,i,saved,random,decision);
  }};
 }

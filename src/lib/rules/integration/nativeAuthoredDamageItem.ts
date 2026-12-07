@@ -26,7 +26,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,itemId:string,g:Strike
  if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>(item.autoHit?60:25)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Consumable target out of reach';
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Consumable targeting not migrated';
- if(state.some(x=>x.regenerationState||x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effects not migrated';
+ if(state.some(x=>x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effects not migrated';
  const line=(x:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(x.x,x.y,p.x,p.y,g.tileMap).blocked;
  if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,false)||reactiveStrikeCandidates(a,a,state,'manipulate',line).length||!item.autoHit&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Consumable reaction not migrated';
 }
