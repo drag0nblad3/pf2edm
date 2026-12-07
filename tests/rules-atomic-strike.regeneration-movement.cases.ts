@@ -5,6 +5,8 @@ import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regener
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {ancestryFallingDamage} from '../src/lib/ancestryHeritageRules';
+import {buildDrownedPactGrandMatTiles,buildAbyssalTrenchApproachFlipMatTiles,buildAbyssalPressureLockColossalMatTiles,buildVeiledMasterClimaxColossalMatTiles} from '../src/data/campaigns/starstone/sessionTwentyEncountersTerrain';
+import {tileHazardProfile} from '../src/lib/rules/integration/movementEntryConsequences';
 import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {hero,enemy,foe,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
@@ -127,3 +129,53 @@ console.log('Regeneration checkpoint replay preserves independently settled Dyin
  assert.equal(replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},moved.snapshot,actor.id,1,ground).committed.get(actor.id)?.suppressions[0].throughTurnEnd,2);
 }
 console.log('Regeneration movement fall and legacy refusal passed.');
+
+ // Actual authored Session 20 hazards retain their damage type and save.
+{
+ const builders=[buildAbyssalTrenchApproachFlipMatTiles,buildAbyssalPressureLockColossalMatTiles,buildDrownedPactGrandMatTiles,buildVeiledMasterClimaxColossalMatTiles];
+ const types=['fire','bludgeoning','mental','force'];
+ for(const [i,build] of builders.entries()){
+  const tiles=build().filter(t=>t.terrain==='hazard');
+  assert.ok(tiles.length);
+  for(const tile of tiles){
+   const profile=tileHazardProfile(tile,20)!;
+   assert.equal(profile.damageType,types[i]);
+   assert.equal(profile.saveType,i===2?'will':'reflex');
+   assert.equal(profile.dc,i===3?38:37);
+   assert.equal(profile.formula,i===2?'4d10':'4d12');
+  }
+ }
+ const tile:GridTile={...builders[2]().find(t=>t.terrain==='hazard')!,x:0,y:1};
+ const encounter={...geometry.encounter,id:'typed-mental-hazard'};
+ const tileMap=new Map([['0,1',tile]]);
+ const actor:Combatant={...hero,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:-10,will:26},conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const other={...enemy,x:5,y:5};
+ const grant={recipientId:actor.id,sourceId:'fixture:typed-hazard',amount:5,deactivationTypes:['mental'],activation:'active' as const};
+ const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[actor.id,1]])};
+ const ground={encounter,tileMap,movementConsequences:{encounterLevel:20,hazardsDisabled:false,turnOwnerId:actor.id},strike:{...geometry.strike,encounter,tileMap,regeneration:authority}};
+ const request=moveRequest('typed-hazard',actor.id,'stride',0,1,['0,0','0,1']);
+ for(const immune of [false,true]){
+  const initial=initialCombatantSnapshot([{...actor,immunities:immune?['mental']:[]},other]);
+  let draws=0;
+  const result=dispatchCombatAction(initial,request,0,ground,{next:()=>{draws++;return .5;}});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  assert.equal(draws,5);
+  const receipt=result.snapshot.receipts[0];
+  const save=receipt.events.find(e=>e.type==='check.degree'&&e.actionId==='movement:entry-consequence');
+  assert.equal(save?.data.saveType,'will');
+  assert.equal(save?.data.degree,'success');
+  assert.equal(save?.data.total,37);
+  assert.equal(receipt.changes.find(c=>c.type==='movement.entry-damage')?.data.damageType,'mental');
+  assert.equal(result.snapshot.state[0].currentHp,immune?100:88);
+  const replay=replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},result.snapshot,actor.id,1,ground);
+  assert.equal(replay.committed.get(actor.id)?.suppressions.length??0,immune?0:1);
+ }
+ const initial=initialCombatantSnapshot([actor,other]);
+ for(const invalid of [{...tile,hazardDamage:'4d10 bogus'},{...tile,hazardDamage:'4d10+invalid'},{...tile,hazardDC:0}]){
+  const badTiles=new Map([['0,1',invalid]]);
+  const bad={...ground,tileMap:badTiles,strike:{...ground.strike,tileMap:badTiles}};
+  assert.equal(planGroundMovement(initial.state,actor.id,'stride',0,1,bad,['0,0','0,1']).route,'rejected');
+  assert.equal(dispatchCombatAction(initial,request,0,bad,{next:()=>{throw Error('Invalid hazard must not roll');}}).snapshot.revision,0);
+ }
+}
+console.log('Typed authored terrain hazards: actual Session 20 profiles, Will save, mental IWR, regeneration replay and invalid profile refusal passed.');
