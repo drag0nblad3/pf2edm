@@ -38,7 +38,7 @@ import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 
 import { encounterRoundSeconds } from '../lib/rules/integration/encounterTime';
-import {endTurnRequest,previewEndTurn,executeEndTurn} from '../lib/rules/integration/nativeTurnBoundary';
+import {END_TURN,endTurnRequest,previewEndTurn,executeEndTurn,resumeEndTurn} from '../lib/rules/integration/nativeTurnBoundary';
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
@@ -249,8 +249,24 @@ function useTacticalBoardController({
     setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
     return true;
   };
+  const turnGeometry=()=>({turnOwnerId:turnOwner!.id,round,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds});
+  const publishTurnBoundary=(result:ReturnType<typeof executeEndTurn>)=>{
+    if(result.status==='rejected'){setPilotError(result.issues.map(i=>i.message).join('; '));return;}
+    if(result.status!=='completed'&&result.status!=='pending')return;
+    pilotBusyRef.current=true;setPilotError('');
+    pilotOwnerRef.current=result.status==='pending'?turnOwner?.id:undefined;
+    setCombatantSnapshot(previous=>previous.revision===combatantSnapshot.revision?result.snapshot:previous);
+    if(result.status==='completed'){
+      const boundary=result.receipt.changes.find(c=>c.type==='lifecycle.turn-boundary')!;
+      const index=Number(boundary.data.nextIndex);turnIndexRef.current=index;setTurnIndex(index);setRound(()=>Number(boundary.data.nextRound));
+    }
+  };
   const respondToPilot=(choiceId:string|null)=>{
     if(!resolverPending||pilotBusyRef.current)return;
+    if(resolverPending.actionId===END_TURN&&turnOwner){
+      publishTurnBoundary(resumeEndTurn(combatantSnapshot,combatPromptDecision(resolverPending,choiceId),turnGeometry(),resolverPending.revision,new SeededRandom(0)));
+      return;
+    }
     const geometry=boardStrikeGeometry(resolverPending.actionId==='basic:strike');
     if(!geometry.strike){setPilotError('Reaction geometry is unavailable. No changes have been committed.');return;}
     const decision=combatPromptDecision(resolverPending,choiceId);
@@ -765,16 +781,11 @@ function useTacticalBoardController({
     setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setMedicineChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
-    const geometry={turnOwnerId:turnOwner.id,round,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds};
+    const geometry=turnGeometry();
     const request=endTurnRequest('board:turn:'+(++pilotSequence.current),turnOwner.id,recovery);
     if(!legacyRecovery&&previewEndTurn(combatantSnapshot,request,geometry).allowed){
       const result=executeEndTurn(combatantSnapshot,request,geometry,combatantSnapshot.revision,new SeededRandom(Math.floor(Math.random()*0x100000000)));
-      if(result.status==='completed'){
-        const boundary=result.receipt.changes.find(c=>c.type==='lifecycle.turn-boundary')!;
-        pilotBusyRef.current=true;pilotOwnerRef.current=undefined;
-        setCombatantSnapshot(previous=>previous.revision===combatantSnapshot.revision?result.snapshot:previous);
-        const index=Number(boundary.data.nextIndex);turnIndexRef.current=index;setTurnIndex(index);setRound(()=>Number(boundary.data.nextRound));
-      }else if(result.status==='rejected')setPilotError(result.issues.map(i=>i.message).join('; '));
+      publishTurnBoundary(result);
       return;
     }
     if(recovery&&!legacyRecovery){

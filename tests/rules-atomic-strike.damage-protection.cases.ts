@@ -1,3 +1,4 @@
+import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import assert from 'node:assert/strict';
@@ -147,4 +148,31 @@ assert.equal(shieldAbilityResult.status,'completed');
 assert.equal(shieldAbilityResult.snapshot.state[1].currentHp,expectedHp);
 assert.equal(shieldAbilityResult.snapshot.state[1].reactionAvailable,true);
 assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,magical:true},abilityRequest,abilityGeometry).allowed);
+}
+
+// A real turn boundary may suspend for a linked familiar's persistent damage.
+{
+ const burning:Combatant={...familiar,conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'10'}]};
+ const initial=initialCombatantSnapshot([witch,burning,enemy]);
+ const geom={turnOwnerId:witch.id,round:1};
+ const request=endTurnRequest('native-persistent-phase',witch.id);
+ assert.ok(previewEndTurn(initial,request,geom).allowed);
+ const pending=executeEndTurn(initial,request,geom,0,new SeededRandom(42));
+ assert.equal(pending.status,'pending',JSON.stringify(pending));
+ assert.deepEqual(pending.snapshot.state,initial.state);
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
+ const reload=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:pending.snapshot,ownerId:witch.id}),identity).snapshot;
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+ const decline=combatPromptDecision(prompt,null);
+ const protectedTurn=resumeEndTurn(reload,accept,geom,reload.revision,new SeededRandom(123));
+ const ordinaryTurn=resumeEndTurn(reload,decline,geom,reload.revision,new SeededRandom(456));
+ assert.equal(protectedTurn.status,'completed',JSON.stringify(protectedTurn));
+ assert.equal(ordinaryTurn.status,'completed',JSON.stringify(ordinaryTurn));
+ assert.equal(protectedTurn.snapshot.state.find(c=>c.id===burning.id)?.currentHp,97);
+ assert.equal(ordinaryTurn.snapshot.state.find(c=>c.id===burning.id)?.currentHp,90);
+ assert.equal(protectedTurn.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,0);
+ assert.equal(ordinaryTurn.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,1);
+ assert.equal(protectedTurn.snapshot.receipts[0].changes.find(c=>c.type==='lifecycle.turn-boundary')?.data.nextIndex,2);
+ assert.deepEqual(resumeEndTurn(protectedTurn.snapshot,accept,geom,reload.revision,new SeededRandom(1)).snapshot,protectedTurn.snapshot);
 }
