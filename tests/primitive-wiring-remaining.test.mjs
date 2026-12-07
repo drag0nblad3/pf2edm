@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {canonicalWork,referenceWork,gameplayWork,fixtureWork,makeQueueSummary} from '../scripts/primitive-wiring-remaining.mjs';
+import {createHash} from 'node:crypto';
+import {canonicalWork,referenceWork,semanticReferenceIndex,gameplayWork,fixtureWork,makeQueueSummary} from '../scripts/primitive-wiring-remaining.mjs';
 assert.deepEqual(canonicalWork({stage:'nonmechanical',entries:[]}),[]);
 assert.deepEqual(canonicalWork({stage:'blocked',entries:[]}),[{status:'blocked',reasons:['no-native-entry-evidence']}]);
 const rows=canonicalWork({stage:'candidate-wiring-available',entries:[
@@ -44,3 +45,27 @@ assert.equal(rankedResult.batches[0].reason,'same-family');
 assert.ok(!rankedResult.batches.some(b=>b.reason==='actual-choice'));
 assert.ok(rankedResult.authorityRequirements.some(b=>b.reason==='actual-choice'));
 console.log('Backlog prioritizes distinct low-level subjects and separates authority requirements from actual blockers');
+
+const source={sourceFingerprint:'a'.repeat(64),low:true};
+const edge={kind:'inline-uuid',stage:'canonical-identity-bound',owner:{stage:'semantic-review',code:'inline-reference-intent'},sourceId:'s',sourceDefinition:'s-key',path:['system','description','value',10],reference:'Compendium.X',targetId:'t',targetFingerprint:'b'.repeat(64),targetDefinition:'t-key'};
+const id=createHash('sha256').update(JSON.stringify([edge.sourceId,source.sourceFingerprint,edge.path,edge.reference,edge.targetId,edge.targetFingerprint])).digest('hex');
+const baseDecision={...edge,id,sourceFingerprint:source.sourceFingerprint,contextHash:'c'.repeat(64),family:'condition.apply',rationale:'Reviewed complete context',disposition:'descriptive-reference'};
+for(const disposition of ['descriptive-reference','corroborating-rule-reference','mechanical-dependency','mechanical-constraint','unresolved-intent']){
+ const decision={...baseDecision,disposition},index=semanticReferenceIndex([decision]);
+ for(const wrong of [{...edge,targetFingerprint:'d'.repeat(64)},{...edge,path:['system','description','value',11]},{...edge,targetDefinition:'different'},{...edge,kind:'structured-rule'},{...edge,stage:'unresolved-identity'}])assert.equal(index.match(wrong,source),undefined);
+ assert.equal(index.match(edge,{...source,sourceFingerprint:'d'.repeat(64)}),undefined);
+ assert.equal(index.finish().unmatched,1);
+ const match=index.match(edge,source);assert.equal(match,decision);
+ const work=referenceWork(edge,match);
+ if(disposition==='descriptive-reference'||disposition==='corroborating-rule-reference')assert.equal(work,undefined);
+ else if(disposition==='unresolved-intent')assert.equal(work.status,'semantic-review');
+ else{assert.equal(work.status,'review-required');assert.deepEqual(work.requirements,['scoped-native-owner-and-execution-proof']);}
+ assert.equal(index.finish().matched,1);assert.equal(index.finish().productionActivated,0);
+ assert.throws(()=>index.match(edge,source),/Duplicate current/);
+}
+assert.throws(()=>semanticReferenceIndex([baseDecision,baseDecision]),/duplicate/);
+assert.throws(()=>semanticReferenceIndex([{...baseDecision,id:'f'.repeat(64)}]),/Invalid/);
+assert.throws(()=>semanticReferenceIndex([{...baseDecision,disposition:'approved-execution'}]),/Invalid/);
+assert.equal(referenceWork({...edge,stage:'unresolved-identity'},baseDecision).status,'blocked');
+assert.equal(canonicalWork({stage:'blocked',entries:[]})[0].status,'blocked');
+console.log('Validated exact semantic occurrence join removes only supporting reference demands, preserves mechanics and fails closed on stale or forged evidence');
