@@ -29,6 +29,7 @@ import { applyHeftCrateChange } from './dockhandHeftCrate';
 import { GUARD_RELOAD, reviewedGuardCrossbow, guardBoltIssue } from './guardWeapons';
 import {publishedReloadWeapon,publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, reviewedCarriedThrow, carriedThrowStockIssue } from './dockhandBottle';
+import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
 import { WEAPON_READY_EFFECT, applyWeaponReadyChange } from './weaponReadiness';
 import { nativePrimitiveHealing } from './nativePrimitiveHealing';
 import { ABILITY_SPEND_EFFECT, applyAbilitySpendChange } from './abilityResources';
@@ -134,7 +135,8 @@ export function mutate(state: Readonly<Combatant[]>, change: StateChange,regener
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
 export function reviewedReadinessWeapon(actor:Combatant,id:string){
- return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):id===DOCKHAND_DRAW_BOTTLE?reviewedCarriedThrow(actor):publishedReloadWeapon(actor,id);
+ if(id===DOCKHAND_DRAW_BOTTLE){const w=reviewedCarriedThrow(actor);return w&&!isPublishedPhysicalThrowId(w.id)?w:undefined;}
+ return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):publishedReloadWeapon(actor,id);
 }
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
  return source.id===DOCKHAND_SWIG?ownsSwig(actor):
