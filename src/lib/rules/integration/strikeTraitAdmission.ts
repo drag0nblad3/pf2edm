@@ -1,0 +1,42 @@
+import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import {lookupCreature} from '../../bestiary';
+import {normalizeTraits} from '../traits/traitRegistry';
+import {meleeDamageContextTraits} from './strikeDamageSource';
+
+/** Capability allowlist, not a second spelling parser. Restrict expansion to
+ * traits already consumed by the native Strike path. Geometry traits retain
+ * their existing narrower admission until their projections are reconciled. */
+const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','volley','versatile']);
+export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false):boolean{
+ const set=normalizeTraits(raw,'weapon');
+ if(set.conflicts.length)return false;
+ return set.inputs.every(t=>allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===0):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
+ /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
+}
+
+/** NPC attack/damage totals from the pinned published Strike already include
+ * the relevant attribute contributions. Do not add Strength a second time.
+ * This cohort deliberately excludes reload > 0 and carried-ammo/throw
+ * policies: free reload is not permission to fabricate finite ammunition.
+ * Zero-reload attacks retain the existing ordinary NPC ranged ammo abstraction. */
+export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.reload!==0||w.loaded!==true||
+    w.propertyRunes.length||w.attackEffects?.length)return false;
+ const placements=encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
+ if(placements.length!==1||!placements[0].compendiumId)return false;
+ const placement=placements[0],root=lookupCreature(placement.compendiumId!);
+ if(!root||a.id!=='comb-en-'+placement.id+'-'+encounter.enemies.indexOf(placement))return false;
+ const rows=root.strikes.filter(s=>s.id===w.id),owned=a.weapons.filter(s=>s.id===w.id),placed=placement.weapons.filter(s=>s.id===w.id);
+ if(rows.length!==1||owned.length!==1||placed.length!==1)return false;
+ const source=rows[0];
+ const same=(other:typeof source|WeaponAttack)=>other.id===source.id&&other.name===source.name&&
+  other.isRanged===source.isRanged&&other.reload===source.reload&&other.rangeIncrementFt===source.rangeIncrementFt&&other.reachFt===source.reachFt&&
+  other.attackBonus===source.attackBonus&&other.damageDice===source.damageDice&&other.damageDie===source.damageDie&&other.damageBonus===source.damageBonus&&other.damageType===source.damageType&&
+  JSON.stringify([...other.traits].sort())===JSON.stringify([...source.traits].sort())&&
+  JSON.stringify(other.damageComponents?.map(p=>[p.formula,p.type,p.category??null]))===JSON.stringify(source.damageComponents.map(p=>[p.formula,p.type,p.category??null]))&&
+  JSON.stringify(other.attackEffects??[])===JSON.stringify(source.attackEffects);
+ const traits=normalizeTraits(w.traits,'weapon');
+ return same(w)&&same(placed[0])&&same(owned[0])&&traits.conflicts.length===0&&traits.inputs.every(t=>t.status==='recognized')&&
+  !traits.active.some(t=>t.id==='thrown'||t.id==='capacity'||t.id==='double-barrel'||t.id==='repeating')&&
+  traits.active.some(t=>['reload','brutal','propulsive'].includes(t.id));
+}
