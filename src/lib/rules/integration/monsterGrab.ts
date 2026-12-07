@@ -1,15 +1,13 @@
-import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
-import type {EffectHandler} from '../core/effectRegistry';
+import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest} from '../core/contracts';
+import {strikeFollowupEffect,holdPolicy} from './strikeFollowupDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {cannotAct} from '../combat/conditionState';
 import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
-import {getEffectiveSkill,getEffectiveSave} from '../combat/statistics';
-import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck} from '../resolution/checks';
+import {checkCreatureLine} from '../combat/visibility';
 
 export const MONSTER_GRAB='creature:reviewed-grab';
 const source={id:MONSTER_GRAB,kind:'creature' as const,name:'Grab'};
@@ -90,7 +88,7 @@ export function reconcileReviewedMonsterHolds(before:readonly Combatant[],after:
  });
  return changed?next:after;
 }
-function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
+export function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
  if(!a||!t||a.id!==g.turnOwnerId||a.side!=='enemy'||t.side==='enemy'||cannotAct(a)||t.defeated||t.currentHp<=0||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
  if(a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon')||creatureSizeRank(t.size)>creatureSizeRank(a.size)+1)return;
@@ -117,31 +115,5 @@ export function chooseGrabRenewal(a:Combatant,state:readonly Combatant[],g:Strik
  if(a.actionsRemaining<1)return;
  return state.find(t=>ownHold(a,t)?.durationRounds===1&&!monsterGrabIssue(state,a.id,t.id,g))?.id;
 }
-export const monsterGrabDefinition:ActionDefinition={id:MONSTER_GRAB,source,automation:'automated',traits:{action:[]},costs:[{id:MONSTER_GRAB+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:MONSTER_GRAB+':effect',type:MONSTER_GRAB,data:{}}]};
+export const monsterGrabDefinition:ActionDefinition={id:MONSTER_GRAB,source,automation:'automated',traits:{action:[]},costs:[{id:MONSTER_GRAB+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[strikeFollowupEffect(MONSTER_GRAB+':effect',holdPolicy)]};
 export function monsterGrabRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:MONSTER_GRAB,targetIds:[targetId]};}
-export function applyMonsterGrab(state:readonly Combatant[],change:StateChange):Combatant[]{
- const d=change.data,a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons?.find(v=>v.id===d.weaponId);
- if(change.type!=='monster.grab'||change.source.id!==MONSTER_GRAB||!a||!t||!w||!reviewedGrabWeapon(a,w)||typeof d.renew!=='boolean'||!['success','criticalSuccess','failure','criticalFailure','flatFailure'].includes(String(d.degree)))throw Error('Invalid Grab delta');
- const old=ownHold(a,t);
- if(d.renew?(!old||d.degree!=='success'):!!old||a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit?.weaponId!==w.id)throw Error('Stale Grab occurrence');
- const success=d.degree==='success'||d.degree==='criticalSuccess';
- const condition:ConditionInstance={name:old?.name??(d.degree==='criticalSuccess'?'Restrained':'Grabbed'),sourceId:a.id,holdingReachFt:meleeReachFt(a,w),durationRounds:2,expiresOnId:a.id,expiresAt:'end',...(old&&pharyngealJawsBonus(a,t)===2?{pharyngealJaws:true as const}:{})};
- return state.map(c=>c.id===a.id?{...c,lastStrikeHit:undefined}:c.id===t.id&&success?{...c,conditions:[...c.conditions.filter(v=>v!==old),condition]}:c);
-}
-export function createMonsterGrabHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
- const read=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>readGrab(state,i.action.context.actorId,i.action.context.targetIds[0],g);
- return {type:MONSTER_GRAB,validate(state,i){return read(state,i)?[]:[{code:'grab-unavailable',ruleId:MONSTER_GRAB,message:'Reviewed Grab requires a hit or existing hold',source}];},
- begin(state,i,random){
-  const p=read(state,i);if(!p)throw Error('Grab unavailable');
-  const {a,t,w,existing}=p,roll=dieRollerFromRandom(random),events:RuleEvent[]=[];
-  let degree:string='success';
-  if(!existing){
-   const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
-   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
-   const natural=flat&&!flat.success?0:roll(20),dc=10+getEffectiveSave(t,'fortitude'),total=natural+getEffectiveSkill(a,'athletics');
-   degree=natural?evaluateCheckDegree(natural,total,dc):'flatFailure';
-   events.push({id:i.occurrenceId+':check',type:natural?'check.degree':'check.after',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:MONSTER_GRAB,targetIds:[t.id],data:natural?{degree,natural,total,dc}:{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}});
-  }
-  return {status:'continue',changes:[{id:i.occurrenceId+':result',type:'monster.grab',entityId:a.id,source,data:{targetId:t.id,weaponId:w.id,degree,renew:!!existing}}],events,trace:[{phase:'effect',ruleId:MONSTER_GRAB,outcome:'applied',detail:existing?'Renewed existing hold without a check':'Grab '+degree+'; no MAP applied or increased',source}]};
- }};
-}

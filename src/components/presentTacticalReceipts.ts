@@ -1,3 +1,4 @@
+import {STRIKE_FOLLOWUP} from '../lib/rules/integration/strikeFollowupDefinitions';
 import {movementMotions} from '../lib/rules/integration/movementPresentation';
 import { presentSpellReceipt } from './presentSpellReceipt';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from '../lib/rules/integration/thaumaturgeActions';
@@ -171,7 +172,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
       }
       else if(receipt.request.actionId===MONSTER_GRAB){
-        const result=receipt.changes.find(c=>c.type==='monster.grab');
+        const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
         const outcome=String(result?.data.degree??'unresolved'),renew=result?.data.renew===true;
         const success=outcome==='success'||outcome==='criticalSuccess';
@@ -194,7 +195,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         pushLog({actorName:actor.name,side:actor.side,action:'Activate Defenses (1◆)',detail:(target?.name??actor.name)+' gains +2 circumstance AC until the source’s next turn or separation.'});
       }
       else if(receipt.request.actionId===WOLF_KNOCKDOWN){
-        const result=receipt.changes.find(c=>c.type==='wolf.knockdown');
+        const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);
         pushLog({actorName:actor.name,side:actor.side,action:'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
       }
       else if(receipt.request.actionId===ASTRAL_POUNCE){
