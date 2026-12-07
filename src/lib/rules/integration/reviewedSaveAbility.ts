@@ -48,6 +48,7 @@ export interface ReviewedSaveAbility {
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>&{owner:'player'};
 type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
+const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
 export type PlayerAbilityBinder=(actor:Combatant)=>OwnedSaveAbility|undefined;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:Record<string,unknown>,keys:readonly string[])=>Object.keys(v).every(k=>keys.includes(k))&&keys.every(k=>Object.hasOwn(v,k));
@@ -60,13 +61,13 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(!record(d))return 'Incomplete or unknown ability fields';
  const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes'];
- if(!exact(d,'owner' in d?[...common,'owner']:[...common,'revision','fingerprint','creatureId','nativeAbility','review']))return 'Incomplete or unknown ability fields';
+ if(!exact(d,isOwnedSaveAbility(d)?[...common,'owner']:[...common,'revision','fingerprint','creatureId','nativeAbility','review']))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
- if('owner' in d?d.owner!=='player'||d.source.kind!=='feat':!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
+ if(isOwnedSaveAbility(d)?d.owner!=='player'||d.source.kind!=='feat':!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
  if(!validAbilityFrequency(d.frequency)||![1,2,3].includes(d.actions)||!['fortitude','reflex','will'].includes(d.save)||!positive(d.dc)||typeof d.magical!=='boolean')return 'Unsupported resource, check or review policy';
  if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t))||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
- if(!('owner' in d)&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';
- if(!('owner' in d)&&d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json([...d.traits].sort()))))return 'Native trait binding mismatch';
+ if(!(isOwnedSaveAbility(d))&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';
+ if(!(isOwnedSaveAbility(d))&&d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json([...d.traits].sort()))))return 'Native trait binding mismatch';
  if(!record(d.target)||!positive(d.target.rangeFt))return 'Invalid target geometry';
  if(d.target.kind==='single-hostile'){if(!exact(d.target,['kind','rangeFt']))return 'Unknown direct target fields';}
  else if(d.target.kind==='area'){
@@ -84,7 +85,7 @@ function planTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length)return;
    const target=state.find(a=>a.id===r.targetIds[0]);
-   if(!target||target.defeated||('owner' in d?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
+   if(!target||target.defeated||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
    return [{id:target.id,coverBonus:0}];
  }
  if(r.targetIds.length)return;
@@ -92,7 +93,7 @@ function planTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:
  if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==2||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
  const shapeMap={burst:'aoeBurst',cone:'aoeCone',line:'aoeLine',emanation:'emanation'} as const;
  const area=resolveSpellArea({targetType:shapeMap[d.target.shape],rangeFt:d.target.rangeFt,areaRadiusFt:d.target.sizeFt},actor,emanation?undefined:{x:x as number,y:y as number},d.target.rangeFt,g.encounter,g.tileMap,d.target.includeOrigin);
- if(!area||'owner' in d&&!area.cells.size)return;
+ if(!area||isOwnedSaveAbility(d)&&!area.cells.size)return;
  return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
@@ -102,7 +103,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(r.actionId!==d.id||new Set(state.map(a=>a.id)).size!==state.length)return 'Invalid action or actor identities';
  const actor=state.find(a=>a.id===r.actorId);
  if(!actor)return 'Missing ability owner';
- if('owner' in d){const bound=binder?.(actor);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
+ if(isOwnedSaveAbility(d)){const bound=binder?.(actor);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
  else if(actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
  if(g.turnOwnerId!==actor.id||linked(state,actor)||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
@@ -114,14 +115,14 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(!targets)return 'Illegal target plan';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
-   if(linked(state,target)||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||target.reactionAvailable&&hasCondition(target,'Magic Shield')||'owner' in d&&phaseFamiliarCandidate(state,target.id))return 'Unsupported recipient or reaction window';
+   if(linked(state,target)||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||target.reactionAvailable&&hasCondition(target,'Magic Shield')||isOwnedSaveAbility(d)&&phaseFamiliarCandidate(state,target.id))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
 }
 function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
- const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,...('owner' in d?{damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap}:{})},roll);
+ const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,...(isOwnedSaveAbility(d)?{damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap}:{})},roll);
  return {...transition,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
@@ -131,7 +132,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)throw Error(issue);
  const registry=new RuleRegistry();
- const action:ActionDefinition={id:d.id,source:d.source,automation:'automated',traits:{action:d.traits.map(id=>({id})),effect:d.traits.map(id=>({id}))},costs:[{id:d.id+':actions',resource:'actions',amount:d.actions}],target:{min:d.target.kind==='area'?0:1,max:d.target.kind==='area'?0:1,kind:d.target.kind},effects:[{id:d.id+':save',type:'ability.save',data:'owner' in d?{owner:d.owner}:{revision:d.revision,fingerprint:d.fingerprint}}]};
+ const action:ActionDefinition={id:d.id,source:d.source,automation:'automated',traits:{action:d.traits.map(id=>({id})),effect:d.traits.map(id=>({id}))},costs:[{id:d.id+':actions',resource:'actions',amount:d.actions}],target:{min:d.target.kind==='area'?0:1,max:d.target.kind==='area'?0:1,kind:d.target.kind},effects:[{id:d.id+':save',type:'ability.save',data:isOwnedSaveAbility(d)?{owner:d.owner}:{revision:d.revision,fingerprint:d.fingerprint}}]};
  registry.registerAction(action);
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data'],targetId?:string):RuleEvent=>({id:r.id+':'+suffix,type,transactionId:r.id,actorId:r.actorId,actionId:r.actionId,targetIds:targetId?[targetId]:r.targetIds,data});
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
@@ -180,13 +181,13 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const events:RuleEvent[]=[],changes:StateChange[]=[];
     const batch=composeSaveBatch(state,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess},string>=>{
-        if(!('owner' in d)&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
+        if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
         if(d.target.kind==='single-hostile'){
           const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
           if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
         }
-        if('owner' in d&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
-        const check=resolveRolledEffectSave(target,d.save,roll(20),d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],'owner' in d&&d.target.kind==='area'?origin.traits:undefined);
+        if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
+        const check=resolveRolledEffectSave(target,d.save,roll(20),d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
         const adjustment=applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&target.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[]);
         return {kind:'resolved',check:{...check,...adjustment}};
       },

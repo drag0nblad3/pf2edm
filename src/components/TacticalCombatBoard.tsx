@@ -628,7 +628,7 @@ function useTacticalBoardController({
     }else pushLog({actorName:'Rules engine',side:'system',action:'Ability rejected',detail:'Native action was not committed.'});
     return true;
   };
-  const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:interactionBlocked,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
+  const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
     setAbilityAimDraft({...abilityAimDraft,aim:{x,y}});
