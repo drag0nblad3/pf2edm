@@ -58,5 +58,70 @@
         ]
       }
     ]
+  },
+  {
+    "archiveFile": "abomination-vaults-bestiary-001.jsonl",
+    "name": "Cocytan Filth",
+    "sources": [
+      {
+        "id": "abomination-vaults-bestiary:uyGxJOnJ1gYwOpy5/item:MhPq4EOlBLppwQeu",
+        "fingerprint": "1b3203a0243247c85b759fca1dde543b9c43d8dedf486a215a05b8960295ba16"
+      }
+    ],
+    "kind": "disease",
+    "virulent": true,
+    "save": {
+      "statistic": "fortitude",
+      "dc": 18
+    },
+    "onset": {
+      "kind": "single-die",
+      "dieSides": 4,
+      "unit": "days"
+    },
+    "stages": [
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "duration": {
+          "value": 1,
+          "unit": "day"
+        },
+        "conditions": [
+          {
+            "id": "conditions:MIRkyAjyBeXivMa7",
+            "fingerprint": "6478a6a0991e5d1e3718f43448bf02a1769c8168990d9e0b25fd76867bc96445",
+            "name": "Enfeebled",
+            "value": 3
+          }
+        ]
+      }
+    ]
   }
 ]
