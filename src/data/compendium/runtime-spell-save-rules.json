@@ -4,6 +4,7 @@
   "records": [
     {
       "id": "spells:3GXU3ugrwLv0P7AH",
+      "primitiveReviewFingerprint": "03dd5f567896ca72c5bd0312cf09a8d425d223dfcb099ddeaf6310fb8d1a6968",
       "name": "Ignite Fireworks",
       "file": "spells/spells/rank-2/ignite-fireworks.json",
       "publication": {

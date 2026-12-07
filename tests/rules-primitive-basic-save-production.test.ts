@@ -26,20 +26,31 @@ for(const record of profiles){
  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening|Unsupported approved profile/);
  if(approval.explicitConditions){
   assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:{...approval.explicitConditions,failure:[{id:'conditions:forged',name:'Prone'}]}}),/Unknown condition/);
-  if(!approval.basicWithRiders)assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),/Unsupported source mechanics|Unsupported approved profile/);
+  if(!approval.basicWithRiders&&!approval.rankedPersistent&&!approval.explicitPersistent)assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),/Unsupported source mechanics|Unsupported approved profile/);
   else assert.notDeepEqual(generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),record,'Omitted riders cannot match the independent committed profile');
  }
- if(approval.basicFlatPersistent){
-  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:{...approval.basicFlatPersistent,increment:'2'}}),/Heightening differs/);
+ const flat=approval.basicFlatPersistent;
+ if(flat){
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:{...flat,increment:'2'}}),/Heightening differs/);
   assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:undefined}),/Heightening differs/);
-  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:{...approval.basicFlatPersistent,packetId:approval.packetId!}}),/Unsupported independently reviewed flat persistent packet/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,basicFlatPersistent:{...flat,packetId:approval.packetId!}}),/Unsupported independently reviewed flat persistent packet/);
+ }
+ if(approval.additionalInitial){
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,additionalInitial:[]}),/Heightening differs/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,additionalInitial:[{packetId:approval.packetId!,type:approval.type!,baseFormula:approval.baseFormula!,increment:approval.increment!}]}),/Unsupported or duplicate/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,emptyHeighteningKeys:[]}),/Heightening differs/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,emptyHeighteningKeys:['0','2','3']}),/Unsupported or duplicate/);
+ }
+ if(approval.rankedPersistent){
+  assert.notDeepEqual(generateReviewedBasicSaveProfile(source,{...approval,rankedPersistent:{}}),record,'Omitted rank-scaled rider cannot match committed profile');
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,rankedPersistent:{criticalSuccess:[{formula:'1d4',type:'fire',increment:'1d4'}]}}),/Unsupported persistent rider/);
  }
  if(approval.explicitPersistent){
   assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitPersistent:{...approval.explicitPersistent,criticalSuccess:[{formula:'1',type:'bleed'}]}}),/Unsupported persistent rider/);
   assert.notDeepEqual(generateReviewedBasicSaveProfile(source,{...approval,explicitPersistent:{}}),record,'Omitted persistent riders cannot match committed profile');
  }
 }
-assert.equal(validated,116);
+assert.equal(validated,125);
 console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact all-rank gateway admissions and acquisition');
 
  // Source-specific policy now lives entirely in reviewed data. A different

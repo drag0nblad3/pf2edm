@@ -15,7 +15,7 @@ import type {ExecutionResult} from '../src/lib/rules/core/resolverContracts';
 // fixtures exercise the same board ownership, geometry, payment and outcome
 // settlement used by the live route. Fixed save modifiers make all degrees
 // reachable at each rank; not a test of high-level character progression.
-const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;persistentAtRank?:(rank:number,degree:string)=>readonly {formula:string;type:string}[];save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;persistentAtRank?:(rank:number,degree:string)=>readonly {formula:string;type:string}[];save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
+const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;secondPacket?:{type:string;count:(rank:number)=>number};targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;persistentAtRank?:(rank:number,degree:string)=>readonly {formula:string;type:string}[];save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;secondPacket?:{type:string;count:(rank:number)=>number};targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;persistentAtRank?:(rank:number,degree:string)=>readonly {formula:string;type:string}[];save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
  {name:'Fireball',id:'spells:sxQZ6yqTn0czJxVd',sides:6,count:(rank:number)=>rank*2,targetX:7,baseRank:3,tradition:'arcane'},
  {name:'Lightning Bolt',id:'spells:9AAkVUCwF6WVNNY2',sides:12,count:(rank:number)=>rank+1,targetX:2,baseRank:3,tradition:'arcane'},
  {name:'Breathe Fire',id:'spells:y6rAdMK6EFlV6U0t',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane'},
@@ -27,6 +27,7 @@ const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;tar
  {name:'Enfeeble',id:'spells:J7Y7tl0bbdz7TcCc',sides:6,count:()=>0,targetX:2,baseRank:1,tradition:'arcane',direct:true,conditionOnly:true,save:'fortitude',conditions:{success:[{name:'Enfeebled',value:1,durationRounds:1}],failure:[{name:'Enfeebled',value:2,durationRounds:10}],criticalFailure:[{name:'Enfeebled',value:3,durationRounds:10}]}},
  {name:'Stupefy',id:'spells:CQb8HtQ1BPeZmu9h',sides:6,count:()=>0,targetX:2,baseRank:2,tradition:'arcane',direct:true,conditionOnly:true,save:'will',conditions:{success:[{name:'Stupefied',value:1,durationRounds:1}],failure:[{name:'Stupefied',value:2,durationRounds:10}],criticalFailure:[{name:'Stupefied',value:3,durationRounds:10}]}},
  {name:'Glass Sand',id:'spells:dgMauNKWeRIu8pMN',sides:6,count:rank=>rank*2-2,targetX:2,baseRank:3,tradition:'arcane',wideCone:true,persistent:{failure:[{formula:'1',type:'bleed'}],criticalFailure:[{formula:'2',type:'bleed'}]}},
+ {name:'Ignite Fireworks',id:'spells:3GXU3ugrwLv0P7AH',sides:8,count:rank=>1+Math.floor((rank-2)/2),secondPacket:{type:'sonic',count:rank=>1+Math.floor((rank-2)/2)},targetX:6,baseRank:2,tradition:'arcane',burst:true,conditions:{success:[{name:'Dazzled',durationRounds:1}],failure:[{name:'Dazzled',durationRounds:3}],criticalFailure:[{name:'Dazzled',durationRounds:10}]},persistentAtRank:(rank,degree)=>degree==='criticalFailure'?[{formula:(1+Math.floor((rank-2)/2))+'d4',type:'fire'}]:[]},
  {name:'Bone Spray',id:'spells:S708JF3E0kuhuRzG',sides:10,count:rank=>rank,targetX:2,baseRank:2,tradition:'arcane',persistentAtRank:(rank,degree)=>degree==='criticalSuccess'?[]:[{formula:String(degree==='criticalFailure'?2*(rank-1):degree==='failure'?rank-1:Math.max(1,Math.floor((rank-1)/2))),type:'bleed'}]},
  {name:'Vomit Swarm',id:'spells:cB17yFc9456Pyfec',sides:8,count:rank=>rank,targetX:2,baseRank:2,tradition:'arcane',conditions:{failure:[{name:'Sickened',value:1}],criticalFailure:[{name:'Sickened',value:1}]}}
 ];
@@ -60,11 +61,13 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
  if(test.emanation){assert.equal(request.choices?.aimX,undefined);assert.equal(areaSaveSpellRequest('invalid-aim',selection,{x:1,y:1},actors,option.spell,g),undefined);const forged={...request,targetIds:[...request.targetIds,caster.id]};assert.equal(previewDirectSaveSpell(initialCombatantSnapshot(actors),forged,g).allowed,false);}
  const initial=initialCombatantSnapshot(actors);
  assert.equal(canRouteDirectSaveSpell(initial,request,g,option.spell),true,JSON.stringify(previewDirectSaveSpell(initial,request,g)));
- const raw=test.count(rank)*3;
+ const diceCount=test.count(rank)+(test.secondPacket?.count(rank)??0),dieValue=test.secondPacket?4:3;
+ if(test.secondPacket)assert.deepEqual(option.spell.damageComponents,[{formula:test.count(rank)+'d'+test.sides,type:'fire'},{formula:test.secondPacket.count(rank)+'d'+test.sides,type:test.secondPacket.type}]);
+ const raw=diceCount*dieValue;
  for(const [natural,degree,multiplier] of [[1,'criticalFailure',2],[5,'failure',1],[10,'success',.5],[20,'criticalSuccess',0]] as const){
   let draws=0;
   const tx:ActionRequest={...request,id:request.id+':'+natural};
-  const result:ExecutionResult<Combatant[]>=executeDirectSaveSpell(initial,tx,0,g,{next:()=>{draws++;return draws===1||draws===test.count(rank)+2?(natural-.5)/20:2.5/test.sides;}});
+  const result:ExecutionResult<Combatant[]>=executeDirectSaveSpell(initial,tx,0,g,{next:()=>{draws++;return draws===1||draws===diceCount+2?(natural-.5)/20:(dieValue-.5)/test.sides;}});
   assert.equal(result.status,'completed',JSON.stringify(result));
   if(result.status!=='completed')throw Error('Missing heightened receipt');
   const targetIds:readonly string[]=request.targetIds;
@@ -80,11 +83,11 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
   const changes:readonly StateChange[]=result.receipt.changes.filter((c:StateChange):boolean=>c.type==='spell.save-outcome');assert.equal(changes.length,expectedIds.length);
   assert.ok(changes.every((c:StateChange):boolean=>c.source.id===test.id));if(changes.length>1)assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
-  assert.equal(draws,request.targetIds.length+test.count(rank));
+  assert.equal(draws,request.targetIds.length+diceCount);
   assert.equal(result.snapshot.state.find(a=>a.side==='enemy'&&!request.targetIds.includes(a.id))?.currentHp,1000);
   assert.equal(executeDirectSaveSpell(result.snapshot,tx,0,g,{next:()=>{throw Error('Heightened replay consumed die');}}).status,'replayed');
   journeys++;
  }
 }
-assert.equal(journeys,464);
-console.log('464 heightened production gateway journeys across 116 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
+assert.equal(journeys,500);
+console.log('500 heightened production gateway journeys across 125 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
