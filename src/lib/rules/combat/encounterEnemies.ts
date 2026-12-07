@@ -261,3 +261,18 @@ export function applyPostSpawnExploration(
   }
   return combatants;
 }
+
+/** Finish the existing startup initiative order and first-turn flags. */
+export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
+  combatants.sort((a, b) => {
+    if (b.initiative !== a.initiative) return b.initiative - a.initiative;
+    if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
+      return a.masterCombatantId ? 1 : -1;
+    }
+    return a.side === 'enemy' ? -1 : 1;
+  });
+
+  const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);
+  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id),witchPuppetWindow:c.id===first?.id&&!!c.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet')}));
+  return combatants;
+}

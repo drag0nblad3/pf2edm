@@ -24,7 +24,7 @@ import {isValidEffectDuration} from '../effects/durations';
 import {scopedInventoryIssue} from '../effects/sourceScopedEffects';
 import {npcCombatStockIssue} from './npcCombatInventory';
 import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
-import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
+import { RecordedRandom,SeededRandom,validEncounterStartEvidence,type EncounterStartEvidence } from '../core/transactionSupport';
 import {diehardCheckpointIssue} from './dyingState';
 import type {DiehardAcquisition} from '../../../types/pf2e';
 import {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './boardCheckActions';
@@ -34,6 +34,8 @@ export const ENCOUNTER_CHECKPOINT_VERSION=1;
 export const COMBAT_RULESET_VERSION='combatant-pilot-v8';
 export interface EncounterCheckpoint {
  version:1; identity:string; snapshot:RuleSnapshot<Combatant[]>;
+ /** Reconstruct startup from independent sources, not a second actor copy. */
+ startEvidence?:EncounterStartEvidence;
  ownerId:string; round:number; sequence:number; presentedReceipts:number;
  lightSources:MapLightSource[];darknessZones:DarknessZone[];
  logs:CombatLogEntry[];consumablesUsedByPc:Record<string,string[]>;adjudicationNotes:string[];
@@ -138,6 +140,7 @@ function checkMedicineExpiry(actor:Combatant,round:number){
 export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointAuthority,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>):EncounterCheckpoint{
  const value=JSON.parse(raw) as EncounterCheckpoint;
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
+ if(value.startEvidence!==undefined&&!validEncounterStartEvidence(value.startEvidence))throw Error('Malformed encounter start evidence');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
  validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);

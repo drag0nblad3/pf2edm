@@ -6,7 +6,7 @@ import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedW
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
-import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
+import { spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
@@ -515,16 +515,7 @@ export function initializeEncounterWithExploration(
     explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
   }
 
-  combatants.sort((a, b) => {
-    if (b.initiative !== a.initiative) return b.initiative - a.initiative;
-    if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
-      return a.masterCombatantId ? 1 : -1;
-    }
-    return a.side === 'enemy' ? -1 : 1;
-  });
-
-  const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);
-  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id),witchPuppetWindow:c.id===first?.id&&!!c.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet')}));
+  combatants=finalizeEncounterInitiative(combatants);
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
