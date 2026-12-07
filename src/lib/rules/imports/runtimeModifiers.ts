@@ -152,7 +152,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
  const context:RuleContext={actorId:owner.id,targetIds:binding.ephemeralTargetId?[binding.ephemeralTargetId]:[],
    actionId:'stat:'+binding.selector,source:{id:'stat:'+binding.selector,kind:'basic',name:'Statistic'},
    traits:{},options:binding.activeOptions,facts:{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
- const collected=registry.collect(elements,context);
+ const collected=registry.collect(elements,context,[...new Set([...optionMap.values()].filter(o=>o.startsWith('owned-option:')))]);
  return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues]};
 }
 export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBinding,base:number,existing:readonly NumericModifier[]=[],sourceCatalog?:FeatRuleCatalog){
