@@ -1,0 +1,1292 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        17002,
+        17005
+      ],
+      [
+        17011,
+        17013
+      ],
+      [
+        17030,
+        17032
+      ],
+      [
+        17036,
+        17039
+      ],
+      [
+        17060,
+        17062
+      ],
+      [
+        17078,
+        17079
+      ],
+      [
+        17087,
+        17089
+      ],
+      [
+        17093,
+        17097
+      ],
+      [
+        17099,
+        17100
+      ],
+      [
+        17105,
+        17107
+      ],
+      [
+        17108,
+        17109
+      ],
+      [
+        17119,
+        17124
+      ],
+      [
+        17125,
+        17126
+      ],
+      [
+        17131,
+        17135
+      ],
+      [
+        17156,
+        17157
+      ],
+      [
+        17158,
+        17160
+      ],
+      [
+        17170,
+        17173
+      ],
+      [
+        17180,
+        17181
+      ],
+      [
+        17184,
+        17185
+      ],
+      [
+        17205,
+        17207
+      ],
+      [
+        17213,
+        17214
+      ],
+      [
+        17234,
+        17235
+      ],
+      [
+        17244,
+        17245
+      ],
+      [
+        17281,
+        17287
+      ],
+      [
+        17289,
+        17292
+      ],
+      [
+        17293,
+        17295
+      ],
+      [
+        17303,
+        17304
+      ],
+      [
+        17307,
+        17309
+      ],
+      [
+        17310,
+        17311
+      ],
+      [
+        17314,
+        17316
+      ],
+      [
+        17323,
+        17324
+      ],
+      [
+        17335,
+        17338
+      ],
+      [
+        17347,
+        17349
+      ],
+      [
+        17364,
+        17365
+      ],
+      [
+        17374,
+        17376
+      ],
+      [
+        17380,
+        17381
+      ],
+      [
+        17383,
+        17384
+      ],
+      [
+        17387,
+        17390
+      ],
+      [
+        17395,
+        17400
+      ],
+      [
+        17402,
+        17404
+      ],
+      [
+        17412,
+        17413
+      ],
+      [
+        17416,
+        17419
+      ],
+      [
+        17431,
+        17432
+      ],
+      [
+        17438,
+        17441
+      ],
+      [
+        17448,
+        17449
+      ],
+      [
+        17478,
+        17483
+      ],
+      [
+        17494,
+        17497
+      ],
+      [
+        17501,
+        17503
+      ],
+      [
+        17513,
+        17515
+      ],
+      [
+        17540,
+        17541
+      ],
+      [
+        17558,
+        17562
+      ],
+      [
+        17565,
+        17570
+      ],
+      [
+        17573,
+        17574
+      ],
+      [
+        17575,
+        17580
+      ],
+      [
+        17583,
+        17586
+      ],
+      [
+        17592,
+        17597
+      ],
+      [
+        17599,
+        17601
+      ],
+      [
+        17603,
+        17605
+      ],
+      [
+        17620,
+        17621
+      ],
+      [
+        17622,
+        17623
+      ],
+      [
+        17628,
+        17634
+      ],
+      [
+        17635,
+        17636
+      ],
+      [
+        17650,
+        17652
+      ],
+      [
+        17654,
+        17656
+      ],
+      [
+        17663,
+        17664
+      ],
+      [
+        17669,
+        17671
+      ],
+      [
+        17721,
+        17722
+      ],
+      [
+        17762,
+        17764
+      ],
+      [
+        17766,
+        17768
+      ],
+      [
+        17771,
+        17773
+      ],
+      [
+        17781,
+        17782
+      ],
+      [
+        17783,
+        17784
+      ],
+      [
+        17803,
+        17804
+      ],
+      [
+        17829,
+        17831
+      ],
+      [
+        17885,
+        17886
+      ],
+      [
+        17894,
+        17896
+      ],
+      [
+        17957,
+        17959
+      ],
+      [
+        17962,
+        17967
+      ],
+      [
+        17970,
+        17971
+      ],
+      [
+        17987,
+        17988
+      ],
+      [
+        17997,
+        17999
+      ],
+      [
+        18002,
+        18003
+      ],
+      [
+        18008,
+        18010
+      ],
+      [
+        18021,
+        18022
+      ],
+      [
+        18048,
+        18049
+      ]
+    ],
+    "occurrences": 180,
+    "lowOccurrences": 180,
+    "definitions": 119,
+    "groupManifestSha256": "f2bec0db2c6c8f0b0cd4c379e0b948999ae238ed1d0ae05ec169fd083d13eea5"
+  },
+  "decisions": [
+    [
+      [
+        17002
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure Immobilized1 round in addition to speed penalty."
+    ],
+    [
+      [
+        17003
+      ],
+      "mechanical-dependency",
+      "action.subordinate / condition.remove",
+      "Escape removes flora effects."
+    ],
+    [
+      [
+        17004,
+        17036,
+        17037,
+        17078,
+        17099,
+        17105,
+        17119,
+        17156,
+        17170,
+        17244,
+        17283,
+        17285,
+        17286,
+        17294,
+        17315,
+        17336,
+        17348,
+        17380,
+        17389,
+        17399,
+        17412,
+        17416,
+        17418,
+        17440,
+        17448,
+        17494,
+        17495,
+        17514,
+        17540,
+        17560,
+        17569,
+        17573,
+        17583,
+        17592,
+        17600,
+        17604,
+        17620,
+        17628,
+        17629,
+        17630,
+        17631,
+        17655,
+        18009
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Effect pointer needs exact parent trigger, recipient, branch, variant, expiry and rule equivalence review; no independent activation."
+    ],
+    [
+      [
+        17011,
+        17012
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ghoulish Cravings success Sickened1, failure Sickened2 floor1 until raw meat consumed."
+    ],
+    [
+      [
+        17030,
+        17031
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Spell attack hit Dazzled1 round, crit Blinded instead and double damage."
+    ],
+    [
+      [
+        17038
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ritual crit failure casters failing Fort17 permanently Drained1 while phoenix features persist."
+    ],
+    [
+      [
+        17060,
+        17061
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Horrifying Blood Loss failure Frightened2 or crit3; floor1 while bleeding."
+    ],
+    [
+      [
+        17087,
+        17088
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Manifestation success Stupefied3 round, crit failure adds Confused round to failure."
+    ],
+    [
+      [
+        17093
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Familiar adds caster spellcasting attribute to selected Lore Recall Knowledge, speech needed to share."
+    ],
+    [
+      [
+        17094
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Blood Runs Cold failure Slowed1 round."
+    ],
+    [
+      [
+        17095
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Mark concealed by clothing is physical obscuring of mark, not creature concealed state."
+    ],
+    [
+      [
+        17096
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.predicate",
+      "Failure permits special Seek for direction/distance within mile of living marked creature same plane."
+    ],
+    [
+      [
+        17106
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Standing target critical Reflex failure falls prone."
+    ],
+    [
+      [
+        17108
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "In dim light/darkness Seek vs spell DC required to discern precise appearance."
+    ],
+    [
+      [
+        17120,
+        17121,
+        17122
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Coiling Dance choice ally in area already grabbed, immobilized or restrained."
+    ],
+    [
+      [
+        17123
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "On cast or Sustain chosen eligible ally may Escape as reaction using better caster Occultism/Religion modifier."
+    ],
+    [
+      [
+        17125
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Prone or bleeding target -2 status Fort save vs Feral Shades."
+    ],
+    [
+      [
+        17131,
+        17132,
+        17133,
+        17134
+      ],
+      "mechanical-constraint",
+      "composition.choice / composition.event-trigger",
+      "Choose one named condition; inflicting it in area triggers basic Fort slashing once per round, not direct condition application."
+    ],
+    [
+      [
+        17158,
+        17159
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Seek/Search trail detection DC gains +4 status or equals spell DC if higher."
+    ],
+    [
+      [
+        17171,
+        17172
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Enter/start turn in rainbow Fort failure Dazzled round or crit Blinded round."
+    ],
+    [
+      [
+        17180
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.check-adjustment",
+      "Nonhostile/nonunfriendly animals eligible for Make an Impression and simple Requests."
+    ],
+    [
+      [
+        17184
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sticky Fire hit Enfeebled1 until persistent fire ends."
+    ],
+    [
+      [
+        17205
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.event-trigger",
+      "Cast composition or activity containing Performance check permits Sustain in same action."
+    ],
+    [
+      [
+        17206
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ritual crit failure caster Blinded24h."
+    ],
+    [
+      [
+        17213
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Tracking skin-shedding target +2 circumstance and cannot Hide Your Tracks."
+    ],
+    [
+      [
+        17234
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.suppression",
+      "Faith followers ignore marked target Concealed and gain relative AC penalty effect."
+    ],
+    [
+      [
+        17281,
+        17282
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Teeth to Terror failure Frightened1 or crit3."
+    ],
+    [
+      [
+        17284
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Mask animal supplies Animal Form speeds and senses only, no item/status speed increases."
+    ],
+    [
+      [
+        17289
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "First move each encounter for week Reflex or Acrobatics Balance vs ritual DC."
+    ],
+    [
+      [
+        17290
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed movement check falls prone."
+    ],
+    [
+      [
+        17291
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Step/Crawl exempt from first movement check."
+    ],
+    [
+      [
+        17293
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Flying creature entering or ending turn in area attempts Maneuver in Flight."
+    ],
+    [
+      [
+        17303
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sea Surge failure prone, Swimming failure upgrades to crit failure."
+    ],
+    [
+      [
+        17307
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Frog Tongue failed Reflex target off-guard and cannot move outside tongue reach."
+    ],
+    [
+      [
+        17308
+      ],
+      "mechanical-dependency",
+      "action.subordinate / condition.remove",
+      "Escape against spell DC or sever tongue to release."
+    ],
+    [
+      [
+        17310
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Grant Sever Conduit reaction, use ends spell."
+    ],
+    [
+      [
+        17314
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.branch",
+      "Death Knell success increases dying by1."
+    ],
+    [
+      [
+        17323
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Inner Radiance Torrent critical Reflex failure Blinded round."
+    ],
+    [
+      [
+        17335
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Mountain adaptation removes climbing off-guard and upgrades rubble Balance success."
+    ],
+    [
+      [
+        17337
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Animus Mine failure Stunned1."
+    ],
+    [
+      [
+        17347
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Unrelenting Gravity failure prone and encumbered round."
+    ],
+    [
+      [
+        17364
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Vicious Jealousy failure disallows Aid and direct benefit actions."
+    ],
+    [
+      [
+        17374,
+        17375
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Rank1 failed save Dazzled through next turn end; rank3 additionally Deafened."
+    ],
+    [
+      [
+        17383
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Stride or Leap ends with 15ft extension in last movement direction."
+    ],
+    [
+      [
+        17387,
+        17388
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.suppression",
+      "See Invisible creatures but still concealed to observer, not removing invisibility globally."
+    ],
+    [
+      [
+        17395,
+        17396
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Hide/Sneak +1 status Stealth."
+    ],
+    [
+      [
+        17397,
+        17398
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "May become Hidden without cover/concealment and avoid automatic observation at Sneak end."
+    ],
+    [
+      [
+        17402
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Distract targets in area off-guard unless Reflex succeeds."
+    ],
+    [
+      [
+        17403
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Search wood spirits Seek in their area using caster Perception, relay discoveries."
+    ],
+    [
+      [
+        17417
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Veil of Spirits success Dazzled until target next turn start."
+    ],
+    [
+      [
+        17431
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Retrieving Hook crit failure off-guard round."
+    ],
+    [
+      [
+        17438
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Quickened targets extra action Step/Stride only."
+    ],
+    [
+      [
+        17439
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.resource-cost",
+      "Grant Thundering Roar once in duration."
+    ],
+    [
+      [
+        17478
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.suppression",
+      "Weapon use ends benefits and requires Atone before reattempt."
+    ],
+    [
+      [
+        17479
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.event-trigger",
+      "Success grants Titan Wrestler after single combat defeat foe at least two sizes larger."
+    ],
+    [
+      [
+        17480
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Ritual crit failure Sickened2 week cannot reduce."
+    ],
+    [
+      [
+        17481,
+        17482
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / detection.observer-state",
+      "Aura caster/allies +1 Perception detecting hidden/undetected creatures and hidden features."
+    ],
+    [
+      [
+        17496
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ritual crit failure caster fatigued after four hours dancing."
+    ],
+    [
+      [
+        17501,
+        17502
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.target-eligibility",
+      "Disarm/Steal fused item must exceed higher spell or normal DC."
+    ],
+    [
+      [
+        17513
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Grant That's My Number reaction; use ends spell and immunity to next preparations."
+    ],
+    [
+      [
+        17558
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Invisible specifically to heatvision or equivalent heat senses."
+    ],
+    [
+      [
+        17559
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Grant Armor Up action; use ends spell."
+    ],
+    [
+      [
+        17561
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.target-eligibility",
+      "Steal proficiency in Lore instead of item, one attempt as part of casting allowed."
+    ],
+    [
+      [
+        17565,
+        17566
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Light Blindness creature blinded by field and remaining inside must save at start turn to avoid continued blindness round."
+    ],
+    [
+      [
+        17567
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Rank4 creatures viewed through area concealed to observers outside."
+    ],
+    [
+      [
+        17568
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical Exploding Earth hit target Fort save or prone."
+    ],
+    [
+      [
+        17575
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Fear the Sun crit failure grants Light Blindness minute."
+    ],
+    [
+      [
+        17576
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Already in bright light on crit failure immediately Blinded until next turn end."
+    ],
+    [
+      [
+        17577,
+        17578
+      ],
+      "mechanical-dependency",
+      "composition.counteract / composition.source-reference",
+      "Repatriation counteracts qualifying item possession or similar effect as Dispel Magic/Cleanse Affliction, not independent casting."
+    ],
+    [
+      [
+        17579
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure casters Doomed1 in addition to success."
+    ],
+    [
+      [
+        17584
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Ritual failure clause casters Sickened4 cannot reduce12h."
+    ],
+    [
+      [
+        17585
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / effect.cover",
+      "Prone Medium creature eligible to share fortification space and gain standard cover."
+    ],
+    [
+      [
+        17593,
+        17594,
+        17595,
+        17596
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.choice",
+      "Selected aspect gives +1 status to linked Demoralize/Sneak/Seek/Track checks and specified other checks."
+    ],
+    [
+      [
+        17599
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Animal Form attacks Strength-based for Enfeebled penalty."
+    ],
+    [
+      [
+        17603
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Enlarge target Clumsy1 along with size/reach/damage changes."
+    ],
+    [
+      [
+        17622
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Pyrefowl Rebuke crit failed save Dazzled through next turn end."
+    ],
+    [
+      [
+        17632
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ritual crit failure caster and targets Drained1 for24h."
+    ],
+    [
+      [
+        17633
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shining Starlight Attack enemies crit failed save Dazzled until caster next turn."
+    ],
+    [
+      [
+        17635
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Disarm attempt or touch/Strike with weapon by other creature triggers1d6 fire."
+    ],
+    [
+      [
+        17650,
+        17651
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Spore Cloud or damaging spore pod failed Fort16 Sickened1."
+    ],
+    [
+      [
+        17654
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Slime hit Clumsy1 and speed penalty hour or washed away."
+    ],
+    [
+      [
+        17663
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Death Roll jaws hit grabbed target prone, miss releases."
+    ],
+    [
+      [
+        17669
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sinful Bite crit failure adds Clumsy2 minute to Sickened2."
+    ],
+    [
+      [
+        17670
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Taunt failed Will18 off-guard until Velour next turn."
+    ],
+    [
+      [
+        17721
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Narrow surface Balance no off-guard, +4 Reflex against falling."
+    ],
+    [
+      [
+        17762
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Soften Stone failed Reflex18 prone."
+    ],
+    [
+      [
+        17763
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Encumbered threshold +3 Bulk, max +6."
+    ],
+    [
+      [
+        17766,
+        17767
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Squirt Blood failure Sickened1 crit2."
+    ],
+    [
+      [
+        17771,
+        17772
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Tainted Taste failure Sickened1 plus healing, crit failure Drained1 plus poison."
+    ],
+    [
+      [
+        17781
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Noose grabbed and lifted, Escape23, end turn damage while caught."
+    ],
+    [
+      [
+        17783
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Successful Tumble Through target off-guard to next attack before Krell next turn."
+    ],
+    [
+      [
+        17803
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.item-mutation",
+      "Goat head functions as levered crowbar in specified weapon mode."
+    ],
+    [
+      [
+        17829
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "All aeon stars expended triggers Slowed1; stars return after hour."
+    ],
+    [
+      [
+        17830
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "First damaging throneglass hit each round failed Will18 Stupefied1 minute or crit24h; immunity round."
+    ],
+    [
+      [
+        17885
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Death Echo failed Will15 Paralyzed round, success immunity hour."
+    ],
+    [
+      [
+        17894,
+        17895
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Plaque Burst failed Fort19 Sickened1 or crit2."
+    ],
+    [
+      [
+        17957,
+        17958
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Start turn random roll1–2 Slowed1, 5–6 Quickened until turn end; 3–4 neither from curse."
+    ],
+    [
+      [
+        17962
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Track toffee hound using Cooking Lore or Crafting instead of Survival, food modifiers apply."
+    ],
+    [
+      [
+        17963,
+        17964
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Seasoned and Supertaster illustrate applicable food modifiers, no required or granted feats."
+    ],
+    [
+      [
+        17965,
+        17966
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Headbutt hit Clumsy1 or crit2 through target next turn end."
+    ],
+    [
+      [
+        17970
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Rupture crit failure Immobilized Escape18 followed by failure speed penalty/persistent fire."
+    ],
+    [
+      [
+        17987
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Adjacent bleeding creature grants sangrist Quickened to next turn start, extra Step/Stride only."
+    ],
+    [
+      [
+        17997
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "+3 circumstance damage against own grabbed targets."
+    ],
+    [
+      [
+        17998
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Bushwhack Stride10 then Grapple undetected target, success fist damage."
+    ],
+    [
+      [
+        18002
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Noose target grabbed and lifted, Escape22."
+    ],
+    [
+      [
+        18008
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Damaging crit target off-guard against Omblin until next turn end."
+    ],
+    [
+      [
+        18021
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Collision steam mutual concealment round."
+    ],
+    [
+      [
+        18048
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Critical attack or Reflex failure sapling prone unless flat11 succeeds."
+    ]
+  ]
+}
