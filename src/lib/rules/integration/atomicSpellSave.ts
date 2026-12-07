@@ -157,11 +157,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:spell.traits,magical:true},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra],{effectClock}),die,windows,fortuneEnabled)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:spell.traits??[],magical:true},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra],{effectClock}),die,windows,fortuneEnabled)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
-         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:spell.traits,magical:true},saveResponseData(result),fortuneEnabled),spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
+         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:spell.traits??[],magical:true},saveResponseData(result),fortuneEnabled),spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();
        }
      },roll);
@@ -207,7 +207,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type==='spell.save-outcome'){
        const tape=[...(change.data.recoveryDice as readonly number[])];
        const windows=damageWindowsForReceipt(request,change.data);
-       const paid=applyNativeSaveResponses(state,change.entityId,{save:spell.saveType!,traits:spell.traits,magical:true},change.data,g.outcomeWindows===true&&!g.reviewedAuras);
+       const paid=applyNativeSaveResponses(state,change.entityId,{save:spell.saveType!,traits:spell.traits??[],magical:true},change.data,g.outcomeWindows===true&&!g.reviewedAuras);
        const result=settle(paid,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
          const n=tape.shift();
          if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
