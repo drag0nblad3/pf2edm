@@ -273,3 +273,13 @@ assert.equal(nativeItem.kind,'native');if(nativeItem.kind==='native'){
  assert.equal(nativeItem.result.status,'completed');assert.equal(nativeItem.result.snapshot.state[0].actionsRemaining,2);assert.equal(nativeItem.result.snapshot.state[0].attacksThisTurn,0);assert.equal(nativeItem.result.snapshot.state[0].consumables?.[0].usedThisSession,1);assert.equal(nativeItem.result.snapshot.state[1].currentHp,itemSnap.state[1].currentHp-4);
 }
 assert.equal(routeNativeAuthoredDamageItem(itemSnap,'missing-item',fum.id,'foe','missing',bombGeometry,rng(0.5)).kind,'unsupported');
+
+const attackItem={...autoItem,id:'authored-attack',autoHit:false};
+const attackItemSnap=initialCombatantSnapshot([{...fum,consumables:[attackItem]},foe()]);
+const itemAttack=routeNativeAuthoredDamageItem(attackItemSnap,'authored-attack',fum.id,'foe',attackItem.id,bombGeometry,rng(0.99,0.5));
+assert.equal(itemAttack.kind,'native');
+if(itemAttack.kind==='native'){
+ assert.equal(itemAttack.result.status,'completed');const s=itemAttack.result.snapshot.state;
+ assert.equal(s[0].attacksThisTurn,1);assert.equal(s[0].actionsRemaining,2);assert.equal(s[0].consumables?.[0].usedThisSession,1);
+ assert.ok(s[1].currentHp<attackItemSnap.state[1].currentHp);
+}

@@ -138,7 +138,7 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
         return;
       }
 
-      if(item.autoHit&&tryNativeDamageItem?.(item.id,target.id))return;
+      if(tryNativeDamageItem?.(item.id,target.id))return;
       spendActions(activeCombatant.id, 1);
       focusActionAndReturn(
         [
