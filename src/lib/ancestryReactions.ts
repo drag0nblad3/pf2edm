@@ -1,4 +1,4 @@
-import {CRINGE_IMMUNITY,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
+import {CRINGE_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
 import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
 import {isMassiveDamage,effectiveMaxHp} from './rules/effects/vitality';
@@ -76,7 +76,7 @@ export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:Ancestry
  * then is immune to your Cringe for 24 hours. */
 export function cringeEligible(defender:Combatant,attacker:Combatant,criticalStrike:boolean,damageAmount:number,awareOfAttacker:boolean,clock?:DurationClockContext):boolean{
  if(!criticalStrike||!Number.isFinite(damageAmount)||damageAmount<=0||!awareOfAttacker)return false;
- if(!canSpendAncestryReaction(defender)||!ownsAncestryFeat(defender,'kobold','Cringe'))return false;
+ if(!canSpendAncestryReaction(defender)||!ownsSourceImmunity(defender,CRINGE_IMMUNITY))return false;
  if(sourceImmunityBlocks(attacker,CRINGE_IMMUNITY,defender.id,clock))return false;
  const immunities=new Set((attacker.immunities??[]).map(i=>i.trim().toLowerCase()));
  const traits=new Set((attacker.traits??[]).map(t=>t.trim().toLowerCase()));
