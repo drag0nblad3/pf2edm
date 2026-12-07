@@ -765,7 +765,7 @@ function useTacticalBoardController({
     pushLog({actorName:actor.name,side:actor.side,action:'Retch',degree:result.degree,detail:'Fortitude save vs DC '+result.dc+'; '+(result.remaining?'Sickened '+result.remaining+' remains.':'Sickened removed.')});
     return true;
   };
-  const finishTurn = (legacyRecovery=false) => {
+  const finishTurn = (recovery?:'check'|'heroic',legacyRecovery=false) => {
     if (checkpointBlocked||!turnOwner || battleOutcome !== 'active'||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current) return;
     setMoveMode('none');
     setPendingSpellCast(null);
@@ -776,7 +776,7 @@ function useTacticalBoardController({
     setControlledUnitId(null);
 
     const geometry={turnOwnerId:turnOwner.id,round,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds};
-    const request=endTurnRequest('board:turn:'+(++pilotSequence.current),turnOwner.id);
+    const request=endTurnRequest('board:turn:'+(++pilotSequence.current),turnOwner.id,recovery);
     if(!legacyRecovery&&previewEndTurn(combatantSnapshot,request,geometry).allowed){
       const result=executeEndTurn(combatantSnapshot,request,geometry,combatantSnapshot.revision,new SeededRandom(Math.floor(Math.random()*0x100000000)));
       if(result.status==='completed'){
@@ -787,6 +787,9 @@ function useTacticalBoardController({
       }else if(result.status==='rejected')setPilotError(result.issues.map(i=>i.message).join('; '));
       return;
     }
+    if(recovery&&!legacyRecovery){
+      executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
+    }
     executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, auraGeometry:{encounter,lightSources,darknessZones}, encounterStartSeconds:trustedStartSeconds, turnIndex, round, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
   };
 
@@ -794,7 +797,7 @@ function useTacticalBoardController({
    * Dying Recovery Check or Hero Point Stabilize
    */
   const handleEndTurn=()=>finishTurn();
-  const handleDyingRecovery = (spendHeroPoint: boolean) => executeBoardDyingRecovery({ activeCombatant, setCombatants, pushLog, handleEndTurn:()=>finishTurn(true) }, spendHeroPoint);
+  const handleDyingRecovery = (spendHeroPoint: boolean) => {if(activeCombatant?.id===turnOwner?.id)finishTurn(spendHeroPoint?'heroic':'check');};
 
   /**
    * Resolve Pending PC Reaction (Shield Block / Champion's Reaction)

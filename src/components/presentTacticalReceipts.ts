@@ -75,6 +75,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
           }else if(event.type==='check.after'&&event.data.label){
             pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:'Flat check '+event.data.natural+' vs DC '+event.data.dc+': '+(event.data.success?'Stopped':'Continues')+'.'});
           }else if(event.type==='creature.dying')pushLog({actorName:a.name,side:'system',action:String(event.data.label),detail:String(event.data.detail)});
+          else if(event.type==='turn.recover')pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess|undefined});
           else if(event.data.log)pushLog(event.data.log as unknown as Omit<CombatLogEntry,'id'|'round'>);
         }
         if(event.actionId==='basic:aid'&&event.data.kind==='aid'&&a){pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess});}

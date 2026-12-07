@@ -10,7 +10,11 @@ import {oracleCurseFireDamage} from '../../oracleClass';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {planBoneArmor} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
-import {updateLegacyCombatants,initialCombatantSnapshot} from './basicCombatState';
+import {reconcileCombatMutation} from './basicCombatState';
+import {settleDyingRecovery,settleHeroicRecovery} from './dyingState';
+import {hasCondition,getConditionValue} from '../combat/conditionState';
+import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
+import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 
 export const END_TURN='basic:end-turn';
 const source={id:END_TURN,kind:'basic',name:'End Turn'} as const;
@@ -22,15 +26,17 @@ function endingUnits(state:readonly Combatant[],id:string){
 }
 function capabilityIssue(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry){
  const actor=state.find(c=>c.id===g.turnOwnerId);
- if(r.actionId!==END_TURN||r.actorId!==g.turnOwnerId||r.targetIds.length||Object.keys(r.choices??{}).length||
+ if(r.actionId!==END_TURN||r.actorId!==g.turnOwnerId||r.targetIds.length||Object.keys(r.choices??{}).some(k=>k!=='recovery')||
     !actor||actor.masterCombatantId||!Number.isSafeInteger(g.round)||g.round<1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid turn boundary';
+ const recovery=r.choices?.recovery;
+ if(recovery!==undefined&&(!['check','heroic'].includes(String(recovery))||actor.defeated||!hasCondition(actor,'Dying')))return 'Invalid dying recovery choice';
  // Native regeneration turn starts require a separate authoritative grant census.
  if(state.some(c=>c.regenerationState))return 'Regeneration lifecycle authority not available';
  for(const c of endingUnits(state,actor.id)){
    if((strongestPersistentConditions(c.conditions).length||c.id===actor.id&&oracleCurseFireDamage(c)>0)&&phaseFamiliarCandidate(state,c.id))return 'Phase Familiar interrupt not migrated to turn boundary';
  }
 }
-export function endTurnRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:END_TURN,targetIds:[]};}
+export function endTurnRequest(id:string,actorId:string,recovery?:'check'|'heroic'):ActionRequest{return {id,actorId,actionId:END_TURN,targetIds:[],...(recovery?{choices:{recovery}}:{})};}
 function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,roll:DieRoller){
  const why=capabilityIssue(state,r,g);if(why)throw Error(why);
  let working=[...state];
@@ -39,6 +45,20 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  const event=(type:RuleEvent['type'],actorId:string,data:RuleEvent['data'],targetId=actorId,actionId=END_TURN)=>{
   events.push({id:r.id+':turn:'+events.length,transactionId:r.id,actionId,actorId,targetIds:[targetId],type,data});
  };
+ const recovery=r.choices?.recovery;
+ if(recovery){
+   const owner=working.find(c=>c.id===r.actorId)!;
+   const heroic=recovery==='heroic'?settleHeroicRecovery(owner):null;
+   if(heroic){
+     working=working.map(c=>c.id===owner.id?heroic:c);
+     event('turn.recover',owner.id,{label:'Heroic Recovery',detail:'Spent remaining Hero Points to stabilize without increasing Wounded.'});
+   }else{
+     const dc=heritageRecoveryCheckDC(owner,getConditionValue(owner,'Dying'),owner.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
+     const natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc),result=settleDyingRecovery(owner,degree);
+     working=working.map(c=>c.id===owner.id?result.actor:c);
+     event('turn.recover',owner.id,{label:'Recovery Check',natural,dc,degree,dying:result.value,detail:'Flat check '+natural+' vs DC '+dc+'; '+degree+' (Dying '+result.value+').' });
+   }
+ }
  const damage=(targetId:string,input:CombatDamageInput,label:string)=>{
   const target=working.find(c=>c.id===targetId);
   if(!target||target.defeated)return;
@@ -66,7 +86,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(working,r.actorId,g.round,ids,g);
  // Preserve the exact same hold, temporary HP and reach reconciliation as ordinary combat mutations.
- const final=updateLegacyCombatants(initialCombatantSnapshot([...state]),()=>boundary.state).state;
+ const final=reconcileCombatMutation(state,boundary.state);
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
  const next=final[boundary.nextIdx];
  if(next&&!next.defeated)event('turn.start',next.id,{round:boundary.nextRound});
