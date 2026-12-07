@@ -21,6 +21,7 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
   const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
+  if(candidates.length&&geometry.strike?.regeneration?.grants.length)throw Error('Nested movement reactions require regeneration integration');
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
   return candidates.map(({reactor,weapon})=>{
     if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
@@ -80,7 +81,7 @@ return createMovementWindowHandler<Combatant[]>({
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random),
   finish:(state,invocation,path,_status,random)=>finishSpecialMovement(state,invocation,path,geometry,random),
-  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random):{status:'continue',changes:[],events:[],trace:[]},
+  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration):{status:'continue',changes:[],events:[],trace:[]},
   candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
@@ -99,6 +100,6 @@ return createMovementWindowHandler<Combatant[]>({
     if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
     return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
   },
-  mutate,
+  mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration),
 });
 }

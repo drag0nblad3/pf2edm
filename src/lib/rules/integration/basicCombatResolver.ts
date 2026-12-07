@@ -1,4 +1,4 @@
-import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
+import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import { projectCombatReadState } from './combatReadProjection';
 import {createBoardMovementHandler} from './boardMovementHandler';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
@@ -37,7 +37,7 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
@@ -252,8 +252,8 @@ const ports: ResolverPorts<Combatant[]> = {
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     const regen=geometry?.strike?.regeneration;
-    const issue=regen?nativeRegenerationIssue(state,geometry?.encounter.id,regen):undefined;
-    if(issue||regen?.grants.length&&![STRIKE,RAISE_SHIELD,STAND].includes(action.definition.id))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
+    const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
+    if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
     if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
     if (actor && action.definition.id!=='basic:release-grip' && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;

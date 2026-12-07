@@ -1,4 +1,5 @@
 import regenerationCensus from '../../../data/compendium/regeneration-census.json';
+import type {ActionDefinition} from '../core/contracts';
 import type {Combatant,EnemyStatblock} from '../../../types/pf2e';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import {regenerationPreventsDeath,settleRegenerationActorBoundary,validateRegenerationActorState,validateRegenerationSuppressions,type RegenerationGrant} from './regeneration';
@@ -108,4 +109,11 @@ export function staticRegenerationAuthorityKey(authority?:RegenerationDamageAuth
 export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageAuthority){
  const key=staticRegenerationAuthorityKey(authority);
  return key?kind+':'+key:kind;
+}
+
+// Admission follows the registered effect contract, not the display name of
+// the source. Composed damage and nested reactions need their own migration.
+const regenerationBasicEffects=new Set(['condition.transition','stance.enter','shield.agile-grip','ground.move']);
+export function regenerationBasicActionSupported(definition:ActionDefinition|undefined):boolean{
+ return !!definition&&(definition.id==='basic:strike'||definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type)));
 }

@@ -164,7 +164,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration);
-  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change);
+  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;

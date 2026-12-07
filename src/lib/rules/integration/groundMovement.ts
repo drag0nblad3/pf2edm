@@ -51,7 +51,7 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   if(groundConsequences){
     if(rider)return {route:'rejected',reason:'Mounted hazard and fall settlement requires reviewed rider consequences'};
     if(mode==='fly'||!geometry.movementConsequences)return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
-    const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state);
+    const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
   const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost);
@@ -61,6 +61,7 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked);
       if(candidates.length){
+        if(geometry.strike?.regeneration?.grants.length)return {route:'rejected',reason:'Nested movement reactions require regeneration integration'};
         if(!geometry.strike)return {route:mode==='fly'||groundConsequences||special||!!rider?'rejected':'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
         if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))

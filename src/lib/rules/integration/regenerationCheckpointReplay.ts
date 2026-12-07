@@ -4,7 +4,9 @@ import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {END_TURN,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from './nativeTurnBoundary';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
-import {dispatchCombatAction,resumeCombatAction,RAISE_SHIELD,STAND} from './basicCombatActions';
+import {dispatchCombatAction,resumeCombatAction} from './basicCombatActions';
+import {registry,movementActionIds} from './basicCombatRegistry';
+import {regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import type {GroundGeometry} from './groundMovement';
 import type {ExecutionResult} from '../core/resolverContracts';
 import {encounterRoundSeconds} from './encounterTime';
@@ -45,8 +47,8 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
  if(!ground||request.actorId!==geometry.turnOwnerId||
    request.actionId==='basic:strike'&&!ground.strike)
   fail('unbound historical or pending action');
- const g:GroundGeometry={...ground,...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration,nowSeconds:encounterRoundSeconds(geometry.encounterStartSeconds,geometry.round)??ground.strike.nowSeconds}}:{})};
- if(![RAISE_SHIELD,STAND,'basic:strike'].includes(request.actionId)){
+ const g:GroundGeometry={...ground,...(ground.movementConsequences?{movementConsequences:{...ground.movementConsequences,turnOwnerId:geometry.turnOwnerId}}:{}),...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration,nowSeconds:encounterRoundSeconds(geometry.encounterStartSeconds,geometry.round)??ground.strike.nowSeconds}}:{})};
+ if(!regenerationBasicActionSupported(registry.action(request.actionId))){
   const strike=g.strike;
   if(!strike)fail('unbound historical or pending action');
   const dispatch=(s:Snapshot,r:RandomSource,d?:ReactionDecision)=>{
@@ -63,11 +65,10 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
   // a regeneration recipient, even when it was not the selected target.
   const after=result.status==='pending'?result.pending.workingState:result.snapshot.state;
   for(const id of grantIds){
-   if(request.actionId==='basic:strike'&&request.targetIds.includes(id))continue;
+   if(request.actionId==='basic:strike'&&request.targetIds.includes(id)||movementActionIds.includes(request.actionId)&&request.actorId===id)continue;
    const a=before.state.find(c=>c.id===id),b=after.find(c=>c.id===id);
-   if(!a||!b||a.currentHp!==b.currentHp||a.tempHp!==b.tempHp||a.defeated!==b.defeated||
-     !same(a.regenerationState??null,b.regenerationState??null)||
-     !same(a.conditions,b.conditions))fail('regeneration recipient requires native damage authority');
+   if(!a||!b||a.currentHp!==b.currentHp||a.defeated!==b.defeated||
+     !same(a.regenerationState??null,b.regenerationState??null))fail('regeneration recipient requires native damage authority');
   }
   return result;
  };
