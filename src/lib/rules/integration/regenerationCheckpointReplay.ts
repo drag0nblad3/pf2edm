@@ -5,7 +5,7 @@ import {equalJson} from '../core/predicates';
 import {END_TURN,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from './nativeTurnBoundary';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {dispatchCombatAction,resumeCombatAction} from './basicCombatActions';
-import {registry,movementActionIds} from './basicCombatRegistry';
+import {registry} from './basicCombatRegistry';
 import {regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import type {GroundGeometry} from './groundMovement';
 import type {ExecutionResult} from '../core/resolverContracts';
@@ -61,11 +61,12 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
  const verify=(before:Snapshot,out:ReturnType<typeof dispatchCombatAction>)=>{
   if(out.route.route!=='resolver')fail('native dispatch declined replay');
   const result=out.route.result;
-  // Do not admit nested retaliation or another secondary path touching
-  // a regeneration recipient, even when it was not the selected target.
+  // Only a shared regeneration-bound damage change can explain an HP
+  // transition. Inspect the *re-executed* changes, never saved evidence.
   const after=result.status==='pending'?result.pending.workingState:result.snapshot.state;
+  const changes=result.status==='pending'?result.pending.changes:result.status==='completed'||result.status==='disrupted'?result.receipt.changes:[];
   for(const id of grantIds){
-   if(request.actionId==='basic:strike'&&request.targetIds.includes(id)||movementActionIds.includes(request.actionId)&&request.actorId===id)continue;
+   if(changes.some(c=>c.entityId===id&&c.data.regenerationBound===true&&['strike.damage','movement.entry-damage'].includes(c.type)))continue;
    const a=before.state.find(c=>c.id===id),b=after.find(c=>c.id===id);
    if(!a||!b||a.currentHp!==b.currentHp||a.defeated!==b.defeated||
      !same(a.regenerationState??null,b.regenerationState??null))fail('regeneration recipient requires native damage authority');

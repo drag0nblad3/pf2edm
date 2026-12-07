@@ -4,6 +4,7 @@ import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 import { applyChanges, type MutationPort } from '../core/transactions';
 import { beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import { STRIKE, strikePilotIssues } from './atomicStrike';
 import type { PreparedAction } from '../core/actionResolver';
 import type { EffectInvocation } from '../core/effectRegistry';
@@ -198,7 +199,7 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
    candidates:(state:Combatant[],_action:PreparedAction,event:RuleEvent)=>event.data.window==='equipment-manipulate'?choices(state,event).map(x=>x.choice):geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
    beginReaction:(state:Combatant[],_action:PreparedAction,choice:ReactionChoice,event:RuleEvent,random:RandomSource)=>{
      if(!geometry?.strike)throw Error('Reaction geometry unavailable');
-     if(event.data.window!=='equipment-manipulate')return applyDefensiveReaction(state,choice,event,geometry.strike);
+     if(event.data.window!=='equipment-manipulate')return applyDefensiveReaction(state,choice,event,geometry.strike,random);
      const selected=choices(state,event).find(x=>x.choice.id===choice.id);
      if(!selected||!event.instance)throw Error('Invalid Manipulate reaction choice');
      const instance={id:choice.id,rootId:event.instance.rootId,parentId:event.instance.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
@@ -227,9 +228,10 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
  };
  const driver=createManipulateReactionDriver(geometry,mutate);
+ const regenerationKey=staticRegenerationAuthorityKey(geometry?.strike?.regeneration);
  function settle(state:readonly Combatant[],invocation:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution{
    const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
-   if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'equipment-window-v1',occurrenceId:invocation.occurrenceId,inner:resolution.continuation})};
+   if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'equipment-window-v1',occurrenceId:invocation.occurrenceId,inner:resolution.continuation,...(regenerationKey?{regenerationKey}:{})})};
    const working=applyChanges([...state],changes,mutate,new Set());
    const context=invocation.action.context;
    const plan=context.actionId===CROSSBOW_ACE_DIVERSION&&typeof context.facts['equipment.weaponId']==='string'
@@ -281,8 +283,9 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    return settle(state,invocation,random,driver.open(state,invocation.action,trigger,random).resolution as EventResolution,trigger);
  },
  resume(state,invocation,value,decision:ReactionDecision,random){
-   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json};
-   if(saved?.kind!=='equipment-window-v1'||saved.occurrenceId!==invocation.occurrenceId)throw Error('Invalid equipment continuation');
+   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json;regenerationKey?:string};
+   if(saved?.kind!=='equipment-window-v1'||saved.occurrenceId!==invocation.occurrenceId||saved.regenerationKey!==regenerationKey)throw Error('Invalid equipment continuation or regeneration authority');
+   const issue=nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration);if(issue)throw Error(issue);
    return settle(state,invocation,random,driver.resume(state,invocation.action,saved.inner,decision,random).resolution as EventResolution);
  }};
 }

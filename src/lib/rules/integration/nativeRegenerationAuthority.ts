@@ -112,8 +112,9 @@ export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageA
 }
 
 // Admission follows the registered effect contract, not the display name of
-// the source. Composed damage and nested reactions need their own migration.
-const regenerationBasicEffects=new Set(['condition.transition','stance.enter','shield.agile-grip','ground.move']);
+// the source. Only effects using the shared damage mutation and replay
+// contract are admitted; unbound damage remains rejected.
+const regenerationBasicEffects=new Set(['condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload']);
 export function regenerationBasicActionSupported(definition:ActionDefinition|undefined):boolean{
  return !!definition&&(definition.id==='basic:strike'||definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type)));
 }
