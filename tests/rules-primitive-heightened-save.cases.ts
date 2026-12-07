@@ -15,7 +15,7 @@ import type {ExecutionResult} from '../src/lib/rules/core/resolverContracts';
 // fixtures exercise the same board ownership, geometry, payment and outcome
 // settlement used by the live route. Fixed save modifiers make all degrees
 // reachable at each rank; not a test of high-level character progression.
-const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
+const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean;burst?:boolean;direct?:boolean;conditionOnly?:boolean;wideCone?:boolean;persistent?:Partial<Record<string,readonly {formula:string;type:string}[]>>;save?:'fortitude'|'reflex'|'will';conditions?:Partial<Record<string,readonly {name:string;value?:number;durationRounds?:number}[]>>}[]]=[
  {name:'Fireball',id:'spells:sxQZ6yqTn0czJxVd',sides:6,count:(rank:number)=>rank*2,targetX:7,baseRank:3,tradition:'arcane'},
  {name:'Lightning Bolt',id:'spells:9AAkVUCwF6WVNNY2',sides:12,count:(rank:number)=>rank+1,targetX:2,baseRank:3,tradition:'arcane'},
  {name:'Breathe Fire',id:'spells:y6rAdMK6EFlV6U0t',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane'},
@@ -25,7 +25,9 @@ const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;tar
  {name:'Noise Blast',id:'spells:wzLkNU3AAqOSKFPR',sides:10,count:rank=>rank,targetX:6,baseRank:2,tradition:'arcane',burst:true,save:'fortitude',conditions:{failure:[{name:'Deafened',durationRounds:1}],criticalFailure:[{name:'Deafened',durationRounds:10},{name:'Stunned',value:1}]}},
  {name:'Agonizing Despair',id:'spells:nplNt08TvokZUxtR',sides:6,count:rank=>rank*2-2,targetX:2,baseRank:3,tradition:'arcane',direct:true,save:'will',conditions:{success:[{name:'Frightened',value:1}],failure:[{name:'Frightened',value:2}],criticalFailure:[{name:'Frightened',value:3}]}},
  {name:'Enfeeble',id:'spells:J7Y7tl0bbdz7TcCc',sides:6,count:()=>0,targetX:2,baseRank:1,tradition:'arcane',direct:true,conditionOnly:true,save:'fortitude',conditions:{success:[{name:'Enfeebled',value:1,durationRounds:1}],failure:[{name:'Enfeebled',value:2,durationRounds:10}],criticalFailure:[{name:'Enfeebled',value:3,durationRounds:10}]}},
- {name:'Stupefy',id:'spells:CQb8HtQ1BPeZmu9h',sides:6,count:()=>0,targetX:2,baseRank:2,tradition:'arcane',direct:true,conditionOnly:true,save:'will',conditions:{success:[{name:'Stupefied',value:1,durationRounds:1}],failure:[{name:'Stupefied',value:2,durationRounds:10}],criticalFailure:[{name:'Stupefied',value:3,durationRounds:10}]}}
+ {name:'Stupefy',id:'spells:CQb8HtQ1BPeZmu9h',sides:6,count:()=>0,targetX:2,baseRank:2,tradition:'arcane',direct:true,conditionOnly:true,save:'will',conditions:{success:[{name:'Stupefied',value:1,durationRounds:1}],failure:[{name:'Stupefied',value:2,durationRounds:10}],criticalFailure:[{name:'Stupefied',value:3,durationRounds:10}]}},
+ {name:'Glass Sand',id:'spells:dgMauNKWeRIu8pMN',sides:6,count:rank=>rank*2-2,targetX:2,baseRank:3,tradition:'arcane',wideCone:true,persistent:{failure:[{formula:'1',type:'bleed'}],criticalFailure:[{formula:'2',type:'bleed'}]}},
+ {name:'Vomit Swarm',id:'spells:cB17yFc9456Pyfec',sides:8,count:rank=>rank,targetX:2,baseRank:2,tradition:'arcane',conditions:{failure:[{name:'Sickened',value:1}],criticalFailure:[{name:'Sickened',value:1}]}}
 ];
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
 // This is an explicit prepared-slot fixture, not a class acquisition test.
@@ -39,7 +41,7 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
  const encounter:CombatEncounterData={id:test.name+':'+rank,title:'Heightened native save',subtitle:'Regression',description:'Prepared spell profile and exact recipient geometry',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
   instantiateCreature({compendiumId:wolf.id,id:'target',spawnX:test.targetX,spawnY:1}),
   instantiateCreature({compendiumId:wolf.id,id:'peer',spawnX:test.emanation?1:test.targetX+1,spawnY:test.emanation?2:1}),
-  instantiateCreature({compendiumId:wolf.id,id:'outside',spawnX:9,spawnY:9})]};
+  instantiateCreature({compendiumId:wolf.id,id:'outside',spawnX:test.wideCone?0:9,spawnY:test.wideCone?10:9})]};
  const actors=initializeCombatants([sheet],encounter,[]).map(a=>a.side==='pc'?{...a,level,spellcasters:[profile],conditions:[],feats:[],actionsRemaining:3}:{...a,currentHp:1000,maxHp:1000,tempHp:0,saves:{...a.saves,reflex:7,fortitude:7,will:7},conditions:[],reactionAvailable:false});
  assert.equal(actors.length,4,`${test.name} rank ${rank}: fixture participant count`);
  const expectedIds=actors.filter(a=>a.side==='enemy'&&(test.direct?['target']:['target','peer']).includes(a.sourceEnemyId??'')).map(a=>a.id).sort();
@@ -69,8 +71,9 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
    assert.equal(result.snapshot.state.find((a:Combatant):boolean=>a.id===id)?.currentHp,1000-Math.floor(raw*multiplier));
    assert.equal(result.receipt.events.find((e:RuleEvent):boolean=>e.type==='check.degree'&&e.targetIds.includes(id))?.data.degree,degree);
    const target=result.snapshot.state.find(a=>a.id===id)!;
-   for(const c of test.conditions?.[degree]??[]){const actual=target.conditions.find(x=>x.name===c.name);assert.ok(actual,`${test.name} ${rank} ${degree}: ${c.name}`);assert.equal(actual.value,c.value);assert.equal(actual.durationRounds,c.durationRounds);if(c.durationRounds!==undefined){assert.equal(actual.expiresOnId,caster.id);assert.equal(actual.expiresAt,'start');}}
+   for(const c of test.conditions?.[degree]??[]){const actual=target.conditions.find(x=>x.name===c.name);assert.ok(actual,`${test.name} ${rank} ${degree}: ${c.name}`);assert.equal(actual.value,c.value);assert.equal(actual.durationRounds,c.durationRounds);if(c.name==='Sickened')assert.equal(actual.spellDC,profile.spellDC);if(c.durationRounds!==undefined){assert.equal(actual.expiresOnId,caster.id);assert.equal(actual.expiresAt,'start');}}
    for(const c of Object.values(test.conditions??{}).flatMap(cs=>cs??[]))if(!(test.conditions?.[degree]??[]).some(x=>x.name===c.name))assert.ok(!target.conditions.some(x=>x.name===c.name));
+   assert.deepEqual(target.conditions.filter(c=>c.name==='Persistent Damage').map(c=>({formula:c.damageFormula,type:c.damageType})),test.persistent?.[degree]??[]);
   });
   const casterAfter:Combatant=result.snapshot.state.find(a=>a.id===caster.id)!;
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
@@ -82,5 +85,5 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
   journeys++;
  }
 }
-assert.equal(journeys,360);
-console.log('360 heightened production gateway journeys across 90 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
+assert.equal(journeys,428);
+console.log('428 heightened production gateway journeys across 107 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
