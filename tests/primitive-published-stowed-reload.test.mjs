@@ -6,7 +6,7 @@ import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
 import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,representedOptionalGrip,sharedPhysicalWeaponModes,recoverTraitOnlyThrownStrikes} from '../scripts/primitive-reload-stock-wiring.mjs';
 import {traitOnlyThrownRange} from '../scripts/build-pf2e-bestiary.mjs';
 import {publishedReloadRequest,publishedReloadHistoryIssue,publishedPhysicalWeaponIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
-import {instantiateCreature} from '../src/lib/bestiary.ts';
+import {instantiateCreature,lookupCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
@@ -80,6 +80,21 @@ for(const [parentId,physicalId,meleeId,thrownId] of [
  const wrongDamage=structuredClone(matches);Object.values(wrongDamage[0].system.damageRolls)[0].damageType='fire';
  assert.equal(sharedPhysicalWeaponModes(root,item,wrongDamage,[]),undefined);
 }
+// Verify the whole pinned low-level recovery cohort, independently of the
+// two paired-mode examples. The runtime snapshot must remain unchanged.
+const recoveredCohort=roots.filter(r=>r.type==='npc'&&Number.isInteger(r.system?.details?.level?.value)&&r.system.details.level.value<=6).flatMap(recoverTraitOnlyThrownStrikes);
+assert.equal(recoveredCohort.length,143);
+assert.equal(new Set(recoveredCohort.map(r=>r.strikeId)).size,143);
+const recoveredByPack={};
+for(const row of recoveredCohort){
+ const pack=row.parentId.split(':')[0];recoveredByPack[pack]=(recoveredByPack[pack]??0)+1;
+ const runtime=lookupCreature(row.parentId);assert.ok(runtime);
+ assert.equal(runtime.strikes.some(s=>s.id===row.strike.id),false,row.strikeId);
+ assert.equal(row.strike.isRanged,true);assert.ok(row.strike.rangeIncrementFt>0);
+ assert.equal(row.productionActivated,false);
+}
+assert.deepEqual(recoveredByPack,{'pathfinder-monster-core':39,'pathfinder-monster-core-2':22,'pathfinder-npc-core':82});
+console.log('REVIEW_THROWN_SOURCE_RECOVERY '+JSON.stringify({count:recoveredCohort.length,byPack:recoveredByPack,productionActivated:false}));
 const verified=[],gripVerified=[];
 for(const profile of cases){
  const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
