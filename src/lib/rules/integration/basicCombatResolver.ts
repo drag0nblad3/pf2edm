@@ -19,7 +19,8 @@ import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
 import { HEFT_CRATE } from './battlefieldObjects';
 import { createHeftCrateHandler } from './dockhandHeftCrate';
-import { GUARD_RELOAD, guardReloadIssue } from './guardWeapons';
+import { GUARD_RELOAD, guardReloadIssue,npcRangedThreat } from './guardWeapons';
+import {publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
 import { DOCKHAND_SWIG, dockhandSwigIssue } from './dockhandSwig';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
@@ -80,7 +81,8 @@ if(geometry?.strike){
  localEffects.register(createBosunCommandHandler(geometry.strike));
  localEffects.register(createWeaponReadyHandler(id=>registry.action(id),reviewedReadinessWeapon,
   (state,actor,id,clock)=>id===GUARD_RELOAD?guardReloadIssue(actor,state,clock,geometry.strike!.tileMap):
-   id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):'Unknown readiness source',
+   id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):
+    npcRangedThreat(actor,state,geometry.strike!.tileMap)?'Reload reaction not migrated':publishedReloadIssue(actor,id,clock,geometry.strike!.encounter),
   {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
  localEffects.register(createTeleportHandler(geometry.strike));

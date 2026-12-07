@@ -23,6 +23,9 @@ on:
       - 'src/lib/rules/imports/monsterSaveModifiers.ts'
       - 'tests/primitive-published-maneuvers.test.mjs'
       - 'src/lib/rules/integration/strikeTraitAdmission.ts'
+      - 'src/lib/rules/integration/publishedReloadStock.ts'
+      - 'src/lib/rules/integration/strikeChanges.ts'
+      - 'src/lib/rules/integration/npcCombatInventory.ts'
       - 'src/lib/rules/integration/combatConditionModifiers.ts'
       - 'src/lib/rules/integration/strikeDamage.ts'
       - 'src/lib/damagePackets.ts'
@@ -96,6 +99,7 @@ jobs:
       - run: bun tests/primitive-melee-damage-traits.test.mjs
       - run: bun tests/primitive-published-ranged-traits.test.mjs
       - run: bun tests/primitive-reload-stock-wiring.test.mjs
+      - run: bun tests/primitive-published-reload.test.mjs
       - run: node scripts/build-published-maneuver-sources.mjs --check
       - run: bun tests/primitive-published-maneuvers.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs

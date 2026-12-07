@@ -19,9 +19,8 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  * This cohort deliberately excludes reload > 0 and carried-ammo/throw
  * policies: free reload is not permission to fabricate finite ammunition.
  * Zero-reload attacks retain the existing ordinary NPC ranged ammo abstraction. */
-export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
- if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.reload!==0||w.loaded!==true||
-    w.propertyRunes.length||w.attackEffects?.length)return false;
+export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return false;
  const placements=encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
  if(placements.length!==1||!placements[0].compendiumId||!Array.isArray(placements[0].weapons))return false;
  const placement=placements[0],root=lookupCreature(placement.compendiumId!);
@@ -29,14 +28,21 @@ export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encount
  const rows=root.strikes.filter(s=>s.id===w.id),owned=a.weapons.filter(s=>s.id===w.id),placed=placement.weapons.filter(s=>s.id===w.id);
  if(rows.length!==1||owned.length!==1||placed.length!==1)return false;
  const source=rows[0];
- const same=(other:typeof source|WeaponAttack)=>other.id===source.id&&other.name===source.name&&
+ return samePublishedRangedWeapon(source,w)&&samePublishedRangedWeapon(source,placed[0])&&samePublishedRangedWeapon(source,owned[0]);
+}
+type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];
+export function samePublishedRangedWeapon(source:PublishedStrike,other:PublishedStrike|WeaponAttack):boolean{
+ return other.id===source.id&&other.name===source.name&&
   other.isRanged===source.isRanged&&other.reload===source.reload&&other.rangeIncrementFt===source.rangeIncrementFt&&other.reachFt===source.reachFt&&
   other.attackAttribute===source.attackAttribute&&other.attackBonus===source.attackBonus&&other.damageDice===source.damageDice&&other.damageDie===source.damageDie&&other.damageBonus===source.damageBonus&&other.damageType===source.damageType&&
   JSON.stringify([...other.traits].sort())===JSON.stringify([...source.traits].sort())&&
   JSON.stringify(other.damageComponents?.map(p=>[p.formula,p.type,p.category??null]))===JSON.stringify(source.damageComponents.map(p=>[p.formula,p.type,p.category??null]))&&
   JSON.stringify(other.attackEffects??[])===JSON.stringify(source.attackEffects);
+}
+export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ if(w.reload!==0||w.loaded!==true||!exactPublishedRangedPlacement(a,w,encounter))return false;
  const traits=normalizeTraits(w.traits,'weapon');
- return same(w)&&same(placed[0])&&same(owned[0])&&traits.conflicts.length===0&&traits.inputs.every(t=>t.status==='recognized')&&
+ return traits.conflicts.length===0&&traits.inputs.every(t=>t.status==='recognized')&&
   !traits.active.some(t=>t.id==='thrown'||t.id==='capacity'||t.id==='double-barrel'||t.id==='repeating')&&
   traits.active.some(t=>['reload','brutal','propulsive'].includes(t.id));
 }
