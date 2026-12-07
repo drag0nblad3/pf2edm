@@ -679,7 +679,7 @@ assert.equal(resistanceValue('max(1,floor(@actor.level/2))',1),1);
 assert.equal(resistanceValue('@actor.level',4),4);
 assert.equal(resistanceValue('@actor.level+9',4),undefined);
 assert.equal(inheritedResistance(fireOwner,'feats:UtRW3hYBTFG8HQLh'),0);
-const mentalOwner={...fireOwner,className:'Psychic',feats:[{...fireOwner.feats![0],name:'Mental Buffer',level:1}],psychicPsyche:{activeTurns:1}} as Combatant;
+const mentalOwner={...fireOwner,className:'Psychic',feats:[{...fireOwner.feats![0],name:'Mental Buffer',level:1,publishedFeatSourceId:'feats:UtRW3hYBTFG8HQLh'}],psychicPsyche:{activeTurns:1}} as Combatant;
 assert.equal(inheritedResistance(mentalOwner,'feats:UtRW3hYBTFG8HQLh'),4);
 assert.equal(inheritedResistance({...mentalOwner,conditions:[{name:'Unconscious'}]},'feats:UtRW3hYBTFG8HQLh'),2);
 assert.deepEqual(resistanceActorOptions({...fireOwner,conditions:[{name:'Raging'}]}).activeOptions,['self:effect:rage']);
