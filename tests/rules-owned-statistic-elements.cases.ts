@@ -109,3 +109,44 @@ for(const feats of [[],exactDegreeOwner.feats!.map(f=>({...f,publishedFeatSource
 }
 assert.equal(inheritedEffectSaveDegree({...exactDegreeOwner,level:0},'will','success',['emotion']).degree,'success');
 assert.equal(inheritedEffectSaveDegree(renamedDegreeOwner,'will','success',['fear']).degree,'success');
+
+
+// Exact pinned toggle rows exercise the same registry and FlatModifier
+// adapter, but are not yet wired to live reaction or activity windows.
+import toggleCatalog from '../src/data/compendium/runtime-feat-rules.json';
+const toggleCases=[
+ {name:'Nimble Dodge',id:'feats:dNH8OHEvx3vI9NBQ',actions:'reaction' as const,selector:'ac' as const,domain:'ac',raw:'nimble-dodge',amount:2},
+ {name:'Double Slice',id:'feats:onde0SxLoxLBTnvm',actions:2 as const,selector:'attack' as const,domain:'melee-strike-attack-roll',raw:'double-slice-second',amount:-2},
+];
+for(const t of toggleCases){
+ const feat={id:'acquired:'+t.id,name:t.name,level:1,actions:t.actions,publishedFeatSourceId:t.id};
+ const activation='window:'+t.raw;
+ const binding={selector:t.selector,baseIncludesFeatModifiers:false,requireCompendiumId:true,
+   options:new Map([['item:trait:agile','weapon:agile']]),activeOptions:[activation],
+   sourceSelectors:[t.domain],ruleIds:new Set([t.id+'/rule:0',t.id+'/rule:1']),
+   scopedRollOptions:new Map([[t.id+'/rule:0',{rawOption:t.raw,activationOption:activation}]])};
+ const owner={id:'hero',level:1,feats:[feat]};
+ const active=collectFeatModifiers(owner,binding,toggleCatalog);
+ assert.deepEqual(active.issues,[],t.name);
+ assert.deepEqual(active.modifiers.map(m=>m.value),[t.amount],t.name);
+ assert.equal(collectFeatModifiers(owner,{...binding,activeOptions:[]},toggleCatalog).modifiers.length,0);
+ assert.equal(collectFeatModifiers(owner,{...binding,activeOptions:['owned-option:'+t.raw]},toggleCatalog).modifiers.length,0);
+ assert.equal(collectFeatModifiers({...owner,feats:[]},binding,toggleCatalog).modifiers.length,0);
+ assert.equal(collectFeatModifiers({...owner,feats:[{...feat,publishedFeatSourceId:undefined}]},binding,toggleCatalog).modifiers.length,0);
+ assert.equal(collectFeatModifiers({...owner,feats:[feat,{...feat,id:'duplicate'}]},binding,toggleCatalog).modifiers.length,1);
+ if(t.selector==='attack')assert.equal(collectFeatModifiers(owner,{...binding,activeOptions:[activation,'weapon:agile']},toggleCatalog).modifiers.length,0);
+}
+const producer={id:'test:option',type:'RollOption',source,predicate:{option:'window:accepted'},
+ data:{selector:'will',option:'owned-option:test'}};
+const consumer={...element,predicate:{option:'owned-option:test'}};
+const scope={...context,roll:{id:'test:roll',kind:'save' as const,selector:'will',subjectId:'hero'}};
+const registry=new RuleRegistry();
+const produced=registry.collect([consumer,producer],{...scope,options:['window:accepted']});
+assert.deepEqual(produced.issues,[]);
+assert.equal(produced.modifiers.length,1);
+assert.equal(produced.rollOptions[0].source.id,source.id);
+assert.equal(registry.collect([consumer,producer],{...scope,options:['owned-option:test']}).modifiers.length,0);
+const cycle=registry.collect([consumer,{...producer,predicate:{not:{option:'owned-option:test'}}}],scope);
+assert.equal(cycle.modifiers.length,0);
+assert.equal(cycle.issues[0].code,'invalid-element-data');
+assert.equal(registry.collect([consumer,producer],{...scope,roll:{...scope.roll,subjectId:'other'},options:['window:accepted']}).modifiers.length,0);
