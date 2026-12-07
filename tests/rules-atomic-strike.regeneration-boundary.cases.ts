@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
 import {projectRegenerationReceiptClock} from '../src/lib/rules/integration/regenerationReceiptClock';
 import {bindEncounterRegeneration} from '../src/lib/rules/integration/nativeRegenerationAuthority';
 import census from '../src/data/compendium/regeneration-census.json';
@@ -50,6 +51,17 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
  assert.throws(()=>project({...fourth.snapshot,state:[...fourth.snapshot.state].reverse()},recipient.id,3),/roster/);
  const receipts=fourth.snapshot.receipts.map((r,i)=>i===3?{...r,changes:r.changes.map(c=>({...c,data:{...c.data,regenerationClock:[{actorId:recipient.id,turn:99}]}}))}:r);
  assert.throws(()=>project({...fourth.snapshot,receipts},recipient.id,3),/differs from derived clock/);
+ // Checkpoint reconstruction starts from the independent initial roster,
+ // replays actual damage and healing, and rejects forged suppression or tape.
+ const replay=(snapshot:typeof start,owner:string,round:number)=>replayRegenerationCheckpoint(id,start.state,[grant],{sizeGeometry:g.sizeGeometry},snapshot,owner,round);
+ const restored=replay(JSON.parse(JSON.stringify(first.snapshot)),enemy.id,1);
+ assert.equal(restored.committed.get(recipient.id)?.suppressions[0].throughTurnEnd,2);
+ assert.deepEqual(replay(fourth.snapshot,recipient.id,3).committed.get(recipient.id),fourth.snapshot.state[0].regenerationState);
+ const forged={...first.snapshot,state:first.snapshot.state.map(a=>a.id===recipient.id?{...a,regenerationState:{...a.regenerationState!,suppressions:[]}}:a)};
+ assert.throws(()=>replay(forged,enemy.id,1),/committed state differs/);
+ const badTape={...first.snapshot,receipts:first.snapshot.receipts.map(r=>({...r,changes:r.changes.map(c=>({...c,data:{...c.data,tape:[]}}))}))};
+ assert.throws(()=>replay(badTape,enemy.id,1),/native receipt differs|missing dice draw/);
+ assert.throws(()=>replay({...fourth.snapshot,revision:fourth.snapshot.revision+1},recipient.id,3),/unrecorded/);
  const foreign={...authority,encounterId:'wrong'};
  assert.equal(previewEndTurn(start,request,{...g,regeneration:foreign}).allowed,false);
 }
