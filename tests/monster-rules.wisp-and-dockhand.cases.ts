@@ -179,3 +179,7 @@ assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type==='primi
 const nativeFeedHeal=fearReignite.snapshot.receipts[0].changes.find(c=>c.type==='primitive.native-healing')!;
 assert.equal(nativeFeedHeal.data.amount,2);
 assert.deepEqual(nativeFeedHeal.data.dice,[{sides:4,value:1},{sides:4,value:1}]);
+
+import {CONDITION_TRANSITION} from '../src/lib/rules/integration/conditionTransitions';
+assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type===CONDITION_TRANSITION).length,1);
+for(const d of [dockhandSwigDefinition,wispFeedDefinition])assert.equal(d.effects[0].type,CONDITION_TRANSITION);
