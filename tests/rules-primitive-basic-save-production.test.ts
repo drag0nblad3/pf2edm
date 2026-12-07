@@ -24,8 +24,12 @@ for(const record of profiles){
  const approval=primitiveBasicSaveApprovals.find(a=>a.id===record.id)!;
  assert.throws(()=>generateReviewedBasicSaveProfile({...source,system:{...source.system,description:{value:'Changed rule'}}},approval),/fingerprint/);
  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening/);
+ if(approval.explicitConditions){
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:{failure:[{id:'conditions:forged',name:'Prone'}]}}),/Unknown condition/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),/Unsupported source mechanics/);
+ }
 }
-assert.equal(validated,46);
+assert.equal(validated,63);
 console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact all-rank gateway admissions and acquisition');
 
  // Source-specific policy now lives entirely in reviewed data. A different
