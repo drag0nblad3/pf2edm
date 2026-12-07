@@ -8,6 +8,8 @@ export interface TransactionReceipt extends ResolutionOutput {
   readonly request: ActionRequest;
   readonly revision: number;
   readonly decisions?: readonly ReactionDecision[];
+  /** Complete resolver draw transcript; absent on older/manual receipts. */
+  readonly randomDraws?: readonly number[];
 }
 export interface PendingTransaction<S> extends ResolutionOutput {
   readonly request: ActionRequest;
@@ -60,12 +62,13 @@ export function applyChanges<S>(state: S, changes: readonly StateChange[], mutat
 }
 
 export function commitResolution<S>(snapshot: RuleSnapshot<S>, nextState: S, request: ActionRequest,
-  output: ResolutionOutput, status: TransactionReceipt['status'], decisions: readonly ReactionDecision[] = []): { snapshot: RuleSnapshot<S>; receipt: TransactionReceipt } {
+  output: ResolutionOutput, status: TransactionReceipt['status'], decisions: readonly ReactionDecision[] = [], randomDraws?:readonly number[]): { snapshot: RuleSnapshot<S>; receipt: TransactionReceipt } {
   if (findReceipt(snapshot, request)) throw new Error('Cannot commit a previously resolved request');
   if (snapshot.pending && !sameRequest(snapshot.pending.request, request)) throw new Error('Another transaction is pending');
   validateRevision(snapshot.revision);
   validateEvents(request, output);
-  const receipt: TransactionReceipt = structuredClone({ ...output, status, request, revision: snapshot.revision + 1, decisions });
+  if(randomDraws?.some(v=>!Number.isFinite(v)||v<0||v>=1))throw Error('Invalid receipt random draw');
+  const receipt: TransactionReceipt = structuredClone({ ...output, status, request, revision: snapshot.revision + 1, decisions, ...(randomDraws===undefined?{}:{randomDraws}) });
   return { snapshot: { revision: receipt.revision, state: nextState, receipts: [...snapshot.receipts, structuredClone(receipt)] }, receipt };
 }
 
