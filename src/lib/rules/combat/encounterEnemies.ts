@@ -1,5 +1,6 @@
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
+import {projectPublishedReloadGrip} from '../integration/publishedReloadStock';
 import { expectedMonsterSaveRoots, orcScrapperRootId } from '../imports/monsterSaveModifiers';
 import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures } from '../../monsterRules';
@@ -38,7 +39,7 @@ export function spawnEncounterEnemies(
     const size=enemyCreatureSize(enemy);
     const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
     if(!pos)throw new Error('No legal spawn space for '+enemy.name);
-    combatants.push({
+    const actor:Combatant={
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
@@ -104,7 +105,9 @@ export function spawnEncounterEnemies(
       sentience: enemy.sentience,
       subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,
       defeated: false,
-    });
+    };
+    const grip=projectPublishedReloadGrip(actor,encounter);
+    combatants.push(grip?{...actor,...grip}:actor);
   });
 }
 

@@ -9,7 +9,7 @@ import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormu
 import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
 import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
-import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
+import { pairedActivityRequest,equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import {ACTIVATE_DEFENSES,clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
@@ -21,6 +21,7 @@ import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astral
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
 import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
 import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
+import {isPublishedReloadWeaponId,publishedReloadRequest} from '../lib/rules/integration/publishedReloadStock';
 import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
 import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
@@ -209,7 +210,11 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         });
         return;
       }
+      if((decision.type==='stow'||decision.type==='draw')&&decision.weapon){
+        if(!dispatchBoardTransaction(equipmentRequest('board:equipment:'+(++pilotSequence.current),activeCombatant.id,decision.type==='stow'?'basic:stow':'basic:draw',{kind:'weapon',weaponId:decision.weapon.id}),boardStrikeGeometry()))handleEndTurn();return;
+      }
       if (decision.type === 'reload' && decision.weapon) {
+        if(isPublishedReloadWeaponId(decision.weapon.id)){const request=publishedReloadRequest('board:finite-reload:'+(++pilotSequence.current),activeCombatant,decision.weapon.id);if(!request||!dispatchBoardTransaction(request,boardStrikeGeometry()))handleEndTurn();return;}
         if(decision.weapon.id===GUARD_CROSSBOW_ID){if(!dispatchBoardTransaction(guardReloadRequest('board:guard-reload:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;}
         const reloadCost = Math.max(1, decision.weapon.reload);
         spendActions(activeCombatant.id, reloadCost);

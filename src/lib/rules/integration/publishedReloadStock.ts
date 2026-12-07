@@ -20,6 +20,9 @@ function ownsRoot(a:Combatant,b:Binding){
  const root=a.monsterSaveRoot;
  return a.side==='enemy'&&root?.revision===revision&&root.parentId===b.parentId&&root.actorId===a.id&&root.placementId===a.sourceEnemyId&&!!root.placementId;
 }
+export function isPublishedReloadWeaponId(weaponId:string){return rows.some(b=>b.weaponId===weaponId);}
+function ownerBinding(a:Combatant){return rows.find(b=>ownsRoot(a,b));}
+export function publishedReloadEquipmentOwner(a:Combatant){return !!ownerBinding(a);}
 export function publishedReloadBinding(a:Combatant,weaponId:string){
  return rows.find(b=>b.weaponId===weaponId&&ownsRoot(a,b));
 }
@@ -31,8 +34,38 @@ function exactOwnedWeapon(a:Combatant,b:Binding):WeaponAttack|undefined{
  if(!w.isRanged||w.reload!==1||w.propertyRunes.length||w.attackEffects?.length||!samePublishedRangedWeapon(source[0],w))return;
  return w;
 }
-/** Native NPC hand state is not inferred from the attack list or initial
- * Foundry equipment. Require explicit current grip; unknown means blocked. */
+/** Physical carried-item mapping, not an inferred weapon from a Strike name. */
+export function publishedPhysicalWeaponHands(a:Combatant,weaponId:string):number|undefined{
+ const b=ownerBinding(a),item=b?.physicalItems.find(i=>i.strikeId===weaponId);
+ if(!b||!item)return;
+ const source=lookupCreature(b.parentId)?.strikes.filter(w=>w.id===weaponId),owned=a.weapons.filter(w=>w.id===weaponId);
+ if(source?.length!==1||owned.length!==1||owned[0].propertyRunes.length||!samePublishedRangedWeapon(source[0],owned[0]))return;
+ return item.hands;
+}
+export function publishedPhysicalWeaponIssue(a:Combatant,w:WeaponAttack):string|undefined{
+ const b=ownerBinding(a);
+ if(!b?.physicalItems.some(i=>i.strikeId===w.id))return;
+ const hands=publishedPhysicalWeaponHands(a,w.id);
+ if(hands===undefined||a.heldWeaponHands?.[w.id]!==hands)return 'Draw the exact source-owned weapon first';
+}
+/** Spawn acquisition only. Unknown or overfull initial inventory is not
+ * silently discarded to create an extra hand. */
+export function projectPublishedReloadGrip(a:Combatant,encounter:CombatEncounterData):Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>|undefined{
+ const b=ownerBinding(a),w=b&&exactOwnedWeapon(a,b);
+ if(!b||!w||a.heldWeaponHands!==undefined||a.shield||!exactPublishedRangedPlacement(a,w,encounter))return;
+ const held:Record<string,number>={};
+ for(const item of b.physicalItems){
+  if(!item.strikeId||publishedPhysicalWeaponHands(a,item.strikeId)!==item.hands||![0,item.hands].includes(item.initialHands))return;
+  const placed=encounter.enemies.find(e=>e.id===a.sourceEnemyId)?.weapons.filter(v=>v.id===item.strikeId);
+  const source=lookupCreature(b.parentId)?.strikes.find(v=>v.id===item.strikeId);
+  if(placed?.length!==1||!source||!samePublishedRangedWeapon(source,placed[0]))return;
+  if(item.initialHands){if(Object.hasOwn(held,item.strikeId))return;held[item.strikeId]=item.initialHands;}
+ }
+ const used=Object.values(held).reduce((n,h)=>n+h,0);
+ if(used>2)return;
+ return {heldWeaponHands:held,shieldHeld:false,freeHands:2-used};
+}
+/** Require explicit acquired or paid current grip. */
 function handIssue(a:Combatant,b:Binding,reloading:boolean){
  const map=a.heldWeaponHands;
  if(!map||typeof a.shieldHeld!=='boolean'||Object.entries(map).some(([id,h])=>!a.weapons.some(w=>w.id===id)||![0,1,2].includes(h))||
@@ -43,6 +76,9 @@ const policy=(b:Binding):AbilityFrequency=>({kind:'scope',scope:'encounter',limi
 function stockIssue(a:Combatant,b:Binding,clock:AbilityClock){
  if(!exactOwnedWeapon(a,b))return 'Exact published carried weapon unavailable';
  return abilityResourceIssue(a.abilityResources,a.id,b.key,policy(b),clock);
+}
+export function publishedReloadStockIssue(a:Combatant,weaponId:string,clock:AbilityClock){
+ const b=publishedReloadBinding(a,weaponId);return b?stockIssue(a,b,clock):'Unbound carried stock';
 }
 export function publishedReloadWeapon(a:Combatant,actionId:string){
  const b=byAction.get(actionId);return b?exactOwnedWeapon(a,b):undefined;
