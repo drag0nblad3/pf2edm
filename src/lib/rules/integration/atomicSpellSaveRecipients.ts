@@ -11,6 +11,6 @@ export function recipientCapabilityIssue(state:readonly Combatant[],caster:Comba
  const familiar=g.defensiveWindows&&!g.reviewedAuras&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId;
  if(!familiar&&(target.masterCombatantId||target.companionKind||state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon')))return 'Linked target not migrated';
  if((!g.defensiveWindows||g.reviewedAuras)&&(target.reactionAvailable&&hasCondition(target,'Magic Shield')||damageReactionCandidate(state,target.id,true)))return 'Defensive reaction window not migrated';
- if((!g.outcomeWindows||g.reviewedAuras)&&saveResponsePossible(target,{save:spell.saveType!,traits:spell.traits,magical:true}))return 'Save response window not migrated';
+ if((!g.outcomeWindows||g.reviewedAuras)&&saveResponsePossible(target,{save:spell.saveType!,traits:spell.traits??[],magical:true}))return 'Save response window not migrated';
  if(!area&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden/undetected target selection not migrated';
 }
