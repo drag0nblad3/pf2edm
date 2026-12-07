@@ -3,7 +3,7 @@ import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
 import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
 import { reconcileCombatTemporaryHp } from './combatTemporaryHp';
-import { settleStandConditions } from './conditionRecoveryActions';
+import { CONDITION_TRANSITION, applyConditionTransition } from './conditionTransitions';
 import { agileGripAvailable } from './fighterStances';
 import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaumaturgeActions';
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
@@ -25,8 +25,8 @@ import { applyGuardReload } from './guardWeapons';
 import { applyDockhandBottleDraw } from './dockhandBottle';
 import { nativePrimitiveHealing } from './nativePrimitiveHealing';
 import { ABILITY_SPEND_EFFECT, applyAbilitySpendChange } from './abilityResources';
-import { applyDockhandSwigChange, DOCKHAND_SWIG, ownsSwig } from './dockhandSwig';
-import { applyWispFeedChange, applyWispGoDarkChange, WISP_FEED, ownsFeed, hasReviewedWispGlow } from './wispAbilities';
+import { DOCKHAND_SWIG, ownsSwig } from './dockhandSwig';
+import { applyWispGoDarkChange, WISP_FEED, ownsFeed, hasReviewedWispGlow } from './wispAbilities';
 import { afterWispMove } from './wispVisibility';
 import { applyStrikeChange } from './atomicStrike';
 import { planCombatActionDebit } from './combatActionDebit';
@@ -108,6 +108,9 @@ export function twinParryIssues(state:readonly Combatant[],id:string):RuleIssue[
  if(hasCondition(actor,'Twin Parry'))return reject('Already parrying');
  return [];
 }
+export function conditionTransitionWeapon(actor:Combatant,actionId:string){
+ return actionId===DUELING_PARRY?duelingParryWeapon(actor)?.id:undefined;
+}
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
@@ -136,11 +139,9 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
   if(change.type==='wolf.knockdown')return applyWolfKnockdownChange(state,change);
   if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
-  if(change.type==='wisp.feed')return applyWispFeedChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type==='guard.crossbow-reload')return applyGuardReload(state,change);
   if(change.type==='dockhand.bottle-draw')return applyDockhandBottleDraw(state,change);
-  if(change.type==='dockhand.swig')return applyDockhandSwigChange(state,change);
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
   if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change);
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
@@ -175,23 +176,20 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
         return { ...c, actionsRemaining: amount };
       }
       case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
-      case 'condition.stand': return {...c,conditions:settleStandConditions(c.conditions)};
       case 'shield.agile-grip': {
         if(!agileGripAvailable(c))throw Error('Agile Shield Grip unavailable');
         return {...c,shieldAgileGrip:!c.shieldAgileGrip};
       }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
-      case 'parry.activate': {
-        const weapon=duelingParryWeapon(c);
-        if(!weapon||weapon.id!==change.data.weaponId)throw Error('Parry weapon unavailable');
-        return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Dueling Parry',weaponId:weapon.id,durationRounds:1,expiresOnId:c.id,expiresAt:'start'})};
+      case CONDITION_TRANSITION: {
+        const actionId=change.data.actionId;
+        if(typeof actionId!=='string'||(actionId===DOCKHAND_SWIG||actionId===WISP_FEED
+          ?!resourceSpendEligible(c,change.source):actionIssues(state,actionId,c.id).length>0))
+          throw Error('Condition transition owner unavailable');
+        const next=applyConditionTransition(c,change,id=>registry.action(id),conditionTransitionWeapon);
+        // Preserve the existing immediate-action eligibility for Devoted Guardian.
+        return actionId===RAISE_SHIELD?{...next,lastRaiseShieldAction:true}:next;
       }
-      case 'parry.twin': {
-        if(!twinParryWeapons(c))throw Error('Twin Parry weapons unavailable');
-        return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Twin Parry',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})};
-      }
-      case 'shield.raise': return { ...c, lastRaiseShieldAction:true, conditions: addOrUpdateCondition(c.conditions,
-        { name: 'Shield Raised', durationRounds: 1, expiresOnId: c.id, expiresAt: 'start' }) };
       default: throw Error('Unsupported pilot mutation ' + change.type);
     }
   });

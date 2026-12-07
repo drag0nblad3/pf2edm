@@ -2,6 +2,7 @@ import {thaumaturgeLanternLights} from './thaumaturge';
 import type {Combatant,GridTile,MapLightSource,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
+import {conditionTransition} from './conditionTransitions';
 import {hasReviewedWispImmunity,wispRootId} from './wispSpellImmunity';
 import {abilityResourceIssue,abilitySpendEffect,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -9,7 +10,7 @@ import {hasCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import type {StrikeGeometry} from './atomicStrike';
-import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark,clearWispDark} from './wispVisibility';
+import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark} from './wispVisibility';
 
 export const WISP_FEED='creature:wisp-feed-on-fear';
 const source={id:WISP_FEED,kind:'creature' as const,name:'Feed on Fear'};
@@ -59,27 +60,8 @@ export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:A
   !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed frightened or dying opponent within 15 feet';
  return abilityResourceIssue(actor.abilityResources,actor.id,feedKey,frequency,clock);
 }
-export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:WISP_FEED+':effect',type:WISP_FEED,data:{}},{id:WISP_FEED+':heal',type:'primitive.native-healing',data:{recipient:'origin',formula:'2d4',magical:false}},abilitySpendEffect(WISP_FEED+':frequency',feedKey,frequency)]};
+export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[conditionTransition(WISP_FEED+':effect',{operation:'remove',names:['Wisp Go Dark']}),{id:WISP_FEED+':heal',type:'primitive.native-healing',data:{recipient:'origin',formula:'2d4',magical:false}},abilitySpendEffect(WISP_FEED+':frequency',feedKey,frequency)]};
 export function wispFeedRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:WISP_FEED,targetIds:[]};}
-export function createWispFeedHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
- const clock={encounterId:geometry.encounter.id,round:geometry.round};
- const check=(state:readonly Combatant[],actorId:string)=>{
-  const actor=state.find(c=>c.id===actorId);
-  return !actor||geometry.turnOwnerId!==actorId?'Not the acting Wisp':wispFeedIssue(actor,state,clock,geometry.tileMap);
- };
- return {type:WISP_FEED,validate(state,i):RuleIssue[]{const issue=check(state,i.action.context.actorId);return issue?[{code:'feed-unavailable',ruleId:WISP_FEED,message:issue,source}]:[];},
-  begin(state,i){
-   const actorId=i.action.context.actorId,issue=check(state,actorId);
-   if(issue)throw Error(issue);
-   return {status:'continue',changes:[{id:i.occurrenceId,type:'wisp.feed',entityId:actorId,source,data:{}}],events:[],trace:[{phase:'effect',ruleId:WISP_FEED,outcome:'applied',detail:'Feed on Fear: glow reignited if dark',source}]};
-  }};
-}
-export function applyWispFeedChange(state:readonly Combatant[],change:StateChange):Combatant[]{
- const actor=state.find(c=>c.id===change.entityId),d=change.data;
- if(change.type!=='wisp.feed'||change.source.id!==WISP_FEED||!actor||!ownsFeed(actor)||!hasReviewedWispGlow(actor)||Object.keys(d).length)throw Error('Invalid Feed on Fear glow mutation');
- return state.map(c=>c.id===actor.id?{...c,conditions:clearWispDark(c.conditions)}:c);
-}
-
 const darkSource={id:WISP_DARK,kind:'creature' as const,name:'Go Dark'};
 export function wispGoDarkIssue(actor:Combatant):string|undefined{
  if(!ownsWispGoDark(actor)||!hasReviewedWispGlow(actor))return 'Exact Go Dark and Glow source unavailable';

@@ -27,6 +27,7 @@ import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition, isShieldBroken } from '../../combatEngine';
 import type { ActionDefinition, ActionRequest } from '../core/contracts';
 import { RuleRegistry } from '../core/ruleRegistry';
+import {conditionTransition} from './conditionTransitions';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 
 export const DEVOTED_GUARDIAN='feat:devoted-guardian';
@@ -46,7 +47,7 @@ const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
   costs: [{ id: 'raise-shield:action', resource: 'actions', amount: 1 }],
   target: { min: 0, max: 0, kind: 'self' },
-  effects: [{ id: 'raise-shield:benefit', type: 'shield.raise', data: {} }],
+  effects: [conditionTransition('raise-shield:benefit',{operation:'apply',name:'Shield Raised',rounds:1})],
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
@@ -65,7 +66,7 @@ export const DUELING_PARRY='feat:dueling-parry';
 export const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
 registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
  costs:[{id:DUELING_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
- effects:[{id:DUELING_PARRY+':benefit',type:'parry.activate',data:{}}]});
+ effects:[conditionTransition(DUELING_PARRY+':benefit',{operation:'apply',name:'Dueling Parry',rounds:1,weapon:'selected-melee'})]});
 export function duelingParryRequest(id:string,actorId:string):ActionRequest{
  return {id,actorId,actionId:DUELING_PARRY,targetIds:[]};
 }
@@ -73,7 +74,7 @@ export const TWIN_PARRY='feat:twin-parry';
 export const twinParrySource={id:'feats:Y8LHfkzGyOhPlUou',kind:'feat',name:'Twin Parry'} as const;
 registry.registerAction({id:TWIN_PARRY,source:twinParrySource,automation:'automated',traits:{action:[]},
  costs:[{id:TWIN_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
- effects:[{id:TWIN_PARRY+':benefit',type:'parry.twin',data:{}}]});
+ effects:[conditionTransition(TWIN_PARRY+':benefit',{operation:'apply',name:'Twin Parry',rounds:1})]});
 export function twinParryRequest(id:string,actorId:string):ActionRequest{
  return {id,actorId,actionId:TWIN_PARRY,targetIds:[]};
 }
@@ -82,7 +83,7 @@ registry.registerAction({
   id: STAND, source: standSource, automation: 'automated', traits: { action: [{id:'move'}] },
   costs: [{id:'stand:action',resource:'actions',amount:1}],
   target: {min:0,max:0,kind:'self'},
-  effects: [{id:'stand:benefit',type:'condition.stand',data:{}}],
+  effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover']})],
 });
 for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[CRAWL,'Crawl'],[TUMBLE,'Tumble Through'],[CLIMB,'Climb'],[SNEAK,'Sneak'],[LEAP,'Leap'],[QUICK_JUMP,'Quick Jump']] as const){
   registry.registerAction({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'move'}]},
