@@ -67,7 +67,7 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
    assert.equal(result.receipt.events.find((e:RuleEvent):boolean=>e.type==='check.degree'&&e.targetIds.includes(id))?.data.degree,degree);
    const target=result.snapshot.state.find(a=>a.id===id)!;
    for(const c of test.conditions?.[degree]??[]){const actual=target.conditions.find(x=>x.name===c.name);assert.ok(actual,`${test.name} ${rank} ${degree}: ${c.name}`);assert.equal(actual.value,c.value);assert.equal(actual.durationRounds,c.durationRounds);if(c.durationRounds!==undefined){assert.equal(actual.expiresOnId,caster.id);assert.equal(actual.expiresAt,'start');}}
-   for(const c of Object.values(test.conditions??{}).flat())if(!(test.conditions?.[degree]??[]).some(x=>x.name===c.name))assert.ok(!target.conditions.some(x=>x.name===c.name));
+   for(const c of Object.values(test.conditions??{}).flatMap(cs=>cs??[]))if(!(test.conditions?.[degree]??[]).some(x=>x.name===c.name))assert.ok(!target.conditions.some(x=>x.name===c.name));
   });
   const casterAfter:Combatant=result.snapshot.state.find(a=>a.id===caster.id)!;
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
