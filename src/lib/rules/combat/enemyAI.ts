@@ -23,6 +23,7 @@ import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadIssue,pu
 import {planEquipmentAction} from '../integration/equipmentActions';
 import {strikePilotIssues} from '../integration/atomicStrike';
 import {isReviewedThrownWeaponId,carriedMeleeReady,reviewedCarriedThrow,carriedThrowStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
+import {publishedPhysicalThrowBinding,physicalModeReady,physicalGripKey} from '../integration/physicalWeaponModes';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
 import {wispDarkState} from '../integration/wispVisibility';
@@ -286,8 +287,15 @@ export function decideEnemyAction(
     const clock={encounterId:encounter.id,round};
     const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=bottle.rangeIncrementFt!*2&&!checkCreatureLine(enemy,pc,tileMap).blocked);
     if(target&&!carriedThrowStockIssue(enemy,clock,bottle.id)){
-      if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
-      if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
+      const pair=publishedPhysicalThrowBinding(enemy,bottle.id);
+      if(pair){
+        if(nativeGeometry?.strike&&physicalModeReady(enemy,pair,bottle)&&!strikePilotIssues(allCombatants,enemy.id,target.id,bottle.id,nativeGeometry.strike,'ordinary',1).length)return {type:'strike',targetId:target.id,weapon:bottle};
+        const canonical=enemy.weapons.find(w=>w.id===physicalGripKey(pair));
+        if(canonical&&nativeGeometry&&(enemy.heldWeaponHands?.[canonical.id]??0)===0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:canonical.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:canonical};
+      }else{
+        if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
+        if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
+      }
     }
   }
 
