@@ -96,11 +96,47 @@ export function collectReloadStock(rows){
  }
  return results.sort((a,b)=>a.level-b.level||a.strikeId.localeCompare(b.strikeId));
 }
+/** Review-only inventory evidence; matching a name is not runtime admission. */
+export function reviewReloadInventory(root,candidate,strikeCounts){
+ if(candidate.stage!=='stock-binding-candidate'||candidate.parentId!==root.id||candidate.rootSha256!==digest(root))throw Error('Stale reload inventory candidate');
+ const items=root.items??[],physical=items.filter(i=>i.type==='weapon'||i.type==='shield'||i.system?.equipped?.carryType==='held');
+ const blockers=[],mapping=[];
+ const add=(reason,itemId)=>blockers.push({reason,itemId});
+ for(const item of physical){
+  const v=item.system??{},hands=v.usage?.value==='held-in-one-hand'?1:v.usage?.value==='held-in-two-hands'?2:undefined;
+  const initialHands=v.equipped?.handsHeld,carryType=v.equipped?.carryType;
+  const matches=items.filter(i=>i.type==='melee'&&i.name===item.name);
+  mapping.push({itemId:item.sourceId,name:item.name,type:item.type,quantity:v.quantity,carryType,initialHands,hands,sourceSha256:digest(item),strikeCandidates:matches.map(i=>({strikeId:i.sourceId,sourceSha256:digest(i),traits:i.system?.traits?.value??[],catalogOccurrences:strikeCounts.get(i.sourceId)??0}))});
+  if(!owned(root,item))add('invalid-physical-owner',item.sourceId);
+  if(item.type!=='weapon')add(item.type==='shield'?'shield-owner-required':'nonweapon-held-item',item.sourceId);
+  if(v.quantity!==1)add('physical-stack-selection',item.sourceId);
+  if(v.containerId!==null)add('container-access',item.sourceId);
+  if(!hands||!((carryType==='worn'&&initialHands===0)||(carryType==='held'&&initialHands===hands)))add('unsupported-physical-grip',item.sourceId);
+  if(matches.length!==1)add(matches.length?'multiple-physical-strikes':'missing-physical-strike',item.sourceId);
+  else {
+   const strike=matches[0];
+   if(!owned(root,strike))add('invalid-strike-owner',item.sourceId);
+   if(strikeCounts.get(strike.sourceId)!==1)add('global-strike-id-collision',item.sourceId);
+   if(physical.filter(i=>i.type==='weapon'&&i.name===item.name).length!==1)add('multiple-physical-items-for-strike',item.sourceId);
+  }
+ }
+ const used=physical.reduce((n,i)=>n+(i.system?.equipped?.carryType==='held'&&Number.isInteger(i.system.equipped.handsHeld)?i.system.equipped.handsHeld:0),0);
+ if(used>2)add('overfull-initial-grip',root.sourceId);
+ if(!physical.some(i=>i.id===candidate.weaponId))add('missing-reload-physical-item',root.sourceId);
+ const physicalItems=blockers.length?undefined:mapping.map(i=>({itemId:i.itemId,strikeId:i.strikeCandidates[0].strikeId,hands:i.hands,initialHands:i.initialHands}));
+ return {parentId:root.id,name:root.name,level:candidate.level,strikeId:candidate.strikeId,rootSha256:candidate.rootSha256,initialReadiness:candidate.initialReadiness,usedHands:used,mapping,blockers,physicalItems,productionActivated:false,remainingOwners:['independent-source-review','existing-runtime-owner-conflict-review','native-acquisition-and-execution-fixture']};
+}
 export function auditReloadStock(output){
  const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
  const manifest=JSON.parse(readFileSync(join(archive,'manifest.json'),'utf8'));
  if(manifest.revision!==revision)throw Error('Pinned archive revision mismatch');
- const rows=packs.flatMap(pack=>collectReloadStock(readSourcePacks(archive,manifest,[pack])));
+ const roots=packs.flatMap(pack=>readSourcePacks(archive,manifest,[pack]));
+ const rows=collectReloadStock(roots);
+ const strikeCounts=new Map();
+ for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
+ const rootIndex=new Map(roots.map(root=>[root.id,root]));
+ const catalog=JSON.parse(readFileSync(new URL('../src/data/compendium/runtime-monster-reload.json',import.meta.url),'utf8'));
+ if(catalog.revision!==manifest.revision)throw Error('Reload declaration revision mismatch');
  if(!rows.length||new Set(rows.map(r=>r.strikeId)).size!==rows.length)throw Error('Invalid reload stock census');
  const buckets={};
  for(const row of rows)buckets[row.reason]=(buckets[row.reason]??0)+1;
@@ -109,7 +145,20 @@ export function auditReloadStock(output){
  for(const row of rows)for(const field of row.mismatches??[])mismatchCounts[field]=(mismatchCounts[field]??0)+1;
  const readinessCounts={};for(const row of candidates)readinessCounts[row.initialReadiness]=(readinessCounts[row.initialReadiness]??0)+1;
  const summary={revision,scope:'Selected runtime bestiary packs, level <=6, positive reload traits; source/ledger candidate only',total:rows.length,candidates:candidates.length,buckets,mismatchCounts,readinessCounts};
- writeFileSync(output,JSON.stringify({...summary,rows},null,2)+'\n',{flag:'wx'});
+ const inventoryReviews=candidates.map(candidate=>{
+  const review=reviewReloadInventory(rootIndex.get(candidate.parentId),candidate,strikeCounts);
+  const declarations=catalog.records.filter(r=>r.parentId===candidate.parentId&&candidate.strikeId===candidate.parentId+'/item:'+r.weaponId);
+  const sorted=items=>[...items].sort((a,b)=>a.itemId.localeCompare(b.itemId));
+  return {...review,declarationCount:declarations.length,declarationInventoryMatches:declarations.length===1&&!!review.physicalItems&&same(sorted(review.physicalItems),sorted(declarations[0].physicalItems))};
+ });
+ const inventorySummary={undeclared:0,undeclaredUnblocked:0,undeclaredBlocked:0,declared:0,declaredInventoryMatches:0,blockers:{}};
+ for(const review of inventoryReviews){
+  if(review.declarationCount){inventorySummary.declared++;if(review.declarationInventoryMatches)inventorySummary.declaredInventoryMatches++;}
+  else {inventorySummary.undeclared++;if(review.blockers.length)inventorySummary.undeclaredBlocked++;else inventorySummary.undeclaredUnblocked++;}
+  for(const {reason} of review.blockers)inventorySummary.blockers[reason]=(inventorySummary.blockers[reason]??0)+1;
+ }
+ summary.inventoryReview=inventorySummary;
+ writeFileSync(output,JSON.stringify({...summary,rows,inventoryReviews},null,2)+'\n',{flag:'wx'});
  console.log('RELOAD_STOCK_WIRING '+JSON.stringify({...summary,examples:candidates.slice(0,10).map(r=>({strikeId:r.strikeId,ammoId:r.ammoId,quantity:r.quantity}))}));
  return {summary,rows};
 }
