@@ -118,14 +118,3 @@ export function paySaveHeroPoint(state:readonly Combatant[],targetId:string,spen
  if(!target||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)throw Error('Hero Point no longer available');
  return state.map(a=>a.id===targetId?{...a,heroPoints:a.heroPoints-1}:a);
 }
-
-/** The authoritative check owner supplies its normal resolver; always use
- * the second d20 when fortune is accepted. The same modifiers and degree
- * transformations are applied to both checks. */
-export function resolveSaveWithHeroPoint<C extends {natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess}>(
- target:Combatant,resolve:(natural:number)=>C,roll:DieRoller,windows:ReturnType<typeof createDamageWindows>|undefined,fortuneEnabled:boolean
-):C&{heroPointSpent:boolean}{
- const first=resolve(roll(20));
- const heroPointSpent=windows?.chooseSaveHeroPoint(target,first,fortuneEnabled)??false;
- return {...(heroPointSpent?resolve(roll(20)):first),heroPointSpent};
-}
