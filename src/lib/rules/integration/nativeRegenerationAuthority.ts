@@ -95,3 +95,12 @@ export function directRegenerationDamageAuthority(authority:RegenerationDamageAu
  if(authority?.grants.length&&nested)throw Error('Nested retaliation requires regeneration transaction integration');
  return authority?.grants.some(g=>g.recipientId===targetId)?authority:undefined;
 }
+
+/** Freeze the independently supplied static grant/slot inventory across a
+ * pending window. This fingerprint is only a consistency check, never a
+ * grant source: resume must supply the independent authority again. */
+export function staticRegenerationAuthorityKey(authority?:RegenerationDamageAuthority):string|undefined{
+ if(!authority?.grants.length)return;
+ const rows=authority.grants.map(g=>JSON.stringify([g.recipientId,g.sourceId,g.amount,[...g.deactivationTypes].sort(),g.activation,g.duration??null,authority.recipientTurnIndices.get(g.recipientId)] )).sort();
+ return JSON.stringify([authority.encounterId,rows]);
+}

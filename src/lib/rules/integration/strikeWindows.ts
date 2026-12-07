@@ -1,6 +1,6 @@
 import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
-import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
+import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import { scopedModifierValue } from '../imports/scopedModifiers';
@@ -161,6 +161,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  * E owns offers and decisions; the phase runner owns only combat effects. */
 export type StrikeWindowResult=EventResolution&{collected?:PendingStrikeDamage};
 export function createStrikeWindows(geometry:StrikeGeometry){
+ const regenerationKey=staticRegenerationAuthorityKey(geometry.regeneration);
  const driver=createReactionDriver({
   candidates:(state:Combatant[],_action:PreparedAction,e:RuleEvent)=>defensiveCandidates(state,e,geometry),
   beginReaction:(state:Combatant[],_action:PreparedAction,c:ReactionChoice,e:RuleEvent,random:RandomSource)=>applyDefensiveReaction(state,c,e,geometry,random),
@@ -178,7 +179,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      const opened=driver.open(working,action,current.event,random,schedule);
      schedule=opened.schedule;
      const r=opened.resolution as EventResolution;append(r);
-     if(r.status==='pending')return {...r,changes,events,trace,continuation:json({kind:'strike-window-v1',phase:current.continuation,event:current.event,driver:r.continuation})};
+     if(r.status==='pending')return {...r,changes,events,trace,continuation:json({kind:'strike-window-v1',phase:current.continuation,event:current.event,driver:r.continuation,...(regenerationKey?{regenerationKey}:{})})};
      if(r.status==='disrupted')return {status:'disrupted',changes,events,trace};
      current=resumeStrikePhase(working,json(current.continuation),current.event,geometry,random,r.changes);
    }
@@ -192,8 +193,8 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      return run(state,action,random,settleDamageWindows(state,{instance,targetId:plan.targetId,weaponId:''},plan,geometry,random,[],[]));
    },
    resume(state:readonly Combatant[],action:PreparedAction,value:Json,decision:ReactionDecision,random:RandomSource):StrikeWindowResult{
-     const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json};
-     if(saved?.kind!=='strike-window-v1')throw Error('Invalid Strike window');
+     const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json;regenerationKey?:string};
+     if(saved?.kind!=='strike-window-v1'||saved.regenerationKey!==regenerationKey)throw Error('Invalid Strike window or regeneration authority changed');
      const resumed=driver.resume([...state],action,saved.driver,decision,random);
      const r=resumed.resolution as EventResolution;
      if(r.status==='pending')return {...r,continuation:json({...saved,driver:r.continuation})};
