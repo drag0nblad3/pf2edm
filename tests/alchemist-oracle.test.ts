@@ -264,3 +264,12 @@ if(nativeBlast.kind==='native'){
  assert.equal(blastSnap.state[0].kineticAuraActive,false);
 }
 assert.equal(routeNativeBlast(blastSnap,'bad-channel',kinetic.id,'foe',{...blastChoice,cost:2},bombGeometry,rng(0.99)).kind,'unsupported');
+
+import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
+const autoItem={...fum.consumables![0],id:'authored-force',name:'Authored force bolt',category:'scroll' as const,autoHit:true,quantity:1,usedThisSession:0,damageFormula:'1d4+1',damageType:'force',persistentDamage:undefined,appliesConditionToTarget:undefined,appliesConditionToSelf:undefined,healFormula:undefined,partyBuffCondition:undefined,removesConditions:undefined,splashDamage:undefined};
+const itemSnap=initialCombatantSnapshot([{...fum,consumables:[autoItem]},foe()]);
+const nativeItem=routeNativeAuthoredDamageItem(itemSnap,'native-item',fum.id,'foe',autoItem.id,bombGeometry,rng(0.5));
+assert.equal(nativeItem.kind,'native');if(nativeItem.kind==='native'){
+ assert.equal(nativeItem.result.status,'completed');assert.equal(nativeItem.result.snapshot.state[0].actionsRemaining,2);assert.equal(nativeItem.result.snapshot.state[0].attacksThisTurn,0);assert.equal(nativeItem.result.snapshot.state[0].consumables?.[0].usedThisSession,1);assert.equal(nativeItem.result.snapshot.state[1].currentHp,itemSnap.state[1].currentHp-4);
+}
+assert.equal(routeNativeAuthoredDamageItem(itemSnap,'missing-item',fum.id,'foe','missing',bombGeometry,rng(0.5)).kind,'unsupported');
