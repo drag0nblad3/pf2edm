@@ -13,8 +13,7 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
-import { createMorayJawsHandler } from './morayJaws';
-import { WOLF_WORRY, createHeldBasicSaveDamageHandler } from './monsterConstrict';
+import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import { ASTRAL_BLINK, createAstralBlinkHandler } from './astralBlink';
@@ -76,8 +75,7 @@ if(geometry?.strike){
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
- localEffects.register(createHeldBasicSaveDamageHandler(geometry.strike));
- localEffects.register(createMorayJawsHandler(geometry.strike));
+ localEffects.register(createHeldTargetDamageHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));
  localEffects.register(createBosunCommandHandler(geometry.strike));
  localEffects.register(createWeaponReadyHandler(id=>registry.action(id),reviewedReadinessWeapon,

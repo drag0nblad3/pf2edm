@@ -1,3 +1,4 @@
+import {HELD_TARGET_DAMAGE} from '../src/lib/rules/integration/heldDamageDefinitions';
 import assert from 'node:assert/strict';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
@@ -11,14 +12,14 @@ import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rul
 import {tickConditionDurations as clockworkTick} from '../src/lib/rules/combat/conditionState';
 import {giantRatRootId,giantMorayRootId,hasReviewedPackScent} from '../src/lib/rules/integration/packAnimals';
 import {reviewedGrabWeapon,monsterGrabRequest,monsterGrabIssue,chooseGrabRenewal} from '../src/lib/rules/integration/monsterGrab';
-import {mistConstrictRequest,chooseMistConstrict,applyHeldBasicSaveDamage,HELD_BASIC_SAVE_DAMAGE} from '../src/lib/rules/integration/monsterConstrict';
+import {mistConstrictRequest,chooseMistConstrict,applyHeldTargetDamage} from '../src/lib/rules/integration/monsterConstrict';
 import {kroothRoot,KROOTH_TAIL,painFrenzyActive,reviewedKroothTail} from '../src/lib/rules/integration/krooth';
 import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
 import {getEffectiveAttackBonus as kroothAttackBonus} from '../src/lib/rules/combat/statistics';
 import {wolfWorryRequest,chooseWolfWorry} from '../src/lib/rules/integration/monsterConstrict';
 import {reviewedMorayPharyngealJaws,pharyngealJawsBonus,pharyngealJawsCheckpointIssue} from '../src/lib/rules/integration/monsterGrab';
-import {morayJawsRequest,chooseMorayJaws,applyMorayJaws} from '../src/lib/rules/integration/morayJaws';
+import {morayJawsRequest,chooseMorayJaws} from '../src/lib/rules/integration/morayJaws';
 import { enemy, wolf, w, target, c, victim, state, encounter, expected, hit, ordinary } from './monster-rules.traits-defenses-and-source-facts.cases';
 import { use } from './monster-rules.shadow-and-wisp.cases';
 import { guardTarget, watcherEncounter, watcher } from './monster-rules.guard-watcher-and-stalker.cases';
@@ -53,10 +54,10 @@ for(const [natural,expected] of [[0,10],[0.99,2],[0.6,5]] as const){
  assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.actionsRemaining,2);
  assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.attacksThisTurn,1);
  assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
- const delta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===HELD_BASIC_SAVE_DAMAGE)!;
+ const delta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===HELD_TARGET_DAMAGE)!;
  assert.ok(delta);
- assert.throws(()=>applyHeldBasicSaveDamage(initial.state,{...delta,source:{...delta.source,id:'foreign'}}));
- assert.equal(applyHeldBasicSaveDamage(initial.state,JSON.parse(JSON.stringify(delta))).find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
+ assert.throws(()=>applyHeldTargetDamage(initial.state,{...delta,source:{...delta.source,id:'foreign'}}));
+ assert.equal(applyHeldTargetDamage(initial.state,JSON.parse(JSON.stringify(delta))).find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
  assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,mistG,{next:()=>0}).snapshot,result.snapshot);
 }
 console.log('Kelpie shared Grab and Mist Stalker Constrict, save degrees, held target, replay and no MAP passed.');
@@ -102,7 +103,7 @@ assert.ok(worryResult.route.route==='resolver'&&worryResult.route.result.status=
 assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.currentHp,94);
 assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.actionsRemaining,2);
 assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.attacksThisTurn,3);
-assert.ok(worryResult.snapshot.receipts.flatMap(r=>r.changes).some(c=>c.type===HELD_BASIC_SAVE_DAMAGE));
+assert.ok(worryResult.snapshot.receipts.flatMap(r=>r.changes).some(c=>c.type===HELD_TARGET_DAMAGE));
 assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
 assert.deepEqual(dispatchCombatAction(worryResult.snapshot,worryReq,0,direG,{next:()=>0.99}).snapshot,worryResult.snapshot);
 const restrainedWolf:Combatant={...worryWolf,conditions:[{name:'Restrained',sourceId:'other-holder'}]};
@@ -179,8 +180,12 @@ for(const template of ['none','elite','weak'] as const){
  assert.ok(pharyngealJawsCheckpointIssue([actor,{...prey,conditions:[{...prey.conditions[0],sourceId:'foreign'}]}]));
  assert.equal(prey.conditions[0].durationRounds,2);
  assert.equal(chooseMorayJaws({...actor,actionsRemaining:3},[{...actor,actionsRemaining:3},prey],g.strike),undefined);
- const damageDelta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type==='moray.pharyngeal-jaws')!;
- assert.ok(damageDelta);assert.equal(applyMorayJaws(initial.state,JSON.parse(JSON.stringify(damageDelta))).find(c=>c.id===prey.id)?.currentHp,95-delta);
+ const damageDelta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===HELD_TARGET_DAMAGE)!;
+ assert.ok(damageDelta);assert.equal(applyHeldTargetDamage(initial.state,JSON.parse(JSON.stringify(damageDelta))).find(c=>c.id===prey.id)?.currentHp,95-delta);
+ assert.equal(damageDelta.data.critical,false);
+ assert.ok(!result.snapshot.receipts.flatMap(r=>r.events).some(e=>e.type==='check.degree'));
+ assert.throws(()=>applyHeldTargetDamage(initial.state,{...damageDelta,data:{...damageDelta.data,critical:true}}));
+ assert.throws(()=>applyHeldTargetDamage([eel,{...heldPrey,conditions:[]}],damageDelta));
  assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,g,{next:()=>{throw Error('Duplicate must not roll');}}).snapshot,result.snapshot);
  const nextTurn=clockworkTick(result.snapshot.state,[actor.id],'end').combatants.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c);
  const renewed=dispatchCombatAction(initialCombatantSnapshot(nextTurn),monsterGrabRequest('moray-renew-'+template,actor.id,prey.id),0,g,{next:()=>{throw Error('Renewal must not roll');}});
