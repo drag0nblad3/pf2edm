@@ -85,7 +85,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number}}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
-function planTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
+export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
@@ -115,7 +115,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(resourceIssue)return resourceIssue;
  if(state.some(a=>a.conditions.some(c=>['Bless Aura','Bane Aura','Runic Weapon'].includes(c.name))))return 'Dynamic combat projection not migrated';
  if(d.traits.includes('manipulate')&&reactiveStrikeCandidates(actor,actor,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Unresolved reaction window';
- const targets=planTargets(state,actor,d,r,g);
+ const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
  if(!targets)return 'Illegal target plan';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
@@ -127,7 +127,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
 }
 function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
- const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),...(isOwnedSaveAbility(d)?{damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap}:{})},roll);
+ const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...transition,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
@@ -144,7 +144,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
  const run=(state:readonly Combatant[],random:RandomSource,decisions:readonly DamageDecision[]=[])=>{
     const actor=state.find(a=>a.id===r.actorId)!;
-    const targets=planTargets(state,actor,d,r,g);
+    const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
     const windows=g.defensiveWindows?createDamageWindows(r,decisions):undefined;
