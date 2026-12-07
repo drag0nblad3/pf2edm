@@ -2,7 +2,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {MutationPort} from '../core/transactions';
-import {ASTRAL_BLINK,astralBlinkDefinition,astralBlinkActorIssue,astralBlinkIssue,createAstralBlinkHandler,ownsAstralBlink} from './astralBlink';
+import {ASTRAL_BLINK,astralBlinkDefinition,astralBlinkActorIssue,astralBlinkIssue,createTeleportHandler,ownsAstralBlink} from './astralBlink';
 import {STRIKE,strikePilotIssues} from './atomicStrike';
 import {createStrikeWindows} from './strikeWindows';
 import {planGroundMovement,projectGroundMove,type GroundGeometry,type GroundPlan} from './groundMovement';
@@ -12,7 +12,7 @@ import {createActivity} from '../resolution/activities.mjs';
 import {buildBaselineActivityPlan} from '../resolution/activityPlans.mjs';
 import {computeReachableCells} from '../combat/reachability';
 import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
-import {removeCondition} from '../combat/conditionState';
+import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
 
 export const ASTRAL_POUNCE='creature:stalker-astral-pounce';
 const source={id:ASTRAL_POUNCE,kind:'creature' as const,name:'Astral Pounce'};
@@ -42,7 +42,7 @@ function prepareMove(state:readonly Combatant[],actorId:string,mode:Mode,point:P
 function projected(state:readonly Combatant[],actorId:string,p:Prepared,g:GroundGeometry):Combatant[]{
  if(p.mode==='stride')return projectGroundMove(state,actorId,p.move,g);
  // Teleportation is not traversal and must not increment diagonal movement.
- return state.map(c=>c.id===actorId?{...c,...p.point,zFt:p.zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:c);
+ return applyNonTraversalPlacement(state,actorId,{...p.point,zFt:p.zFt});
 }
 function strikeIssue(state:readonly Combatant[],s:PounceSelection,g:GroundGeometry):string|undefined{
  const a=find(state,s.actorId);
@@ -69,7 +69,7 @@ export function astralPounceRequest(id:string,s:PounceSelection):ActionRequest{
 }
 type Saved={kind:'astral-pounce-v1';activity:ReturnType<typeof createActivity>;selection:PounceSelection;move?:Prepared;child?:{id:string;continuation:Json}};
 export function createAstralPounceHandler(g:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,stride:ActionDefinition):EffectHandler<Combatant[]>{
- const windows=g?.strike?createStrikeWindows(g.strike):undefined,blink=g?.strike?createAstralBlinkHandler(g.strike):undefined;
+ const windows=g?.strike?createStrikeWindows(g.strike):undefined,blink=g?.strike?createTeleportHandler(g.strike):undefined;
  const selection=(i:EffectInvocation):PounceSelection=>{
   const f=i.action.context.facts;
   return {actorId:i.action.context.actorId,targetId:i.action.context.targetIds[0],weaponId:String(f['activity.weaponId']??''),firstMode:f['activity.firstMode'] as Mode,first:{x:Number(f['activity.firstX']??NaN),y:Number(f['activity.firstY']??NaN)},second:{x:Number(f['activity.secondX']??NaN),y:Number(f['activity.secondY']??NaN)}};

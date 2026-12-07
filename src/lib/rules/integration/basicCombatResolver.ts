@@ -16,7 +16,7 @@ import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
-import { ASTRAL_BLINK, createAstralBlinkHandler } from './astralBlink';
+import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
 import { HEFT_CRATE } from './battlefieldObjects';
 import { createHeftCrateHandler } from './dockhandHeftCrate';
 import { GUARD_RELOAD, guardReloadIssue } from './guardWeapons';
@@ -83,7 +83,7 @@ if(geometry?.strike){
    id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):'Unknown readiness source',
   {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
- localEffects.register(createAstralBlinkHandler(geometry.strike));
+ localEffects.register(createTeleportHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
  localEffects.register(createGoblinSongHandler(geometry.strike));
  localEffects.register(createCatfolkDanceHandler(geometry.strike));
