@@ -13,6 +13,7 @@ import {spellTargetCount,resolveSpellTargetSelection} from '../src/lib/rules/int
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {settleMidTurnStun} from '../src/lib/rules/integration/combatTurnSettlement';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
+import {saveRouteEvidence,summarizeSaveRouteEvidence} from './primitive-save-route-diagnostics.mjs';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
 // S1 batch expectations independently reviewed against the pinned archive's
@@ -83,7 +84,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const tradition=expanded?['arcane','divine','primal','occult'].find(t=>sys.traits.traditions.includes(t))!:'arcane';
   const recommended=createRecommendedDraft(({arcane:'Wizard',divine:'Cleric',primal:'Druid',occult:'Bard'} as Record<string,string>)[tradition],level);
   const picked=(names:string[])=>[raw.name,...names.filter(n=>n!==raw.name)];
-  const draft={...recommended,name:'Published batch '+raw.name,attachCompanion:false,
+  const draft={...recommended,...(expanded&&tradition==='primal'?{subclassName:'Storm Order'}:{}),name:'Published batch '+raw.name,attachCompanion:false,
    ...(rank===0?{selectedCantrips:picked(recommended.selectedCantrips)}:rank===1?{selectedRank1Spells:picked(recommended.selectedRank1Spells)}:rank===2?{selectedRank2Spells:picked(recommended.selectedRank2Spells)}:{selectedRank3Spells:picked(recommended.selectedRank3Spells)})};
   const sheet=buildCharacterSheetFromDraft(draft);
   // Long-range burst cohort: actual reachable aim outside the caster's
@@ -97,7 +98,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   if(!caster||!target){add(item,'acquisition','missing-encounter-participant');continue;}
   const option=buildCastOptions(caster).find(o=>o.spell.name===raw.name&&!o.bondedRecall&&(rank===0?o.kind==='cantrip':(expanded||o.kind==='prepared')&&o.defaultRank===rank));
   if(!option?.usable){add(item,'acquisition','no-native-prepared-cast-option');continue;}
-  const spell=option.spell,materialized={...item,manualOnly:spell.manualOnly,ruleStatus:spell.ruleStatus,targetType:spell.targetType,reviewedDirectRoute:reviewedAtomicDirectSaveSource(spell,caster.level)===row.id};
+  const spell=option.spell,materialized={...item,manualOnly:spell.manualOnly,ruleStatus:spell.ruleStatus,targetType:spell.targetType,reviewedDirectRoute:reviewedAtomicDirectSaveSource(spell,caster.level)===row.id,fixture:{className:draft.className,subclassName:draft.subclassName,tradition,companionCount:actors.filter(a=>a.masterCombatantId).length},mechanicalEvidence:saveRouteEvidence(raw,row,spell,plans,reviewedAtomicDirectSaveSource(spell,caster.level)===row.id)};
   const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
   const snapshot=initialCombatantSnapshot(actors);
   if(spell.actions!==1&&spell.actions!==2&&spell.actions!==3){add(materialized,'route','variable-or-non-action-cast');continue;}
@@ -216,9 +217,9 @@ for await(const line of readline.createInterface({input:createReadStream(input),
 }
 const stages:Record<string,number>={};
 for(const r of rows)stages[String(r.stage)]=(stages[String(r.stage)]??0)+1;
-const result={schemaVersion:1,scope:expanded?'Published root save spells across four traditions at base rank <=3, excluding focus; one deterministic native caster per source, bounded alternative board aims when the initial plan misses hostiles or includes allies/linked actors, multi-target selection and exact geometry evidence. Actual gateway and replay, not universal spell correctness.':'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+const result={schemaVersion:1,scope:expanded?'Published root save spells across four traditions at base rank <=3, excluding focus; one deterministic native caster per source, bounded alternative board aims when the initial plan misses hostiles or includes allies/linked actors, multi-target selection and exact geometry evidence. Actual gateway and replay, not universal spell correctness.':'Published root arcane save spells at base rank <=3, excluding focus. Actual existing board gateway, not new generic compiler certification or full UI tests. Three controlled RNG samples and replay; source/profile/condition correctness still needs independent audit.',total:rows.length,stages,mechanicalBacklog:summarizeSaveRouteEvidence(rows),batches:[...blockers].map(([key,value])=>({key,...value})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
 writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
-console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total:result.total,stages,batches:result.batches,executed:rows.filter(r=>r.stage==='gateway-executed').slice(0,expanded?40:rows.length).map(r=>({id:r.id,name:r.name,rank:r.rank,translation:r.translation}))}));
+console.log('PUBLISHED_GAMEPLAY_SWEEP '+JSON.stringify({scope:result.scope,total:result.total,stages,batches:result.batches,mechanicalBacklog:{blocked:result.mechanicalBacklog.blocked,withEvidence:result.mechanicalBacklog.withEvidence,withoutEvidence:result.mechanicalBacklog.withoutEvidence,buckets:result.mechanicalBacklog.buckets.slice(0,25)},executed:rows.filter(r=>r.stage==='gateway-executed').slice(0,expanded?40:rows.length).map(r=>({id:r.id,name:r.name,rank:r.rank,translation:r.translation}))}));
 
 // A diagnostic sweep must retain all failures. This separate expectation gate
 // prevents promotion of the S1 cohort unless every independently reviewed
