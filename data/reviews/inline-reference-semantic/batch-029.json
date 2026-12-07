@@ -1,0 +1,690 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18545,
+        18546
+      ],
+      [
+        18547,
+        18548
+      ],
+      [
+        18549,
+        18550
+      ],
+      [
+        18552,
+        18556
+      ],
+      [
+        18558,
+        18571
+      ],
+      [
+        18573,
+        18575
+      ],
+      [
+        18576,
+        18578
+      ],
+      [
+        18579,
+        18582
+      ],
+      [
+        18583,
+        18610
+      ],
+      [
+        18611,
+        18614
+      ],
+      [
+        18615,
+        18618
+      ],
+      [
+        18619,
+        18632
+      ],
+      [
+        18633,
+        18639
+      ],
+      [
+        18640,
+        18668
+      ]
+    ],
+    "occurrences": 418,
+    "lowOccurrences": 0,
+    "definitions": 83,
+    "groupManifestSha256": "9e0421a256cd76d9831ffb5409af89e1539a86b323b1b2e4350a6f20f2612d77"
+  },
+  "decisions": [
+    [
+      [
+        18545
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Scintillating Pattern dazzles occupants and creatures within 20 feet; distinct Will events on cast, entry, end turn, Seek or Interact, excluding already affected creatures."
+    ],
+    [
+      [
+        18547
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Critical failure Stunned for rolled 1d4 rounds, then Confused for remaining spell duration, not simultaneously or value-only Stunned."
+    ],
+    [
+      [
+        18549
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Feeblemind failure applies unlimited Stupefied 4."
+    ],
+    [
+      [
+        18552,
+        18579
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Vampiric Maiden failure full damage plus Immobilized for one round or until Interact release, whichever first."
+    ],
+    [
+      [
+        18553
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Interact extricates failure target from maiden; not automatic action or Escape check."
+    ],
+    [
+      [
+        18554,
+        18580
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Critical failure requires Escape vs spell DC to end immobilization early, not Interact release or automatic check."
+    ],
+    [
+      [
+        18555
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.adjust",
+      "Level 15 Power Word Kill target above 50 HP drops to zero and Dying 1 or increments existing Dying; otherwise instant death."
+    ],
+    [
+      [
+        18558
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "True Faith Tattoo prerequisite loss disables benefits until Atone ritual and prerequisites restored; no automatic ritual."
+    ],
+    [
+      [
+        18559,
+        18560
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.choice",
+      "Tattoo casts selected rank-seven Harm/Heal subject to divine font or granted cleric spell, DC35; lock choice on receipt when both fonts allowed."
+    ],
+    [
+      [
+        18561
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.target-eligibility",
+      "Secretive tattoo only allows Harm; uncover via Interact for divine focus, no grant of Heal."
+    ],
+    [
+      [
+        18562
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Vomit Swarm basic Reflex failure adds Sickened 1 to piercing damage."
+    ],
+    [
+      [
+        18563
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Binding Stone hit by fist or rock Strike applies Earthbind behavior at Fortitude DC30, not separate cast."
+    ],
+    [
+      [
+        18564
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Captivating Adoration success Fascinated toward origin for next action, then one-hour immunity."
+    ],
+    [
+      [
+        18565
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Web bola permits ranged Athletics Trip at -2 circumstance, no bola damage when used this way."
+    ],
+    [
+      [
+        18566
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "At-will Confusion success translated Stunned 1."
+    ],
+    [
+      [
+        18567
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "At-will Confusion failure translates one-minute Confused and optional end-turn retry ending associated effect on success."
+    ],
+    [
+      [
+        18568
+      ],
+      "mechanical-constraint",
+      "composition.spawn / composition.predicate",
+      "Illusory Scene creatures explicitly lack Illusory Creature combat stats and abilities, not summoned combatants."
+    ],
+    [
+      [
+        18569
+      ],
+      "descriptive-reference",
+      "composition.zone",
+      "Mirage is illustrative compatible illusory environment, not required for scene or granted spell."
+    ],
+    [
+      [
+        18570
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Touch or Seek permits disbelief of interacted portion, whole scene only on critical success; no automatic Seek."
+    ],
+    [
+      [
+        18573
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Cackle performs free Sustain a Spell; preserves ordinary eligible owned spell and no new cast."
+    ],
+    [
+      [
+        18574
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Moon Frenzy prohibits non-rage concentrate actions except Seek; optional rage action Will save ends recipient effect."
+    ],
+    [
+      [
+        18576
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Enthrall failure Fascinated toward caster, disagreeable actions/speech permit new Will save, hostile act or successful Diplomacy/Intimidation immediately ends; successful retry grants one-hour immunity."
+    ],
+    [
+      [
+        18577
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Champion courage reduces newly gained Frightened by one minimum zero; no periodic reduction."
+    ],
+    [
+      [
+        18581
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Viper vine cold effect exposure applies Slowed 1 for rolled 1d4 rounds."
+    ],
+    [
+      [
+        18583,
+        18587
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Vex/Improved Vex performs Dirty Trick against tail Strike target without applying or incrementing MAP."
+    ],
+    [
+      [
+        18584,
+        18589,
+        18596,
+        18601,
+        18604
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Coiling Frenzy claw and tail Strikes same target; each hit permits optional free Grab by actual hitting limb, not automatic Grab."
+    ],
+    [
+      [
+        18585,
+        18586,
+        18590,
+        18591,
+        18597,
+        18598,
+        18602,
+        18603,
+        18605
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Coiling Frenzy limits maintained grabs or restraints to three creatures, one per front claw and tail; no new condition from capacity clause."
+    ],
+    [
+      [
+        18588
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment",
+      "Rank-six Chameleon Coat upgrades critical failure to failure on Stealth Sneak check within 30 feet of creature that would spot recipient."
+    ],
+    [
+      [
+        18592
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Rank-seven Consecrate inherits Planar Seal zone except no teleportation counteract for deity worshippers; cost 200 gp per rank."
+    ],
+    [
+      [
+        18593
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Resplendent Mansion inherits Planar Palace food and servant quantities only, not planar travel or portal restrictions."
+    ],
+    [
+      [
+        18594
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Exterior doors/windows inherit Alarm effects with cast-time audible or mental choice and unique portal signature; no repeated cast cost."
+    ],
+    [
+      [
+        18595
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "At-will Banishment critical success Stunned 1 affects caster, not target."
+    ],
+    [
+      [
+        18599
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Storm Howl permanently Deafens creature critically failing save against owner's electricity-damaging ability."
+    ],
+    [
+      [
+        18600
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Cursed Metamorphosis success Sickened 1, animal features revert on recovery."
+    ],
+    [
+      [
+        18606
+      ],
+      "mechanical-dependency",
+      "condition.remove / vitality.recovery",
+      "Shock to System healing wakes target from Unconscious, not automatic application or generic condition purge."
+    ],
+    [
+      [
+        18607
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Shock to System Quickened for spell duration, extra action only Stand, Stride, Strike or Fly if fly Speed."
+    ],
+    [
+      [
+        18608
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Grant at-will innate rank-five Thunderstrike using originating caster spell DC during supercharge, not independent cast."
+    ],
+    [
+      [
+        18609
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Cloud hides occupants and outside objects from inside observers until target next turn end; observer-relative scope."
+    ],
+    [
+      [
+        18611
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Confusing Cry failure Confused one minute with end-turn save ending effect on success."
+    ],
+    [
+      [
+        18612
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment / composition.event-trigger",
+      "Spirit Sense grants haunt/spirit detection check even when not Searching, not whole exploration Search activity."
+    ],
+    [
+      [
+        18613
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Spirit Sense +1 status Perception Seek specifically regarding haunts/spirits; other knowledge, disabling and defenses separate."
+    ],
+    [
+      [
+        18615,
+        18616
+      ],
+      "corroborating-rule-reference",
+      "composition.attitude",
+      "Undead Charm failure translated prior Friendly to Helpful otherwise Friendly relative to caster, with hostile-action prohibition."
+    ],
+    [
+      [
+        18617
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Teleport behind target becomes detected unless cover or other valid means of maintaining Hidden; not automatic Hidden grant."
+    ],
+    [
+      [
+        18619
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Grasp of Deep failure full damage and Grabbed by spell."
+    ],
+    [
+      [
+        18620
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Escape vs originating spell DC ends Grasp of Deep restraint, not automatic action."
+    ],
+    [
+      [
+        18621
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Impaling Spike failure Immobilized only on solid ground, full damage and end-turn cold iron weakness damage while impaled."
+    ],
+    [
+      [
+        18622
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Impaled creature may Escape vs spell DC; no automatic Escape."
+    ],
+    [
+      [
+        18623
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Critical failure adds Off-Guard while impaled and double damage, inherits failure mechanics."
+    ],
+    [
+      [
+        18624
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Quick Draw Interact draws weapon then Strike with that weapon, no extra separate cost."
+    ],
+    [
+      [
+        18625
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment",
+      "Trackless Step always benefits from Cover Tracks in natural surroundings at full Speed; no paid Cover Tracks activity."
+    ],
+    [
+      [
+        18626
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.action-restriction",
+      "At-will Hideous Laughter failure already translates Slowed 1 and no reactions for owning effect."
+    ],
+    [
+      [
+        18627
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.event-trigger",
+      "Critical failure translated Prone, one-round action/reaction ban then inherited failure phase."
+    ],
+    [
+      [
+        18628,
+        18629,
+        18630
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Self-only invisibility translated Invisible, Undetected to observers, successful detection changes only that observer to Hidden, hostile-action completion ends owning effect."
+    ],
+    [
+      [
+        18631
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Bellowing Command hearing/understanding ogre allies Quickened through next turn end, extra action only Step or Stride."
+    ],
+    [
+      [
+        18633
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / condition.remove",
+      "Sawtooth Terrain speed penalty ends with magical healing or successful Administer First Aid Medicine vs spell DC, not free check."
+    ],
+    [
+      [
+        18634
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Mantis Grasp failure translates full damage and one-round Immobilized."
+    ],
+    [
+      [
+        18635
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / action.subordinate",
+      "Mantis Grasp critical failure double damage, Immobilized one minute with end-turn Escape against spell DC."
+    ],
+    [
+      [
+        18636,
+        18637,
+        18638
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Reincarnate success new body 1 HP and no resources, Clumsy, Drained and Enfeebled 2 for one week, no reduction/removal allowed."
+    ],
+    [
+      [
+        18640
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / condition.apply",
+      "Petrify ongoing incapacitation Fortitude saves adjust source Slowed; inability to act permanently Petrifies, zero Slowed ends spell."
+    ],
+    [
+      [
+        18641
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Petrify critical failure initially Slowed 2 instead of 1, inherits recurring saves and terminal state."
+    ],
+    [
+      [
+        18642,
+        18643,
+        18644,
+        18645
+      ],
+      "mechanical-dependency",
+      "composition.choice / spell.cast",
+      "Selected apocalypse embodiment grants corresponding rank-eight spell Phantasmal Calamity, Confusion, Vampiric Exsanguination or Spiritual Epidemic; not all four or automatic cast."
+    ],
+    [
+      [
+        18646
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Disaster Panicking Touch Frightened 2 with reduction prohibited while effect active."
+    ],
+    [
+      [
+        18647
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Disorder Panicking Touch Confused."
+    ],
+    [
+      [
+        18648,
+        18649
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Famine Panicking Touch Clumsy 1 and Enfeebled 1, only selected embodiment."
+    ],
+    [
+      [
+        18650
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Plague Panicking Touch Slowed 1."
+    ],
+    [
+      [
+        18651,
+        18652
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Risen runelord death adjacent creatures fail Will DC34 Stupefied 1 for 24 hours or 2 on critical failure."
+    ],
+    [
+      [
+        18653
+      ],
+      "descriptive-reference",
+      "detection.observer-state",
+      "Hidden describes scrambled memories, not concealment or observer-relative creature detection."
+    ],
+    [
+      [
+        18654,
+        18655,
+        18656
+      ],
+      "mechanical-dependency",
+      "composition.knowledge-state",
+      "Painsight automatically knows existing Doomed, Dying and Wounded condition values of seen creatures, never applies those conditions."
+    ],
+    [
+      [
+        18657
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Commune critical failure Stupefied 4 one week, cannot remove by any means."
+    ],
+    [
+      [
+        18658
+      ],
+      "mechanical-dependency",
+      "composition.counteract",
+      "Plant Growth in Blight area attempts counteract instead of usual growth; not simultaneous effects."
+    ],
+    [
+      [
+        18659
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / movement.footprint",
+      "Gug fits as Medium and moves full Speed while Squeezing; no automatic movement."
+    ],
+    [
+      [
+        18660,
+        18661,
+        18662,
+        18663,
+        18664,
+        18665,
+        18666
+      ],
+      "mechanical-constraint",
+      "composition.counteract / composition.predicate",
+      "Spell Deflection permits caster targeting devourer with listed spell or mental spell to counteract trapped soul; success releases soul but creature remains dead, removes associated charges. Not extra spell cast."
+    ],
+    [
+      [
+        18667
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Lethargy Poison describes provenance of more potent Stupor Poison; explicit stages and progression rules govern, not imported Lethargy stages."
+    ]
+  ]
+}
