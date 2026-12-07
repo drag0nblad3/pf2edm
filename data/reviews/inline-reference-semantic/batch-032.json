@@ -1,0 +1,725 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18672,
+        18678
+      ],
+      [
+        18684,
+        18697
+      ],
+      [
+        18698,
+        18701
+      ],
+      [
+        18702,
+        18703
+      ],
+      [
+        18704,
+        18706
+      ],
+      [
+        18707,
+        18710
+      ],
+      [
+        18711,
+        18727
+      ],
+      [
+        18728,
+        18730
+      ],
+      [
+        18740,
+        18744
+      ],
+      [
+        18746,
+        18766
+      ],
+      [
+        18768,
+        18776
+      ],
+      [
+        18779,
+        18789
+      ],
+      [
+        18790,
+        18808
+      ],
+      [
+        18809,
+        18812
+      ],
+      [
+        18813,
+        18814
+      ]
+    ],
+    "occurrences": 330,
+    "lowOccurrences": 0,
+    "definitions": 105,
+    "groupManifestSha256": "24e199df9ec8e079ec6c591af25bfd720dd7906cca5bed627a1f4920a2e42691"
+  },
+  "decisions": [
+    [
+      [
+        18672,
+        18763
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Crushing Despair success bars reactions one round and requires start-turn follow-up save; failure of retry applies Slowed 1 for that turn."
+    ],
+    [
+      [
+        18673,
+        18764
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure inherits failure and adds Slowed 1 for one minute."
+    ],
+    [
+      [
+        18674,
+        18698
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Possession renders origin's own body Unconscious and unable to wake normally during possession, not the target body."
+    ],
+    [
+      [
+        18675,
+        18699
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / condition.apply",
+      "Death of possessed body ends spell and forces origin Fortitude against own spell DC; failure Paralyzed one hour, critical failure 24 hours."
+    ],
+    [
+      [
+        18676,
+        18700
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / condition.apply",
+      "Possession failure merges origin initiative with recipient; each target turn start Will failure grants Controlled for that turn only, success target acts, critical success ejects possessor."
+    ],
+    [
+      [
+        18677
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Anathematic Reprisal failed basic Will adds one-round Stupefied 1; preserve witnessed unique anathema trigger and one-minute immunity."
+    ],
+    [
+      [
+        18684,
+        18795
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Wall of Fire causes mutual cross-wall concealment relative to observer position; crossing/start-turn damage separate."
+    ],
+    [
+      [
+        18685
+      ],
+      "descriptive-reference",
+      "composition.counteract",
+      "Imprisonment illustrates permanent magical confinement that Freedom can remove when rank sufficient; not required spell or separate casting."
+    ],
+    [
+      [
+        18686
+      ],
+      "mechanical-constraint",
+      "composition.source-reference / composition.counteract",
+      "Miracle may reverse effects explicitly permitting Wish; eligibility depends on target effect's own text, not blanket counteract."
+    ],
+    [
+      [
+        18687
+      ],
+      "descriptive-reference",
+      "composition.event-trigger",
+      "Fireball illustrates multi-target hostile action; Weapon of Judgment strikes only once per originating action even when multiple protected allies targeted."
+    ],
+    [
+      [
+        18688
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / composition.target-eligibility",
+      "Shatter affects alchemical golem normally and causes alchemical rupture; preserve spell-specific exception and rupture trigger, not auto cast."
+    ],
+    [
+      [
+        18689
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Good-aligned creatures Enfeebled 2 while carrying, wielding or wearing cudgel; preserve legacy alignment predicate and possession scope."
+    ],
+    [
+      [
+        18690
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "After activating and up to two Strides, each successful cudgel Strike for one minute permits optional free Demoralize check against struck creature."
+    ],
+    [
+      [
+        18691
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Dominate success already translates recipient Stunned 1; no duplicate grant."
+    ],
+    [
+      [
+        18692
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Petrify affects flesh golem normally despite general golem defense; not automatic cast or global immunity bypass."
+    ],
+    [
+      [
+        18693,
+        18694,
+        18695,
+        18696
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Constant Freedom of Movement automatic Escape success specifically against effects causing Immobilized, Grabbed or Restrained except higher-rank magic; separately ignores circumstance Speed penalties. No automatic Escape."
+    ],
+    [
+      [
+        18702
+      ],
+      "mechanical-dependency",
+      "movement.footprint / composition.predicate",
+      "Gogiteth moves at full Speed while carrying prey grabbed in its jaws, not arbitrary grabbed creatures or new Grab."
+    ],
+    [
+      [
+        18704
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment / composition.predicate",
+      "Profane Gift worsens recipient save degree by one against originating succubus's Suggestion; not general Will penalty or auto cast."
+    ],
+    [
+      [
+        18705
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Succubus free removal of its gift instead curses recipient Stupefied 3 unlimited; preserve one-to-one gift ownership and separate Atone removal."
+    ],
+    [
+      [
+        18707,
+        18708,
+        18709,
+        18803,
+        18804,
+        18805
+      ],
+      "corroborating-rule-reference",
+      "detection.observer-state",
+      "Translated invisibility, Undetected relative to other creatures, successful detection sets Hidden only for detecting observer, hostile-action completion ends owning effect; do not duplicate."
+    ],
+    [
+      [
+        18711
+      ],
+      "mechanical-constraint",
+      "vitality.recovery",
+      "Wall of Flesh cannot be Repaired as object; can be healed with vitality and healing spells/abilities; preserve wall-section HP."
+    ],
+    [
+      [
+        18712
+      ],
+      "descriptive-reference",
+      "vitality.recovery",
+      "Healing Potion illustrates consumable healing for Mouths wall, no automatic consumption or move effects, other potion eligibility GM-dependent."
+    ],
+    [
+      [
+        18713
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Hands wall failed save Grabs creature one round or successful Escape vs spell DC, whichever first."
+    ],
+    [
+      [
+        18714
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Hands wall Escape uses originating spell DC and ends owned Grab; no automatic Escape."
+    ],
+    [
+      [
+        18715
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Hands wall critical failure Restrains one round or successful Escape vs spell DC."
+    ],
+    [
+      [
+        18716,
+        18717
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Green Chromatic Ray 25 poison plus Fortitude failure Enfeebled 1 one minute or 2 on critical failure; selected color only."
+    ],
+    [
+      [
+        18718
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.choice",
+      "Blue ray inherits Petrify effects, plus critical-hit Clumsy 1 while Slowed by inherited effect, not separate spell cast."
+    ],
+    [
+      [
+        18719
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Blue ray critical hit applies Clumsy 1 only for lifetime of Slowed by this ray's Petrify."
+    ],
+    [
+      [
+        18720
+      ],
+      "mechanical-constraint",
+      "composition.predicate / effect.owner",
+      "Slowed is specifically from inherited flesh-to-stone effect, condition gate for Clumsy lifetime, not a new Slowed application."
+    ],
+    [
+      [
+        18721,
+        18722
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.choice",
+      "Indigo ray inherits Confusion on ordinary hit and Warp Mind instead on critical hit; exclusive substitution, preserve save and incapacitation semantics."
+    ],
+    [
+      [
+        18723
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Violet ray Slowed one minute plus separate Will save against 120-foot teleport away; preserve nearest open space fallback."
+    ],
+    [
+      [
+        18724,
+        18725
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Intense color Dazzled through caster next turn end or Blinded on critical attack; roll another color excluding result eight and add its effects."
+    ],
+    [
+      [
+        18726
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Death Knell success increments existing Dying by one, not fixed Dying 1 or generic damage."
+    ],
+    [
+      [
+        18728
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.transform",
+      "Mental Rebirth transfers mind into eligible creature comatose from source Drain Thoughts within mile, removes Stupefied and Unconscious, transfers control; subsequent host death repeats or destroys vampire."
+    ],
+    [
+      [
+        18729
+      ],
+      "mechanical-dependency",
+      "composition.counteract / condition.remove",
+      "Remove Paralysis counteracts one magical effect imposing Paralyzed; excludes natural state, wounds and toxins; no blanket condition purge."
+    ],
+    [
+      [
+        18740
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Dispelling Roar rolls one Intimidation result against each creature Will DC in emanation using Demoralize effects, not independent check per target."
+    ],
+    [
+      [
+        18741
+      ],
+      "mechanical-dependency",
+      "composition.counteract / composition.zone",
+      "Same Intimidation result also counteracts area spells/magical effects and one item/effect per creature using Dispel Magic semantics."
+    ],
+    [
+      [
+        18742
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Dispelling Strike casts owner's innate Dispel Magic against one effect on struck creature; preserve trigger and origin spell context."
+    ],
+    [
+      [
+        18743
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Divine Vessel Medium or smaller becomes Large as Enlarge; requires room or spell lost, no separate casting."
+    ],
+    [
+      [
+        18746,
+        18747,
+        18762
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.spawn",
+      "Living humanoid slain by qualifying weapon/claw rises as controlled wight spawn after 1d4 rounds, Clumsy 2 and lacks specified abilities until creator death; then autonomous and condition removed."
+    ],
+    [
+      [
+        18748
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Breathsense cannot perceive breath-holding living creature within range; Invisible to specific jiang-shi while holding breath with required free hand, not global invisible."
+    ],
+    [
+      [
+        18749
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.apply",
+      "At zero HP jiang-shi becomes Unconscious and awakens in minute at 1 HP unless rice/eggs applied or duskwood attack destroys immediately."
+    ],
+    [
+      [
+        18750
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Rigor Mortis ignores Prone-causing effects as well as difficult terrain; no new Prone."
+    ],
+    [
+      [
+        18751
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Rigor Mortis prohibits Drop Prone action, not all movement."
+    ],
+    [
+      [
+        18752
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action-restriction",
+      "Jiang-shi Leap does not trigger movement reactions; preserve other movement reactions."
+    ],
+    [
+      [
+        18753
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "Combat Current enemy passed through during half-Speed Fly is Off-Guard only against second Strike, which uses other weapon."
+    ],
+    [
+      [
+        18754
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Involuntary entry within ten feet of brandished mirror/ringing handbell makes jiang-shi Fleeing away until distance restored; voluntary entry prohibited, one-action Will retry after exposure."
+    ],
+    [
+      [
+        18755,
+        18756
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Jiang-shi vulnerability save success Stupefied 1 one round or failure Stupefied 2 one minute, per exact branch."
+    ],
+    [
+      [
+        18757
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure adds Confused for minute alongside Stupefied 2."
+    ],
+    [
+      [
+        18758,
+        18794
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Earthquake collapse success takes half collapse damage and falls Prone; preserve collapse-specific outcome."
+    ],
+    [
+      [
+        18759,
+        18802
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Once per round vine action makes melee spell attack from chosen creeper square, pulls target into area and Immobilizes one round or Escape vs spell DC."
+    ],
+    [
+      [
+        18760,
+        18761
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Animals living in bound area take -4 circumstance saves against this bhuta's innate Charm and Command as well as Possess Animal, no new spell grant or cast."
+    ],
+    [
+      [
+        18765
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Wand of Manifold Missiles activation casts Force Barrage at rank seven; preserve item activation and independent manifold follow-up effect."
+    ],
+    [
+      [
+        18768,
+        18772
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Question failed Will Immobilized one round; critical failure substitutes Paralyzed, still able to answer."
+    ],
+    [
+      [
+        18769,
+        18773
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Question critical Will failure Paralyzed one round with explicit permission to respond, not full speech restriction."
+    ],
+    [
+      [
+        18770
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Noncommittal answer makes kuchisake-onna Off-Guard to all one round; no yes/no attack branch simultaneously."
+    ],
+    [
+      [
+        18771
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Compulsive Counting scattered small items trigger self Off-Guard to all for rolled 1d4 rounds."
+    ],
+    [
+      [
+        18774
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Wrathful Storm blizzard snow conceals everything in/beneath cloud, ground difficult, no-save cold damage; only selected storm mode."
+    ],
+    [
+      [
+        18775
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise",
+      "Leng spider precise Tremorsense while touching its web, detects vibrations of other creatures touching web only."
+    ],
+    [
+      [
+        18779
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Web traps Escape DC uses spider Crafting DC36, as do saves, 24-hour expiry; no automatic Escape."
+    ],
+    [
+      [
+        18780,
+        18781,
+        18782,
+        18783,
+        18784,
+        18785
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Greater Staff of Fire lists Ignition cantrip, Breathe Fire ranks one/two, Floating Flame ranks two/three and Fireball rank three; staff access with charge/preparation requirements, not independent casts."
+    ],
+    [
+      [
+        18786
+      ],
+      "mechanical-dependency",
+      "spell.cast / effect.duration",
+      "Scarf activation casts rank-two Illusory Disguise on wearer, ends immediately on removal; scarf appearance may be disguised but remains tactile."
+    ],
+    [
+      [
+        18787
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Eye of Mantis activation casts rank-four Vision of Death Will DC28 with mantis appearance, not spell learned permanently."
+    ],
+    [
+      [
+        18788
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Separate Eye of Mantis activation casts Scouting Eye, item activation not permanent access."
+    ],
+    [
+      [
+        18790
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / vitality.recovery",
+      "Ravening Maw permits cannibalize adjacent dying or dead creature, kills dying victim; preserve once-per-corpse, ally-dependent healing and round obligation, no Dying application."
+    ],
+    [
+      [
+        18791
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Adamantine golem zero HP enters repair mode Slowed 1, no reactions, only Self-Repair, not destroyed normally."
+    ],
+    [
+      [
+        18792
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "Adamantine Vorpal weapon critical hit dropping golem to zero or hit already at zero destroys it; not item grant."
+    ],
+    [
+      [
+        18793
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / sense.precise-imprecise",
+      "Convergent Link inherits Telepathy but range 300 feet and line-of-sight requirement."
+    ],
+    [
+      [
+        18796,
+        18797
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Blanket of Stars +2 status Stealth checks specifically Hide and Sneak; no automatic actions or all Stealth bonus."
+    ],
+    [
+      [
+        18798,
+        18799
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Under outdoor starry sky stationary caster Invisible, moving caster Concealed instead; dynamically switch, not stack."
+    ],
+    [
+      [
+        18800
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Blanket of Stars failure already translates Dazzled until recipient next turn end."
+    ],
+    [
+      [
+        18801
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure adds Confused and Dazzled through recipient next turn end."
+    ],
+    [
+      [
+        18806
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Green wall crossing poison damage and Enfeebled 1 minute only on failed basic Fortitude, no application on success; preserve gas/toxin/breath blocking and counteract."
+    ],
+    [
+      [
+        18807
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Violet crossing failed Will Slowed one minute; critical failure instead plane shift, preserve spell targeting barrier and counteract."
+    ],
+    [
+      [
+        18809,
+        18810
+      ],
+      "mechanical-dependency",
+      "movement.footprint / composition.predicate",
+      "Roc Flies at half Speed while carrying creature Grabbed/Restrained by either/both talons; retain limb occupancy and actual carried creature, no new application."
+    ],
+    [
+      [
+        18811
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Poison exposure via successful poisoned Strike or inhaled poison on already Off-Guard creature takes -2 circumstance initial save only; not Off-Guard application."
+    ],
+    [
+      [
+        18813
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Poisoned Coat exposes triggering creature to Dragon Bile, consumes dose, locks until ten-minute reapplication of contact/injury poison; no independent use action on trigger."
+    ]
+  ]
+}
