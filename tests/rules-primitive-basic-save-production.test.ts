@@ -18,14 +18,14 @@ for(const record of profiles){
   assert.deepEqual(spell.damageComponents,patch.damageComponents);assert.deepEqual(spell.saveOutcomes,patch.saveOutcomes);
   assert.equal(spell.rangeFt,record.rangeFt);assert.equal(spell.areaRadiusFt,record.area?.v);
   assert.equal(reviewedAtomicDirectSaveSource(spell,rank*2),record.id);
-  assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType}]},rank*2),undefined);
+  assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType??'fire'}]},rank*2),undefined);
   validated++;
  }
  const approval=primitiveBasicSaveApprovals.find(a=>a.id===record.id)!;
  assert.throws(()=>generateReviewedBasicSaveProfile({...source,system:{...source.system,description:{value:'Changed rule'}}},approval),/fingerprint/);
  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening|Unsupported approved profile/);
  if(approval.explicitConditions){
-  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:{failure:[{id:'conditions:forged',name:'Prone'}]}}),/Unknown condition/);
+  assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:{...approval.explicitConditions,failure:[{id:'conditions:forged',name:'Prone'}]}}),/Unknown condition/);
   assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,explicitConditions:undefined}),/Unsupported source mechanics|Unsupported approved profile/);
  }
 }
