@@ -1,4 +1,4 @@
-import {shiftKnockedOutInitiative} from './dyingState';
+import {shiftKnockedOutInitiative,settleCombatHpLoss} from './dyingState';
 import regenerationCensus from '../../../data/compendium/regeneration-census.json';
 import type {ActionDefinition,StateChange} from '../core/contracts';
 import type {Combatant,EnemyStatblock} from '../../../types/pf2e';
@@ -175,4 +175,22 @@ export function settleRegenerationConditionOutcome(state:readonly Combatant[],ta
  // independently bound grants must remain untouched.
  assertRegenerationMutation(state.filter(a=>a.id!==targetId),next.filter(a=>a.id!==targetId),undefined,authority&&{...authority,grants:authority.grants.filter(g=>g.recipientId!==targetId)});
  return owned&&target.currentHp>0&&recipient.currentHp===0&&!recipient.defeated?shiftKnockedOutInitiative(next,targetId,turnOwnerId).state:next;
+}
+
+
+/** A source-bound direct HP cost/loss is not damage. Its owning action
+ * validates the amount and any minimum HP requirement before calling here.
+ * Reuse the same independently bound protection as condition vitality loss;
+ * no damage packet, temporary HP absorption, or suppression is generated. */
+export function settleRegenerationHpLoss(state:readonly Combatant[],targetId:string,amount:number,turnOwnerId:string|undefined,authority?:RegenerationDamageAuthority){
+ const target=state.find(a=>a.id===targetId);
+ if(!target)throw Error('Missing direct HP loss recipient');
+ const issue=nativeRegenerationIssue(state,authority?.encounterId,authority);
+ if(issue)throw Error(issue);
+ const protectedByRegeneration=!!authority&&regenerationPreventsDeath(authority.grants,target.regenerationState?.suppressions??[],targetId,authority.clock);
+ const result=settleCombatHpLoss(state,targetId,amount,turnOwnerId,protectedByRegeneration);
+ const after=result.state.find(a=>a.id===targetId)!;
+ if(JSON.stringify(target.regenerationState??null)!==JSON.stringify(after.regenerationState??null))throw Error('Direct HP loss changed regeneration authority');
+ assertRegenerationMutation(state.filter(a=>a.id!==targetId),result.state.filter(a=>a.id!==targetId),undefined,authority&&{...authority,grants:authority.grants.filter(g=>g.recipientId!==targetId)});
+ return result;
 }

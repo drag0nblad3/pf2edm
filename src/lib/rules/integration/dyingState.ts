@@ -164,7 +164,7 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
  * resistance, weakness, massive damage, on-hit trigger or damage reaction.
  * The enclosing transaction establishes source, target, amount and replay
  * identity. A source with a minimum HP cost must validate that separately. */
-export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,amount:number,turnOwnerId?:string){
+export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,amount:number,turnOwnerId?:string,regenerating=false){
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid direct HP loss');
  if(new Set(state.map(c=>c.id)).size!==state.length)throw Error('Duplicate vitality actor identity');
  const target=state.find(c=>c.id===targetId);
@@ -175,7 +175,7 @@ export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,am
  if(!hpLost)return {state:[...state],hpLost:0,shift:undefined};
  const next=settleLinkedVitality(state,targetId,(actor)=>{
   const hp=baseline-hpLost;
-  return hp===0&&actor.currentHp>0?settleVitalityKnockout(actor,combatVitality(actor)):{...actor,currentHp:hp};
+  return hp===0&&actor.currentHp>0?settleVitalityKnockout(actor,combatVitality(actor),regenerating):{...actor,currentHp:hp};
  });
  const knockedOut=next.find(c=>c.side==='pc'&&!c.masterCombatantId&&!c.defeated&&c.currentHp===0&&state.some(old=>old.id===c.id&&old.currentHp>0));
  const shifted=knockedOut?shiftKnockedOutInitiative(next,knockedOut.id,turnOwnerId):{state:next};
