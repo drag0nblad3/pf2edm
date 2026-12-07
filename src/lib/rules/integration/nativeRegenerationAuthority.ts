@@ -124,7 +124,7 @@ export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageA
 // Admission follows the registered effect contract, not the display name of
 // the source. Only effects using the shared damage mutation and replay
 // contract are admitted; unbound damage remains rejected.
-const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload','primitive.native-healing','resource.spend-ability','damage.held-target','check.strike-followup']);
+const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload','primitive.native-healing','resource.spend-ability','damage.held-target','check.strike-followup','weapon.ready','movement.teleport','creature:pack-animal-seek','creature:wisp-go-dark','creature:bosun-command','class:exploit-vulnerability','class:fling-magic','class:drink-from-the-chalice','feat:goblin-song','feat:catfolk-dance','feat:grasping-reach','feat:scamper','creature:stalker-astral-pounce']);
 export function regenerationBasicActionSupported(definition:ActionDefinition|undefined):boolean{
  return !!definition&&definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type));
 }
@@ -135,7 +135,7 @@ export function regenerationBasicActionSupported(definition:ActionDefinition|und
  * transition; checkpoint reconstruction re-derives it from geometry. */
 export function regenerationDamageChangeCovers(change:StateChange,id:string):boolean{
  if(change.data.regenerationBound!==true)return false;
- if(change.type==='movement.entry-damage'||change.type==='damage.held-target')return change.entityId===id;
+ if(change.type==='movement.entry-damage'||change.type==='damage.held-target'||change.type==='thaumaturge.wand-damage')return change.entityId===id;
  if(change.type==='check.strike-followup')return change.data.targetId===id;
  if(change.type!=='strike.damage')return false;
  if(change.entityId===id)return true;
@@ -146,7 +146,7 @@ export function regenerationDamageChangeCovers(change:StateChange,id:string):boo
 /** Ordinary healing is already independently replayed by its registered
  * primitive. It cannot revive the dead, change suppression, or spend a turn. */
 export function regenerationHealingChangeCovers(change:StateChange,id:string):boolean{
- return change.type==='primitive.native-healing'&&change.entityId===id&&typeof change.data.restored==='number'&&Number.isSafeInteger(change.data.restored)&&change.data.restored>=0;
+ return change.type==='thaumaturge.chalice'&&change.data.mode==='drain'&&change.data.targetId===id||change.type==='primitive.native-healing'&&change.entityId===id&&typeof change.data.restored==='number'&&Number.isSafeInteger(change.data.restored)&&change.data.restored>=0;
 }
 
 /** Guard the common native mutation boundary as well as checkpoint replay.
@@ -160,7 +160,9 @@ export function assertRegenerationMutation(before:readonly Combatant[],after:rea
   if(!a||!b)throw Error('Regeneration mutation changed recipient roster');
   if(change&&regenerationDamageChangeCovers(change,id))continue;
   if(change&&regenerationHealingChangeCovers(change,id)){
-   if(a.defeated||b.defeated||b.currentHp-a.currentHp!==change.data.restored||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Invalid regeneration ordinary healing transition');
+   const restored=b.currentHp-a.currentHp;
+   const validAmount=change.type==='thaumaturge.chalice'?restored>=0&&restored<=3*(before.find(c=>c.id===change.entityId)?.level??0):restored===change.data.restored;
+   if(a.defeated||b.defeated||!validAmount||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Invalid regeneration ordinary healing transition');
    continue;
   }
   if(a.currentHp!==b.currentHp||a.defeated!==b.defeated||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Unbound regeneration vitality mutation');
