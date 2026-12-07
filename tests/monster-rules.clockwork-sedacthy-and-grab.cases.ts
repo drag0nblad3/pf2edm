@@ -1,3 +1,5 @@
+import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
+import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
@@ -131,6 +133,10 @@ for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C
  assert.ok(grab.route.route==='resolver'&&grab.route.result.status==='completed',JSON.stringify(grab.route));
  assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,1);
  assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.lastStrikeHit,undefined);
+ const followup=grab.snapshot.receipts.at(-1)!.changes.find(c=>c.type===STRIKE_FOLLOWUP)!;
+ assert.ok(followup);assert.equal(followup.data.weaponId,weaponId);
+ assert.throws(()=>applyStrikeFollowup(hit.snapshot.state,{...followup,source:{...followup.source,id:'foreign'}}));
+ assert.throws(()=>applyStrikeFollowup(grab.snapshot.state,followup));
  const held=grab.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained');assert.equal(held?.sourceId,actor.id);assert.equal(held?.durationRounds,2);
  assert.deepEqual(dispatchCombatAction(grab.snapshot,req,hit.snapshot.revision,g,{next:()=>0}).snapshot,grab.snapshot);
  const next=clockworkTick(grab.snapshot.state,[actor.id],'end').combatants.map(c=>c.id===actor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c);
@@ -139,6 +145,7 @@ for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C
  assert.ok(renewal.route.route==='resolver'&&renewal.route.result.status==='completed',JSON.stringify(renewal.route));
  assert.equal(renewal.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained')?.durationRounds,2);
  assert.equal(renewal.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,0);
+ assert.equal(renewal.snapshot.receipts.at(-1)!.changes.find(c=>c.type===STRIKE_FOLLOWUP)?.data.renew,true);
  assert.ok(monsterGrabIssue(next.map(c=>c.id===prey.id?{...c,x:7}:c),actor.id,prey.id,g.strike));
  const unrelated={name:'Grabbed' as const,sourceId:'other-holder',expiresOnId:'other-holder',expiresAt:'end' as const,durationRounds:2};
  const heldState=renewal.snapshot.state.map(c=>c.id===prey.id?{...c,conditions:[...c.conditions,unrelated]}:c);
