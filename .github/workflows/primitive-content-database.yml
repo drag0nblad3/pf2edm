@@ -13,6 +13,10 @@ on:
       - 'src/lib/campaigns/campaignElapsedTime.ts'
       - 'tests/primitive-reviewed-affliction-integration.test.mjs'
       - 'tests/primitive-affliction-native-dispatch.test.mjs'
+      - 'tests/primitive-melee-damage-traits.test.mjs'
+      - 'src/lib/damagePackets.ts'
+      - 'src/lib/rules/imports/monsterDamageDefenses.ts'
+      - 'src/lib/rules/integration/strikeDamageSource.ts'
       - 'src/lib/rules/integration/reviewedStrikeRiders.ts'
       - 'src/lib/rules/core/resolverContracts.ts'
       - 'src/lib/rules/core/actionResolver.ts'
@@ -78,6 +82,7 @@ jobs:
       - run: bun tests/primitive-reviewed-affliction-stages.test.mjs
       - run: bun tests/primitive-reviewed-affliction-integration.test.mjs
       - run: bun tests/primitive-affliction-native-dispatch.test.mjs
+      - run: bun tests/primitive-melee-damage-traits.test.mjs
       - run: bun tests/primitive-catalog-wiring.test.mjs
       - run: bun tests/primitive-canonical-wiring.test.mjs
       - run: bun tests/primitive-execution-wiring.test.mjs

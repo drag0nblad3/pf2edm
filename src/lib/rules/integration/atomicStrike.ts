@@ -21,7 +21,7 @@ import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,spendGuardBolt,npcRangedThreat} from './guardWeapons';
 import {DOCKHAND_BOTTLE_ID,ORC_JAVELIN_ID,SCAVENGER_DAGGER_ID,isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,spendCarriedThrow} from './dockhandBottle';
-import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
+import {strikeDamageSource,shadowStrikeLight,hasMeleeDamageContextTrait,meleeDamageContextSupported,meleeDamageContextTraits} from './strikeDamageSource';
 import {combatLightsForState,isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
 import {reviewedGrabWeapon} from './monsterGrab';
@@ -152,10 +152,10 @@ export interface StrikeGeometry {
  * traits already consumed by the native Strike path. Geometry traits retain
  * their existing narrower admission until their projections are reconciled. */
 const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','volley','versatile']);
-export function supportedStrikeTraits(raw:readonly string[]):boolean{
+export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false):boolean{
  const set=normalizeTraits(raw,'weapon');
  if(set.conflicts.length)return false;
- return set.inputs.every(t=>strikeProfileTraits.has(t.id)?t.status==='recognized':
+ return set.inputs.every(t=>allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
 }
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
@@ -196,7 +196,8 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
  if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!riderCovered)||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!supportedStrikeTraits(w.traits))return ['Unsupported weapon trait'];
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w)))return ['Unsupported weapon trait'];
+ if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return ['Mixed or conflicting melee damage source traits require packet ownership'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForStrike(a,t.id,w)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];

@@ -129,7 +129,7 @@ export async function sweepStrikes(input:string,output:string){
    const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id}};
    const request=strikeRequest('strike:'+row.id,attacker.id,target.id,weapon.id);
    const preview=previewBasicAction(snapshot,request,geometry);
-   if(preview.route!=='resolver'||!preview.result.allowed){add(row,'route',preview.route==='resolver'?preview.result.issues[0]?.message??'preview rejected':preview.route);continue;}
+   if(preview.route!=='resolver'||!preview.result.allowed){add(row,'route',preview.route==='resolver'?preview.result.issues[0]?.message??'preview rejected':preview.route,{weaponTraits:weapon.traits,attackEffects:weapon.attackEffects??[],isRanged:weapon.isRanged});continue;}
    const trials=[];let failure:string|undefined;let failureEvidence:unknown;
    for(const natural of [1,10,20]){
     const tx={...request,id:request.id+':'+natural},before=JSON.stringify(snapshot);let draws=0;
@@ -149,7 +149,12 @@ export async function sweepStrikes(input:string,output:string){
   }catch(e){add(row,'exception',String(e instanceof Error?e.message:e).replace(/\s+/g,' ').slice(0,180));}
  }
  const sourceAudit=auditMissingParents(rows);
- const result={schemaVersion:3,sourceAudit,missingParentPacks:[...missingPacks.values()].map(p=>({...p,parents:p.parents.size})).sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)),scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
+ const traitGroups=new Map<string,{traits:string[];strikes:number;examples:string[]}>();
+ for(const row of rows.filter(r=>r.stage==='route'&&r.reason==='Unsupported weapon trait')){
+  const traits=[...new Set(row.evidence?.weaponTraits??[])].sort() as string[],key=JSON.stringify(traits),group=traitGroups.get(key)??{traits,strikes:0,examples:[]};
+  group.strikes++;if(group.examples.length<5)group.examples.push(row.id);traitGroups.set(key,group);
+ }
+ const result={schemaVersion:3,unsupportedTraitGroups:[...traitGroups.values()].sort((a,b)=>b.strikes-a.strikes),sourceAudit,missingParentPacks:[...missingPacks.values()].map(p=>({...p,parents:p.parents.size})).sort((a,b)=>b.strikes-a.strikes||a.pack.localeCompare(b.pack)),scope:'All translated melee rows enumerated; exact published parent/weapon execution attempted for creature level <=6. Fixture ordinary Strike only, no production admission or RAW rider certification.',total:rows.length,stages,batches:[...batches].map(([key,b])=>({key,...b})).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key)),rows};
  if(!rows.length)throw Error('No translated Strike sources');
  writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log('STRIKE_GAMEPLAY_SWEEP '+JSON.stringify({...result,sourceAudit:{groups:sourceAudit.groups.slice(0,30),parents:sourceAudit.details.length},rows:undefined,batches:result.batches.slice(0,25)}));

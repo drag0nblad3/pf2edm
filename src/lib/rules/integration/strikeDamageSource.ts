@@ -12,6 +12,14 @@ import {activeClassStance} from '../../earlyClassFeatures';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
+export const meleeDamageContextTraits=['magical','holy','unholy'] as const;
+export function hasMeleeDamageContextTrait(raw:readonly string[]):boolean{return raw.some(t=>(meleeDamageContextTraits as readonly string[]).includes(runeKey(t)));}
+/** A whole-event trait is safe only when all damage comes from the reviewed melee source. */
+export function meleeDamageContextSupported(w:WeaponAttack):boolean{
+ const traits=w.traits.map(runeKey);
+ return !w.isRanged&&!(traits.includes('holy')&&traits.includes('unholy'))&&!w.propertyRunes.length&&
+  (!w.damageComponents||w.damageComponents.length===1&&!w.damageComponents[0].category);
+}
 const materials=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
 /** Exact Monk progression edge 1fw9s, class-features:D2AE8RfMlZ3D1FuV.
  * Applies to unarmed attacks and monk weapons with acquired Monastic Weaponry.
@@ -27,6 +35,8 @@ export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'cl
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
 export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+ const hasContext=hasMeleeDamageContextTrait(weapon.traits);
+ if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon)))throw Error('Mixed or conflicting melee damage source traits require packet ownership');
  if(options.mixed)return;
  if(weapon.isRanged){
   const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
@@ -39,21 +49,23 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  }
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
+ const traitSet=weapon.traits.map(runeKey);
+ const sanctification=traitSet.includes('holy')?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined;
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';
- const magical=exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
+ const magical=traitSet.includes('magical')||exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;
  const knownMaterials=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m))?[...new Set(closed)]:undefined;
  const hunter=options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter');
- if(hunter)return {magical:true,...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
- if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined)return;
- return {...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
+ if(hunter)return {magical:true,...(sanctification?{sanctification}:{}),...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
+ if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification)return;
+ return {...(sanctification?{sanctification}:{}),...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
 }
 
 /** Monster Core Shadow: a melee attack made by a creature in magical
