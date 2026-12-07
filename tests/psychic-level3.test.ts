@@ -158,6 +158,8 @@ assert.equal(resolveDamagePackets(unleashedBuffer,[{type:'mental',amount:7}]).to
 assert.equal(resolveDamagePackets(unleashedBuffer,[{type:'force',amount:7}]).total,7);
 const burstSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),selectedFeats:['Psi Burst']});
 const burstActor={...initializeCombatants([burstSheet],encounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,psychicPsyche:active.psychicPsyche};
+import {checkNativePsiBurst} from './player-save-ability.cases';
+checkNativePsiBurst(burstActor,foe,encounter);
 const burst=planPsiBurst([burstActor,foe],burstActor.id,foe.id,burstActor.id,1,'mental',encounter,new Map());
 assert.ok(burst);if(burst){assert.equal(burst.save,'will');assert.equal(burst.dice,2);assert.equal(burst.state[0].actionsRemaining,2);assert.equal(planPsiBurst(burst.state,burstActor.id,foe.id,burstActor.id,1,'bludgeoning',encounter,new Map()),undefined);}
 if(burst){

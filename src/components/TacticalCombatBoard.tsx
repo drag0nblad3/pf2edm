@@ -22,6 +22,7 @@ import { executeLegacyEnemyTurn } from './executeLegacyEnemyTurn';
 
 import { settleCombatConditionGrants } from '../lib/rules/integration/combatConditionGrants';
 
+import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import { canDragonbloodBreath, planDragonbloodBreath, spendDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
 
 import { evilEyeSickenedFloor } from '../lib/rules/integration/witchHexEffects';
@@ -615,10 +616,23 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
+  const tryNativeAbility=(choice:PlayerSaveChoice)=>{
+    const g=boardStrikeGeometry().strike;
+    if(!g||!activeCombatant)return false;
+    const route=routePlayerSaveAbility(combatantSnapshot,'board:ability:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported')return false;
+    const result=route.result;
+    if(result.status==='completed'||result.status==='disrupted'){
+      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
+      setCombatantSnapshot(prev=>prev.revision===combatantSnapshot.revision?result.snapshot:prev);
+    }else pushLog({actorName:'Rules engine',side:'system',action:'Ability rejected',detail:'Native action was not committed.'});
+    return true;
+  };
   const resolveDragonbloodBreath=(aim:{x:number;y:number})=>{
     if(!activeCombatant||!turnOwner||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
     const run=(state:Combatant[])=>planDragonbloodBreath(state,activeCombatant.id,turnOwner.id,round,aim,encounter,tileMap);
     const plan=run(combatants);if(!plan)return;
+    if(tryNativeAbility({kind:'breath',aim}))return;
     const recharge=rollFormula('1d4').total;
     setCombatants(prev=>{const current=run(prev);return current?spendDragonbloodBreath(prev,current,round,recharge):prev;});
     setReachSpellActive(false);
@@ -637,6 +651,7 @@ function useTacticalBoardController({
     if(!activeCombatant||!turnOwner||!selectedTarget||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
     const run=(state:Combatant[])=>planPsiBurst(state,activeCombatant.id,selectedTarget.id,turnOwner.id,round,mode,encounter,tileMap);
     const plan=run(combatants);if(!plan)return;
+    if(tryNativeAbility({kind:'psi',mode,targetId:selectedTarget.id}))return;
     setCombatants(prev=>run(prev)?.state??prev);setReachSpellActive(false);
     const visibility=getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones);
     if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:'Targeting flat check failed.'});return;}
