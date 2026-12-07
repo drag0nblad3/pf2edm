@@ -21,4 +21,4 @@ python3 scripts/validate-inline-reference-note.py /path/to/archive.zip data/revi
 
 The expanded-description option checks the paired decision against the original validator's output; the separate note validation does not imply full historical description replay.
 
-Current checkpoint: 71 batches; 50066/79,739 reviewed, 17108 low priority. Levels -1 and 0 complete. Level 1: 5402/6223 reviewed; 756 description plus 65 outside adapter pending. Resume 13000. Exact selected anchors, fingerprints, levels and membership checked locally. Full historical expansion and exact-head CI unverified. No activation promotions. See summary-through-batch-071.json and source-level-queue-through-batch-071.json.
+Current checkpoint: 72 batches; 50253/79,739 reviewed, 17295 low priority. Levels -1 and 0 complete. Level 1: 5589/6223 reviewed; 569 description plus 65 outside adapter pending. Resume 15000. Exact selected anchors, fingerprints, levels and membership checked locally. Full historical expansion and exact-head CI unverified. No activation promotions. See summary-through-batch-072.json and source-level-queue-through-batch-072.json.
