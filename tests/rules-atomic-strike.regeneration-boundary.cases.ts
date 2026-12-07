@@ -4,8 +4,10 @@ import {projectRegenerationReceiptClock} from '../src/lib/rules/integration/rege
 import {bindEncounterRegeneration} from '../src/lib/rules/integration/nativeRegenerationAuthority';
 import census from '../src/data/compendium/regeneration-census.json';
 import type {Combatant} from '../src/types/pf2e';
-import {endTurnRequest,executeEndTurn,previewEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {hero,enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-actions.cases';
@@ -97,4 +99,36 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
  assert.equal(bindEncounterRegeneration([{...p,conditionalFlag:'spawn',spawnOnlyIfFlag:true}],[],[]).blocked.length,0);
  assert.equal(bindEncounterRegeneration([{...p,conditionalFlag:'spawn',spawnOnlyIfFlag:true}],['spawn'],recipients).grants.length,1);
  assert.deepEqual(bindEncounterRegeneration([{id:p.id,compendiumId:'unknown'}],[],recipients).grants,[]);
+}
+
+// A pending familiar damage reaction must replay to the same window and
+// private working state. A separate regeneration grant does not advance
+// until the owner actually completes the boundary.
+{
+ const encounterId='regen-pending',witch:Combatant={...hero,id:'regen-witch',x:0,y:2,level:3,focusSpells:[resolveSpellEntry('Phase Familiar',1,'primal',3,true)],focusPointsCurrent:1,hexCastThisTurn:false};
+ const familiar:Combatant={...hero,id:'regen-familiar',companionKind:'familiar',masterCombatantId:witch.id,currentHp:100,maxHp:100,reactionAvailable:false,resistances:[],weaknesses:[],immunities:[],hasPrecisionImmunity:false,conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'10'}]};
+ const recipient={...enemy,currentHp:50,maxHp:100};
+ const initial=initialCombatantSnapshot([witch,familiar,recipient]);
+ const grant={recipientId:recipient.id,sourceId:'fixture:regen-pending',amount:5,deactivationTypes:['fire'],activation:'active' as const};
+ const authority={encounterId,grants:[grant],recipientTurnIndices:new Map([[recipient.id,0]])};
+ const geometry={turnOwnerId:witch.id,round:1,encounterId,regeneration:authority};
+ const request=endTurnRequest('regen-pending-turn',witch.id);
+ const offered=executeEndTurn(initial,request,geometry,0,new SeededRandom(42));
+ assert.ok(offered.status==='pending',JSON.stringify(offered));
+ const restore=(snapshot:typeof initial,owner:string)=>replayRegenerationCheckpoint(encounterId,initial.state,[grant],{},snapshot,owner,1);
+ const saved=JSON.parse(JSON.stringify(offered.snapshot)) as typeof initial;
+ const restored=restore(saved,witch.id);
+ assert.equal(restored.recipientTurnIndices.get(recipient.id),0);
+ assert.equal(restored.pending?.size,0);
+ const tampered={...saved,pending:{...saved.pending!,workingState:saved.pending!.workingState.map(a=>a.id===recipient.id?{...a,currentHp:100}:a)}};
+ assert.throws(()=>restore(tampered,witch.id),/working state or continuation differs/);
+ const prompt=pendingCombatPrompt(saved)!;
+ for(const choice of [null,prompt.choices[0].id]){
+  const done=resumeEndTurn(saved,combatPromptDecision(prompt,choice),geometry,saved.revision,new SeededRandom(123));
+  assert.equal(done.status,'completed',JSON.stringify(done));
+  const verified=restore(done.snapshot,recipient.id);
+  assert.equal(verified.recipientTurnIndices.get(recipient.id),1);
+  assert.equal(verified.committed.get(recipient.id)?.lastStart,1);
+  assert.equal(done.snapshot.state.find(a=>a.id===recipient.id)?.currentHp,55);
+ }
 }
