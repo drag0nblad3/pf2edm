@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        18180,
+        18241
+      ]
+    ],
+    "occurrences": 891,
+    "lowOccurrences": 0,
+    "definitions": 165,
+    "groupManifestSha256": "dd8578bd6946e4a1e1867d68f5a4fe278e0da64f935568b6550296d6f749e684"
+  },
+  "decisions": [
+    [
+      [
+        18180
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Flesh to Stone ongoing incapacitation Fortitude saves adjust source-owned Slowed; permanently Petrify if no actions remain, end spell at zero or petrification."
+    ],
+    [
+      [
+        18181
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Critical failure starts Slowed 2 in place of 1, inherits ongoing saves and terminal branches."
+    ],
+    [
+      [
+        18182,
+        18208
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Tangling Creepers Sustain vine melee spell attack pulls target into area and Immobilizes for one round or until successful Escape, whichever first."
+    ],
+    [
+      [
+        18183
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Escape against originating spell DC releases vine immobilization; not an automatic Escape."
+    ],
+    [
+      [
+        18184
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Tangling Creepers child -10 circumstance land, climb and swim speed matches zone modifier. Bind presence in zone, preserve other affected speed interpretation and vine attack separately."
+    ],
+    [
+      [
+        18185
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Wrathful Storm blizzard creates snow concealment within/below cloud and ground difficult terrain, conditional on selected mode."
+    ],
+    [
+      [
+        18186
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Child -4 circumstance ranged Strike penalty lacks explicit physical filter and may omit non-Strike physical ranged attacks; bind wind zone and actual selector, not all ranged attacks or full storm."
+    ],
+    [
+      [
+        18187
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Hallucination permits new disbelief save on each Seek or direct interaction, with GM circumstance bonus when contradiction evident; no automatic Seek action."
+    ],
+    [
+      [
+        18188
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.target-eligibility",
+      "Control Water inherits Slow outcomes for water-trait creatures in area at cast; use Fortitude save, no separate cast or generic area Slow."
+    ],
+    [
+      [
+        18189
+      ],
+      "unresolved-intent",
+      "composition.choice / composition.check-adjustment",
+      "Read the Cards child suit bonuses and fast healing partially match parent, but Crown one-check fortune reroll absent and suit doubling must use actual random outcome and harrowkin suit; do not reroll independently on repeated application."
+    ],
+    [
+      [
+        18190
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "Cloak of Colors dazzles adjacent creatures, separate hit-trigger save and temporary immunity."
+    ],
+    [
+      [
+        18191
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Melee attacker failing Cloak save is Blinded for one round."
+    ],
+    [
+      [
+        18192
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure Stunned for one round, not value-based Stunned 1."
+    ],
+    [
+      [
+        18193,
+        18210
+      ],
+      "corroborating-rule-reference",
+      "composition.spawn / sense.consequences",
+      "Translated remote invisible stationary ear or eye with origin's auditory or visual senses, respectively; no global caster invisibility."
+    ],
+    [
+      [
+        18194
+      ],
+      "descriptive-reference",
+      "composition.event-trigger",
+      "Wall of Fire illustrates long-duration effects resuming after Freeze Time; cast-only triggers do not replay. Not automatic creation of wall."
+    ],
+    [
+      [
+        18195
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "At-will Obscuring Mist creates mutual observer-specific concealment across or within mist, Dismiss optional."
+    ],
+    [
+      [
+        18196
+      ],
+      "mechanical-dependency",
+      "composition.branch / condition.apply",
+      "Wave of Despair success prevents reactions for one round and requires start-turn follow-up save, failure imposes Slowed 1 for that turn."
+    ],
+    [
+      [
+        18197,
+        18198
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Polar Ray attack critical success and success apply Drained 2 with double/full damage respectively; do not double condition on critical hit."
+    ],
+    [
+      [
+        18199,
+        18200
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Foresight recipient not Off-Guard against Undetected attackers or from flanking specifically, not general immunity."
+    ],
+    [
+      [
+        18201
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Foresight reaction granted to caster even if target differs, with psychic link and one spell at a time."
+    ],
+    [
+      [
+        18202,
+        18203
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.target-eligibility",
+      "Unrelenting Observation allows up to five selected willing observers to ignore tracked subject's Concealed or Invisible status, but not cover or physical barriers."
+    ],
+    [
+      [
+        18204
+      ],
+      "unresolved-intent",
+      "composition.choice / variant",
+      "Legacy Ki Strike points to Inner Upheaval child; differing damage choices and one-round attack bonus versus only subordinate unarmed/Flurry Strikes. Preserve source variant and per-Strike scope."
+    ],
+    [
+      [
+        18205
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Wails of the Damned failure applies randomly rolled Drained 1d4 after full damage; only living enemies."
+    ],
+    [
+      [
+        18206
+      ],
+      "corroborating-rule-reference",
+      "condition.apply",
+      "Critical failure already translates double damage and Drained 4."
+    ],
+    [
+      [
+        18207
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Shape Stone failure knocks creature Prone atop moving stone; preserve affected terrain and separate critical branch."
+    ],
+    [
+      [
+        18209
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Mind Blank links Hidden Mind child +4 status saves vs mental effects; corroborates only modifier, retain independent rank-plus-one divination counteract and possession shielding."
+    ],
+    [
+      [
+        18211
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.duration",
+      "Arctic Rift failure translates full damage and Slowed 1 until start of caster's next turn."
+    ],
+    [
+      [
+        18212
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.item-mutation",
+      "Critical failure encases target in destructible ice, Immobilized and Slowed 1 while immobilized; preserve Escape, HP, hardness, immunity and fire vulnerability."
+    ],
+    [
+      [
+        18213
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / detection.observer-state",
+      "Scrying inherits Clairvoyance remote visual point, with reduced precision, target-relative location, identification/DC rules and Will save; not separate cast."
+    ],
+    [
+      [
+        18214
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / composition.source-reference",
+      "Revival inherits Raise Dead eligibility/effects for temporary resurrection, replaces normal HP with temp HP equal to living healing, prohibits restoration and kills at expiry."
+    ],
+    [
+      [
+        18215
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.target-eligibility",
+      "Revival explicitly excludes creatures killed by Disintegrate or death effects and all undead; not a cast."
+    ],
+    [
+      [
+        18216
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Uncontrollable Dance applies Off-Guard, bars reactions and all move actions except half-Speed dance Stride for duration."
+    ],
+    [
+      [
+        18217
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Wall of Fire creates concealment across wall geometry, not global condition; crossing/start-turn damage separate."
+    ],
+    [
+      [
+        18218
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.owner",
+      "Safeguard child rank+4 resistance matches magnitude, but unlimited duration and broad choice do not enforce one triggering initial packet, actual damage type and shared target choice; persistent damage excluded."
+    ],
+    [
+      [
+        18219
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Canticle success applies Frightened 1 plus half damage and separate one-round curse."
+    ],
+    [
+      [
+        18220
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / condition.apply",
+      "Success child one-round bonus suppression and Frightened 1 corroborate curse and outcome, preserve independent ordinary fear recovery and avoid duplicate grant."
+    ],
+    [
+      [
+        18221
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Canticle failure applies Frightened 3 plus full damage and distinct one-week curse."
+    ],
+    [
+      [
+        18222
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / condition.apply",
+      "Failure child seven-day bonus suppression and Frightened 3 match; do not keep fear badge fixed for entire curse or duplicate parent application."
+    ],
+    [
+      [
+        18223
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Canticle critical failure applies Frightened 4 and unlimited curse; nearby allies affected by curse, not automatic new Frightened 4."
+    ],
+    [
+      [
+        18224
+      ],
+      "unresolved-intent",
+      "effect.aura / effect.owner",
+      "Critical child self-signature gated Frightened 4 and self-referential ally aura correspond to direct recipient vs allies, but original target signature, nonrecursive propagation and zone exit must be proven; no unconditional reuse."
+    ],
+    [
+      [
+        18225,
+        18228
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Geas noncompliance applies Sickened 1, increases each consecutive day capped at 4, removes only on resuming compliance; rank-five unwilling target subversion inherits same schedule."
+    ],
+    [
+      [
+        18226
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Willing Geas can be removed only by sufficiently powerful magic such as Wish; example within explicit removal gate, no auto cast."
+    ],
+    [
+      [
+        18227
+      ],
+      "mechanical-constraint",
+      "composition.counteract",
+      "Critical ritual failure makes caster unwilling subject, so Cleanse Affliction can counteract; preserve source-specific distinction from willing target."
+    ],
+    [
+      [
+        18229
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Volcanic Eruption encased failed-save recipient Clumsy 1 and -10 status Speeds until released; separate flying and damage rules."
+    ],
+    [
+      [
+        18230
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Escape vs spell DC ends encasement, alternatively cumulative 50 damage; no automatic Escape."
+    ],
+    [
+      [
+        18231
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.check-modifier",
+      "Child Clumsy grant and -10 status all Speeds corroborate encased modifiers; unlimited default must end on Escape or cumulative damage, preserve flight and outcome gate."
+    ],
+    [
+      [
+        18232
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Solid Fog inherits Mist and adds difficult terrain, Dismiss option; not independent cast."
+    ],
+    [
+      [
+        18233,
+        18237
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Enervation or Whispers of the Void failure applies Drained 1 with rank-scaled persistent void damage."
+    ],
+    [
+      [
+        18234,
+        18238
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Critical failure applies Drained 2 instead of 1 with persistent void damage."
+    ],
+    [
+      [
+        18235,
+        18239
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Critical failure additionally applies Doomed 1, distinct from Drained and damage."
+    ],
+    [
+      [
+        18236
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.target-eligibility",
+      "Primal Call inherits Planar Servitor ritual with faerie circle and listed creature families from within 100 miles; retain ritual costs, negotiation and overridden target constraints."
+    ],
+    [
+      [
+        18240
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Banishment critical success Stunned 1 applies to caster, not target."
+    ]
+  ]
+}

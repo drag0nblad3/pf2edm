@@ -27,7 +27,7 @@ export interface TurnBoundaryGeometry {
 }
 /** Shared deterministic turn boundary. Select initiative only after all damage
  * and recovery have settled; no UI writes or random draws. */
-export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds}:TurnBoundaryGeometry){
+export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[])=>Combatant[]){
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
  const logs:Omit<CombatLogEntry,'id'|'round'>[]=[];
@@ -63,6 +63,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const expired=combatants.map(c=>advanceSummonSustain(c,turnOwner.id));
       return {state:tickConditionDurations(expired,[...endingUnitIds],'end',sizeGeometry).combatants,nextIdx:turnIndex,nextRound:round,logs};
     }
+    // Regeneration must heal before the ordinary action/reaction refresh.
+    if(beforeStart)combatants=beforeStart(combatants,originalNext.id,skippedPrimaryIds);
     const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
     const nextActor = settleConditionRecurringHealing(combatants,startIds,'before-duration')[nextIdx];
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.

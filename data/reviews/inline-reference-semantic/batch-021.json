@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        716,
+        717
+      ],
+      [
+        730,
+        731
+      ],
+      [
+        732,
+        733
+      ],
+      [
+        741,
+        742
+      ],
+      [
+        747,
+        748
+      ],
+      [
+        751,
+        752
+      ],
+      [
+        754,
+        755
+      ],
+      [
+        776,
+        777
+      ],
+      [
+        781,
+        782
+      ],
+      [
+        798,
+        799
+      ],
+      [
+        802,
+        803
+      ],
+      [
+        812,
+        813
+      ],
+      [
+        818,
+        819
+      ],
+      [
+        850,
+        851
+      ],
+      [
+        852,
+        854
+      ],
+      [
+        856,
+        857
+      ],
+      [
+        858,
+        872
+      ],
+      [
+        873,
+        874
+      ]
+    ],
+    "occurrences": 73,
+    "lowOccurrences": 64,
+    "definitions": 36,
+    "groupManifestSha256": "2051a49349e905f123bc3f09add85c79fb3b5fd59612cb62a5b93a24f1b5ba05"
+  },
+  "decisions": [
+    [
+      [
+        716
+      ],
+      "unresolved-intent",
+      "composition.transform / variant",
+      "Wild Morph links remaster Untamed Shift choices; compare legacy feat eligibility, action count for wings, multiple selected shapes at ranks six and ten and weapon/hand occupancy before binding. Do not treat single choice as full transformation."
+    ],
+    [
+      [
+        730
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Animal Form child BattleForm and choice rules corroborate rank-bracket battle form statistics and animal selection; preserve exact variant form list, Dismiss and own-if-higher checks rather than duplicate form effects."
+    ],
+    [
+      [
+        732
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Protective Ward child +1 status AC matches recipient modifier; keep ally membership, emanation growth on Sustain and source-owned lifetime."
+    ],
+    [
+      [
+        741
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Calm child only implements success attack penalty, not failure emotion suppression/hostile action restriction or distinct hostility termination. Bind save degree and actual at-will spell lifetime."
+    ],
+    [
+      [
+        747
+      ],
+      "unresolved-intent",
+      "composition.transform / variant",
+      "Wild Shape links Untamed Form dynamic form choice and grant, own-attack +2 status modifier match part of parent; reconcile legacy feat access, Pest Form ten-minute vs one-minute wrapper and rank-dependent child lifetimes."
+    ],
+    [
+      [
+        751
+      ],
+      "corroborating-rule-reference",
+      "composition.derived-mutation",
+      "Raise a Shield child sets raised state for equipped unbroken shield through next turn start; corroborates raised state, retain actual shield circumstance bonus and wielding requirement in native rules."
+    ],
+    [
+      [
+        754
+      ],
+      "unresolved-intent",
+      "sense.precise-imprecise / variant",
+      "See the Unseen child sees invisibility and +2 status Perception/Will illusion bonus but lacks incorporeal-through-object perception and full disbelief check scope; reconcile ten-minute vs heightened duration."
+    ],
+    [
+      [
+        776
+      ],
+      "unresolved-intent",
+      "composition.damage-adjustment / effect.duration",
+      "Caustic Drool child +2 acid jaws damage corroborates amount but one-round turn-end default must not persist beyond current turn and damage must double on critical hit only."
+    ],
+    [
+      [
+        781
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Pest Form child BattleForm matches tiny form AC, speed, senses, skill adjustments, physical weakness and rank-four flight; preserve no Strikes restriction and choice of flying form separately."
+    ],
+    [
+      [
+        798
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.derived-mutation",
+      "Moderate Cognitive Mutagen child ten-minute item bonuses, untyped penalties, Recall Knowledge degree upgrade and reduced bulk thresholds match parent; preserve mutagen activation and exclusivity."
+    ],
+    [
+      [
+        802
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment",
+      "Heartripper Blade child +1d6 void damage on named blade against living targets for one minute corroborates first reaction's rider; preserve kill trigger, daily frequency and independent second activation."
+    ],
+    [
+      [
+        812
+      ],
+      "corroborating-rule-reference",
+      "effect.aura / effect.check-modifier",
+      "Horn of Rust child five-foot aura and +1 item AC for one minute corroborate defensive clause; retain separately start-turn slashing damage, tetanus exposure, activation and charge rules."
+    ],
+    [
+      [
+        818
+      ],
+      "unresolved-intent",
+      "composition.check-adjustment / effect.owner",
+      "Shark Tooth Charm child +1 Acrobatics Escape and degree upgrades match parent, but only modifier has removeAfterRoll; bind both to single activation check and preserve failed-check release-or-damage branch."
+    ],
+    [
+      [
+        850
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / movement.footprint",
+      "Earth Glide permits Burrow through rock at full burrow Speed without tunnel or tracks; modify actual Burrow rather than auto move."
+    ],
+    [
+      [
+        852,
+        853
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Scramble Body critical failure applies Sickened 2 and Slowed 1 only while sickened; retain dependent lifetime."
+    ],
+    [
+      [
+        856
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / composition.source-reference",
+      "Umasi Flesh Grafting ten-minute Medicine DC20 check inherits Treat Wounds outcomes and is exclusive HP recovery method; preserve graft material gate and no separate Treat Wounds activity."
+    ],
+    [
+      [
+        858,
+        859
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.counteract",
+      "Magic Aura permits disbelief only for caster using equal-or-higher-rank Detect Magic or Read Aura; does not cast either and preserves rank-nine/item-level-19 masking exclusion."
+    ],
+    [
+      [
+        860,
+        861
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Intimidating Strike melee hit dealing damage applies Frightened 1 or 2 on critical hit; not separate Demoralize check."
+    ],
+    [
+      [
+        862,
+        863,
+        864
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / composition.choice",
+      "Arcane Watch allows either Investigate or Search concurrently with Detect Magic exploration activity; not all three and not an extra combat cast."
+    ],
+    [
+      [
+        865
+      ],
+      "mechanical-dependency",
+      "composition.check-adjustment / action.subordinate",
+      "Twin Feint second of two melee Strikes against same target automatically treats target Off-Guard only for that attack; ordinary MAP remains."
+    ],
+    [
+      [
+        866
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger",
+      "Warped Terrain allows disbelief after Seek or other interacting actions; successful observer ignores illusion difficult terrain for duration, not automatic Seek."
+    ],
+    [
+      [
+        867
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Choke successful save imposes Sickened 1."
+    ],
+    [
+      [
+        868
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / vitality.recovery",
+      "Unconsciousness caused by Choke nonlethal damage triggers suffocation in 1d4+1 rounds unless moved to safety; not unconditional unconscious application."
+    ],
+    [
+      [
+        869
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Choke critical failure inherits failure but applies Sickened 2 and persistent nonlethal damage as stated, not independent extra sickness."
+    ],
+    [
+      [
+        870
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Rank-one Wand of Heal grants item-based casting of Heal; bind item rank, activation, charge/overcharge and spell mode rather than learned spell."
+    ],
+    [
+      [
+        871
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Electric Surge triggers on would-take electricity damage or targeted electricity effect, grants 12 temp HP and Quickened through next turn end, extra action only Stride, Strike or Swim."
+    ],
+    [
+      [
+        873
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / detection.observer-state",
+      "Mound requires active Seek and Perception DC22 or DC28 in forest/swamp to identify settled shambler, no automatic Seek or blanket undetected state."
+    ]
+  ]
+}

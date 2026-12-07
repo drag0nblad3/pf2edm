@@ -1,0 +1,634 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        980,
+        982
+      ],
+      [
+        983,
+        992
+      ],
+      [
+        996,
+        999
+      ],
+      [
+        1000,
+        1002
+      ],
+      [
+        1003,
+        1006
+      ],
+      [
+        1008,
+        1010
+      ],
+      [
+        1013,
+        1015
+      ],
+      [
+        1021,
+        1022
+      ],
+      [
+        1023,
+        1039
+      ],
+      [
+        1040,
+        1045
+      ],
+      [
+        1046,
+        1047
+      ],
+      [
+        1048,
+        1064
+      ],
+      [
+        1065,
+        1069
+      ],
+      [
+        1070,
+        1073
+      ],
+      [
+        1074,
+        1075
+      ],
+      [
+        1077,
+        1088
+      ],
+      [
+        1089,
+        1091
+      ],
+      [
+        1093,
+        1094
+      ]
+    ],
+    "occurrences": 168,
+    "lowOccurrences": 168,
+    "definitions": 74,
+    "groupManifestSha256": "52c34255c8af1a23ff44c25ec076f779e11071fab3134ca4f5b64aee53a4520a"
+  },
+  "decisions": [
+    [
+      [
+        980
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Celestial Flare failed basic Will save adds one-round Blinded to spirit damage for enemies in emanation; retain one-minute recharge."
+    ],
+    [
+      [
+        981
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Wolf skeleton Surge of Speed Strides three times and applies self Off-Guard until own next turn start."
+    ],
+    [
+      [
+        983,
+        997,
+        1081
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Ignore Concealed only from specified mist/fog or smoke, not arbitrary concealment."
+    ],
+    [
+      [
+        984,
+        1053
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / movement.footprint",
+      "Earth Glide permits full burrow Speed through earthen matter including rock, and metal where expressly specified, without traces; no automatic Burrow."
+    ],
+    [
+      [
+        985
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Dvorovoi Invisible within sight of bound home, with voluntary visible and selectively visible modes; preserve observer-relative choice."
+    ],
+    [
+      [
+        986,
+        1068
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / vitality.recovery",
+      "Removal of Dying from creature in sight triggers 1d6 mental damage to vermlek, not to recovering creature or on initial Dying application."
+    ],
+    [
+      [
+        987
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Weep failed Will DC20 on non-lampad hearer prevents reactions one round and Slowed 1 on next turn; distinct clocks."
+    ],
+    [
+      [
+        988
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Leaving bonded cavern range applies Sickened 1 with recovery barred, hourly failed Fortitude DC19 increases to maximum 4."
+    ],
+    [
+      [
+        989
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "After 24 hours away from cavern gain Drained 1, increase each additional 24 hours; 24-hour bonding ritual alternative."
+    ],
+    [
+      [
+        990,
+        991
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Draugr damaging Strike triggers Fortitude DC15, failure Sickened 1, critical failure 2."
+    ],
+    [
+      [
+        996
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise",
+      "Web Sense grants imprecise Tremorsense for creatures touching spider web only."
+    ],
+    [
+      [
+        998
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Owb Pact critical ritual failure Doomed 2 on all casters, not conjured owb."
+    ],
+    [
+      [
+        1000,
+        1001
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Primal Fear hit against favored game applies Frightened 1 or 2 on critical hit."
+    ],
+    [
+      [
+        1003
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Hunter Onslaught Fascinates hunter toward selected favored enemy; temp HP, damage bonus and aura share one-minute or unconsciousness lifetime."
+    ],
+    [
+      [
+        1004
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Onslaught ends if hunter or designated enemy falls Unconscious, not a new application."
+    ],
+    [
+      [
+        1005
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Crowd Control Reposition struck target within halberd reach without applying or incrementing MAP."
+    ],
+    [
+      [
+        1008
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Wave of Death applies Drained 1 to necromancer after destroying undead entities; overlap damage only once per creature."
+    ],
+    [
+      [
+        1009
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment",
+      "Master Tracker permits Track at full speed instead of ordinary travel restriction."
+    ],
+    [
+      [
+        1013
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / action.subordinate",
+      "Swig draws owned or picks up unattended bottle of Alcohol then consumes it; not arbitrary grant or separate alcohol stage application by link alone."
+    ],
+    [
+      [
+        1014
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Swig Off-Guard drawback one minute with item melee damage and fear-save bonus."
+    ],
+    [
+      [
+        1021
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Wilding Word failure applies Sickened 1 each time target damages origin, not each turn or arbitrary attack."
+    ],
+    [
+      [
+        1023,
+        1024,
+        1025
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Temporary coven grants rank-two occult innate Charm, Entangling Flora and Illusory Disguise at will, DC max(17, member spell DC); only members for pact lifetime."
+    ],
+    [
+      [
+        1026,
+        1027
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Intimidating Strike melee hit dealing damage Frightened 1 or 2 critical; no separate Demoralize."
+    ],
+    [
+      [
+        1028
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / action.reaction",
+      "Shield Warden permits raised-shield Shield Block on attack against adjacent ally, shield prevents ally damage instead of captain damage."
+    ],
+    [
+      [
+        1029
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Destructive Croak adds sonic damage twice target existing Frightened value; not new Frightened."
+    ],
+    [
+      [
+        1030,
+        1062
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Tongue hit applies Grabbed by boggard, tether instead of immobilization; retain reach boundary."
+    ],
+    [
+      [
+        1031,
+        1063
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Tongue Grab excludes Immobilized component only, not whole Grabbed or blanket condition immunity."
+    ],
+    [
+      [
+        1032,
+        1033
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Living creatures failing Frightful Moan Will DC21 become Frightened 2 or 3 critical; successful save grants one-minute ghost-specific immunity."
+    ],
+    [
+      [
+        1034,
+        1035
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Tail Strike hit triggers Will DC22; failed save Stupefied 1 one round or 2 on critical hit, success negates and grants one-minute immunity."
+    ],
+    [
+      [
+        1036,
+        1037,
+        1038
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Ahksiva adds Entangling Flora, Outcast's Curse and Wall of Thorns to coven spell access, not individual automatic casts."
+    ],
+    [
+      [
+        1040
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.transform",
+      "Wild Morph trained agile finesse claw option gated by owned Untamed Form; hand can hold items but cannot attack while holding one."
+    ],
+    [
+      [
+        1041
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.transform",
+      "Wild Morph trained 1d8 piercing jaws option gated by Insect Shape."
+    ],
+    [
+      [
+        1042
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.transform",
+      "Elemental Shape gates Wild Morph elemental resistance 5 against critical hits and precision damage."
+    ],
+    [
+      [
+        1043
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.transform",
+      "Plant Shape gates Wild Morph vines reaching ten feet or fifteen with reach weapon."
+    ],
+    [
+      [
+        1044
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.transform",
+      "Soaring Shape gates two-action Wild Morph wings with fly Speed 30, not ordinary one-action choice."
+    ],
+    [
+      [
+        1046
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Entangling Slime hit Clumsy 1 and -5 Speed for one hour or three total Interacts by target/adjacent creatures; track shared removal count."
+    ],
+    [
+      [
+        1048
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Attach makes attached midge itself Off-Guard; it moves with larger target, not target immobilization."
+    ],
+    [
+      [
+        1049
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Escape or other removal does not cause bleed; killed/pushed away after blood drain causes one bleed damage instead."
+    ],
+    [
+      [
+        1050
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Snagging Strike free-hand melee hit Off-Guard until ruffian next turn start or target leaves reach, whichever first."
+    ],
+    [
+      [
+        1051
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Slippery When Wet applies Grease behavior to four contiguous five-foot squares, not full spell cast."
+    ],
+    [
+      [
+        1052
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Jinx Gone Wrong hazard casts Jealous Hex on selected creature; use hazard origin and event, not player learned spell."
+    ],
+    [
+      [
+        1054
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.predicate",
+      "Swear Vengeance inherits rank-one Sure Strike; attacking anyone other than triggering creature ends it with no benefit."
+    ],
+    [
+      [
+        1055
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / action.subordinate",
+      "Swig Interact draws or picks up unattended Alcohol then drinks it; preserve item ownership and consumption."
+    ],
+    [
+      [
+        1056
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Alternate Swig applies Clumsy 1 one minute with item bonuses, not Off-Guard variant."
+    ],
+    [
+      [
+        1057
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Petrify affects flesh golem normally despite other immunity; not blanket immunity bypass or auto cast."
+    ],
+    [
+      [
+        1058
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Old Bones applies Fatigued when more than one Fly action in round, Speed Surge counts as one; separate end-turn fall rule."
+    ],
+    [
+      [
+        1059
+      ],
+      "mechanical-constraint",
+      "composition.predicate / detection.observer-state",
+      "Baleful Blade tests target currently affected by Bane, not new casting of Bane."
+    ],
+    [
+      [
+        1060
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Bane-affected creature Off-Guard only relative to Gwibble, not universal condition."
+    ],
+    [
+      [
+        1061
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Screaming Skull owner Blinded until thrown skull returns at next turn start; subordinate ranged jaws and Demoralize separate."
+    ],
+    [
+      [
+        1065
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Fire-eye zombie Blinded while launched eye remains out, remove when restored."
+    ],
+    [
+      [
+        1066
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Combat Grab free-hand melee Strike hit Grabs target in free hand, no extra Grapple check."
+    ],
+    [
+      [
+        1067
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Burning Grasp initial fire damage and end-turn fire only while target remains Grabbed by originating efreeti."
+    ],
+    [
+      [
+        1070
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.transform",
+      "Secret Page casting permits Scholar to immerse in text and change message, Dismiss exits adjacent with Deception initiative if beginning combat."
+    ],
+    [
+      [
+        1071
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Destroying immersed text reappears Scholar adjacent and applies Stunned 1, not on normal exit."
+    ],
+    [
+      [
+        1072,
+        1090
+      ],
+      "mechanical-constraint",
+      "sense.precise-imprecise / composition.predicate",
+      "Entropy Sense cannot detect creatures protected by Veil of Privacy or equivalent divination/prediction shielding; no spell cast or global invisibility."
+    ],
+    [
+      [
+        1074
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Consume Lightning grants storm bear Quickened one round; preserve electricity event and owner timing."
+    ],
+    [
+      [
+        1077
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.spawn",
+      "Humanoid slain by ragewight claw rises after 1d4 rounds as controlled spawn Clumsy 2; creator death restores autonomy and abilities and removes Clumsy."
+    ],
+    [
+      [
+        1078
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Furious Grab performs Athletics Grapple check on triggering target, not unconditional Grab."
+    ],
+    [
+      [
+        1079,
+        1080
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Filthy Burn qualifying Strike inflicting persistent fire applies Sickened 1 or 2 critical, floor 1 while same attack's fire persists, ends when it stops."
+    ],
+    [
+      [
+        1082
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Kneecapper Acrobatics vs triggering creature Reflex DC success knocks Prone; not automatic."
+    ],
+    [
+      [
+        1083
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Forest rot taking fire damage gains Slowed 1 until own turn end."
+    ],
+    [
+      [
+        1084
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Umbral Shroud grants Concealed in bright light even against creatures seeing clearly at those light levels."
+    ],
+    [
+      [
+        1085,
+        1093
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Blood Drain Drained 1 on drained creature until any healing, not ordinary fixed-duration recovery only."
+    ],
+    [
+      [
+        1086
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Shadowcloak Concealed one minute or sunlight exposure; cannot use this concealment to Hide/Sneak because location obvious."
+    ],
+    [
+      [
+        1087
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.spawn",
+      "Shadow Double inherits Mirror Image behavior with one image on nearest eligible ally within 60 feet, minute or destroyed/disabled expiry and max three doubles."
+    ],
+    [
+      [
+        1089
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Disorienting Shot crossbow hit Off-Guard until Revinus next turn start; required followup Stride separate."
+    ]
+  ]
+}
