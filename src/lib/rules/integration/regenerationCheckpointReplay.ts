@@ -91,21 +91,38 @@ export function replayRegenerationCheckpoint(
  if(!roster.length||initialActors.some(a=>a.regenerationState))fail('requires independent encounter-start state');
  let current:Snapshot={state:structuredClone([...initialActors]),receipts:[],revision:0};
  let owner=roster[0],round=1;
- const authority=()=>projectRegenerationReceiptClock(encounterId,roster,grants,current,owner,round);
- const geometryFor=():NativeTurnGeometry=>({...geometry,turnOwnerId:owner,round,encounterId,regeneration:authority()});
+ let clock=projectRegenerationReceiptClock(encounterId,roster,grants,current,owner,round);
+ const rosterKey=JSON.stringify([...roster].sort());
+ const geometryFor=():NativeTurnGeometry=>({...geometry,turnOwnerId:owner,round,encounterId,regeneration:clock});
  for(const receipt of saved.receipts){
   const result=replayAction(current,receipt.request,replayBinding(receipt.request,geometryFor(),ground),receipt.randomDraws,receipt.decisions??[]);
   if((result.status!=='completed'&&result.status!=='disrupted')||!same(result.receipt,receipt))fail('native receipt differs from replay');
   current=result.snapshot;
+  // Initiative order is the output of the actual native settlement, not
+  // reconstructed from unverified saved events. Reordering is allowed;
+  // creating/removing a primary slot still requires lifecycle ownership.
+  if(JSON.stringify(current.state.filter(a=>!a.masterCombatantId).map(a=>a.id).sort())!==rosterKey)fail('primary roster changed');
   if(receipt.request.actionId===END_TURN){
-   const changes=receipt.changes.filter(c=>c.type==='lifecycle.turn-boundary');
+   const changes=result.receipt.changes.filter(c=>c.type==='lifecycle.turn-boundary');
    if(changes.length!==1)fail('missing native boundary receipt');
    const next=current.state[Number(changes[0].data.nextIndex)];
-   if(!next||typeof changes[0].data.nextRound!=='number')fail('invalid next initiative');
-   owner=next.id;round=Number(changes[0].data.nextRound);
+   const nextRound=changes[0].data.nextRound;
+   if(!next||next.defeated||next.masterCombatantId||typeof nextRound!=='number'||!Number.isSafeInteger(nextRound)||nextRound<round||nextRound>round+1||!result.receipt.events.some(e=>e.type==='turn.start'&&e.actorId===next.id&&e.data.round===nextRound))fail('invalid next initiative');
+   // The replayed turn resolver ran the existing ordered lifecycle,
+   // including any Dying initiative shift and skipped recipient slots.
+   // Consume only its freshly computed clock, never the saved receipt.
+   const rows=changes[0].data.regenerationClock;
+   if(!Array.isArray(rows)||rows.length!==clock.recipientTurnIndices.size)fail('invalid replayed regeneration clock');
+   const indices=new Map<string,number>();
+   for(const row of rows as unknown as {actorId:string;turn:number}[]){
+    const before=clock.recipientTurnIndices.get(row.actorId);
+    if(before===undefined||indices.has(row.actorId)||!Number.isSafeInteger(row.turn)||row.turn<before||row.turn>before+1)fail('invalid replayed recipient clock');
+    indices.set(row.actorId,row.turn);
+   }
+   clock={...clock,recipientTurnIndices:indices};
+   owner=next.id;round=nextRound;
   }
  }
- const clock=authority();
  if(owner!==savedOwnerId||round!==savedRound||!same(current.state,saved.state))fail('committed state differs from replay');
  const committed=states(current.state);
  let pending:ReadonlyMap<string,RegenerationActorState>|undefined;

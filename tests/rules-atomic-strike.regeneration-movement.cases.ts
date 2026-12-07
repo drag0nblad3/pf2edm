@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import type {Combatant,GridTile} from '../src/types/pf2e';
-import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {hero,enemy,foe,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
@@ -67,3 +68,31 @@ import {hero,enemy,foe,geometry} from './rules-atomic-strike.core-reactions-chec
  assert.equal(restore(plain.snapshot).committed.size,0);
 }
 console.log('Native regeneration movement hazard, immunity, Reactive Strike and pending authority replay passed.');
+
+
+// A native damage transaction can move a knocked-out PC immediately before
+// the current owner. Replay uses that actually settled order, not the initial
+// index list or an untrusted initiative event in the saved history.
+{
+ const encounter={...geometry.encounter,id:'regen-initiative-shift'};
+ const attacker={...enemy,currentHp:100,maxHp:100};
+ const knocked={...hero,currentHp:1,maxHp:100};
+ const recipient={...enemy,id:'regen-other',x:5,y:5,currentHp:50,maxHp:100};
+ const grant={recipientId:recipient.id,sourceId:'fixture:initiative-shift',amount:5,deactivationTypes:['fire'],activation:'active' as const};
+ const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[recipient.id,0]])};
+ const ground={...geometry,encounter,strike:{...geometry.strike,encounter,turnOwnerId:attacker.id,regeneration:authority}};
+ const initial=initialCombatantSnapshot([attacker,knocked,recipient]);
+ const hit=dispatchCombatAction(initial,strikeRequest('regen-initiative-hit',attacker.id,knocked.id,'sword'),0,ground,new SeededRandom(42));
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ assert.deepEqual(hit.snapshot.state.map(a=>a.id),[knocked.id,attacker.id,recipient.id]);
+ assert.ok(hit.snapshot.state[0].conditions.some(c=>c.name==='Dying'));
+ const replay=(s:typeof initial,owner:string,round:number)=>replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},s,owner,round,ground);
+ assert.equal(replay(hit.snapshot,attacker.id,1).recipientTurnIndices.get(recipient.id),0);
+ const end=executeEndTurn(hit.snapshot,endTurnRequest('regen-initiative-end',attacker.id),{turnOwnerId:attacker.id,round:1,encounterId:encounter.id,regeneration:authority},hit.snapshot.revision,new SeededRandom(2));
+ assert.equal(end.status,'completed',JSON.stringify(end));
+ assert.equal(end.snapshot.state[2].currentHp,55);
+ assert.equal(replay(end.snapshot,recipient.id,1).recipientTurnIndices.get(recipient.id),1);
+ const changed={...end.snapshot,state:[...end.snapshot.state].reverse()};
+ assert.throws(()=>replay(changed,recipient.id,1),/committed state differs/);
+}
+console.log('Regeneration checkpoint replay preserves independently settled Dying initiative reorder.');
