@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {StateChange,RuleSource} from '../core/contracts';
 import {temporaryImmunityActivity,grantTemporaryImmunity,type ImmunityBinding} from '../effects/temporaryImmunity';
 import type {DurationClockContext,EffectDuration} from '../effects/durations';
-import {ownsAncestryFeat} from '../../ancestryFeatEffects';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 
 export const SOURCE_IMMUNITY_EFFECT='source.immunity';
 export const GOBLIN_SONG_IMMUNITY='feats:QZb0Utg0WFPf2Qg0';
@@ -11,6 +11,16 @@ const policies:ReadonlyMap<string,{seconds:number;ancestry:string;name:string}>=
  [GOBLIN_SONG_IMMUNITY,{seconds:3600,ancestry:'goblin',name:'Goblin Song'}],
  [CRINGE_IMMUNITY,{seconds:86400,ancestry:'kobold',name:'Cringe'}],
 ]);
+/** Preserve acquisition prerequisites; use pinned identity rather than names. */
+export function ownsSourceImmunity(actor:Combatant,sourceId:string):boolean{
+ const policy=policies.get(sourceId);
+ return !!policy&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([policy.ancestry],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=actor.level&&
+   (f.sourceLink?f.sourceLink.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&
+     f.sourceLink.documentId===sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===sourceId):
+    f.publishedFeatSourceId?f.publishedFeatSourceId===sourceId:f.id===sourceId||'feats:'+f.id===sourceId));
+}
 const binding=(sourceId:string):ImmunityBinding=>({sourceId,scope:'same-caster'});
 /** Unknown clock or malformed matching record cannot authorize repeat exposure. */
 export function sourceImmunityBlocks(target:Combatant,sourceId:string,originId:string,clock?:DurationClockContext):boolean{
@@ -38,7 +48,7 @@ export function applySourceImmunity(state:readonly Combatant[],change:StateChang
   d.originId===change.entityId||typeof d.encounterId!=='string'||
   d.nowSeconds!==undefined&&typeof d.nowSeconds!=='number')throw Error('Invalid source immunity receipt');
  const origin=state.find(c=>c.id===d.originId),target=state.find(c=>c.id===change.entityId);
- if(!origin||!target||!ownsAncestryFeat(origin,p.ancestry,p.name))throw Error('Unbound immunity source or target');
+ if(!origin||!target||!ownsSourceImmunity(origin,change.source.id))throw Error('Unbound immunity source or target');
  const clock=checkedClock({encounterId:d.encounterId,nowSeconds:d.nowSeconds as number|undefined});
  const expires=clock.nowSeconds===undefined?undefined:clock.nowSeconds+p.seconds;
  if(expires!==undefined&&!Number.isSafeInteger(expires))throw Error('Invalid immunity expiry');

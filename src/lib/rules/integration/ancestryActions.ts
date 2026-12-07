@@ -14,7 +14,7 @@ import { explicitConditionImmunity, explicitEffectTraitImmunities } from './crea
 import { activityChildInvocation, movementChildFacts } from './activityChild';
 import { planGroundMovement, type GroundGeometry, type GroundPlan } from './groundMovement';
 import type { StrikeGeometry } from './atomicStrike';
-import {GOBLIN_SONG_IMMUNITY,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
+import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance, guidanceBonus } from '../../playerRules';
 import { graspingReachWeaponEligible, ownsAncestryFeat } from '../../ancestryFeatEffects';
 
@@ -98,7 +98,7 @@ export function goblinSongMaxTargets(actor: Pick<Combatant, 'skillRanks'>): numb
 
 function goblinSongIssues(state: readonly Combatant[], actorId: string, targetIds: readonly string[], geometry: StrikeGeometry): string | undefined {
   const actor = find(state, actorId);
-  if (!actor || geometry.turnOwnerId !== actor.id || !ownsAncestryFeat(actor, 'goblin', 'Goblin Song'))
+  if (!actor || geometry.turnOwnerId !== actor.id || !ownsSourceImmunity(actor,GOBLIN_SONG_IMMUNITY))
     return 'Goblin Song requires an eligible Goblin actor on their own turn';
   if (
     combatActionRestrictions(actor, { id: GOBLIN_SONG, traits: ['auditory', 'concentrate'] }).length ||
