@@ -23,7 +23,7 @@ export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encount
  if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.reload!==0||w.loaded!==true||
     w.propertyRunes.length||w.attackEffects?.length)return false;
  const placements=encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
- if(placements.length!==1||!placements[0].compendiumId)return false;
+ if(placements.length!==1||!placements[0].compendiumId||!Array.isArray(placements[0].weapons))return false;
  const placement=placements[0],root=lookupCreature(placement.compendiumId!);
  if(!root||a.id!=='comb-en-'+placement.id+'-'+encounter.enemies.indexOf(placement))return false;
  const rows=root.strikes.filter(s=>s.id===w.id),owned=a.weapons.filter(s=>s.id===w.id),placed=placement.weapons.filter(s=>s.id===w.id);
@@ -31,7 +31,7 @@ export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encount
  const source=rows[0];
  const same=(other:typeof source|WeaponAttack)=>other.id===source.id&&other.name===source.name&&
   other.isRanged===source.isRanged&&other.reload===source.reload&&other.rangeIncrementFt===source.rangeIncrementFt&&other.reachFt===source.reachFt&&
-  other.attackBonus===source.attackBonus&&other.damageDice===source.damageDice&&other.damageDie===source.damageDie&&other.damageBonus===source.damageBonus&&other.damageType===source.damageType&&
+  other.attackAttribute===source.attackAttribute&&other.attackBonus===source.attackBonus&&other.damageDice===source.damageDice&&other.damageDie===source.damageDie&&other.damageBonus===source.damageBonus&&other.damageType===source.damageType&&
   JSON.stringify([...other.traits].sort())===JSON.stringify([...source.traits].sort())&&
   JSON.stringify(other.damageComponents?.map(p=>[p.formula,p.type,p.category??null]))===JSON.stringify(source.damageComponents.map(p=>[p.formula,p.type,p.category??null]))&&
   JSON.stringify(other.attackEffects??[])===JSON.stringify(source.attackEffects);
