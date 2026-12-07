@@ -23,7 +23,10 @@ const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;tar
  {name:'Acidic Burst',id:'spells:rnNGALRtsjspFTws',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane',emanation:true}
 ];
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
-const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',5),attachCompanion:false});
+// This is an explicit prepared-slot fixture, not a class acquisition test.
+// A recommended Wizard can own a Familiar feat even with attachCompanion off;
+// isolate the four intended actors rather than silently ignoring area recipients.
+const sheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',5),attachCompanion:false}),companions:[]};
 let journeys=0;
 for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
  const level=2*rank-1,base=resolveSpellEntry(test.name,test.baseRank,test.tradition,level);
@@ -33,13 +36,19 @@ for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
   instantiateCreature({compendiumId:wolf.id,id:'peer',spawnX:test.emanation?1:test.targetX+1,spawnY:test.emanation?2:1}),
   instantiateCreature({compendiumId:wolf.id,id:'outside',spawnX:9,spawnY:9})]};
  const actors=initializeCombatants([sheet],encounter,[]).map(a=>a.side==='pc'?{...a,level,spellcasters:[profile],conditions:[],feats:[],actionsRemaining:3}:{...a,currentHp:1000,maxHp:1000,tempHp:0,saves:{...a.saves,reflex:7},conditions:[],reactionAvailable:false});
+ assert.equal(actors.length,4,`${test.name} rank ${rank}: fixture participant count`);
+ const expectedIds=actors.filter(a=>a.side==='enemy'&&['target','peer'].includes(a.sourceEnemyId??'')).map(a=>a.id).sort();
+ assert.equal(expectedIds.length,2);
  const caster=actors.find(a=>a.side==='pc')!;const option=buildCastOptions(caster).find(o=>o.spell.name===test.name&&o.defaultRank===rank&&o.kind==='prepared')!;
  assert.ok(option?.usable);assert.equal(reviewedAtomicDirectSaveSource(option.spell,level),test.id);
  assert.equal(option.spell.damageFormula,test.count(rank)+'d'+test.sides);
  const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const};
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
  const request:ActionRequest|undefined=areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.emanation?undefined:test.targetX===7?{x:7,y:1}:{x:4,y:1},actors,option.spell,g);
- assert.ok(request);assert.equal(request.targetIds.length,2);assert.ok(!request.targetIds.includes(caster.id));
+ assert.ok(request,`${test.name} rank ${rank}: missing area plan`);
+ assert.deepEqual([...request.targetIds].sort(),expectedIds,`${test.name} rank ${rank}: exact area recipients; actors=${JSON.stringify(actors.map(a=>({id:a.id,x:a.x,y:a.y,size:a.size})))}`);
+ assert.ok(!request.targetIds.includes(caster.id));
+ assert.equal(previewDirectSaveSpell(initialCombatantSnapshot(actors),{...request,targetIds:request.targetIds.slice(1)},g).allowed,false,'Missing area recipient must reject');
  if(test.emanation){assert.equal(request.choices?.aimX,undefined);assert.equal(areaSaveSpellRequest('invalid-aim',selection,{x:1,y:1},actors,option.spell,g),undefined);const forged={...request,targetIds:[...request.targetIds,caster.id]};assert.equal(previewDirectSaveSpell(initialCombatantSnapshot(actors),forged,g).allowed,false);}
  const initial=initialCombatantSnapshot(actors);
  assert.equal(canRouteDirectSaveSpell(initial,request,g,option.spell),true,JSON.stringify(previewDirectSaveSpell(initial,request,g)));
