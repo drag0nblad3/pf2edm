@@ -1,3 +1,4 @@
+import {publishedManeuverWeapon} from './publishedManeuverSources';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {strikeFollowupEffect,pronePolicy} from './strikeFollowupDefinitions';
@@ -40,7 +41,7 @@ export function reviewedDireWolfJaws(actor:Combatant,w:WeaponAttack):boolean{
  actor.weapons.filter(v=>v.id===DIRE_WOLF_JAWS_ID).length===1&&w.id===DIRE_WOLF_JAWS_ID&&!w.isRanged&&w.reachFt===10&&w.damageType==='piercing'&&w.damageDice===1&&w.damageDie===10&&w.traits.length===2&&w.traits.includes('reach-10')&&w.traits.includes('unarmed')&&w.attackEffects?.length===2&&w.attackEffects.includes('grab')&&w.attackEffects.includes('knockdown');
 }
 export function reviewedWolfJaws(actor:Combatant,w:WeaponAttack):boolean{
- return reviewedDireWolfJaws(actor,w)||owned(actor,wolfRootId)&&actor.abilities?.filter(a=>a.name==='Knockdown'&&a.actions===1&&a.description===prefix+'[Reference: Knockdown]'&&a.traits?.length===0).length===1&&
+ return publishedManeuverWeapon(actor,w,'knockdown')||reviewedDireWolfJaws(actor,w)||owned(actor,wolfRootId)&&actor.abilities?.filter(a=>a.name==='Knockdown'&&a.actions===1&&a.description===prefix+'[Reference: Knockdown]'&&a.traits?.length===0).length===1&&
  actor.weapons.filter(v=>v.id==='NX0owCPUZbsVJ4az').length===1&&w.id==='NX0owCPUZbsVJ4az'&&!w.isRanged&&w.reachFt===5&&w.damageType==='piercing'&&w.damageDice===1&&w.damageDie===6&&w.traits.length===1&&w.traits[0]==='unarmed'&&w.attackEffects?.length===1&&w.attackEffects[0]==='knockdown';
 }
 export const WOLF_KNOCKDOWN='creature:wolf-knockdown';
@@ -49,8 +50,8 @@ export const wolfKnockdownDefinition:ActionDefinition={id:WOLF_KNOCKDOWN,source,
 export function wolfKnockdownRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:WOLF_KNOCKDOWN,targetIds:[targetId]};}
 export function wolfKnockdownIssue(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry):string|undefined{
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===a.lastStrikeHit?.weaponId);
- if(!a||!t||!w||!reviewedWolfJaws(a,w)||a.lastStrikeHit?.targetId!==t.id||g.turnOwnerId!==a.id||t.side==='enemy'||t.defeated||t.currentHp<=0||hasCondition(t,'Prone'))return 'Requires the exact preceding successful Wolf Jaws Strike';
- if(cannotAct(a)||combatActionRestrictions(a,{id:'trip',traits:['attack']}).length||!Number.isFinite(a.skills.athletics)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Wolf cannot attempt Knockdown';
+ if(!a||!t||!w||!reviewedWolfJaws(a,w)||a.lastStrikeHit?.targetId!==t.id||g.turnOwnerId!==a.id||t.side==='enemy'||t.defeated||t.currentHp<=0||hasCondition(t,'Prone'))return 'Requires an exact reviewed preceding successful Knockdown Strike';
+ if(cannotAct(a)||combatActionRestrictions(a,{id:'trip',traits:['attack']}).length||!Number.isFinite(a.skills.athletics)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Creature cannot attempt Knockdown';
  // Knockdown uses Trip, including its maximum target-size restriction.
  if(creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return 'Unsupported Knockdown geometry or linked HP';
  if(!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Prone'}))return 'Target cannot be tripped';

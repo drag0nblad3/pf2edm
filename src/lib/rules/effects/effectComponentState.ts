@@ -22,8 +22,41 @@ export interface EffectComponentBinding<S> extends Omit<EffectComponentState,'va
   * validated native transaction history. Never adopt the saved component. */
  derive(snapshot:RuleSnapshot<S>):Json;
 }
+/** A parent family reconstructed from independent history, rather than
+ * saved actor modifiers. Its derive method must census ended instances too. */
+export interface EffectComponentCensus<S>{
+ readonly kind:string;
+ derive(snapshot:RuleSnapshot<S>):{readonly groups:readonly EffectGroup[];readonly bindings:readonly EffectComponentBinding<S>[]};
+}
 export interface EffectComponentCheckpointAuthority<S> {
  readonly components:readonly EffectComponentBinding<S>[];
+ readonly censuses?:readonly EffectComponentCensus<S>[];
+}
+/** Map historical receipt families to independent census owners. Keep the
+ * mapping here so the codec and pending guard cannot drift. */
+const historicalCensuses:Readonly<Record<string,string>>={
+ 'affliction.exposure':'affliction-stage','affliction.stage':'affliction-stage'
+};
+export function isEffectComponentReceiptType(type:string):boolean{
+ return type==='effect.target-outcome'||Object.hasOwn(historicalCensuses,type);
+}
+export function validateEffectCheckpointInventory<S>(snapshot:RuleSnapshot<S>,nativeGroups:readonly EffectGroup[],saved:readonly EffectComponentState[]|undefined,authority?:EffectComponentCheckpointAuthority<S>):void{
+ const types=snapshot.receipts.flatMap(r=>r.changes.map(c=>c.type)).filter(isEffectComponentReceiptType);
+ if(snapshot.pending&&(saved?.length||snapshot.pending.changes?.some(c=>isEffectComponentReceiptType(c.type))))throw Error('Pending composed effects require working component authority');
+ if(saved===undefined&&!authority&&!types.length)return;
+ if(!authority||!Array.isArray(saved)||!Array.isArray(authority.components)||authority.censuses!==undefined&&!Array.isArray(authority.censuses))throw Error('Effect checkpoint requires authoritative component inventory');
+ const byKind=new Set<string>(),groups=[...nativeGroups],bindings=[...authority.components];
+ for(const census of authority.censuses??[]){
+  if(!census||!isNonemptyString(census.kind)||typeof census.derive!=='function'||byKind.has(census.kind))throw Error('Invalid or duplicate component census');
+  byKind.add(census.kind);
+  const derived:ReturnType<EffectComponentCensus<S>['derive']>=census.derive(snapshot);
+  if(!Array.isArray(derived.groups)||!Array.isArray(derived.bindings)||derived.bindings.some((b:EffectComponentBinding<S>)=>b.kind!==census.kind||!derived.groups.some((g:EffectGroup)=>g.id===b.groupId))||
+     derived.groups.some((g:EffectGroup)=>!derived.bindings.some((b:EffectComponentBinding<S>)=>b.groupId===g.id)))throw Error('Incomplete derived component parent inventory');
+  groups.push(...derived.groups);bindings.push(...derived.bindings);
+ }
+ if(types.some(type=>Object.hasOwn(historicalCensuses,type)&&!byKind.has(historicalCensuses[type])))throw Error('Missing historical effect component census');
+ if(bindings.some(b=>Object.values(historicalCensuses).includes(b.kind)&&!byKind.has(b.kind)))throw Error('Unbound historical component family');
+ validateEffectComponentState(snapshot,groups,saved,{components:bindings});
 }
 const key=(c:Omit<EffectComponentState,'value'>)=>JSON.stringify([c.groupId,c.componentId]);
 const text=isNonemptyString;

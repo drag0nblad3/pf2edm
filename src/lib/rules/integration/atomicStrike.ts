@@ -9,7 +9,8 @@ import {projectBeforeRollContributions} from '../core/beforeRollContributions';
 import type {RuntimeContribution} from '../core/runtimeOwnership';
 import type {RuntimeToggle} from '../core/runtimeRollOptions';
 import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephemeralModifiers';
-import {normalizeTraits} from '../traits/traitRegistry';
+import {supportedStrikeTraits,publishedRangedTraitAuthority} from './strikeTraitAdmission';
+import {isPublishedReloadWeaponId,publishedReloadBinding,publishedReloadStrikeIssue} from './publishedReloadStock';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {kroothTailRestricted,reviewedKroothTail,painFrenzyActive} from './krooth';
@@ -21,7 +22,7 @@ import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,spendGuardBolt,npcRangedThreat} from './guardWeapons';
 import {DOCKHAND_BOTTLE_ID,ORC_JAVELIN_ID,SCAVENGER_DAGGER_ID,isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,spendCarriedThrow} from './dockhandBottle';
-import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
+import {strikeDamageSource,shadowStrikeLight,hasMeleeDamageContextTrait,meleeDamageContextSupported} from './strikeDamageSource';
 import {combatLightsForState,isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
 import {reviewedGrabWeapon} from './monsterGrab';
@@ -129,35 +130,26 @@ export function exactingStrikeAvailable(actor:Combatant):boolean{
 }
 
 export const strikeSource:RuleSource={id:STRIKE,kind:'basic',name:'Strike'};
+import type {ReviewedStrikeRiderAuthority} from './reviewedStrikeRiders';
 export interface StrikeGeometry {
  encounter:Parameters<typeof getTargetVisibilityState>[2];
  tileMap:Parameters<typeof getTargetVisibilityState>[3];
  lightSources:Parameters<typeof getTargetVisibilityState>[4];
  darknessZones:Parameters<typeof getTargetVisibilityState>[5];
  round:number;turnOwnerId:string;
- /** Trusted game time at the beginning of the current round, when available. */
+ /** Current round start time. */
  nowSeconds?:number;
- /** Only the combined aura encounter owner supplies this validated inventory. */
+ /** Independently validated aura inventory. */
  reviewedAuras?:ReviewedAuraAuthority;
- /** Trusted board opt-in for ordinary Strike only; legacy effect lifetime
-  * ownership is unchanged and cannot be mixed with reviewed aura authority. */
+ /** Ordinary legacy projection only, never with reviewed auras. */
  legacyDynamicStrike?:boolean;
- /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
  /** Independent encounter authority, never stored in an action request. */
  regeneration?:RegenerationDamageAuthority;
+ reviewedStrikeRiders?:ReviewedStrikeRiderAuthority;
 }
-/** Capability allowlist, not a second spelling parser. Restrict expansion to
- * traits already consumed by the native Strike path. Geometry traits retain
- * their existing narrower admission until their projections are reconciled. */
-const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','volley','versatile']);
-export function supportedStrikeTraits(raw:readonly string[]):boolean{
- const set=normalizeTraits(raw,'weapon');
- if(set.conflicts.length)return false;
- return set.inputs.every(t=>strikeProfileTraits.has(t.id)?t.status==='recognized':
- /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
-}
+export {supportedStrikeTraits} from './strikeTraitAdmission';
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
 function strikeEffectClock(state:readonly Combatant[],g:StrikeGeometry){
  if(g.reviewedAuras){
@@ -168,13 +160,11 @@ function strikeEffectClock(state:readonly Combatant[],g:StrikeGeometry){
  return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
 }
 export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction:reactive-shield');
-/** Explicit pilot capability gate. Unhandled choice windows, traits, and
- * critical specializations cannot silently disappear. This is not the
- * live-board ownership switch. */
+/** Fail closed on unsupported Strike mechanics. */
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false,actionId=STRIKE,individualDamageWindow=false):string[]{
  const regenerationIssue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
  if(regenerationIssue)return [regenerationIssue];
- if(geometry.regeneration?.grants.length&&(geometry.legacyDynamicStrike||geometry.reviewedAuras))return ['Regeneration Strike authority requires native damage settlement'];
+ if(geometry.regeneration?.grants.length&&(geometry.legacyDynamicStrike||geometry.reviewedAuras||geometry.reviewedStrikeRiders))return ['Regeneration Strike authority requires native damage settlement'];
  if(geometry.legacyDynamicStrike&&(geometry.reviewedAuras||mode!=='ordinary'||actionId!==STRIKE))return ['Legacy dynamic projection is restricted to ordinary Strike'];
  if(hasLegacyDynamicEffects(state)&&!geometry.legacyDynamicStrike)return ['Legacy dynamic combat projection requires explicit Strike authority'];
  if(geometry.reviewedAuras&&(mode!=='ordinary'||actionId!==STRIKE||geometry.defensiveWindows||geometry.outcomeWindows))return ['Aura Strike requires uninterrupted ordinary transaction'];
@@ -184,6 +174,8 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
+ const reloadBinding=publishedReloadBinding(a,w.id);
+ if(a.side==='enemy'&&isPublishedReloadWeaponId(w.id)&&(!reloadBinding||mode!=='ordinary'||actionId!==STRIKE||geometry.legacyDynamicStrike||publishedReloadStrikeIssue(a,w,{encounterId:geometry.encounter.id,round:geometry.round},geometry.encounter)))return ['Published ammunition or grip unavailable'];
  if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
  if(actionId===UNITED_ASSAULT&&(mode!=='ordinary'||!unitedAssaultAvailable(a)||geometry.turnOwnerId!==a.id))return ['United Assault requires acquired feat and unused Flourish on own turn'];
@@ -196,9 +188,11 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
  if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
  if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid))return ['Reaction unavailable'];
- if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
- if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!supportedStrikeTraits(w.traits))return ['Unsupported weapon trait'];
+ const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
+ if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!riderCovered)||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
+ if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id)||!!reloadBinding)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!reloadBinding&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,geometry.encounter)))return ['Unsupported weapon trait'];
+ if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return ['Mixed or conflicting melee damage source traits require packet ownership'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForStrike(a,t.id,w)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
@@ -214,8 +208,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-/** Trusted effect execution after ordinary action cost was paid; a reaction
- * uses the identical calculation, with its own debit and no MAP. */
+/** Shared paid Strike calculation; reactions have their own debit. */
 export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
@@ -302,6 +295,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
  if(vicious||instance.actionId===UNITED_ASSAULT)append('strike.flourish',attacker.id,{});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
+ if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
  if(isReviewedThrownWeaponId(weaponId))append(weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  append('strike.consume',attacker.id,{devised:devisedForStrike(attacker,targetId,weapon)!==undefined,weaponId,reload:weapon.reload>0,targetId,ranged:weapon.isRanged,...(countsAsWeaponStrike(weapon)?{weaponStrikeRound:geometry.round}:{})});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
@@ -354,16 +348,14 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
 }
 
-/** Re-evaluate against the final AC (or a replacement natural roll) without
- * reselecting or re-consuming the action's scoped contributions. */
+/** Reuse scoped contributions when re-evaluating AC or a roll. */
 export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'>){
  const total=plan.natural+plan.bonus;
  const rawDegree=evaluateCheckDegree(plan.natural,total,plan.ac);
  return {nat:plan.natural,total,rawDegree,...applyDegreeAdjustments(rawDegree,plan.degreeAdjustments)};
 }
 
-/** Settlement uses the saved pre-consumption attacker/target inputs, so an
- * outcome window never pays again, repeats fortune, or loses a damage rider. */
+/** Reuse pre-consumption inputs across outcome windows. */
 export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,deferDamage=true){
  const {attacker,target,weaponId,map,useInt,ac}=plan,targetId=target.id;
  const weapon=attacker.weapons.find(w=>w.id===weaponId);
@@ -393,8 +385,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
       working=applyStrikeChange(working,rider);changes.push(rider);
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
-    // Optional movement deliberately remains adjudicated; do not silently
-    // shove/pull a creature or charge another action for the optional rider.
+    // Optional movement remains manual.
   }
   if(hit){
    const critical=check.degree==='criticalSuccess';
@@ -435,7 +426,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)})};
+   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)})};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical,weaponDiceOverrideIds:json(damage.weaponDiceOverrideIds),damageAlterationTrace:json(damage.damageAlterationTrace??[])}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration);

@@ -49,7 +49,10 @@ export function campaignElapsedSeconds(campaign:Pick<CampaignState,'completedSes
 }
 /** Consumers may dispatch this only at their committed native boundary. No
  * event is fabricated for absent authority or a reversed session clock. */
-export function campaignElapsedEvent(campaign:Pick<CampaignState,'completedSessions'|'activeSessionId'>,active:{sessionId:string;clock:Pick<RestClock,'totalMinutes'>},previousSeconds:number):Extract<DurationEvent,{kind:'time'}>|undefined{
+export function campaignElapsedEvent(campaign:Pick<CampaignState,'completedSessions'|'activeSessionId'>,active:{sessionId:string;clock:Pick<RestClock,'totalMinutes'>}|undefined,previousSeconds:number):Extract<DurationEvent,{kind:'time'}>|undefined{
+ // A completed-session-only ledger is authoritative during downtime, not
+ // while an active session exists but its clock is missing.
+ if(!active&&campaign.activeSessionId)return;
  const nowSeconds=campaignElapsedSeconds(campaign,active);
  if(!nonnegative(previousSeconds)||nowSeconds===undefined||nowSeconds<previousSeconds)return;
  return {kind:'time',nowSeconds};

@@ -79,7 +79,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
     const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost,weapon.isRanged?0:sizeMeleeDamageBonus(attacker));
-    const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
+    const dmgStatusPen = !weapon.isRanged || isThrown || traitsLower.includes('propulsive') ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const damageModifiers=stackModifiers([
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
