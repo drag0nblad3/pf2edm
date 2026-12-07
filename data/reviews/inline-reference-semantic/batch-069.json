@@ -1,0 +1,1487 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        9000,
+        9002
+      ],
+      [
+        9017,
+        9019
+      ],
+      [
+        9034,
+        9036
+      ],
+      [
+        9038,
+        9040
+      ],
+      [
+        9048,
+        9049
+      ],
+      [
+        9055,
+        9056
+      ],
+      [
+        9057,
+        9059
+      ],
+      [
+        9071,
+        9074
+      ],
+      [
+        9080,
+        9081
+      ],
+      [
+        9088,
+        9090
+      ],
+      [
+        9094,
+        9096
+      ],
+      [
+        9101,
+        9102
+      ],
+      [
+        9113,
+        9115
+      ],
+      [
+        9116,
+        9117
+      ],
+      [
+        9126,
+        9127
+      ],
+      [
+        9129,
+        9130
+      ],
+      [
+        9140,
+        9141
+      ],
+      [
+        9151,
+        9152
+      ],
+      [
+        9159,
+        9161
+      ],
+      [
+        9175,
+        9176
+      ],
+      [
+        9179,
+        9180
+      ],
+      [
+        9184,
+        9185
+      ],
+      [
+        9198,
+        9200
+      ],
+      [
+        9209,
+        9210
+      ],
+      [
+        9217,
+        9218
+      ],
+      [
+        9225,
+        9226
+      ],
+      [
+        9228,
+        9229
+      ],
+      [
+        9231,
+        9232
+      ],
+      [
+        9235,
+        9241
+      ],
+      [
+        9259,
+        9260
+      ],
+      [
+        9264,
+        9266
+      ],
+      [
+        9267,
+        9270
+      ],
+      [
+        9276,
+        9277
+      ],
+      [
+        9286,
+        9287
+      ],
+      [
+        9289,
+        9290
+      ],
+      [
+        9301,
+        9304
+      ],
+      [
+        9314,
+        9315
+      ],
+      [
+        9320,
+        9321
+      ],
+      [
+        9328,
+        9329
+      ],
+      [
+        9330,
+        9335
+      ],
+      [
+        9340,
+        9341
+      ],
+      [
+        9343,
+        9344
+      ],
+      [
+        9347,
+        9349
+      ],
+      [
+        9350,
+        9352
+      ],
+      [
+        9362,
+        9363
+      ],
+      [
+        9365,
+        9366
+      ],
+      [
+        9367,
+        9368
+      ],
+      [
+        9380,
+        9381
+      ],
+      [
+        9382,
+        9383
+      ],
+      [
+        9388,
+        9389
+      ],
+      [
+        9396,
+        9398
+      ],
+      [
+        9406,
+        9407
+      ],
+      [
+        9412,
+        9413
+      ],
+      [
+        9415,
+        9416
+      ],
+      [
+        9419,
+        9421
+      ],
+      [
+        9429,
+        9430
+      ],
+      [
+        9432,
+        9436
+      ],
+      [
+        9462,
+        9464
+      ],
+      [
+        9469,
+        9470
+      ],
+      [
+        9472,
+        9475
+      ],
+      [
+        9476,
+        9477
+      ],
+      [
+        9480,
+        9485
+      ],
+      [
+        9494,
+        9495
+      ],
+      [
+        9505,
+        9507
+      ],
+      [
+        9520,
+        9522
+      ],
+      [
+        9527,
+        9528
+      ],
+      [
+        9529,
+        9530
+      ],
+      [
+        9547,
+        9553
+      ],
+      [
+        9558,
+        9560
+      ],
+      [
+        9561,
+        9566
+      ],
+      [
+        9570,
+        9571
+      ],
+      [
+        9573,
+        9577
+      ],
+      [
+        9583,
+        9584
+      ],
+      [
+        9593,
+        9594
+      ],
+      [
+        9603,
+        9605
+      ],
+      [
+        9613,
+        9616
+      ],
+      [
+        9628,
+        9629
+      ],
+      [
+        9636,
+        9637
+      ],
+      [
+        9640,
+        9642
+      ],
+      [
+        9643,
+        9646
+      ],
+      [
+        9652,
+        9655
+      ],
+      [
+        9658,
+        9659
+      ],
+      [
+        9661,
+        9664
+      ],
+      [
+        9665,
+        9666
+      ],
+      [
+        9672,
+        9673
+      ],
+      [
+        9686,
+        9688
+      ],
+      [
+        9689,
+        9690
+      ],
+      [
+        9695,
+        9697
+      ],
+      [
+        9701,
+        9703
+      ],
+      [
+        9707,
+        9708
+      ],
+      [
+        9729,
+        9730
+      ],
+      [
+        9740,
+        9744
+      ],
+      [
+        9749,
+        9751
+      ],
+      [
+        9781,
+        9782
+      ],
+      [
+        9785,
+        9786
+      ],
+      [
+        9789,
+        9791
+      ],
+      [
+        9799,
+        9800
+      ],
+      [
+        9813,
+        9814
+      ],
+      [
+        9836,
+        9838
+      ],
+      [
+        9842,
+        9843
+      ],
+      [
+        9846,
+        9847
+      ],
+      [
+        9849,
+        9850
+      ],
+      [
+        9857,
+        9860
+      ],
+      [
+        9864,
+        9865
+      ],
+      [
+        9866,
+        9867
+      ],
+      [
+        9869,
+        9871
+      ],
+      [
+        9878,
+        9879
+      ],
+      [
+        9881,
+        9882
+      ],
+      [
+        9885,
+        9888
+      ],
+      [
+        9892,
+        9894
+      ],
+      [
+        9895,
+        9897
+      ],
+      [
+        9898,
+        9899
+      ],
+      [
+        9910,
+        9913
+      ],
+      [
+        9919,
+        9920
+      ],
+      [
+        9923,
+        9925
+      ],
+      [
+        9933,
+        9935
+      ],
+      [
+        9951,
+        9953
+      ],
+      [
+        9954,
+        9955
+      ],
+      [
+        9958,
+        9960
+      ],
+      [
+        9961,
+        9963
+      ],
+      [
+        9964,
+        9968
+      ],
+      [
+        9987,
+        9988
+      ]
+    ],
+    "occurrences": 213,
+    "lowOccurrences": 213,
+    "definitions": 145,
+    "groupManifestSha256": "08cb5cd964fb6d1c490e5a4fe282f4ddae4d96f451a51379b402cf8400d108a0"
+  },
+  "decisions": [
+    [
+      [
+        9000,
+        9001
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Titan Wrestler Shove/Trip size ceiling +2 sizes, +3 legendary Athletics."
+    ],
+    [
+      [
+        9017,
+        9696
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Slink or Sneaky preserves non-observed state on successful Sneak if stated light/cover/concealment end-of-turn requirement met."
+    ],
+    [
+      [
+        9018,
+        9126,
+        9129,
+        9179,
+        9289,
+        9343,
+        9472,
+        9658,
+        9813,
+        9864,
+        9893
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Explicit Additional Lore grant for named ancestry Lore or specified choice (Fey/First World); not a check."
+    ],
+    [
+      [
+        9034,
+        9035
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Visible clan pistol +1 Gather Information/Make Impression with Alkenstar, Dongun Hold or allies."
+    ],
+    [
+      [
+        9038,
+        9094,
+        9225,
+        9885,
+        9886
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / movement.footprint",
+      "Balance success upgrade on Jungle Strider plant surfaces, Rock Runner/Steadying Stone stone/earth, Sure Feet Balance/Climb."
+    ],
+    [
+      [
+        9039,
+        9095,
+        9887
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Waive Off-Guard on specified Balance/Climb surfaces and activity, not universal immunity."
+    ],
+    [
+      [
+        9048
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.source-reference",
+      "Glean Lore GM-set Religion DC similar to Recall Knowledge, adjusted by mystery relevance, not additional RK roll."
+    ],
+    [
+      [
+        9055
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / damage.iwr",
+      "Selfish Shield use extends half resistance vs further damage by triggering enemy through turn end."
+    ],
+    [
+      [
+        9057,
+        9058,
+        9101,
+        9151,
+        9239,
+        9240,
+        9314,
+        9348,
+        9351,
+        9382,
+        9412,
+        9469,
+        9505,
+        9521,
+        9563,
+        9574,
+        9576,
+        9836
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Linked effect or stance is candidate implementation evidence, not separate activation. Verify exact child coverage/ownership/trigger, preserve success/crit and temporary Panache variants."
+    ],
+    [
+      [
+        9071,
+        9072
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Warfare Lore rank substitutes Deception rank for feats modifying Create Diversion or Feint."
+    ],
+    [
+      [
+        9073
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Lengthy Diversion explicitly granted (also example of rank substitution)."
+    ],
+    [
+      [
+        9080,
+        9113,
+        9267,
+        9380,
+        9689,
+        9729,
+        9750,
+        9799,
+        9881,
+        9910,
+        9951,
+        9958,
+        9964,
+        9965
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Explicit innate spell access for named spell, tradition/rank/at-will rules in source. Preserve special variants: Mariner underwater Ignition, Frightful Figment Demoralize, Arcane Sense Detect Magic rank by Arcana, Dokkaebi Ignition mental rather than fire."
+    ],
+    [
+      [
+        9088,
+        9089
+      ],
+      "mechanical-constraint",
+      "composition.knowledge-state / composition.branch",
+      "Society Recall Knowledge or Decipher Writing failure gives both correct and erroneous info without identification."
+    ],
+    [
+      [
+        9114,
+        9259,
+        9340,
+        9362,
+        9365,
+        9367,
+        9396,
+        9473,
+        9583,
+        9790,
+        9842,
+        9846,
+        9849,
+        9866,
+        9878,
+        9912
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Explicit grant of named skill feat/reaction, maintain prerequisite waivers, specified specialty or choice (both Elemental Trade specialties, Seasong singing, Perception Canny Acumen, snare access, enhancement-only Chassis Deflection)."
+    ],
+    [
+      [
+        9116
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Stone Face +2 Will DC against Intimidation actions including Demoralize."
+    ],
+    [
+      [
+        9140
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / detection.observer-state",
+      "Auto-succeed concealed targeting flat check only smoke/mist concealment."
+    ],
+    [
+      [
+        9159,
+        9160
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Molten Wit linked exclusive feat/skill choices dependent on preexisting training; not both grants."
+    ],
+    [
+      [
+        9175
+      ],
+      "mechanical-constraint",
+      "condition.adjust / composition.predicate",
+      "Svetocher computes Drained Fortitude and HP penalties as value one lower, doesn't remove condition."
+    ],
+    [
+      [
+        9184
+      ],
+      "mechanical-dependency",
+      "sense.illumination / composition.source-reference",
+      "Halo divine Light effect heightens with level, Sustain to suppress/reestablish, not voluntary new cast."
+    ],
+    [
+      [
+        9198,
+        9199
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Straveika +1 Sense Motive and Perception DC vs Lie."
+    ],
+    [
+      [
+        9209
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Orc Ferocity avoids knockout at 1 HP and increments Wounded."
+    ],
+    [
+      [
+        9217
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.event-trigger",
+      "Dig Quickly cone gives burning creatures extra DC15 flat check against existing persistent fire."
+    ],
+    [
+      [
+        9228
+      ],
+      "mechanical-constraint",
+      "composition.crafting / composition.requirement",
+      "Alchemical Crafting required for alchemical items in Specialty Crafting."
+    ],
+    [
+      [
+        9231
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / action.subordinate",
+      "Stitch Flesh expands Treat Wounds to undead with healer tools."
+    ],
+    [
+      [
+        9235
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Blowgun Poisoner permits injury poison despite resistance reducing damage to zero, crit worsens initial save."
+    ],
+    [
+      [
+        9236,
+        9237,
+        9238
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.event-trigger",
+      "Hidden/Undetected blowgun Strike triggers Stealth vs target Perception; success Hidden instead of Observed (not remaining Undetected)."
+    ],
+    [
+      [
+        9264,
+        9265,
+        9483,
+        9484
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Scales of Steel/Scaly Hide item AC stacks with specified Mystic Armor/Bands Force/armor runes, no grant."
+    ],
+    [
+      [
+        9268,
+        9269
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Backup Runic Enhancement chooses one daily innate Runic Body or Weapon, tradition by training, rank scaling."
+    ],
+    [
+      [
+        9276,
+        9785
+      ],
+      "mechanical-dependency",
+      "composition.transform / action.impersonate",
+      "Phantom Visage or Mortal Shape counts as disguise setup for Impersonate, preserve form break/reversion rules."
+    ],
+    [
+      [
+        9286
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dragonet Breath failed Fortitude Stupefied 1 for round."
+    ],
+    [
+      [
+        9301
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Haughty Obstinacy Coerce failure against owner becomes critical failure, week restriction."
+    ],
+    [
+      [
+        9302
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Ride auto-success Command Animal for mounted move action, mount acts on rider turn."
+    ],
+    [
+      [
+        9303
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.action-restriction",
+      "Mount mid-encounter skips next animal turn then acts on rider next turn."
+    ],
+    [
+      [
+        9320
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Dragon Presence +1 Demoralize foe at or below owner level."
+    ],
+    [
+      [
+        9328
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Widespread Fascination learns other accessible fascination's grave spell, not all spells."
+    ],
+    [
+      [
+        9330
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Tampered armor Off-Guard and speed penalty until Interact removes or success expiry."
+    ],
+    [
+      [
+        9331,
+        9332,
+        9333,
+        9334
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Exact Tamper child armor/weapon success and critical success effects reviewed in 067; match branch, no duplicate application."
+    ],
+    [
+      [
+        9347
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.predicate",
+      "Terrifying Croak Demoralize 30 feet no language penalty; success frightened floor one for round."
+    ],
+    [
+      [
+        9350
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Crystal luminescence ends on Unconscious or toggle."
+    ],
+    [
+      [
+        9388
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Collapsed actor Off-Guard and can act only to Stand; crit other effects remain."
+    ],
+    [
+      [
+        9397
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Battle Hardened illustrates existing disease degree improvement; general fallback applies independent of exact feat."
+    ],
+    [
+      [
+        9406
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.transform",
+      "Teakettle object form only movement Crawl, can speak, no attack/casting."
+    ],
+    [
+      [
+        9415
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Dwarven Doughtiness end turn Frightened decreases by two instead of one."
+    ],
+    [
+      [
+        9419,
+        9420
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Eye for Masonry +1 Force Open stone door or Disable stone device."
+    ],
+    [
+      [
+        9429
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / detection.observer-state",
+      "Storm Born ignores targeted spell flat check vs weather concealment."
+    ],
+    [
+      [
+        9432,
+        9433,
+        9434,
+        9435
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Dragon Spit chooses one linked arcane innate at-will cantrip; mouth origin."
+    ],
+    [
+      [
+        9462,
+        9463
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Twisting Petal Shove/Feint skill bonuses and defensive DCs; same child effects as 067, no duplication."
+    ],
+    [
+      [
+        9474
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.resource-cost",
+      "Optional 50 gp Splendid Skull Mask provides +1 item Intimidation worn mask; not free grant."
+    ],
+    [
+      [
+        9476
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Untamed Form order spell granted, not immediate transform."
+    ],
+    [
+      [
+        9480,
+        9481
+      ],
+      "mechanical-constraint",
+      "effect.duration / composition.predicate",
+      "Razzle-Dazzle extends inflicted Blinded/Dazzled by one round."
+    ],
+    [
+      [
+        9482
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Gildedsoul grants Courtly Graces if trained in Society."
+    ],
+    [
+      [
+        9494
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Natural Medicine only substitutes Nature for Treat Wounds, not other Medicine or prerequisites."
+    ],
+    [
+      [
+        9506
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.source-reference",
+      "Forensic examination Medicine RK takes half time minimum 5 minutes."
+    ],
+    [
+      [
+        9520
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Clan Edge two different-target dagger Strikes with MAP then Interact for parry AC."
+    ],
+    [
+      [
+        9527
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "Intuitive Crafting fallback Specialty Crafting if already trained, skill choice if both."
+    ],
+    [
+      [
+        9529
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.source-reference",
+      "Blast Lock uses Pick Lock DC for attack roll on lock within 10 feet."
+    ],
+    [
+      [
+        9547,
+        9548
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Remnants grants Adopted Ancestry common/uncommon humanoid and Additional Lore for selected ancestry."
+    ],
+    [
+      [
+        9549,
+        9550
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Raging Intimidation adds rage trait to Demoralize and Scare to Death while raging, no automatic action."
+    ],
+    [
+      [
+        9551
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Grant Intimidating Glare once meets prerequisites, not unconditional."
+    ],
+    [
+      [
+        9552
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Iron Command refusal to kneel permits scaled Iron Repercussions damage."
+    ],
+    [
+      [
+        9558,
+        9559
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Aquatic Sense Direction/Subsist critical failure becomes failure."
+    ],
+    [
+      [
+        9561
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Dreaming Heirloom activation casts heightened occult Guidance."
+    ],
+    [
+      [
+        9562
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Monastic Archer permits Flurry with named bows and specified range for other monk abilities."
+    ],
+    [
+      [
+        9564
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Arcane Eye sees Invisible briefly via activated See the Unseen, not passive all-time detection."
+    ],
+    [
+      [
+        9565
+      ],
+      "mechanical-dependency",
+      "spell.cast / resource.spend",
+      "Arcane Eye enhancement grants innate arcane See Unseen once/hour."
+    ],
+    [
+      [
+        9570
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Rogue Tumble Behind success target Off-Guard against next own attack before turn end."
+    ],
+    [
+      [
+        9573
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.predicate",
+      "Geologic Attunement free Point Out once/round tremorsense target."
+    ],
+    [
+      [
+        9575
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.check-adjustment",
+      "Monster Hunter Recall Knowledge as part of Hunt Prey, crit ID grants next attack +1 to owner/allies told with limits."
+    ],
+    [
+      [
+        9593
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Learn by Watching Follow Expert while untrained gives level+2 proficiency."
+    ],
+    [
+      [
+        9603,
+        9604
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Quick Jump High/Long Jump 1 action without initial Stride."
+    ],
+    [
+      [
+        9613,
+        9614,
+        9615
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Mountain Stance +2 defenses vs Reposition/Shove/Trip/forced movement."
+    ],
+    [
+      [
+        9628,
+        9987
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Monstrous Peacemaker Sense Motive qualifying creatures; Political Acumen +2 vs other elves."
+    ],
+    [
+      [
+        9636
+      ],
+      "mechanical-dependency",
+      "spell.cast / resource.spend",
+      "Unbound Torrent daily divine innate Unfettered Movement, rank one below normal scaling."
+    ],
+    [
+      [
+        9640
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.owner",
+      "12h rest gives Fast Recovery effects, not permanent feat ownership."
+    ],
+    [
+      [
+        9641
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "12h rest extends time before Fatigued to 20h."
+    ],
+    [
+      [
+        9643,
+        9644,
+        9645
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Kitsune chooses one divine innate cantrip daily, expires next preparation."
+    ],
+    [
+      [
+        9652,
+        9653,
+        9654
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Community-Minded +1 Perception DC vs Lie and checks Sense Motive/Impersonate detection."
+    ],
+    [
+      [
+        9661
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Elver Pet grants Pet with specific eel and fixed abilities."
+    ],
+    [
+      [
+        9662,
+        9663
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Eel has Fast Movement and Reflex Damage Avoidance instead of normal choices."
+    ],
+    [
+      [
+        9665
+      ],
+      "mechanical-dependency",
+      "composition.spawn / composition.source-reference",
+      "Timber Sentinel conjures Protector Tree effect scaled rank; reuse ends prior impulse leaving ordinary tree."
+    ],
+    [
+      [
+        9672
+      ],
+      "mechanical-constraint",
+      "composition.predicate / movement.footprint",
+      "Riverside heritage increases swim Speed to 20ft."
+    ],
+    [
+      [
+        9686
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / target.range",
+      "Whisper on Wind Message effect 500ft air target; named target bypasses sight/effect."
+    ],
+    [
+      [
+        9687
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Quick Coercion one round conversation, not combat or no conversation."
+    ],
+    [
+      [
+        9695
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Sneaky increases Sneak distance five feet capped Speed."
+    ],
+    [
+      [
+        9701
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.suppression",
+      "Trickster Fadrim replaces Light, not both cantrips."
+    ],
+    [
+      [
+        9702
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Trickster Fadrim innate primal Figment at will instead of Light."
+    ],
+    [
+      [
+        9707
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "One for All prepares Aid for designated ally within 30ft, reaction Diplomacy substitute and bravado."
+    ],
+    [
+      [
+        9740,
+        9741
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Terrain Stalker undetected by all nonallies in selected terrain, Sneak no check if <=5ft and not within 10ft enemy."
+    ],
+    [
+      [
+        9742,
+        9743
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Exploration Avoid Notice auto approach 15ft only if target not Searching/on guard."
+    ],
+    [
+      [
+        9749
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / vitality.healing",
+      "Risky Surgery optional 1d8 slashing before Treat Wounds effects."
+    ],
+    [
+      [
+        9781
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Gnome Polyglot Multilingual grants 3 languages instead of 2."
+    ],
+    [
+      [
+        9789
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.predicate",
+      "Reinforced Chassis does not gain Fatigued from sleeping in chassis."
+    ],
+    [
+      [
+        9837
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Sword/Pistol successful ranged hit within reach target Off-Guard to next one-handed melee attack."
+    ],
+    [
+      [
+        9857,
+        9858,
+        9859
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / effect.duration",
+      "Elven Verve +1 saves vs Immobilized/Paralyzed/Slowed and duration >=2 rounds reduced by one."
+    ],
+    [
+      [
+        9869
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Crawling Form gains rank-1 Pest Form effect limited to matching heritage."
+    ],
+    [
+      [
+        9870
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Musetouched Escape +1, crit failure upgrades to failure and success to crit."
+    ],
+    [
+      [
+        9892
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Liberating Step movement ignores specified terrain, exalted applies to all who Step."
+    ],
+    [
+      [
+        9895
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Animal Elocutionist +1 Make Impression on animals."
+    ],
+    [
+      [
+        9896
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Ruffian successful Shove permits free Plant Evidence, not unconditional."
+    ],
+    [
+      [
+        9898
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "Acrobatic Performer Acrobatics instead of Performance, +1 if trained both."
+    ],
+    [
+      [
+        9911
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "One-Toed Hop vertical Leap suppresses move/enter/leave reaction triggers."
+    ],
+    [
+      [
+        9919
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Divine Disharmony crit success off-guard to own attacks until next turn end."
+    ],
+    [
+      [
+        9923
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.check-adjustment",
+      "City Scavenger +1 Subsist, Society/Survival in settlement."
+    ],
+    [
+      [
+        9924
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "City Subsist simultaneously Earn Income Society/Survival +1 no extra downtime."
+    ],
+    [
+      [
+        9933,
+        9934
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Esteemed Visitor settlement Gather Info/Make Impression critical failure becomes failure."
+    ],
+    [
+      [
+        9952
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Owned Burn It applies to Dokkaebi Ignition despite mental damage."
+    ],
+    [
+      [
+        9954
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Group Coercion expands Coerce to five Will DCs."
+    ],
+    [
+      [
+        9959
+      ],
+      "mechanical-dependency",
+      "spell.cast / resource.spend",
+      "Undead Hunter enhancement grants daily rank-3 arcane innate Infuse Vitality self only."
+    ],
+    [
+      [
+        9961,
+        9962
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "You're Next variants Demoralize after downing foe +2, legendary free action, keep rogue 60ft vs swashbuckler mutual sight."
+    ],
+    [
+      [
+        9966,
+        9967
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Fey Cantrips Detect Magic only Kirakor and Prestidigitation only Draxie, separate base cantrip grants."
+    ]
+  ]
+}
