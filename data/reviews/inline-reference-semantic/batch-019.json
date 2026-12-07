@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        501,
+        502
+      ],
+      [
+        512,
+        513
+      ],
+      [
+        522,
+        524
+      ],
+      [
+        525,
+        527
+      ],
+      [
+        532,
+        533
+      ],
+      [
+        539,
+        540
+      ],
+      [
+        552,
+        557
+      ],
+      [
+        564,
+        565
+      ],
+      [
+        588,
+        589
+      ],
+      [
+        590,
+        591
+      ],
+      [
+        610,
+        612
+      ],
+      [
+        613,
+        614
+      ],
+      [
+        624,
+        625
+      ],
+      [
+        629,
+        630
+      ],
+      [
+        632,
+        633
+      ],
+      [
+        655,
+        656
+      ],
+      [
+        665,
+        666
+      ],
+      [
+        667,
+        668
+      ],
+      [
+        676,
+        677
+      ],
+      [
+        681,
+        682
+      ],
+      [
+        685,
+        688
+      ],
+      [
+        691,
+        692
+      ],
+      [
+        701,
+        704
+      ],
+      [
+        707,
+        710
+      ],
+      [
+        819,
+        820
+      ],
+      [
+        823,
+        824
+      ],
+      [
+        828,
+        829
+      ],
+      [
+        834,
+        836
+      ],
+      [
+        837,
+        838
+      ],
+      [
+        849,
+        850
+      ]
+    ],
+    "occurrences": 193,
+    "lowOccurrences": 110,
+    "definitions": 68,
+    "groupManifestSha256": "0b2a910d4d6dc236862dde5f437dca33a5d108a1730bd9530dd007d78e84544a"
+  },
+  "decisions": [
+    [
+      [
+        501
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / damage.iwr",
+      "Inspire Defense links renamed Rallying Anthem child with +1 status AC and saves and floor half-rank physical resistance; preserve area and allies, origin signature and duration."
+    ],
+    [
+      [
+        512,
+        685
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lay on Hands child +2 status AC or undead downgrade to -2 corroborates modifier only. Apply living bonus only to qualifying ally or other-than-self per exact variant and undead penalty only on failed save; healing and damage remain separate."
+    ],
+    [
+      [
+        522
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / composition.predicate",
+      "Shillelagh child selects owned club/staff, upgrades potency/striking and toggles third die; parent requires held weapon, home plane and qualifying target types, not arbitrary toggle. Reconcile temporary weapon mutation and per-attack eligibility."
+    ],
+    [
+      [
+        523
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lost Red Cap child -4 status damage penalty matches loss clause, indefinite until valid cap restored; independent fast-healing suppression, creation and Blood Soak required."
+    ],
+    [
+      [
+        525
+      ],
+      "unresolved-intent",
+      "composition.check-adjustment / action.reaction",
+      "Uplifting Overture child has Performance degree adjustments but lower-rank rule upgrades success not stated failure and lacks explicit Aid-only gating; preserve prepared Aid, skill substitution and legendary automatic critical success."
+    ],
+    [
+      [
+        526
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Illusory Disguise child +4 status Deception for Impersonate and level-as-proficiency corroborate check modifier; preserve untrained-only inclusion and source disguise restrictions."
+    ],
+    [
+      [
+        532
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Instinctual Tinker critical-success child +1 circumstance attack for one minute matches rider; preserve Fortitude DC, construct/hazard and level gate, and separate healing."
+    ],
+    [
+      [
+        539
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Catchy Slogan child +1 status attack and damage for one round corroborates hazard bonus; apply only hazards in specified emanation."
+    ],
+    [
+      [
+        552
+      ],
+      "unresolved-intent",
+      "composition.item-mutation / variant",
+      "Silver Salve child chooses single owned weapon and adds silver material to Strike; source replaces normal material and permits thrown weapon or ten ammunition, physical damage only. Reconcile material replacement and ammunition ownership."
+    ],
+    [
+      [
+        553
+      ],
+      "unresolved-intent",
+      "sense.illumination / variant",
+      "Glowing Lantern Fruit Lantern Light child eight hours bright 60/dim 120 and radius/cone toggle corroborates partial light mode; parent Interact changes reflective leaves and permits bull's-eye or hooded direction, child only radius/90-degree cone. Preserve mode and activation, not Fire Fruit."
+    ],
+    [
+      [
+        554
+      ],
+      "corroborating-rule-reference",
+      "composition.stage / effect.check-modifier",
+      "Grit stage 1 child +1 item Athletics, Crafting, Performance for ten minutes matches stage; no unconditional drug effect."
+    ],
+    [
+      [
+        555
+      ],
+      "corroborating-rule-reference",
+      "composition.stage / effect.check-modifier",
+      "Grit stage 2 child +1 item Athletics, Crafting, Performance and -2 item Perception for one hour matches; replace previous stage, not additive duplicate."
+    ],
+    [
+      [
+        556
+      ],
+      "corroborating-rule-reference",
+      "composition.stage / effect.check-modifier",
+      "Grit stage 3 child -4 item Perception for one hour matches stage and inherited stage 4; no stacking with stage 2."
+    ],
+    [
+      [
+        564
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Blood Soak child +4 status damage one minute corroborates rider; source requires slain foe within last minute and redcap participation in kill."
+    ],
+    [
+      [
+        588
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Funereal Dirge child indefinite -2 status saves specifically against drain life corroborates critical-failure rider; Frightened 2 and save/recharge remain separate."
+    ],
+    [
+      [
+        590
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Dero Medicine child slashing weakness 2 for one hour matches healed target drawback; separate one-hour Dero Medicine immunity, healing and toolkit/free-hand eligibility."
+    ],
+    [
+      [
+        610
+      ],
+      "unresolved-intent",
+      "effect.duration / damage.iwr",
+      "Cloak in Embers child fire resistance 10 lasts one round by default but reaction protects adjacent ally against triggering incoming attack only; require packet scope, not blanket round resistance."
+    ],
+    [
+      [
+        611
+      ],
+      "unresolved-intent",
+      "effect.duration / effect.owner",
+      "Bodyguard's Defense child +2 circumstance AC for one round lacks termination when ally ceases adjacency and must expire at bodyguard's next turn start, not target boundary."
+    ],
+    [
+      [
+        613
+      ],
+      "corroborating-rule-reference",
+      "composition.choice / effect.check-modifier",
+      "Bosun's Command child choice of +2 status attacks or +10 status all Speeds matches alternatives; bosun owns choice, ally next-turn-end lifetime and once-per-round usage."
+    ],
+    [
+      [
+        624
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Courageous Anthem Mochi-only variant child +1 status attacks, damage and fear saves matches base. Preserve source-specific eligibility and do not assume optional Discordant Voice damage rider without its owning feat predicate."
+    ],
+    [
+      [
+        629
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Take Root child applies +1 circumstance Fortitude/Reflex with shared Disarm/Shove/Trip predicate but source assigns Fortitude DC to Shove, Reflex DC to Disarm/Trip and held-item-removal saves. Reconcile selectors and save vs DC scope."
+    ],
+    [
+      [
+        632
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Stoke the Heart child damage status value ceil(1+rank/2) matches +2 at rank1 and +1 each two ranks; preserve sustained lifetime."
+    ],
+    [
+      [
+        655
+      ],
+      "unresolved-intent",
+      "effect.owner / composition.zone",
+      "Silence child emitsSound false and rank-four aura 10 feet corroborate part; missing explicit sonic/auditory action and verbal spell restrictions and sound propagation through zone. Preserve heightened aura behavior, not mere sound flag."
+    ],
+    [
+      [
+        665
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.predicate",
+      "Knock child +4 status Athletics/Thievery against Force Open or Pick a Lock lacks target door/container binding and separate untrained level inclusion on cast; preserve one-minute eligibility and Lock counteract."
+    ],
+    [
+      [
+        667
+      ],
+      "corroborating-rule-reference",
+      "composition.derived-mutation",
+      "Ant Haul child eight-hour encumbered threshold +3 Bulk and maximum +6 match source; no direct Encumbered condition application."
+    ],
+    [
+      [
+        676
+      ],
+      "unresolved-intent",
+      "effect.owner / composition.event-trigger",
+      "Weapon Surge child selected weapon +1 status attacks, rank-scaled spirit dice and sanctified trait match payload but one-round default alone permits repeated Strikes and lacks possession-loss termination. Bind next Strike and consumption."
+    ],
+    [
+      [
+        681
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Auditory-only Figment child +2 circumstance Deception on Create a Diversion corroborates bonus; preserve optional subordinate check on Cast/Sustain, creature-specific disbelief on failure and sound-only mode."
+    ],
+    [
+      [
+        686,
+        687
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Legacy Touch of Corruption harm and healing links both resolve to Touch of the Void self/nonself modifier child; source gates living failed save vs willing undead healing and self-only damage bonus. Do not grant either on unrelated branch or heal other undead with AC penalty."
+    ],
+    [
+      [
+        691
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Overstuff child save-degree choice and Sickened grant support badges but land-speed only penalty and success recovery automatic result are not fully represented; bind actual degree and source-specific sickness expiry."
+    ],
+    [
+      [
+        701
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Oaken Resilience child rank-scaled resistance 2 bludgeoning/piercing and weakness 3 fire per two ranks match; preserve optional free dismissal after fire damage without retroactive prevention."
+    ],
+    [
+      [
+        702
+      ],
+      "unresolved-intent",
+      "composition.damage-adjustment / variant",
+      "Hand of the Apprentice child forces Intelligence weapon damage and critical specialization but source requires actual spellcasting ability and spell attack with trained held melee weapon; cannot use whole ordinary Strike or permanent damage adjustment."
+    ],
+    [
+      [
+        703
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Resist Energy child choice acid/cold/electricity/fire/sonic and rank 5/10/15 resistance match actor subrule. Preserve gear coverage, selected damage type and heightened recipient counts."
+    ],
+    [
+      [
+        707
+      ],
+      "unresolved-intent",
+      "composition.choice / variant",
+      "Legacy Ki Strike links Inner Upheaval child with changed damage types and feat-dependent choices, one-round shared selection versus each Strike; preserve legacy lawful eligibility, unarmed/Flurry limit and per-Strike scope."
+    ],
+    [
+      [
+        708
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Athletic Rush child +10 status land Speed and +2 status Athletics match bonus clause; preserve movement action during cast and bonus timing before it."
+    ],
+    [
+      [
+        709
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Bullhorn child +1 status Coerce and auditory Perform at large venue match modifier clauses; preserve 500-foot voice reach, barriers and no change to other auditory effect ranges."
+    ],
+    [
+      [
+        819
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lesser Antiplague child selects originating variety and base +2 item Fortitude disease saves for 24 hours; bind lesser, including daily progression saves, not higher tier."
+    ],
+    [
+      [
+        823
+      ],
+      "corroborating-rule-reference",
+      "composition.stage / effect.check-modifier",
+      "Blaze stage 1 child +1 item saves versus fire effects for one hour corroborates modifier; separate environmental heat mitigation and subsequent stages."
+    ],
+    [
+      [
+        828
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr",
+      "Sepulchral Drain child void weakness 2 one round corroborates Nyctessa's Staff damage rider; expire end of wielder's next turn, not target's turn."
+    ],
+    [
+      [
+        834
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lesser Infused Elixir of Life child base +1 item disease/poison saves ten minutes matches; bind lesser tier and preserve immediate 3d6+6 healing and infused origin."
+    ],
+    [
+      [
+        835
+      ],
+      "corroborating-rule-reference",
+      "damage.temporary-hp / effect.check-modifier",
+      "Lesser Juggernaut Mutagen child one minute +1 item Fortitude, 5 temp HP, -2 untyped Will/Perception/initiative match; recurring temp HP restoration at full HP for minute remains distinct."
+    ],
+    [
+      [
+        837
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Wrath of Spurned Hospitality child +2 status fist attack/damage matches active fury modifier; preserve betrayal save, compelled attack, voluntary retry and termination on traitor subdued or absent."
+    ],
+    [
+      [
+        849
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Warning Hoot child +1 circumstance initiative corroborates ally bonus; only owl's initiative check trigger and affected ally initiative rolls, not recurring initiative modifier."
+    ]
+  ]
+}

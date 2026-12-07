@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        15625,
+        15626
+      ]
+    ],
+    "occurrences": 1,
+    "lowOccurrences": 1,
+    "definitions": 1,
+    "groupManifestSha256": "08fac7ef4f48767c3c908340498b9b8511321ec1ac5b6e01e41d3ed592d30776"
+  },
+  "decisions": [
+    [
+      [
+        15625
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Muscle Slicer passive critical hit with owning hunter Strike applies Off-Guard to actual target until end of target next turn. Structured Note only displays text on critical success; not executable effect. Rule-note duplicate must not trigger a second application."
+    ]
+  ]
+}

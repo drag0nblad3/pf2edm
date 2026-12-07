@@ -1,0 +1,527 @@
+{
+  "baselineOccurrences": 79739,
+  "baselineLowOccurrences": 25591,
+  "baselineDefinitions": 26264,
+  "reviewedDefinitionsLastVerified": 6730,
+  "reviewedDefinitionsLastVerifiedThroughBatch": 11,
+  "newBatchDefinitionCounts": [
+    [
+      12,
+      400
+    ],
+    [
+      13,
+      71
+    ],
+    [
+      14,
+      208
+    ],
+    [
+      15,
+      200
+    ],
+    [
+      16,
+      80
+    ],
+    [
+      17,
+      136
+    ],
+    [
+      18,
+      287
+    ],
+    [
+      19,
+      68
+    ],
+    [
+      20,
+      165
+    ],
+    [
+      21,
+      36
+    ],
+    [
+      22,
+      30
+    ],
+    [
+      23,
+      92
+    ],
+    [
+      24,
+      94
+    ],
+    [
+      25,
+      42
+    ],
+    [
+      26,
+      101
+    ],
+    [
+      27,
+      37
+    ],
+    [
+      28,
+      60
+    ],
+    [
+      29,
+      83
+    ],
+    [
+      30,
+      74
+    ],
+    [
+      31,
+      23
+    ],
+    [
+      32,
+      105
+    ],
+    [
+      33,
+      180
+    ],
+    [
+      34,
+      81
+    ],
+    [
+      35,
+      55
+    ],
+    [
+      36,
+      65
+    ],
+    [
+      37,
+      34
+    ],
+    [
+      38,
+      34
+    ],
+    [
+      39,
+      69
+    ],
+    [
+      40,
+      61
+    ],
+    [
+      41,
+      52
+    ],
+    [
+      42,
+      34
+    ],
+    [
+      43,
+      446
+    ],
+    [
+      44,
+      149
+    ],
+    [
+      45,
+      50
+    ],
+    [
+      46,
+      44
+    ],
+    [
+      47,
+      81
+    ],
+    [
+      48,
+      57
+    ],
+    [
+      49,
+      117
+    ],
+    [
+      50,
+      51
+    ],
+    [
+      51,
+      1
+    ],
+    [
+      52,
+      56
+    ],
+    [
+      53,
+      29
+    ]
+  ],
+  "reviewedGroups": 14666,
+  "nextGroup": 1123,
+  "reviewedOccurrences": 47553,
+  "reviewedLowOccurrences": 14596,
+  "dispositions": {
+    "corroborating-rule-reference": 19499,
+    "descriptive-reference": 1078,
+    "mechanical-dependency": 14086,
+    "mechanical-constraint": 10840,
+    "unresolved-intent": 2050
+  },
+  "lowDispositions": {
+    "corroborating-rule-reference": 6283,
+    "descriptive-reference": 201,
+    "mechanical-dependency": 4267,
+    "mechanical-constraint": 3227,
+    "unresolved-intent": 618
+  },
+  "mechanicalAndUnresolvedFamilies": {
+    "condition.apply / effect.duration": 1672,
+    "sense.illumination / effect.duration": 261,
+    "composition.grant / action.reaction": 435,
+    "composition.grant / trigger-exception": 166,
+    "action.subordinate": 234,
+    "sense.illumination / variant": 140,
+    "condition.apply": 1586,
+    "effect.duration / condition.remove": 85,
+    "effect.owner / variant": 466,
+    "composition.grant / action.escape": 142,
+    "composition.choice / action-restriction": 143,
+    "composition.choice / condition.apply": 313,
+    "composition.action-restriction": 286,
+    "composition.transform / action.impersonate": 102,
+    "effect.check-modifier": 364,
+    "effect.owner / effect.duration": 157,
+    "composition.suppression": 583,
+    "composition.immunity-window": 59,
+    "condition.apply / permanent-owner": 84,
+    "composition.zone / condition.apply": 258,
+    "composition.grant": 82,
+    "composition.event-trigger": 1095,
+    "composition.choice": 264,
+    "composition.predicate": 85,
+    "composition.check-adjustment": 969,
+    "vitality.recovery": 313,
+    "detection.observer-state": 426,
+    "composition.zone / action.subordinate": 44,
+    "composition.counteract": 1351,
+    "movement.footprint / variant": 41,
+    "composition.target-eligibility": 369,
+    "effect.aura / variant": 22,
+    "composition.item-mutation / variant": 17,
+    "composition.source-reference": 125,
+    "damage.temporary-hp / variant": 33,
+    "composition.attitude": 7,
+    "sense.precise-imprecise / variant": 70,
+    "composition.spawn / detection.observer-state": 113,
+    "condition.apply / vitality.recovery": 103,
+    "condition.apply / composition.suppression": 11,
+    "effect.reverse-provenance": 203,
+    "composition.requirement": 1107,
+    "composition.acquisition": 19,
+    "composition.choice / resource.spend / spell.cast": 1913,
+    "composition.acquisition / spell-list": 1332,
+    "spell.cast / resource.spend": 190,
+    "composition.stage / condition.apply": 2421,
+    "composition.stage / variant": 7,
+    "composition.stage / composition.event-trigger / condition.apply": 81,
+    "composition.stage / condition.apply / effect.owner": 29,
+    "composition.stage / vitality.recovery": 8,
+    "composition.stage / composition.check-adjustment": 5,
+    "composition.stage / composition.source-reference": 7,
+    "composition.stage / composition.grant": 1,
+    "composition.stage / composition.choice / condition.apply": 14,
+    "composition.stage / action.subordinate": 1,
+    "composition.stage / condition.adjust": 3,
+    "composition.stage / composition.action-restriction": 1,
+    "composition.stage / composition.grant / spell-list": 4,
+    "spell.cast": 20,
+    "action.subordinate / condition.apply": 10,
+    "condition.apply / composition.predicate": 226,
+    "condition.apply / composition.action-restriction": 322,
+    "condition.apply / composition.event-trigger": 496,
+    "composition.choice / condition.adjust": 181,
+    "composition.zone / composition.source-reference": 26,
+    "effect.duration / variant": 26,
+    "spell.cast / composition.target-binding": 8,
+    "damage.iwr / effect.duration": 13,
+    "composition.acquisition / composition.check-adjustment": 6,
+    "composition.action-adjustment": 31,
+    "action.subordinate / composition.choice": 12,
+    "composition.zone / detection.observer-state": 164,
+    "detection.observer-state / composition.action-restriction": 20,
+    "spell.cast / composition.target-eligibility": 8,
+    "composition.event-trigger / condition.apply": 58,
+    "condition.apply / composition.transform": 70,
+    "effect.check-modifier / variant": 36,
+    "composition.counteract / composition.target-eligibility": 32,
+    "composition.transform / composition.source-reference": 78,
+    "composition.immunity / composition.predicate": 61,
+    "composition.crafting / composition.acquisition": 30,
+    "composition.source-reference / composition.counteract": 17,
+    "action.subordinate / composition.check-adjustment": 95,
+    "composition.knowledge-state": 42,
+    "detection.observer-state / composition.predicate": 182,
+    "composition.event-trigger / action.subordinate": 157,
+    "composition.immunity": 6,
+    "condition.apply / composition.spawn": 16,
+    "composition.suppression / vitality.recovery": 6,
+    "condition.adjust / composition.event-trigger": 149,
+    "condition.apply / effect.owner": 159,
+    "condition.adjust / vitality.recovery": 35,
+    "detection.observer-state / composition.immunity": 3,
+    "effect.check-modifier / composition.predicate": 233,
+    "vitality.recovery / composition.check-adjustment": 14,
+    "composition.item-mutation / composition.predicate": 13,
+    "condition.apply / composition.zone": 265,
+    "composition.item-mutation": 6,
+    "composition.target-eligibility / detection.observer-state": 6,
+    "composition.item-mutation / composition.event-trigger": 12,
+    "condition.apply / composition.rank-mode": 22,
+    "composition.acquisition / composition.transform": 20,
+    "detection.observer-state / effect.duration": 16,
+    "composition.event-trigger / target.area": 3,
+    "composition.acquisition / composition.event-trigger": 3,
+    "action.subordinate / composition.predicate": 6,
+    "composition.source-reference / composition.event-trigger": 25,
+    "vitality.recovery / composition.counteract": 4,
+    "effect.check-modifier / composition.check-adjustment": 4,
+    "composition.event-trigger / composition.spawn": 2,
+    "composition.action-adjustment / target.area": 2,
+    "action.subordinate / movement.footprint": 16,
+    "spell.cast / composition.counteract": 2,
+    "composition.acquisition / vitality.recovery": 2,
+    "action.subordinate / composition.event-trigger": 50,
+    "composition.action-adjustment / movement.footprint": 26,
+    "composition.crafting / composition.predicate": 2,
+    "composition.branch / condition.apply": 459,
+    "detection.observer-state / composition.source-reference": 48,
+    "composition.source-reference / detection.observer-state": 61,
+    "condition.apply / composition.branch": 259,
+    "composition.grant / effect.owner": 40,
+    "composition.source-reference / composition.choice": 102,
+    "composition.counteract / composition.zone": 41,
+    "condition.apply / effect.check-modifier": 27,
+    "composition.event-trigger / composition.predicate": 54,
+    "composition.source-reference / composition.target-eligibility": 119,
+    "composition.check-adjustment / action.reaction": 4,
+    "effect.duration / damage.iwr": 3,
+    "effect.duration / effect.owner": 7,
+    "effect.owner / composition.zone": 9,
+    "effect.owner / composition.event-trigger": 8,
+    "composition.damage-adjustment / variant": 8,
+    "composition.choice / variant": 20,
+    "composition.choice / composition.check-adjustment": 17,
+    "detection.observer-state / composition.target-eligibility": 32,
+    "condition.apply / composition.item-mutation": 14,
+    "vitality.recovery / composition.source-reference": 23,
+    "vitality.recovery / composition.target-eligibility": 25,
+    "damage.iwr / effect.owner": 30,
+    "effect.aura / effect.owner": 14,
+    "composition.source-reference / composition.zone": 49,
+    "composition.transform / variant": 43,
+    "composition.damage-adjustment / effect.duration": 11,
+    "composition.check-adjustment / effect.owner": 2,
+    "composition.event-trigger / composition.counteract": 10,
+    "composition.action-adjustment / composition.choice": 22,
+    "composition.check-adjustment / action.subordinate": 2,
+    "composition.event-trigger / vitality.recovery": 11,
+    "spell.cast / composition.acquisition": 2,
+    "composition.check-adjustment / detection.observer-state": 18,
+    "composition.derived-mutation / effect.owner": 11,
+    "detection.observer-state / composition.zone": 13,
+    "composition.spawn / composition.source-reference": 33,
+    "effect.owner / composition.predicate": 10,
+    "composition.grant / spell.cast": 31,
+    "condition.adjust / effect.duration": 30,
+    "condition.remove / composition.event-trigger": 51,
+    "effect.duration / effect.check-modifier": 10,
+    "composition.source-reference / movement.footprint": 8,
+    "composition.event-trigger / condition.remove": 15,
+    "composition.knowledge-state / composition.event-trigger": 8,
+    "detection.observer-state / condition.apply": 16,
+    "vitality.healing / composition.event-trigger": 31,
+    "composition.source-reference / sense.illumination": 4,
+    "action.subordinate / composition.action-adjustment": 2,
+    "composition.suppression / effect.duration": 2,
+    "effect.check-modifier / composition.suppression": 2,
+    "vitality.healing / composition.zone": 2,
+    "detection.observer-state / composition.event-trigger": 13,
+    "vitality.recovery / condition.adjust": 13,
+    "condition.remove / vitality.recovery": 10,
+    "composition.event-trigger / composition.check-adjustment": 12,
+    "composition.zone / composition.action-restriction": 6,
+    "composition.event-trigger / composition.suppression": 14,
+    "vitality.recovery / composition.predicate": 14,
+    "composition.suppression / condition.adjust": 6,
+    "condition.apply / movement.footprint": 10,
+    "composition.source-reference / composition.check-adjustment": 2,
+    "action.subordinate / composition.target-eligibility": 5,
+    "composition.event-trigger / effect.owner": 9,
+    "effect.check-modifier / damage.iwr": 12,
+    "composition.zone / composition.predicate": 6,
+    "composition.choice / effect.owner": 5,
+    "detection.observer-state / composition.transform": 8,
+    "composition.knowledge-state / composition.counteract": 7,
+    "spell.cast / composition.choice": 8,
+    "composition.spawn / composition.predicate": 4,
+    "composition.check-adjustment / composition.event-trigger": 14,
+    "composition.choice / spell.cast": 22,
+    "composition.counteract / composition.predicate": 27,
+    "sense.precise-imprecise": 5,
+    "composition.event-trigger / effect.duration": 2,
+    "composition.item-mutation / action.subordinate": 4,
+    "composition.action-adjustment / action.reaction": 2,
+    "composition.damage-adjustment / composition.predicate": 26,
+    "composition.requirement / composition.transform": 10,
+    "spell.cast / composition.event-trigger": 21,
+    "composition.source-reference / composition.predicate": 3,
+    "composition.predicate / detection.observer-state": 212,
+    "composition.source-reference / composition.transform": 4,
+    "sense.precise-imprecise / composition.predicate": 4,
+    "composition.source-reference / composition.spawn": 2,
+    "effect.aura / composition.predicate": 2,
+    "effect.duration / composition.event-trigger": 3,
+    "effect.check-modifier / composition.branch": 2,
+    "effect.check-modifier / composition.event-trigger": 30,
+    "composition.action-adjustment / effect.check-modifier": 4,
+    "damage.iwr / composition.item-mutation": 4,
+    "composition.event-trigger / composition.target-eligibility": 3,
+    "movement.footprint / composition.predicate": 9,
+    "composition.check-adjustment / composition.predicate": 33,
+    "composition.predicate / effect.owner": 3,
+    "condition.remove / composition.transform": 3,
+    "composition.counteract / condition.remove": 13,
+    "vitality.recovery / condition.apply": 3,
+    "composition.event-trigger / action-restriction": 3,
+    "condition.apply / composition.choice": 5,
+    "spell.cast / effect.duration": 3,
+    "composition.target-eligibility / vitality.recovery": 9,
+    "composition.source-reference / sense.precise-imprecise": 3,
+    "composition.action-restriction / action.subordinate": 9,
+    "composition.counteract / composition.suppression": 12,
+    "composition.transform / composition.action-restriction": 23,
+    "effect.check-modifier / effect.owner": 12,
+    "vitality.recovery / composition.requirement": 2,
+    "composition.acquisition / composition.item-mutation": 133,
+    "composition.source-reference / action.subordinate": 2,
+    "sense.precise-imprecise / effect.owner": 2,
+    "action.reaction / composition.event-trigger": 2,
+    "action.subordinate / composition.acquisition": 2,
+    "composition.choice / composition.predicate": 4,
+    "condition.remove / composition.predicate": 11,
+    "composition.counteract / vitality.recovery": 4,
+    "composition.transform / composition.grant": 4,
+    "composition.target-eligibility / composition.item-mutation": 3,
+    "composition.source-reference / composition.knowledge-state": 4,
+    "sense.precise-imprecise / composition.source-reference": 3,
+    "composition.action-adjustment / composition.predicate": 7,
+    "composition.transform / movement.footprint": 3,
+    "condition.adjust / composition.predicate": 4,
+    "composition.derived-mutation / effect.duration": 4,
+    "damage.temporary-hp / composition.event-trigger": 8,
+    "effect.check-modifier / composition.derived-mutation": 2,
+    "composition.transform / composition.choice": 5,
+    "damage.iwr / composition.event-trigger": 3,
+    "composition.spawn / action.subordinate": 2,
+    "composition.attitude / composition.action-restriction": 4,
+    "composition.event-trigger / composition.damage-adjustment": 5,
+    "composition.predicate / composition.damage-adjustment": 2,
+    "spell.cast / effect.owner": 2,
+    "action.subordinate / composition.action-restriction": 2,
+    "composition.target-eligibility / movement.footprint": 3,
+    "spell.cast / composition.source-reference": 3,
+    "composition.immunity / composition.suppression": 2,
+    "composition.action-adjustment / target.range": 2,
+    "composition.action-restriction / movement.footprint": 9,
+    "condition.remove / action.subordinate": 2,
+    "composition.choice / composition.source-reference": 2,
+    "detection.observer-state / effect.owner": 1,
+    "composition.source-reference / composition.acquisition": 3,
+    "composition.check-adjustment / effect.duration": 4,
+    "detection.observer-state / composition.suppression": 8,
+    "composition.transform / composition.suppression": 2,
+    "composition.acquisition / composition.crafting": 33,
+    "composition.item-mutation / vitality.recovery": 2,
+    "composition.transform / effect.owner": 4,
+    "composition.acquisition / composition.requirement": 2,
+    "composition.acquisition / variant": 1,
+    "condition.adjust / effect.owner": 1,
+    "condition.apply / damage.temporary-hp": 1,
+    "composition.suppression / movement.footprint": 18,
+    "sense.illumination / effect.owner": 3,
+    "composition.transform / composition.event-trigger": 2,
+    "composition.action-adjustment / effect.owner": 4,
+    "detection.observer-state / composition.spawn": 2,
+    "composition.zone / effect.check-modifier": 1,
+    "composition.target-eligibility / composition.check-adjustment": 1,
+    "action.subordinate / composition.suppression": 2,
+    "composition.suppression / composition.predicate": 5,
+    "composition.grant / composition.choice": 6,
+    "composition.acquisition / composition.grant": 8,
+    "composition.grant / composition.check-adjustment": 1,
+    "composition.suppression / composition.event-trigger": 2,
+    "composition.source-reference / effect.owner": 5,
+    "composition.grant / composition.predicate": 2,
+    "composition.check-adjustment / composition.suppression": 1,
+    "composition.item-mutation / effect.owner": 2,
+    "composition.acquisition / composition.damage-adjustment": 1,
+    "composition.action-adjustment / composition.requirement": 1,
+    "composition.event-trigger / composition.source-reference": 1,
+    "composition.grant / action.subordinate": 2,
+    "effect.owner / composition.choice": 1,
+    "composition.acquisition / composition.predicate": 26,
+    "composition.choice / composition.item-mutation": 2
+  },
+  "pendingOccurrences": 32186,
+  "pendingLowOccurrences": 10995,
+  "pendingOutsideDescriptionPath": 564,
+  "reviewedBatches": 53,
+  "verification": {
+    "committedPacketSelections": "Batches 052–053 generated from pinned exact-context group inventory. Locally checked anchors, target fingerprints, actual group weights and membership digests. Both committed packets read back with complete unique decisions, each group drawn from explicit pending level 0 queue through batch 051; no overlap with previously reviewed groups per that queue. New remainder queue contains 301 groups.",
+    "baselineReplay": "Level -1 remains complete 414/414. Level 0 description contexts 458/759 reviewed; 301 remain. One additional Muscle Slicer note-path reference remains pending adapter validation. New packets checked against pinned inventory; full historical validator expansion and exact-head CI not verified.",
+    "definitionUnion": "Unique cumulative definition union not recomputed beyond batch 011; batches 052 and 053 have 56 and 29 definitions respectively, not additive unique counts.",
+    "activationOrCompletionPromotion": 0
+  },
+  "resume": "Continue ascending source level. Level -1 complete. Review 301 remaining level 0 groups in source-level-queue-through-batch-053.json (first deferred group 2826), then proceed to level 1. One level 0 Muscle Slicer rule-note reference remains pending adapter validation. Subtract subsequent selections. Unknown source levels last.",
+  "sourceLevelQueue": {
+    "policy": {
+      "sourceLevel": "Integer priorityLevel, falling back to level; unknown last. Includes inherited creature/source owner level; not target reference level.",
+      "order": "Lowest effective source level first. Exact groups prioritized by minimum known level among members; retain existing baseline ordinals, full memberships and hashes. Within same level review by ordinal or coherent family; subtract every subsequently committed batch.",
+      "reproduce": "Use pinned validator collect() for stable exact-context order, scan content.jsonl for each member sourceId and effective source level, subtract union of all batch selections. Separately compare canonical pending edge occurrence IDs with adapter membership for outside-path cases. Do not resort validator inventory."
+    },
+    "levelMinus1": {
+      "baselineOccurrences": 414,
+      "reviewedOccurrences": 414,
+      "pendingOccurrences": 0,
+      "baselineGroups": 359,
+      "outsideAdapter": 0
+    },
+    "level0": {
+      "baselineDescriptionOccurrences": 759,
+      "reviewedDescriptionOccurrences": 458,
+      "pendingDescriptionOccurrences": 301,
+      "pendingDescriptionGroups": 301,
+      "pendingOutsideAdapter": 1
+    },
+    "nextLevel": 0,
+    "queueFile": "source-level-queue-through-batch-053.json"
+  }
+}

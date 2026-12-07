@@ -1,0 +1,1364 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1155,
+        1156
+      ],
+      [
+        1819,
+        1820
+      ],
+      [
+        1880,
+        1882
+      ],
+      [
+        1883,
+        1884
+      ],
+      [
+        1885,
+        1886
+      ],
+      [
+        2166,
+        2168
+      ],
+      [
+        2205,
+        2207
+      ],
+      [
+        2215,
+        2218
+      ],
+      [
+        7319,
+        7320
+      ],
+      [
+        10920,
+        10921
+      ],
+      [
+        11048,
+        11049
+      ],
+      [
+        11525,
+        11526
+      ],
+      [
+        11700,
+        11702
+      ],
+      [
+        11738,
+        11739
+      ],
+      [
+        11750,
+        11752
+      ],
+      [
+        11933,
+        11934
+      ],
+      [
+        11965,
+        11966
+      ],
+      [
+        12024,
+        12025
+      ],
+      [
+        12076,
+        12079
+      ],
+      [
+        12097,
+        12101
+      ],
+      [
+        12283,
+        12285
+      ],
+      [
+        12364,
+        12365
+      ],
+      [
+        12409,
+        12411
+      ],
+      [
+        12437,
+        12438
+      ],
+      [
+        12561,
+        12562
+      ],
+      [
+        12600,
+        12604
+      ],
+      [
+        12698,
+        12699
+      ],
+      [
+        12711,
+        12712
+      ],
+      [
+        12782,
+        12783
+      ],
+      [
+        12815,
+        12820
+      ],
+      [
+        13071,
+        13074
+      ],
+      [
+        13164,
+        13165
+      ],
+      [
+        13181,
+        13182
+      ],
+      [
+        13193,
+        13196
+      ],
+      [
+        13372,
+        13373
+      ],
+      [
+        13465,
+        13469
+      ],
+      [
+        13481,
+        13483
+      ],
+      [
+        13501,
+        13505
+      ],
+      [
+        13511,
+        13512
+      ],
+      [
+        13526,
+        13527
+      ],
+      [
+        13537,
+        13538
+      ],
+      [
+        13558,
+        13560
+      ],
+      [
+        13644,
+        13646
+      ],
+      [
+        13675,
+        13676
+      ],
+      [
+        13693,
+        13696
+      ],
+      [
+        13707,
+        13709
+      ],
+      [
+        13895,
+        13899
+      ],
+      [
+        13900,
+        13903
+      ],
+      [
+        13908,
+        13909
+      ],
+      [
+        13966,
+        13968
+      ],
+      [
+        13974,
+        13976
+      ],
+      [
+        13998,
+        13999
+      ],
+      [
+        14035,
+        14036
+      ],
+      [
+        14095,
+        14096
+      ],
+      [
+        14133,
+        14134
+      ],
+      [
+        14135,
+        14141
+      ],
+      [
+        14142,
+        14143
+      ],
+      [
+        14191,
+        14192
+      ],
+      [
+        14419,
+        14420
+      ],
+      [
+        14422,
+        14423
+      ],
+      [
+        14611,
+        14612
+      ],
+      [
+        14626,
+        14627
+      ],
+      [
+        14651,
+        14656
+      ],
+      [
+        14828,
+        14830
+      ],
+      [
+        14880,
+        14881
+      ],
+      [
+        14882,
+        14883
+      ],
+      [
+        14925,
+        14926
+      ],
+      [
+        15067,
+        15068
+      ],
+      [
+        15074,
+        15076
+      ],
+      [
+        15090,
+        15092
+      ],
+      [
+        15153,
+        15157
+      ],
+      [
+        15247,
+        15250
+      ],
+      [
+        15255,
+        15257
+      ],
+      [
+        15326,
+        15329
+      ],
+      [
+        15338,
+        15339
+      ],
+      [
+        15350,
+        15355
+      ],
+      [
+        15389,
+        15392
+      ],
+      [
+        15434,
+        15435
+      ],
+      [
+        15446,
+        15447
+      ],
+      [
+        15459,
+        15460
+      ],
+      [
+        15488,
+        15490
+      ],
+      [
+        15545,
+        15546
+      ],
+      [
+        15712,
+        15713
+      ],
+      [
+        15829,
+        15830
+      ],
+      [
+        16052,
+        16054
+      ],
+      [
+        17646,
+        17647
+      ],
+      [
+        17728,
+        17732
+      ],
+      [
+        17759,
+        17760
+      ],
+      [
+        17773,
+        17777
+      ],
+      [
+        17805,
+        17809
+      ],
+      [
+        17906,
+        17907
+      ]
+    ],
+    "occurrences": 173,
+    "lowOccurrences": 173,
+    "definitions": 117,
+    "groupManifestSha256": "70860a5bee1d693bab033e95f323ffa59ba4b8b010580073e28a7ab19827d59c"
+  },
+  "decisions": [
+    [
+      [
+        1155
+      ],
+      "unresolved-intent",
+      "sense.illumination / effect.owner",
+      "Linked Light child has rank-scaled 20/60-foot bright and 40/120-foot dim outer radii but fixed color and one-day expiry; parent allows free orb or attached willing creature, color choice, Sustain movement, Dismiss and four-active-instance cap. Bind actual self-only variant and source lifetime, not unconditional attached light."
+    ],
+    [
+      [
+        1819,
+        1883,
+        12782
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Goblin Scuttle reaction performs a Step by the owning goblin; preserve trigger and reaction cost, no separate paid action."
+    ],
+    [
+      [
+        1880,
+        1881
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Distracting Shadows treats creatures at least one size larger than Skebs as cover specifically for Hide and Sneak, not universal AC cover or automatic actions."
+    ],
+    [
+      [
+        1885
+      ],
+      "mechanical-constraint",
+      "effect.duration / composition.event-trigger",
+      "Rage ends on unconsciousness, no perceived enemies, or one minute; remove source-owned temporary HP and bonuses/penalties, not apply Unconscious."
+    ],
+    [
+      [
+        2166,
+        2167
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.event-trigger",
+      "Floating femur becoming Grabbed or Restrained by a creature disables its actions for one minute and allows holder to wield it as +1 fatal d10 club during that time; not new restraint or permanent item conversion."
+    ],
+    [
+      [
+        2205
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Zombie hound Strikes gain 1d4 extra damage against already Prone target; no Prone application."
+    ],
+    [
+      [
+        2206
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Chattering jaws destruction grants other animated bones within 30 feet that see or hear it Quickened for one minute; extra action only Stride or Strike."
+    ],
+    [
+      [
+        2215,
+        2216,
+        12600,
+        12601
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Crawling hand gains +1 circumstance Perception Seek and Survival Track against its assigned quarry (and Strike damage); designate by blood or first damaged creature when unassigned. Not automatic Seek or Track."
+    ],
+    [
+      [
+        2217
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / effect.owner",
+      "Medium or smaller creature Grabbed by this crawling hand must spend one extra action on verbal actions; no new Grab or general silence."
+    ],
+    [
+      [
+        7319
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Mangy wolf bite failed Fortitude DC14 applies Sickened 1 for one minute, removable by Interact scratching fleas."
+    ],
+    [
+      [
+        10920
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Murxie Performance vs target Will DC success within 30 feet Confused until target next turn end then ten-minute immunity to Hilarious Insult."
+    ],
+    [
+      [
+        11048
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shrieker basic Fortitude DC16 sonic emanation critical failure also Deafened one minute."
+    ],
+    [
+      [
+        11525
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Critical pseudopod Strike Blinds recipient until Interact clears ink from eyes; no fixed clock."
+    ],
+    [
+      [
+        11700,
+        11701
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Viper Slink reaction selects Stride, Climb or Swim up to ten feet after creature ends movement adjacent or in its space, ends outside five feet of foe, movement provokes no reactions."
+    ],
+    [
+      [
+        11738
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / effect.owner",
+      "Successful claw Strike enables Grapple attempt without applying/incrementing MAP; Grabbed by this Throat Grab adds one action to speaking actions including spellcasting, not unconditional Grab or all verbal effects."
+    ],
+    [
+      [
+        11750,
+        11751
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Zombie special Jaws Strike requires target Grabbed or Restrained by this zombie, not new condition application."
+    ],
+    [
+      [
+        11933
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.owner",
+      "Successful Grapple by Sludgespine killer prevents victim making sound and auditory/verbal actions while grabbed; actual successful Grapple triggers, not automatic Grapple or arbitrary Grabbed."
+    ],
+    [
+      [
+        11965
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Get Underfoot half-Speed Stride through allied spaces applies Clumsy 1 one round to each creature traversed."
+    ],
+    [
+      [
+        12024,
+        13908,
+        15091
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Blood or water drain applies Drained 1 until recipient receives any healing; preserve attachment, damage and attacker temp HP where specified, not ordinary drained recovery only."
+    ],
+    [
+      [
+        12076,
+        12078
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.spawn",
+      "Phantasmal minion can be summoned Invisible; normally Hidden rather than Undetected without Sneak. Preserve chosen summoning state and observer-relative detection, not global Hidden independent of invisibility."
+    ],
+    [
+      [
+        12077
+      ],
+      "descriptive-reference",
+      "detection.observer-state",
+      "Minion normally does not Sneak explains typical Hidden state; not a mandated Sneak action or absolute prohibition."
+    ],
+    [
+      [
+        12097,
+        12711,
+        14035
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Permanent Slowed 1 and no reactions on owning thrall/zombie/mummy; no finite duration or duplicate condition."
+    ],
+    [
+      [
+        12098
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Entangling Tendrils when thrall ends movement adjacent or creature ends turn adjacent, failed Reflex DC14 Grabs that creature by tendrils; bind actual trigger and owner."
+    ],
+    [
+      [
+        12099,
+        12100
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Pollen Touch Will DC14 failure Fascinates toward spawning creeper, not thrall; recipient spends all actions approaching creeper avoiding obvious dangers and remains still if adjacent. Resolve save before applying and preserve other outcomes."
+    ],
+    [
+      [
+        12283
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Spray Musk critical failure Sickened 2 plus separate -2 Stealth for 24 hours or ten-minute soap scrub/neutralization; do not extend Sickened to odor lifetime without source support."
+    ],
+    [
+      [
+        12284
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Musk child -2 Stealth for 24 hours matches odor penalty; retain critical failure only and early scrubbing/neutralization and distinct Sickened condition."
+    ],
+    [
+      [
+        12364
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Lithe weasel treats openings wide enough for head as difficult terrain instead of Squeeze; not automatic movement or unrestricted collision bypass."
+    ],
+    [
+      [
+        12409
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.event-trigger",
+      "Leaping Pounce preserves preexisting Hidden until after subordinate Strike; no new Hide or global Hidden."
+    ],
+    [
+      [
+        12410
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.target-eligibility",
+      "Grab and Go permits unattended light-or-less visible item pickup during Stride/Climb, or Steal from adjacent creature only outside combat; use actual movement path and item eligibility."
+    ],
+    [
+      [
+        12437
+      ],
+      "mechanical-dependency",
+      "condition.apply / movement.footprint",
+      "Flip trap failed Reflex DC19 pushes into adjoining room, 1d8 bludgeoning and Prone; success no damage and returns to prior space."
+    ],
+    [
+      [
+        12561
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Light Flash creatures in beetle luminescent aura failing Fortitude DC17 Dazzled one minute."
+    ],
+    [
+      [
+        12602,
+        12603
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / effect.owner",
+      "Throat Grab Medium-or-smaller target Grabbed or Restrained by this ability adds one action to speaking actions including spellcasting; preserve Grab behavior, do not grant restraint just from eligibility reference."
+    ],
+    [
+      [
+        12698
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Eagle Dive Flies straight up to double fly Speed descending at least ten feet then talon Strike; use actual descent/route and attack, not additional paid Fly."
+    ],
+    [
+      [
+        12815,
+        12816,
+        12817,
+        12818,
+        13895,
+        13896,
+        13897,
+        13898
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Self-Loathing -4 to mitflit Will DC against Coerce, Demoralize, Make an Impression or Request checks only; no global Will penalty or action grant."
+    ],
+    [
+      [
+        12819,
+        13900
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Vengeful Anger +2 status damage against creature that previously damaged or tormented mitflit only while mitflit not Frightened; no condition application or arbitrary target."
+    ],
+    [
+      [
+        13071,
+        13072,
+        14652,
+        14653,
+        17728,
+        17729
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Putrid Vomit thirty-foot line failed Fortitude DC16 Sickened 1 or 2 critical failure; preserve rolled 1d4-round recharge only where parent specifies it."
+    ],
+    [
+      [
+        13073,
+        14654,
+        17730
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Lice infestation applies Stupefied 1; Interact scratching suppresses only lice-owned condition for rolled 1d4 rounds and resumes if infestation remains."
+    ],
+    [
+      [
+        13164
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Slip Up triggered creature failed Reflex DC15 falls Prone."
+    ],
+    [
+      [
+        13181
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Quick Escape Swims up to double Speed then attempts Hide, not automatic stealth success."
+    ],
+    [
+      [
+        13193,
+        13194,
+        13195
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Raven cannot use Thievery Palm an Object, Disable a Device or Pick a Lock; may Steal light carryable objects and perform relatively simple tasks, no blanket Thievery restriction."
+    ],
+    [
+      [
+        13372
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Rearrange Possessions attempts Steal small object on target, not unconditional transfer."
+    ],
+    [
+      [
+        13465,
+        13466
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Furious Harangue enemy within 30 feet Will DC15 failure Frightened 2, critical failure 3; any outcome one-hour immunity."
+    ],
+    [
+      [
+        13467
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Furious Harangue critical failure adds Fleeing one round, distinct from ordinary Frightened recovery."
+    ],
+    [
+      [
+        13468
+      ],
+      "descriptive-reference",
+      "composition.check-adjustment",
+      "Suggestion illustrates a qualifying Will-save spell diverting researcher from Narrow Lore subject; general substitution of Narrow Lore for Will in those cases, not automatic or exclusive Suggestion."
+    ],
+    [
+      [
+        13481
+      ],
+      "mechanical-constraint",
+      "composition.zone / effect.check-modifier",
+      "Teacher aura 50 feet grants students +1 circumstance Recall Knowledge only, dynamic eligibility, not all occupants or automatic check."
+    ],
+    [
+      [
+        13482
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment",
+      "Font of Knowledge permits general-subject Recall Knowledge at +10 modifier; no automatic checks or +10 bonus on top of ordinary modifier."
+    ],
+    [
+      [
+        13501,
+        13502,
+        13503
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Doctor's Hand upgrades critical failure to failure only for Treat Disease, Treat Poison and Treat Wounds checks, not all Medicine checks."
+    ],
+    [
+      [
+        13504
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Methodical Research permits Library Lore in place of other Lore while searching books with enough time; GM determines DC/time, typical three or four downtime checks daily; not automatic Search or result."
+    ],
+    [
+      [
+        13511
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Cite Precedent child -2 circumstance next Diplomacy with legal-argument predicate matches modifier but removeAfterRoll if-enabled needs exact one-use consumption and parent Legal Lore DC20 success, opponent and new-topic lockout."
+    ],
+    [
+      [
+        13526,
+        15545
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / effect.owner",
+      "Focused Thinker +2 status Recall Knowledge and -2 Perception while focused; Dismiss ends both, not automatic knowledge check."
+    ],
+    [
+      [
+        13537
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Distracting Diatribe hearing creature within 30 feet becomes Off-Guard one round."
+    ],
+    [
+      [
+        13558,
+        13559
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Collaborative Thievery +1 circumstance Steal or Palm an Object only within ten feet of ally with pickpocket ability; not new action."
+    ],
+    [
+      [
+        13644,
+        13645
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Appraising Eye substitutes Mercantile Lore for item Recall Knowledge including value and Identify Magic without prior knowledge of magical status; no automatic result or action."
+    ],
+    [
+      [
+        13675
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Ten-minute Harrow reading duplicates Augury, up to five daily, cumulative +2 flat-check DC per subsequent reading up to 14 fifth; not ordinary spell slot or separate cast."
+    ],
+    [
+      [
+        13693
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.check-adjustment",
+      "Group Impression compares one Diplomacy check to up to four targets' Will DCs instead of one, not four separate rolls/actions."
+    ],
+    [
+      [
+        13694
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Successful Under Oath Intimidation vs Will DC gives target -2 status Deception Lie for ten minutes, -4 critical success; all outcomes 24-hour immunity."
+    ],
+    [
+      [
+        13695
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.choice",
+      "Child degree choice -2/-4 status Deception action:lie and ten-minute expiry corroborate payload; bind actual parent degree and immunity, no arbitrary selection."
+    ],
+    [
+      [
+        13707,
+        13708
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Ambulatory Oration conversation recipient +1 circumstance Recall Knowledge/Gather Information about discussed topics for four hours; no unrelated topic or automatic check."
+    ],
+    [
+      [
+        13901
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Surprise Attacker first round creatures not yet acted Off-Guard relative to bandit, not global or initiative-rank-only."
+    ],
+    [
+      [
+        13902
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Ruffian Strike extra 3 precision damage against existing Off-Guard creature; no new condition."
+    ],
+    [
+      [
+        13966
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Cheap Shot extra 1 precision damage against existing Blinded creature, not condition application."
+    ],
+    [
+      [
+        13967
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dirty Trick success 1d4 fire and Blinded one round."
+    ],
+    [
+      [
+        13974,
+        13975
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Throw Drink Fortitude DC15 failure Dazzled one round or Blinded critical failure; target-turn Interact removes own condition early."
+    ],
+    [
+      [
+        13998
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dirty Fighting target failed Reflex DC16 Blinded one round or two rounds critical failure; source calls recipient PC, retain target binding."
+    ],
+    [
+      [
+        14095
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Bitter Harvest failure Sickened 1; successful recovery grants one-hour immunity to all plum leshy Bitter Harvest, not immediate immunity on initial application."
+    ],
+    [
+      [
+        14133
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Storm Smite ten-foot burst basic Reflex DC13 critical failure Deafened one round, exclude origin."
+    ],
+    [
+      [
+        14135,
+        14136
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Frog swarm Distraction living humanoids failed Will DC12 Stunned 1 or 2 critical; distinct animal branch, not all creatures."
+    ],
+    [
+      [
+        14137,
+        14138,
+        14140
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Frog swarm living animals Will success Frightened 1, failure 2, critical failure 3; retain Fleeing branch and do not apply humanoid Stunned."
+    ],
+    [
+      [
+        14139
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Frog swarm animal Will failure or critical failure also Fleeing; no specified invented duration."
+    ],
+    [
+      [
+        14142
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Within or adjacent to friendly crowds targets Off-Guard against crowd leader attacks only; dynamic crowd geometry, not global condition."
+    ],
+    [
+      [
+        14191
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Sonic Redirection origin resistance 5 to triggering damage, chosen other target within 30 feet failed Reflex DC16 Prone; do not transfer full damage unless stated."
+    ],
+    [
+      [
+        14419
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Trapped Prey extra 1d4 precision attacks only target Immobilized by mechanical jaws trap, not any Immobilized or new application."
+    ],
+    [
+      [
+        14422,
+        14882
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Power of the Mob three or more specified allies adjacent grants +1 circumstance Shove checks, attacks and damage; bind actual commoner/robber cohort and adjacency, not free Shove. Robber text retains inconsistent commoner recipient wording for review."
+    ],
+    [
+      [
+        14611
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Squelch basic Reflex DC16 failure deals 2d4 bludgeoning and Prone; preserve basic save and explicit failure rider, not Prone on success."
+    ],
+    [
+      [
+        14626
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Bloody Shave triggering war razor target Off-Guard until ambusher next turn start or leaves ambusher reach, earliest."
+    ],
+    [
+      [
+        14651
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Big Thwunk hit pushes five feet as successful Shove; follow movement only if target already Off-Guard, no new application."
+    ],
+    [
+      [
+        14655,
+        17731
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.suppression",
+      "Interact scratches lice, suppressing only source-owned Stupefied for rolled 1d4 rounds, not generic removal or free action."
+    ],
+    [
+      [
+        14828,
+        14829
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Evil Musk critical failure Sickened 2 and Doomed 1 until musk removal/neutralization by ten-minute soap scrub; preserve condition lifetime as stated, not unrelated Doomed."
+    ],
+    [
+      [
+        14880
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Hurried Skitter three Stride/Climb actions then self Off-Guard until own next turn start."
+    ],
+    [
+      [
+        14925
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Combat Pickpocket attempts Steal visible object using Thievery vs target Perception DC; no automatic item transfer."
+    ],
+    [
+      [
+        15067
+      ],
+      "unresolved-intent",
+      "composition.source-reference / composition.predicate",
+      "Forest-only Unfettered Movement link targets spell with circumstance Speed penalty suppression and rank-gated automatic Escape. Parent title supplies location gate but no explicit rank, activation or lifetime; bind forest-only policy without auto cast or free Escape, resolve missing source context."
+    ],
+    [
+      [
+        15074
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Filth Wave failed Reflex DC15 acid and -10 Speed, critical failure also Prone; separate cleaning reduction and one-minute clock."
+    ],
+    [
+      [
+        15075
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.event-trigger",
+      "Filth Wave child -5 times badge all Speeds for one minute supports penalty but must initialize badge two on failed save, reduce by one per cleaning Interact and end at zero; do not apply on successful save."
+    ],
+    [
+      [
+        15090,
+        15446
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Attached lamprey/geode itself Off-Guard, moves with larger target rather than holding it still; preserve source Escape and bleed-on-killed/pushed-away rules, no target immobilization."
+    ],
+    [
+      [
+        15153
+      ],
+      "unresolved-intent",
+      "condition.apply / composition.action-restriction",
+      "Zombie crow swarm permanently Slowed and no reactions but condition value omitted; do not guess Slowed 1 based on other zombies without source verification."
+    ],
+    [
+      [
+        15154,
+        15155
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Gurgling Gasp living creatures 80-foot emanation failed Will DC16 Frightened 2 or 3 critical; success one-hour immunity and 1d6-round recharge."
+    ],
+    [
+      [
+        15156
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Telekinetic Interference attempts Trip living creature within 60 feet using +8 modifier, not automatic Prone."
+    ],
+    [
+      [
+        15247
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.choice",
+      "Resonance child selected element and two mutually exclusive +1 status attack/damage predicates match water variant; bind water parent trait and 30-foot aura membership, no arbitrary element choice or duplicate modifier."
+    ],
+    [
+      [
+        15248
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "Accord Essence permanently destroys wisp, restoration only Wish or similarly powerful effect; if destruction prevented reaction has no effect, no automatic cast."
+    ],
+    [
+      [
+        15249
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "In Concert Aid check critical failure upgraded to failure and success upgraded to critical success; no additional Aid action."
+    ],
+    [
+      [
+        15255
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Ramming Speed Swims twice then snout Strike, +1 circumstance attack only if actual movement at least 20 feet."
+    ],
+    [
+      [
+        15256
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Ramming Speed hit Large or smaller target failed Fortitude DC14 Slowed 1 one round."
+    ],
+    [
+      [
+        15326
+      ],
+      "mechanical-dependency",
+      "damage.temporary-hp / composition.event-trigger",
+      "Successful Demoralize grants gargarthezul 1d6 temp HP or 2d6 critical success for one minute; trigger actual check outcome, not automatic Demoralize."
+    ],
+    [
+      [
+        15327,
+        15328
+      ],
+      "unresolved-intent",
+      "damage.temporary-hp / composition.event-trigger",
+      "Vicious Bluster linked children TempHP badge and one-minute duration need actual rolled 1d6 success/2d6 critical and owner-bound trigger; do not grant both or assume badge supplies roll."
+    ],
+    [
+      [
+        15338
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Capturing Strands failed Reflex DC19 Clumsy 1 until specified two-action cleaning maneuver, not arbitrary condition recovery."
+    ],
+    [
+      [
+        15350,
+        15351
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dorsal Lash failure full damage Grabbed by elegecide, critical failure double damage Restrained by elegecide, not both conditions independently."
+    ],
+    [
+      [
+        15352
+      ],
+      "unresolved-intent",
+      "condition.apply / composition.event-trigger",
+      "Hope Vulnerability first critical failure against elegecide each round says 'it' experiences hope and Stunned 1; ambiguous subject between attacker and elegecide given title/wording. Preserve first-per-round event; resolve recipient before activation."
+    ],
+    [
+      [
+        15353,
+        15354
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Doom Aura non-demon end-turn occupant failed Will DC16 Frightened 1 or 2 critical; no automatic effect on entry."
+    ],
+    [
+      [
+        15389
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Back Away! Strike then attempt Shove on same target, preserve outcome-dependent riders and MAP as stated in parent."
+    ],
+    [
+      [
+        15390
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Back Away! critical failure self Off-Guard until bodyguard next turn start."
+    ],
+    [
+      [
+        15391
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Face Me! reaction attempts Demoralize creature that injured ward with +2 circumstance; no automatic fear."
+    ],
+    [
+      [
+        15434
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Flutter failed Reflex DC16 Dazzled one round or one minute critical failure; only actual entered hostile target."
+    ],
+    [
+      [
+        15459
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "After triggering attack resolved, attempt Disarm triggering weapon at +1 circumstance then destroy cloak; not automatic disarm or prior attack interruption."
+    ],
+    [
+      [
+        15488
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Tailed Goblin not Off-Guard from Climbing only, preserve other Off-Guard causes and one-hand climbing exception."
+    ],
+    [
+      [
+        15489
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Tailed Goblin may Trip with both hands occupied, not automatic Trip or bypass of other requirements."
+    ],
+    [
+      [
+        15712
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Gang Up enemy within both initiate and ally reach Off-Guard against initiate melee attacks due to flanking; no global condition or ordinary opposite-side requirement."
+    ],
+    [
+      [
+        15829
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Vulnerable to Kindness critical success deals phantom 4d8 mental and Stunned 1."
+    ],
+    [
+      [
+        16052,
+        16053
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Unnerving Hiss 20-foot emanation other than hiss beetles failed Will DC13 Frightened 1 or 2 critical; recipients then 24-hour immunity."
+    ],
+    [
+      [
+        17646
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Ambush Tactics first round only if ratfolk rolls Stealth initiative, target not acted Off-Guard relative to owner; not global or rank-only."
+    ],
+    [
+      [
+        17759
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Silverfish swarm enemy in space fails basic Fortitude DC14 gains Sickened 1 in addition to piercing damage."
+    ],
+    [
+      [
+        17773
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Cherub Arrow Delight applies Off-Guard until cherub next turn start, selected branch only."
+    ],
+    [
+      [
+        17774
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Love arrow Fascinates target one minute toward chosen second visible non-cherub creature within 30 feet of cherub; visual effect, not toward cherub."
+    ],
+    [
+      [
+        17775,
+        17776
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Regret arrow applies Sickened 1 or 2 on critical failure in chosen branch, not all arrow modes."
+    ],
+    [
+      [
+        17805,
+        17806
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Weary bite living target failed Fortitude DC16 Enfeebled 1 one round or 2 critical; no effect on nonliving target."
+    ],
+    [
+      [
+        17807,
+        17808
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / composition.branch",
+      "Empty Yawn translated failure/critical failure full/double damage and Frightened 1/2 respectively, no duplicate application."
+    ],
+    [
+      [
+        17906
+      ],
+      "unresolved-intent",
+      "damage.temporary-hp / composition.event-trigger",
+      "Biggest Fan child one-minute TempHP badge requires actual 1d6 roll for visible ally critically succeeding at skill check or attack; bind recipient and reaction, not arbitrary badge or caster temp HP."
+    ]
+  ]
+}

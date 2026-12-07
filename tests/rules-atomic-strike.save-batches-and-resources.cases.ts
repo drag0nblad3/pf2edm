@@ -1,3 +1,4 @@
+import {verifySaveDamageReaction} from './rules-atomic-strike.damage-protection.cases';
 import { decodeEncounterCheckpoint, saveEncounterCheckpoint, loadEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
@@ -129,6 +130,7 @@ assert.equal(abilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.acti
 assert.ok(abilityResult.snapshot.state.find(a=>a.id===abilityRecipient.id)!.currentHp<20);
 assert.equal(abilitySnapshot.state[0].actionsRemaining,3);
 assert.equal(abilitySnapshot.state[1].currentHp,20);
+verifySaveDamageReaction(abilityOrigin,abilityRecipient,reviewedAbility,abilityRequest,abilityGeometry,abilityResult.snapshot.state[1].currentHp);
 const abilityReplay=executeReviewedSaveAbility(abilityResult.snapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>{throw Error('Replay must not roll');}});
 assert.equal(abilityReplay.status,'replayed');
 for(const [candidate,snapshot] of [

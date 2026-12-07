@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
 import { readSessionProgressRaw } from '../lib/campaigns/storageKeys';
@@ -203,7 +204,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
     const hasCandidate=party.some(p=>p.spellcasters.some(hasRestrictedSpellCandidate));
     if(!saved&&hasCandidate){
       try {
-        const existing=readSessionProgressRaw(localStorage,campaign.id,session.id)!==null;
+        const existing=readSessionProgressRaw(campaignStorage,campaign.id,session.id)!==null;
         if(existing)return {ok:false as const,reason:'unreadable-restricted-session-progress'};
       } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
     }
@@ -325,7 +326,7 @@ function useSessionRunnerController({
     () => savedProgress?.hotspotResults ?? {}
   );
   const [squeezeProgress,setSqueezeProgress]=useState<Record<string,SqueezeProgress>>(()=>savedProgress?.squeezeProgress??{});
-  // Behind-the-screen roll details for secret hotspot checks (DM Mode only, not saved)
+  // Secret check details are not saved.
   const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>({});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
     () => savedProgress?.discoveredMarkerIds ?? []
@@ -445,7 +446,7 @@ function useSessionRunnerController({
   // Debrief Copy feedback
   const [copiedHandoff, setCopiedHandoff] = useState(false);
 
-  // Auto-save active session progress so switching tabs, pausing, or refreshing never restarts the session
+  // Autosave expedition progress.
   useEffect(() => {
     if(!restrictedAuthority.ok)return;
     try {

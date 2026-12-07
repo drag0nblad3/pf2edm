@@ -182,7 +182,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
     const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
-      if(result.status!=='completed'&&result.status!=='disrupted'){
+      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
       }
       pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');

@@ -1,10 +1,16 @@
+import {drawingHero,drawBlade,equipmentGeometry,dual} from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import {routeNativePlannedAttack,type NativeAttackBinding} from '../src/lib/rules/integration/nativePlannedAttack';
+import {endTurnRequest,executeEndTurn,previewEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
-import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,strikeRequest,quickDrawRequest,pairedActivityRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {damageReactionCandidate} from '../src/lib/rules/integration/damageReactionEligibility';
 import {hero,enemy,defensiveGeometry,checkpoint,identity,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 
@@ -121,3 +127,138 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
  assert.equal(dispatchCombatAction(start,invalid,0,g,{next:()=>0.5}).snapshot.revision,0);
  assert.deepEqual(dispatchCombatAction(gentle.snapshot,strikeRequest('native-nonlethal',attacker.id,victim.id,sword.id,true),0,g,{next:()=>0.1}).snapshot,gentle.snapshot);
 }
+
+// Native preflight and the legacy prompt share non-Strike event eligibility.
+{
+ const shielded:Combatant={...hero,conditions:[{name:'Magic Shield',value:5}],reactionAvailable:true};
+ const state=[enemy,shielded];
+ assert.deepEqual(damageReactionCandidate(state,shielded.id,true),{kind:'magic-shield-block',reactorId:shielded.id});
+ assert.equal(damageReactionCandidate(state,shielded.id,false),undefined);
+ assert.equal(damageReactionCandidate(state,shielded.id,true,0),undefined);
+ assert.equal(damageReactionCandidate([enemy,{...shielded,reactionAvailable:false}],shielded.id,true),undefined);
+ assert.equal(damageReactionCandidate([enemy,{...shielded,defeated:true}],shielded.id,true),undefined);
+ assert.deepEqual(damageReactionCandidate([enemy,familiar,witch],familiar.id,false,4),{kind:'phase-familiar',reactorId:witch.id});
+ assert.equal(damageReactionCandidate([enemy,familiar,witch],familiar.id,false,0),undefined);
+}
+
+export function verifySaveDamageReaction(abilityOrigin:Combatant,abilityRecipient:Combatant,reviewedAbility:ReviewedSaveAbility,abilityRequest:ActionRequest,abilityGeometry:SaveAbilityGeometry,expectedHp:number){
+// Nonmagical damage cannot trigger the compatibility spell shield window.
+const shieldAbilitySnapshot=initialCombatantSnapshot([abilityOrigin,{...abilityRecipient,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}]);
+assert.ok(previewReviewedSaveAbility(shieldAbilitySnapshot,reviewedAbility,abilityRequest,abilityGeometry).allowed);
+const shieldAbilityResult=executeReviewedSaveAbility(shieldAbilitySnapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>.2});
+assert.equal(shieldAbilityResult.status,'completed');
+assert.equal(shieldAbilityResult.snapshot.state[1].currentHp,expectedHp);
+assert.equal(shieldAbilityResult.snapshot.state[1].reactionAvailable,true);
+assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,magical:true},abilityRequest,abilityGeometry).allowed);
+}
+
+// A real turn boundary may suspend for a linked familiar's persistent damage.
+{
+ const burning:Combatant={...familiar,conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'10'}]};
+ const initial=initialCombatantSnapshot([witch,burning,enemy]);
+ const geom={turnOwnerId:witch.id,round:1};
+ const request=endTurnRequest('native-persistent-phase',witch.id);
+ assert.ok(previewEndTurn(initial,request,geom).allowed);
+ const pending=executeEndTurn(initial,request,geom,0,new SeededRandom(42));
+ assert.equal(pending.status,'pending',JSON.stringify(pending));
+ assert.deepEqual(pending.snapshot.state,initial.state);
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
+ const reload=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:pending.snapshot,ownerId:witch.id}),identity).snapshot;
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+ const decline=combatPromptDecision(prompt,null);
+ const protectedTurn=resumeEndTurn(reload,accept,geom,reload.revision,new SeededRandom(123));
+ const ordinaryTurn=resumeEndTurn(reload,decline,geom,reload.revision,new SeededRandom(456));
+ assert.equal(protectedTurn.status,'completed',JSON.stringify(protectedTurn));
+ assert.equal(ordinaryTurn.status,'completed',JSON.stringify(ordinaryTurn));
+ assert.equal(protectedTurn.snapshot.state.find(c=>c.id===burning.id)?.currentHp,97);
+ assert.equal(ordinaryTurn.snapshot.state.find(c=>c.id===burning.id)?.currentHp,90);
+ assert.equal(protectedTurn.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,0);
+ assert.equal(ordinaryTurn.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,1);
+ assert.equal(protectedTurn.snapshot.receipts[0].changes.find(c=>c.type==='lifecycle.turn-boundary')?.data.nextIndex,2);
+ assert.deepEqual(resumeEndTurn(protectedTurn.snapshot,accept,geom,reload.revision,new SeededRandom(1)).snapshot,protectedTurn.snapshot);
+}
+
+ // Actual native planned attack uses the shared decision, not legacy board mutation.
+{
+ const shielded:Combatant={...hero,currentHp:20,maxHp:20,conditions:[{name:'Magic Shield',value:5}]};
+ const state=initialCombatantSnapshot([enemy,shielded]);
+ const request={id:'native-planned-shield',actorId:enemy.id,targetIds:[hero.id],actionId:'fixture:planned-attack'};
+ const binding:NativeAttackBinding={source:{id:request.actionId,kind:'basic',name:'Fixture attack'},cost:1,traits:['attack'],damageWindows:true,issue:()=>undefined,
+  plan:(actors,rng)=>({state:actors.map(a=>a.id===enemy.id?{...a,actionsRemaining:a.actionsRemaining-1}:a),label:'Fixture attack',damage:[{targetId:hero.id,type:'force',amount:Math.floor(rng.next()*4)+9,isCrit:false,magical:true}]})};
+ const rng=new SeededRandom(42),geometry=defensiveGeometry.strike;
+ const pending=routeNativePlannedAttack(state,request,geometry,binding,rng);
+ assert.ok(pending.kind==='native'&&pending.result.status==='pending');
+ if(pending.kind!=='native'||pending.result.status!=='pending')throw Error('Missing planned damage window');
+ assert.deepEqual(pending.result.snapshot.state,state.state);
+ const restored=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:pending.result.snapshot,ownerId:enemy.id}),identity).snapshot;
+ const prompt=pendingCombatPrompt(restored)!;
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const a=routeNativePlannedAttack(restored,request,geometry,binding,new SeededRandom(1),accept);
+ const b=routeNativePlannedAttack(restored,request,geometry,binding,new SeededRandom(2),decline);
+ assert.ok(a.kind==='native'&&a.result.status==='completed'&&b.kind==='native'&&b.result.status==='completed');
+ if(a.kind!=='native'||b.kind!=='native')throw Error('Planned damage route unavailable');
+ assert.equal(a.result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(a.result.snapshot.state[1].currentHp,b.result.snapshot.state[1].currentHp+5);
+ assert.equal(a.result.snapshot.state[1].reactionAvailable,false);
+ assert.equal(b.result.snapshot.state[1].reactionAvailable,true);
+ assert.equal(a.result.snapshot.state[1].conditions.some(c=>c.name==='Shield Spell Immunity'),true);
+}
+
+ // A subordinate Strike with its own damage settlement can suspend after
+ // drawing the weapon. Parent cost and MAP must still be applied just once.
+{
+ const attacker:Combatant={...drawingHero,feats:[{id:'quick-draw',name:'Quick Draw'}] as Combatant['feats'],attacksThisTurn:1};
+ const owner:Combatant={...witch,side:'enemy',id:'enemy-witch',x:2,y:2};
+ const defender:Combatant={...familiar,side:'enemy',id:'enemy-familiar',masterCombatantId:owner.id,x:1,y:0};
+ const initial=initialCombatantSnapshot([attacker,defender,owner]);
+ const geometry={...equipmentGeometry,strike:{...equipmentGeometry.strike,defensiveWindows:true}};
+ const request=quickDrawRequest('quick-draw-familiar',attacker.id,defender.id,drawBlade.id);
+ const waiting=dispatchCombatAction(initial,request,0,geometry,{next:()=>.95});
+ assert.ok(waiting.snapshot.pending,JSON.stringify(waiting.route));
+ const prompt=pendingCombatPrompt(waiting.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
+ const accepted=resumeCombatAction(waiting.snapshot,combatPromptDecision(prompt,prompt.choices[0].id),waiting.snapshot.revision,geometry,{next:()=>.5});
+ const declined=resumeCombatAction(waiting.snapshot,combatPromptDecision(prompt,null),waiting.snapshot.revision,geometry,{next:()=>.5});
+ assert.ok(accepted.route.route==='resolver'&&accepted.route.result.status==='completed',JSON.stringify(accepted.route));
+ assert.ok(declined.route.route==='resolver'&&declined.route.result.status==='completed',JSON.stringify(declined.route));
+ assert.equal(accepted.snapshot.state[0].actionsRemaining,attacker.actionsRemaining-1);
+ assert.equal(accepted.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(accepted.snapshot.state[0].heldWeaponHands?.[drawBlade.id],1);
+ assert.equal(accepted.snapshot.state.find(a=>a.id===owner.id)?.focusPointsCurrent,0);
+ assert.equal(accepted.snapshot.state.find(a=>a.id===defender.id)?.currentHp,declined.snapshot.state.find(a=>a.id===defender.id)!.currentHp+7);
+}
+
+ // Same-target combined Strikes must offer exactly one damage reaction
+ // after both child rolls, with no second action debit or MAP increment.
+{
+ const attacker:Combatant={...dual,attacksThisTurn:0,weapons:dual.weapons.map(w=>({...w,attackBonus:20}))};
+ const owner:Combatant={...witch,side:'enemy',id:'paired-witch',x:2,y:2};
+ const defender:Combatant={...familiar,side:'enemy',id:'paired-familiar',masterCombatantId:owner.id,x:1,y:0};
+ const initial=initialCombatantSnapshot([attacker,defender,owner]);
+ const geometry={...equipmentGeometry,strike:{...equipmentGeometry.strike,defensiveWindows:true}};
+ const request=pairedActivityRequest('double-familiar','double-slice',attacker.id,defender.id,['sword','other']);
+ const waiting=dispatchCombatAction(initial,request,0,geometry,{next:()=>.5});
+ assert.ok(waiting.snapshot.pending,JSON.stringify(waiting.route));
+ const prompt=pendingCombatPrompt(waiting.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
+ assert.equal(waiting.snapshot.pending!.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack').length,2);
+ assert.equal(waiting.snapshot.state[1].currentHp,100);
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id),decline=combatPromptDecision(prompt,null);
+ const accepted=resumeCombatAction(JSON.parse(JSON.stringify(waiting.snapshot)),accept,waiting.snapshot.revision,geometry,{next:()=>.5});
+ const declined=resumeCombatAction(waiting.snapshot,decline,waiting.snapshot.revision,geometry,{next:()=>.5});
+ assert.ok(accepted.route.route==='resolver'&&accepted.route.result.status==='completed',JSON.stringify(accepted.route));
+ assert.ok(declined.route.route==='resolver'&&declined.route.result.status==='completed',JSON.stringify(declined.route));
+ assert.equal(accepted.snapshot.state[0].actionsRemaining,attacker.actionsRemaining-2);
+ assert.equal(accepted.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(accepted.snapshot.state[2].focusPointsCurrent,0);
+ assert.equal(declined.snapshot.state[2].focusPointsCurrent,1);
+ assert.equal(accepted.snapshot.state[1].currentHp,declined.snapshot.state[1].currentHp+7);
+ const receipt=accepted.snapshot.receipts[0];
+ assert.equal(receipt.events.filter(e=>e.type==='damage.after').length,1);
+ assert.equal(receipt.events.filter(e=>e.type==='damage.before'&&e.data.window==='phase-familiar').length,1);
+ assert.equal(receipt.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack').length,2);
+ assert.deepEqual(resumeCombatAction(accepted.snapshot,accept,waiting.snapshot.revision,geometry,new SeededRandom(1)).snapshot,accepted.snapshot);
+}
+
+import './rules-atomic-strike.regeneration-boundary.cases';

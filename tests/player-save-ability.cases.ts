@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {planDragonbloodBreath,spendDragonbloodBreath,canDragonbloodBreath} from '../src/lib/rules/integration/dragonbloodBreath';
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../src/lib/rules/integration/playerSaveAbilities';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 export function checkBreathMigration(breathState:Combatant[],breath:NonNullable<ReturnType<typeof planDragonbloodBreath>>,encounter:CombatEncounterData){
  const [breathActor,breathAlly,breathEnemy]=breathState;
@@ -28,6 +30,25 @@ assert.equal(planDragonbloodBreath([afterBreath,breathAlly,breathEnemy],afterBre
   assert.equal(next.state.find(c=>c.id===breathAlly.id)?.currentHp,24);
   assert.equal(snapshot.state.find(c=>c.id===breathEnemy.id)?.currentHp,30);
   assert.equal(routePlayerSaveAbility(next,'native-breath-repeat',breathActor.id,choice,g,{next:()=>{throw Error('No roll on cooldown');}}).kind,'unsupported');
+ }
+ // An ally's magical Shield can interrupt a real native breath batch.
+ const shielded=initialCombatantSnapshot(snapshot.state.map(c=>c.id===breathAlly.id?{...c,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}:c));
+ const geometry={...g,defensiveWindows:true};
+ const waiting=routePlayerSaveAbility(shielded,'native-breath-shield',breathActor.id,choice,geometry,new SeededRandom(42));
+ assert.ok(waiting.kind==='native'&&waiting.result.status==='pending',JSON.stringify(waiting));
+ if(waiting.kind==='native'&&waiting.result.status==='pending'){
+  const prompt=pendingCombatPrompt(waiting.result.snapshot)!;
+  const accepted=routePlayerSaveAbility(waiting.result.snapshot,'native-breath-shield',breathActor.id,choice,geometry,new SeededRandom(1),combatPromptDecision(prompt,prompt.choices[0].id));
+  const declined=routePlayerSaveAbility(waiting.result.snapshot,'native-breath-shield',breathActor.id,choice,geometry,new SeededRandom(2),combatPromptDecision(prompt,null));
+  assert.ok(accepted.kind==='native'&&accepted.result.status==='completed'&&declined.kind==='native'&&declined.result.status==='completed');
+  if(accepted.kind==='native'&&declined.kind==='native'){
+   const a=accepted.result.snapshot,b=declined.result.snapshot;
+   assert.equal(a.state.find(c=>c.id===breathActor.id)?.actionsRemaining,1);
+   assert.equal(a.state.find(c=>c.id===breathAlly.id)?.reactionAvailable,false);
+   assert.equal(b.state.find(c=>c.id===breathAlly.id)?.reactionAvailable,true);
+   assert.equal(a.state.find(c=>c.id===breathEnemy.id)?.currentHp,b.state.find(c=>c.id===breathEnemy.id)?.currentHp);
+   assert.ok(a.state.find(c=>c.id===breathAlly.id)!.currentHp>=b.state.find(c=>c.id===breathAlly.id)!.currentHp);
+  }
  }
  return afterBreath;
 }

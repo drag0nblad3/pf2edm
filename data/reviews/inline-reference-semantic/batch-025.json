@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        854,
+        856
+      ],
+      [
+        857,
+        858
+      ],
+      [
+        872,
+        873
+      ],
+      [
+        876,
+        878
+      ],
+      [
+        879,
+        885
+      ],
+      [
+        886,
+        887
+      ],
+      [
+        888,
+        895
+      ],
+      [
+        896,
+        911
+      ],
+      [
+        914,
+        919
+      ],
+      [
+        921,
+        922
+      ],
+      [
+        924,
+        927
+      ],
+      [
+        928,
+        930
+      ]
+    ],
+    "occurrences": 92,
+    "lowOccurrences": 92,
+    "definitions": 42,
+    "groupManifestSha256": "98bf863f5083b86bafc847644732c20dcb6bd8b5b7243bbd3e8c190604d14c80"
+  },
+  "decisions": [
+    [
+      [
+        854
+      ],
+      "unresolved-intent",
+      "effect.duration / effect.owner",
+      "No Quarter child +1 status attack/damage matches modifier, but one-round turn-start expiry is not end of captain's next turn; bind captain clock and allies within 20 feet of equal/lower level."
+    ],
+    [
+      [
+        855
+      ],
+      "corroborating-rule-reference",
+      "damage.temporary-hp / effect.check-modifier",
+      "Consume Organ child 15 temp HP and +1 status attack/damage ten minutes match parent; preserve adjacent qualifying corpse, last-minute death and once-per-corpse ledger."
+    ],
+    [
+      [
+        857
+      ],
+      "corroborating-rule-reference",
+      "composition.transform",
+      "Untamed Shift child feat-gated choices, claw/jaws Strikes, resistances, reach, fly speed and rank-based damage dice corroborate remaster transformations; preserve free-hand requirement, wing action cost and rank-dependent number of choices."
+    ],
+    [
+      [
+        872
+      ],
+      "unresolved-intent",
+      "condition.apply / composition.action-restriction",
+      "Electric Surge child 12 temp HP and Quickened grant match magnitude but generic Quickened lacks explicit extra-action restriction to Stride, Strike or Swim; bind electricity event and owner next-turn-end clock."
+    ],
+    [
+      [
+        876
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / variant",
+      "Legacy Longstrider links Tailwind child +10 status land Speed for one hour; verify all applicable Speed semantics and rank-two eight-hour lifetime before applying child as complete."
+    ],
+    [
+      [
+        877
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / sense.illumination",
+      "Natural Mimic inherits rank-two Ventriloquism sound/voice projection at DC24 as nonmagical behavior, not a spell cast or magical trait."
+    ],
+    [
+      [
+        879
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Eerie Call hearer failed DC24 Will becomes Fascinated by sound and must spend at least one action Seeking dragon each turn; Sustain up to one minute."
+    ],
+    [
+      [
+        880
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Resounding Roar critical basic Fortitude failure also Deafened one minute; retain sonic damage and separate 1d4-round recharge."
+    ],
+    [
+      [
+        881
+      ],
+      "unresolved-intent",
+      "damage.iwr / effect.owner",
+      "Thousand Cuts child weakness 2 slashing predicates any persistent bleed and one-minute default; parent requires bleed from this butterfly's wing and ends when that bleed stops, not all bleed or fixed duration."
+    ],
+    [
+      [
+        882,
+        883
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Snake Search adds separate snake Perception check at -1 rather than harpist +4 when harpist Searches or Seeks; do not replace harpist check or add action cost."
+    ],
+    [
+      [
+        884
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Lesser Cheetah's Elixir child +5 status land Speed for one minute corroborates elixir modifier; preserve consumed tier, Interact and general Speed semantics."
+    ],
+    [
+      [
+        886
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Blood Soak child +4 status damage for one minute matches parent; preserve qualifying slain foe and redcap contribution to kill."
+    ],
+    [
+      [
+        888,
+        889
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Hog-tie restraint lasts until Escape or Force Open ropes DC15; preserve allowed attack/Thievery escape checks and Athletics force-open, no crowbar penalty for restrained creature, rope HP/Hardness."
+    ],
+    [
+      [
+        890
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / sense.illumination",
+      "Spotlight uses built-in Everburning Torch for illumination and upgrades successful cone Seek to critical success; no item grant or extra free Seek."
+    ],
+    [
+      [
+        891
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.action-adjustment",
+      "Blaze of Glory reaction Demoralizes fire-damage origin using visual instead of auditory and no language penalty; permitted even at zero HP from triggering damage."
+    ],
+    [
+      [
+        892
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Brace Door ends warden turn; others must Force Open DC21 until next turn start while warden functional in same square. No automatic check on brace."
+    ],
+    [
+      [
+        893
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Giant toad tongue hit Grabs target with exception to Immobilized and tethered movement within reach; severing tongue AC15 with at least six slashing damage releases."
+    ],
+    [
+      [
+        894
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Tongue Grab specifically excludes Immobilized component of Grabbed; retain independent tether and severing restrictions."
+    ],
+    [
+      [
+        896
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Sand sentry fist critical hit Blinded one round."
+    ],
+    [
+      [
+        897
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / movement.footprint",
+      "Earth Glide allows full burrow Speed through earthen matter including rock without tunnels/tracks; modify actual Burrow action, not automatic move."
+    ],
+    [
+      [
+        898
+      ],
+      "mechanical-dependency",
+      "composition.suppression / effect.duration",
+      "After electricity damage shock zombie loses usual Slowed 1 for one minute, can react and gains Speed bonus; suppress source-owned default rather than removing unrelated Slowed."
+    ],
+    [
+      [
+        899
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.suppression",
+      "Electricity Absorption child +10 status land Speed one minute represents bonus only; missing usual Slowed suppression and reaction restoration. Preserve electricity damage trigger and duration."
+    ],
+    [
+      [
+        900
+      ],
+      "unresolved-intent",
+      "vitality.healing / composition.zone",
+      "Lightning Powered child FastHealing min(badge*2,10) needs badge derived from actual count of shock zombies within 30 feet and refreshed on movement/death; not manual arbitrary permanent value."
+    ],
+    [
+      [
+        901
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Ground Slam grounded recipients within ten feet failing Reflex DC24 fall Prone and take 2d6 bludgeoning; preserve owner's ground/flying height eligibility."
+    ],
+    [
+      [
+        902
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Freezing Blood recipient taking actual cold damage from sprayed blood becomes Slowed 1 for one round, not if damage fully prevented."
+    ],
+    [
+      [
+        903,
+        904
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Enfeebling Humors damaging claw failed Fortitude DC20 applies Enfeebled 1 for one day, critical failure or second failed save upgrades to 2; preserve source-linked repeat history."
+    ],
+    [
+      [
+        905,
+        906
+      ],
+      "descriptive-reference",
+      "composition.check-adjustment",
+      "Binding Circle and Planar Servitor illustrate planar service effects; reduce primary/secondary ritual DCs by 5 and halve demanded service cost for ceustodaemon, not free ritual grants."
+    ],
+    [
+      [
+        907,
+        908,
+        909
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Annis hag adds Earthbind, Magic Passage and Spellwrack to coven spell access; no automatic cast or unconditional innate spell grant."
+    ],
+    [
+      [
+        910
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Steam Vision ignores Concealed from mist and steam only."
+    ],
+    [
+      [
+        914
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Grasping Foliage start-turn critical Reflex failure also Immobilized one round alongside Speed penalty; area remains difficult terrain for one round."
+    ],
+    [
+      [
+        915
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "Creature may Escape to remove source foliage penalty and immobilization; not automatic Escape or dismissal of entire zone."
+    ],
+    [
+      [
+        916
+      ],
+      "descriptive-reference",
+      "composition.event-trigger",
+      "Desiccate is a nonexclusive example of damage that dehydrates mudwretch, alongside similar effects, single fire damage threshold and prolonged dry exposure. Not spell invocation."
+    ],
+    [
+      [
+        917,
+        918
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Mudwretch dehydration imposes Sickened 2 and Slowed 1 until immersion, minute in rain or other rehydration; also prohibits Spew Mud. Bind owning dehydrated state."
+    ],
+    [
+      [
+        921
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.spawn",
+      "Cairn Wight spawned from slain living humanoid after 1d4 rounds remains Clumsy 2 while spawn; creator death restores autonomy and abilities and ends spawn condition."
+    ],
+    [
+      [
+        924
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Slow Susceptibility -2 status saves vs effects causing Slowed; actual Slowed disables speed and Fade from View, not a new Slowed grant."
+    ],
+    [
+      [
+        925
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Quickling becomes Sickened 1 during Slowed effect and cannot reduce that sickness while Slowed persists."
+    ],
+    [
+      [
+        926
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.event-trigger",
+      "Hieracosphinx Pounce preserves existing Hidden through subordinate Strike, not a new Hide or invisibility grant."
+    ],
+    [
+      [
+        928
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Shriek failure imposes Deafened one minute plus Stunned 1; distinct clocks."
+    ],
+    [
+      [
+        929
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Grasping Bites critical success knocks target Prone, deals 1d6 bludgeoning and Grabs until end of cobbleswarm's next turn."
+    ]
+  ]
+}

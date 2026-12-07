@@ -1,0 +1,86 @@
+import type {Combatant,DamagePacket} from '../../../types/pf2e';
+import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
+import type {DieRoller} from '../resolution/checks';
+import {damageReactionCandidate} from './damageReactionEligibility';
+import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
+import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
+import {reduceDamagePackets} from '../../damagePackets';
+
+export type DamageDecision=Pick<ReactionDecision,'windowId'|'choiceId'>;
+export class NativeDamageWindow {
+ constructor(readonly event:RuleEvent,readonly choice:ReactionChoice){}
+}
+const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
+/** The root transaction owns all payment, damage and reaction effects.
+ * A private draft is replayed with the recorded RNG prefix and decisions.
+ * The event is scoped to one actual damage packet batch, not an action name. */
+export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0){
+ let index=0;
+ const receipts=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
+ return {
+  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller){
+   const amount=packets.reduce((n,p)=>n+p.amount,0);
+   const candidate=damageReactionCandidate(state,targetId,magical,amount);
+   let working=[...state],phaseFamiliarResistance:number|undefined;
+   if(candidate){
+    const windowId=request.id+':damage-window:'+(offset+index);
+    const event:RuleEvent={id:windowId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:candidate.kind,amount,label}};
+    const choice:ReactionChoice={id:JSON.stringify([windowId,candidate.reactorId,candidate.kind]),eventId:windowId,reactorId:candidate.reactorId,actionId:'reaction:'+candidate.kind};
+    const decision=decisions[index++];
+    if(!decision)throw new NativeDamageWindow(event,choice);
+    if(decision.windowId!==windowId||decision.choiceId!==null&&decision.choiceId!==choice.id)throw Error('Damage response changed');
+    if(decision.choiceId===choice.id){
+     if(candidate.kind==='phase-familiar'){
+      const change=phaseFamiliarReactionChange(working,targetId,candidate.reactorId,roll(20),windowId+':protect');
+      working=applyPhaseFamiliarReactionChange(working,change);
+      phaseFamiliarResistance=Number(change.data.resistance);
+     }else{
+      const reactor=working.find(c=>c.id===candidate.reactorId)!;
+      const hardness=magicShieldHardnessFor(reactor),paid=consumeMagicShieldBlock(reactor);
+      if(!paid||hardness===undefined)throw Error('Magic Shield reaction no longer available');
+      working=working.map(c=>c.id===reactor.id?paid:c);
+      // Preserve the current compatibility Shield spell's magical damage
+      // packet reduction. Strike Shield Block retains its distinct IWR policy.
+      packets=reduceDamagePackets(packets,hardness,false);
+     }
+    }
+   }
+   return {state:working,packets,phaseFamiliarResistance};
+  },
+  record<T>(targetId:string,run:()=>T):T{
+   const first=index,result=run();
+   if(receipts.has(targetId))throw Error('Repeated damage recipient receipt');
+   receipts.set(targetId,{offset:offset+first,decisions:decisions.slice(first,index)});
+   return result;
+  },
+  receipt(targetId:string):Record<string,Json>{
+   const r=receipts.get(targetId);return r?{damageOffset:r.offset,damageDecisions:json(r.decisions)}:{};
+  },
+  finish(){if(index!==decisions.length)throw Error('Unused damage responses');}
+ };
+}
+export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,prefix:readonly number[]=[],decisions:readonly DamageDecision[]=[],attachTape=true):EventResolution{
+ const tape:number[]=[];
+ try{
+  const result=run({next:()=>{const v=tape.length<prefix.length?prefix[tape.length]:random.next();if(!Number.isFinite(v)||v<0||v>=1)throw Error('Invalid damage dice tape');tape.push(v);return v;}},decisions);
+  if(tape.length<prefix.length)throw Error('Unused damage dice prefix');
+  return {status:'continue',...result,changes:attachTape?result.changes.map(c=>({...c,data:{...c.data,tape,decisions:json(decisions)}})):result.changes};
+ }catch(e){
+  if(!(e instanceof NativeDamageWindow))throw e;
+  if(tape.length<prefix.length||e.event.id.split(':').at(-1)!==String(decisions.length))throw Error('Damage continuation mismatch');
+  return {status:'pending',windowId:e.event.id,choices:[e.choice],continuation:json({kind,tape,decisions}),events:[e.event]};
+ }
+}
+export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
+ const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
+ if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
+ const windows=history?.events.filter(e=>e.type==='damage.before'&&e.id.startsWith(decision.transactionId+':damage-window:'))??[];
+ if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
+ return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
+}
+
+export function damageWindowsForReceipt(request:ActionRequest,data:Readonly<Record<string,Json>>){
+ if(data.damageDecisions===undefined)return;
+ if(typeof data.damageOffset!=='number'||!Number.isSafeInteger(data.damageOffset)||data.damageOffset<0||!Array.isArray(data.damageDecisions))throw Error('Invalid damage window receipt');
+ return createDamageWindows(request,data.damageDecisions as unknown as readonly DamageDecision[],data.damageOffset);
+}
