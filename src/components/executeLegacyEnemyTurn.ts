@@ -154,7 +154,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     const timer = setTimeout(() => {
       if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
       const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
-      if(boardStrikeGeometry().strike?.regeneration?.grants.length&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike'].includes(decision.type)){handleEndTurn();return;}
+      if(boardStrikeGeometry().strike?.regeneration?.grants.length&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command'].includes(decision.type)){handleEndTurn();return;}
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -234,7 +234,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         return;
       }
       if(decision.type==='fly'&&decision.destX!==undefined&&decision.destY!==undefined){
-        // Never downgrade a reviewed Fly request to a legacy Stride.
         if(!dispatchGroundMove(activeCombatant,'fly',decision.destX,decision.destY))handleEndTurn();
         return;
       }
