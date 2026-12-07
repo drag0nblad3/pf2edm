@@ -33,15 +33,20 @@ export function verifyStrikeReceipt(before:Parameters<typeof dispatchCombatActio
  const attacks=receipt?.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.actorId===request.actorId&&e.actionId===request.actionId&&e.transactionId===request.id&&e.targetIds.length===1&&e.targetIds[0]===request.targetIds[0]&&e.data.weaponId===request.choices?.weaponId)??[];
  const checks=receipt?.changes.filter(c=>c.type==='strike.check'&&c.entityId===request.actorId&&c.data.targetId===request.targetIds[0]&&c.data.weaponId===request.choices?.weaponId)??[];
  const debits=receipt?.changes.filter(c=>c.type==='strike.debit'&&c.entityId===request.actorId)??[];
+ const pools=receipt?.changes.filter(c=>c.type==='actions.set'&&c.entityId===request.actorId)??[];
+ const spends=receipt?.changes.filter(c=>c.type==='action.spent'&&c.entityId===request.actorId)??[];
  const expectedDegree=attacks[0]?.data.degree;
  if(!initial||!actor)failures.push('actor-identity');
  if(!initial||!actor||actor.actionsRemaining!==initial.actionsRemaining-1)failures.push('action-payment');
  if(!initial||!actor||actor.attacksThisTurn!==initial.attacksThisTurn+1)failures.push('map-increment');
  if(!receipt||receipt.status!=='completed'||after.revision!==before.revision+1||receipt.revision!==after.revision||after.receipts.length!==before.receipts.length+1||!same(receipt.request,request))failures.push('receipt-identity');
- if(debits.length!==1||debits[0].data.cost!==1||debits[0].data.map!==1)failures.push('debit-receipt');
+ // The resolver owns payment separately from the MAP increment; asserting
+ // a combined cost=1 strike.debit would itself be a false failure.
+ if(!initial||pools.length!==1||pools[0].data.remaining!==initial.actionsRemaining-1||spends.length!==1||spends[0].data.quickened!==false||spends[0].data.tandem!==false)failures.push('payment-receipt');
+ if(debits.length!==1||debits[0].data.cost!==0||debits[0].data.map!==1)failures.push('map-receipt');
  if(attacks.length!==1||!['criticalFailure','failure','success','criticalSuccess'].includes(String(expectedDegree)))failures.push('attack-event');
  if(checks.length!==1||checks[0].data.degree!==expectedDegree||checks[0].data.nat!==attacks[0]?.data.natural||checks[0].data.total!==attacks[0]?.data.total)failures.push('attack-change');
- return {failures,observed:{actionsBefore:initial?.actionsRemaining,actionsAfter:actor?.actionsRemaining,mapBefore:initial?.attacksThisTurn,mapAfter:actor?.attacksThisTurn,revisionBefore:before.revision,revisionAfter:after.revision,debits:debits.map(c=>c.data),checks:checks.map(c=>c.data),attackEvents:attacks.map(e=>e.data),eventTypes:receipt?.events.map(e=>e.type)??[]},degree:expectedDegree,damageEvents:receipt?.events.filter(e=>e.type==='damage.after').length??0};
+ return {failures,observed:{actionsBefore:initial?.actionsRemaining,actionsAfter:actor?.actionsRemaining,mapBefore:initial?.attacksThisTurn,mapAfter:actor?.attacksThisTurn,revisionBefore:before.revision,revisionAfter:after.revision,debits:debits.map(c=>c.data),pools:pools.map(c=>c.data),spends:spends.map(c=>c.data),checks:checks.map(c=>c.data),attackEvents:attacks.map(e=>e.data),eventTypes:receipt?.events.map(e=>e.type)??[]},degree:expectedDegree,damageEvents:receipt?.events.filter(e=>e.type==='damage.after').length??0};
 }
 export function classifyMissingParent(parentId:string){
  const pack=String(parentId).split(':')[0];
