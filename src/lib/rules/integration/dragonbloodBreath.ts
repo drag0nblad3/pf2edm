@@ -7,9 +7,8 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {resolveSpellDC} from './spellChecks';
 import {getAreaCoverBonus} from '../../combatEngine';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
-const breathKey='dragonblood:breath';
-const breathFrequency:AbilityFrequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:4}};
+import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abilityResources';
+import {DRAGONBLOOD_BREATH_KEY as breathKey,DRAGONBLOOD_BREATH_FREQUENCY as breathFrequency} from './ancestryAuthority';
 export function dragonbloodBreathSpec(a:Combatant){
  if(!ownsAncestryFeat(a,'dragonblood','Breath of the Dragon (Dragonblood)'))return;
  const choice=resolveVersatileChoices(a.playerHeritage??'',a.feats??[],a.versatileChoices).choices.exemplar;
