@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import type {Combatant,ConsumableItem,CombatEncounterData} from '../src/types/pf2e';
-import {reconstructEncounterStart,validEncounterStartEvidence} from '../src/lib/rules/integration/encounterStartReplay';
+import {reconstructEncounterStart,validEncounterStartEvidence,replayEncounterRegeneration} from '../src/lib/rules/integration/encounterStartReplay';
+import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {expectedAncestryAuthority} from '../src/lib/rules/integration/ancestryAuthority';
+import {expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
+import {expectedDiehardAcquisitions} from '../src/lib/rules/integration/dyingState';
+import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -91,5 +97,20 @@ console.log('Regeneration mixed owned spell, feat, item, bomb, turn and checkpoi
  assert.notDeepEqual(a.init.initiativeObservations,other.init.initiativeObservations);
  assert.equal(validEncounterStartEvidence({...evidence,seed:-1}),false);
  assert.equal(validEncounterStartEvidence({...evidence,actorState:[]}),false);
- console.log('Deterministic builder, published encounter and exploration startup replay passed.');
+ const lightSources=[...(encounter.lightSources??[]),...a.init.extraLightSources],darknessZones=encounter.darknessZones??[];
+ const geom={turnOwnerId:a.ownerId,round:1,encounterId:encounter.id,regeneration:a.authority,sizeGeometry:{encounter,tileMap:buildTileMap(encounter.terrainTiles)},auraGeometry:{encounter,lightSources,darknessZones}};
+ const ended=executeEndTurn(a.snapshot,endTurnRequest('seeded-first-end',a.ownerId),geom,0,{next:()=>.99});
+ assert.equal(ended.status,'completed',JSON.stringify(ended));
+ const change=ended.snapshot.receipts[0].changes.find(c=>c.type==='lifecycle.turn-boundary')!;
+ const owner=ended.snapshot.state[Number(change.data.nextIndex)].id,round=Number(change.data.nextRound);
+ const saved:EncounterCheckpoint={version:1,identity:'seeded-fixture',snapshot:ended.snapshot,startEvidence:evidence,ownerId:owner,round,sequence:1,presentedReceipts:1,lightSources,darknessZones,logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ const replay=(s:EncounterCheckpoint)=>replayEncounterRegeneration([sheet],encounter,[],'none',s);
+ const authority=replay(saved);
+ const decode=(s:EncounterCheckpoint)=>decodeEncounterCheckpoint(JSON.stringify(s),s.identity,expectedMonsterSaveRoots(encounter.enemies,[]),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),undefined,undefined,undefined,encounter,expectedAncestryAuthority([sheet]),expectedDiehardAcquisitions([sheet]),undefined,authority);
+ assert.deepEqual(decode(saved).startEvidence,evidence);
+ assert.deepEqual(replay(decode(saved)).recipientTurnIndices,authority.recipientTurnIndices);
+ assert.throws(()=>replay({...saved,startEvidence:undefined}),/Missing encounter start evidence/);
+ assert.throws(()=>replay({...saved,startEvidence:{...evidence,seed:123}}));
+ assert.throws(()=>decode({...saved,startEvidence:{...evidence,seed:-1}}),/Malformed encounter start evidence/);
+ console.log('Deterministic builder, published encounter, exploration startup and checkpoint authority replay passed.');
 }
