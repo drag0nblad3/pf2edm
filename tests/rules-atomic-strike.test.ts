@@ -10,3 +10,5 @@ import './rules-atomic-strike.fighter-strikes.cases';
 import './rules-atomic-strike.fighter-activities.cases';
 import './rules-atomic-strike.ranger-and-sustain.cases';
 import './rules-atomic-strike.damage-protection.cases';
+
+import './rules-native-authored-feat-damage.cases';

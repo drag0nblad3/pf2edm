@@ -66,6 +66,7 @@ type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
   blastChoice: BlastChoice | null;
+  tryNativeDamageFeat?:(featId:string,targetId:string)=>boolean;
   tryNativeBlast?:(choice:import('./nativeElementalBlast').BlastActionChoice,targetId:string)=>boolean;
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
   combatants: Combatant[];
@@ -108,7 +109,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
@@ -492,6 +493,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
       dispatchBoardTransaction(exploitRequest('board:exploit:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
     } else if (key === 'custom_active' && feat.customRule) {
+      if(tryNativeDamageFeat?.(feat.id,target.id))return;
       const cr = feat.customRule;
       const cost = typeof cr.actions === 'number' ? cr.actions : 0;
       if (!canPay(activeCombatant,cost)) return;
