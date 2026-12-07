@@ -1,7 +1,7 @@
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys } from './gridGeometry';
+import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
 import { removeCondition,reconcileReachBoundConditions } from './conditionState';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
 import type { SpellForcedMovement } from '../../../types/pf2e';
@@ -64,6 +64,34 @@ export function forcedMovementPermission(state:readonly Combatant[],target:Comba
  if(!check)return {status:'manual' as const,reason:'Force check required against holding DC '+gate.requiredDC};
  return {status:'blocked' as const,reason:'Force check failed against holding DC '+gate.requiredDC};
 }
+/** The shared placement kernel owns position, cover and reach-bound effects.
+ * This does not authorize a displacement; its caller supplies a legal point. */
+export function applyForcedMovementPlacement(state:readonly Combatant[],targetId:string,point:Pick<ForcedMovementPoint,'x'|'y'|'zFt'>):Combatant[]{
+ const target=state.find(c=>c.id===targetId);
+ if(!target||target.defeated||!Number.isSafeInteger(point.x)||!Number.isSafeInteger(point.y)||!Number.isFinite(point.zFt))
+  throw Error('Invalid forced placement');
+ return reconcileReachBoundConditions(applyLegacyMovementPlacement([...state],target,point.x,point.y,point.zFt));
+}
+/** Enumerate a deliberately narrow, selected adjacent forced step. No
+ * automatic restraint checks, hazardous entry or elevation change. Other
+ * direction/selection policies use the same footprint and placement kernel. */
+export function levelForcedStepOptions(state:readonly Combatant[],target:Combatant,
+ encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementPoint[]{
+ if(target.defeated||forcedMovementPermission(state,target).status!=='allowed'||
+    target.conditions.some(c=>c.name==='Petrified')||
+    state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||
+       c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===target.id)))return [];
+ const options:ForcedMovementPoint[]=[];
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(!dx&&!dy)continue;
+  const x=target.x+dx,y=target.y+dy,zFt=getTileElevationFt(x,y,tiles),next={...target,x,y,zFt};
+  if(zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,x,y,zFt)!==5||
+     !footprintStepFits(target,next,encounter,tiles)||state.some(c=>c.id!==target.id&&!c.defeated&&footprintsOverlap(c,next))||
+     occupiedSquareKeys(next).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==target.zFt||!!tile&&tile.terrain!=='open';}))continue;
+  options.push({x,y,zFt,cost:5});
+ }
+ return options;
+}
 /** Apply each already-authorized forced placement in order. No voluntary
  * movement cost, MAP, diagonal counter or departure trigger is produced.
  * The caller must validate the path and settle any ground consequence. */
@@ -72,7 +100,7 @@ export function settleForcedMovementPath(state:readonly Combatant[],targetId:str
  for(const point of path){
    const current=working.find(c=>c.id===targetId);
    if(!current||current.defeated||!footprintStepFits(current,{...current,...point},encounter,tiles)||!canPlaceFootprint({...current,...point},encounter,tiles,working))break;
-   working=reconcileReachBoundConditions(applyLegacyMovementPlacement(working,current,point.x,point.y,point.zFt));
+   working=applyForcedMovementPlacement(working,targetId,point);
  }
  return working;
 }
