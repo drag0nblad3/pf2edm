@@ -6,7 +6,7 @@ import {END_TURN,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from './n
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {dispatchCombatAction,resumeCombatAction} from './basicCombatActions';
 import {registry} from './basicCombatRegistry';
-import {regenerationBasicActionSupported,regenerationDamageChangeCovers} from './nativeRegenerationAuthority';
+import {regenerationBasicActionSupported,regenerationDamageChangeCovers,regenerationHealingChangeCovers} from './nativeRegenerationAuthority';
 import type {GroundGeometry} from './groundMovement';
 import type {ExecutionResult} from '../core/resolverContracts';
 import {encounterRoundSeconds} from './encounterTime';
@@ -66,7 +66,7 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
   const after=result.status==='pending'?result.pending.workingState:result.snapshot.state;
   const changes=result.status==='pending'?result.pending.changes:result.status==='completed'||result.status==='disrupted'?result.receipt.changes:[];
   for(const id of grantIds){
-   if(changes.some(c=>regenerationDamageChangeCovers(c,id)))continue;
+   if(changes.some(c=>regenerationDamageChangeCovers(c,id)||regenerationHealingChangeCovers(c,id)))continue;
    const a=before.state.find(c=>c.id===id),b=after.find(c=>c.id===id);
    if(!a||!b||a.currentHp!==b.currentHp||a.defeated!==b.defeated||
      !same(a.regenerationState??null,b.regenerationState??null))fail('regeneration recipient requires native damage authority');

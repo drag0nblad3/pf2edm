@@ -114,7 +114,7 @@ export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageA
 // Admission follows the registered effect contract, not the display name of
 // the source. Only effects using the shared damage mutation and replay
 // contract are admitted; unbound damage remains rejected.
-const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload']);
+const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.running-reload','primitive.native-healing','resource.spend-ability']);
 export function regenerationBasicActionSupported(definition:ActionDefinition|undefined):boolean{
  return !!definition&&definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type));
 }
@@ -132,6 +132,12 @@ export function regenerationDamageChangeCovers(change:StateChange,id:string):boo
  return !!plan&&Array.isArray(plan.targets)&&plan.targets.some(row=>row.id===id);
 }
 
+/** Ordinary healing is already independently replayed by its registered
+ * primitive. It cannot revive the dead, change suppression, or spend a turn. */
+export function regenerationHealingChangeCovers(change:StateChange,id:string):boolean{
+ return change.type==='primitive.native-healing'&&change.entityId===id&&typeof change.data.restored==='number'&&Number.isSafeInteger(change.data.restored)&&change.data.restored>=0;
+}
+
 /** Guard the common native mutation boundary as well as checkpoint replay.
  * Unsupported HP/death changes (including a condition that changes vitality)
  * must not silently bypass the regeneration primitive. Ordinary healing
@@ -142,6 +148,10 @@ export function assertRegenerationMutation(before:readonly Combatant[],after:rea
   const a=before.find(c=>c.id===id),b=after.find(c=>c.id===id);
   if(!a||!b)throw Error('Regeneration mutation changed recipient roster');
   if(change&&regenerationDamageChangeCovers(change,id))continue;
+  if(change&&regenerationHealingChangeCovers(change,id)){
+   if(a.defeated||b.defeated||b.currentHp-a.currentHp!==change.data.restored||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Invalid regeneration ordinary healing transition');
+   continue;
+  }
   if(a.currentHp!==b.currentHp||a.defeated!==b.defeated||JSON.stringify(a.regenerationState??null)!==JSON.stringify(b.regenerationState??null))throw Error('Unbound regeneration vitality mutation');
  }
 }
