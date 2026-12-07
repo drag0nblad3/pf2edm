@@ -662,7 +662,7 @@ function useTacticalBoardController({
     setAbilityAimDraft(null);
   };
   const handleDragonbloodBreath=()=>{
-    if(interactionBlocked()||!activeCombatant||!canDragonbloodBreath(activeCombatant,round)||pendingSpellCast)return;
+    if(interactionBlocked()||!activeCombatant||!canDragonbloodBreath(activeCombatant,round,encounter.id)||pendingSpellCast)return;
     setMoveMode('none');setAbilityAimDraft({kind:'breath',aim:selectedTarget?{x:selectedTarget.x,y:selectedTarget.y}:null});
   };
   const handlePsiBurst=(mode:PsiBurstMode)=>{
