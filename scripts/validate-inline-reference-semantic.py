@@ -125,9 +125,24 @@ def expand_batch(batch, ordered, target_fingerprints, already_seen):
             and batch.get('archiveRevision') == REVISION and batch.get('artifactId') == 16028063087,
             'stale or unsupported baseline')
     sel = batch['selection']
-    start, end = sel['start'], sel['endExclusive']
-    require(type(start) is int and type(end) is int and 0 <= start < end <= len(ordered), 'invalid group range')
-    selected = ordered[start:end]
+    # Disjoint, explicitly reviewed ordinal ranges permit source-intent families
+    # to be committed without auto-classifying intervening contexts.
+    ranges = sel.get('ranges')
+    if ranges is None:
+        ranges = [[sel['start'], sel['endExclusive']]]
+    else:
+        require('start' not in sel and 'endExclusive' not in sel, 'mixed selection forms')
+    require(isinstance(ranges, list) and bool(ranges), 'empty group selection')
+    indices = []
+    previous_end = 0
+    for pair in ranges:
+        require(isinstance(pair, list) and len(pair) == 2, 'invalid group range')
+        start, end = pair
+        require(type(start) is int and type(end) is int and previous_end <= start < end <= len(ordered), 'invalid or overlapping group range')
+        indices.extend(range(start, end))
+        previous_end = end
+    selected = [ordered[i] for i in indices]
+    selected_indices = set(indices)
     manifest = [[key, digest(sorted(m['id'] for m in g['members'])), len(g['members']), g['low']]
                 for key, g in selected]
     require(digest(manifest) == sel['groupManifestSha256'], 'stale context or occurrence membership')
@@ -139,13 +154,15 @@ def expand_batch(batch, ordered, target_fingerprints, already_seen):
     for ordinals, disposition, family, rationale in batch['decisions']:
         require(disposition in DISPOSITIONS, 'invalid disposition')
         require(isinstance(family, str) and family.strip() and isinstance(rationale, str) and rationale.strip(), 'missing reasoning or family')
+        if ordinals == 'all-selected':
+            ordinals = indices
         require(isinstance(ordinals, list) and bool(ordinals), 'empty ordinal set')
         for i in ordinals:
-            require(type(i) is int and start <= i < end and i not in decisions, 'unknown or duplicate ordinal')
+            require(type(i) is int and i in selected_indices and i not in decisions, 'unknown or duplicate ordinal')
             decisions[i] = (disposition, family, rationale)
-    require(set(decisions) == set(range(start, end)), 'missing group decisions')
+    require(set(decisions) == selected_indices, 'missing group decisions')
     result = []
-    for i, (key, g) in enumerate(selected, start):
+    for i, (key, g) in zip(indices, selected):
         disposition, family, rationale = decisions[i]
         for m in g['members']:
             require(m['id'] not in already_seen, 'duplicate reviewed occurrence ' + m['id'])
