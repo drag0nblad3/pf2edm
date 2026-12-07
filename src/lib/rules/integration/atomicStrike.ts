@@ -11,6 +11,7 @@ import type {RuntimeToggle} from '../core/runtimeRollOptions';
 import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephemeralModifiers';
 import {supportedStrikeTraits,publishedRangedTraitAuthority} from './strikeTraitAdmission';
 import {isPublishedReloadWeaponId,publishedReloadBinding,publishedReloadStrikeIssue} from './publishedReloadStock';
+import {isPublishedPhysicalThrowId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue} from './physicalWeaponModes';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {kroothTailRestricted,reviewedKroothTail,painFrenzyActive} from './krooth';
@@ -174,6 +175,8 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
+ const physicalThrow=isPublishedPhysicalThrowId(w.id)?publishedPhysicalThrowBinding(a,w.id):undefined;
+ if(isPublishedPhysicalThrowId(w.id)&&(!physicalThrow||geometry.legacyDynamicStrike||actionId!==STRIKE||publishedPhysicalThrowPlacementIssue(a,physicalThrow,geometry.encounter)))return ['Unbound physical thrown Strike'];
  const reloadBinding=publishedReloadBinding(a,w.id);
  if(a.side==='enemy'&&isPublishedReloadWeaponId(w.id)&&(!reloadBinding||mode!=='ordinary'||actionId!==STRIKE||geometry.legacyDynamicStrike||publishedReloadStrikeIssue(a,w,{encounterId:geometry.encounter.id,round:geometry.round},geometry.encounter)))return ['Published ammunition or grip unavailable'];
  if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
@@ -191,7 +194,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
  if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!riderCovered)||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id)||!!reloadBinding)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!reloadBinding&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,geometry.encounter)))return ['Unsupported weapon trait'];
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!reloadBinding&&!physicalThrow&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,geometry.encounter)))return ['Unsupported weapon trait'];
  if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return ['Mixed or conflicting melee damage source traits require packet ownership'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForStrike(a,t.id,w)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
@@ -296,7 +299,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(vicious||instance.actionId===UNITED_ASSAULT)append('strike.flourish',attacker.id,{});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
- if(isReviewedThrownWeaponId(weaponId))append(weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
+ if(isPublishedPhysicalThrowId(weaponId))append('strike.physical-throw',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
+ else if(isReviewedThrownWeaponId(weaponId))append(weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  append('strike.consume',attacker.id,{devised:devisedForStrike(attacker,targetId,weapon)!==undefined,weaponId,reload:weapon.reload>0,targetId,ranged:weapon.isRanged,...(countsAsWeaponStrike(weapon)?{weaponStrikeRound:geometry.round}:{})});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  const ephemeral=options.ephemeral;
