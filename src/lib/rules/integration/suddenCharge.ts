@@ -1,4 +1,3 @@
-import { diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
 import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleTrace,StateChange } from '../core/contracts';
@@ -7,11 +6,10 @@ import type { MutationPort } from '../core/transactions';
 import { hasActionGrant } from '../imports/actionGrants';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity } from '../resolution/activities.mjs';
-import { planGroundMovement,type GroundGeometry,type GroundPlan } from './groundMovement';
+import { planGroundMovement,projectGroundMove,type GroundGeometry,type GroundPlan } from './groundMovement';
 import { activityChildInvocation,movementChildFacts } from './activityChild';
 import { createStrikeWindows } from './strikeWindows';
 import { STRIKE,strikePilotIssues } from './atomicStrike';
-import { removeCondition } from '../../combatEngine';
 
 export const SUDDEN_CHARGE='activity:sudden-charge';
 export const suddenChargeDefinition:ActionDefinition={
@@ -23,7 +21,6 @@ type Point={x:number;y:number};
 export type ChargeSelection={actorId:string;first:Point;second:Point;strike?:{targetId:string;weaponId:string}};
 type Move=Extract<GroundPlan,{route:'resolver'}>;
 type Plan={ok:false;reason:string}|{ok:true;first:Move;second:Move;projected:Combatant[]};
-const moveProjection=(state:readonly Combatant[],id:string,move:Move)=>state.map(c=>c.id===id?{...c,x:move.x,y:move.y,zFt:move.zFt,diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(move.path),conditions:removeCondition(c.conditions,'Taking Cover')}:c);
 function strikeIssues(state:readonly Combatant[],s:ChargeSelection,geometry:GroundGeometry):string[]{
  if(!s.strike)return [];
  const a=state.find(c=>c.id===s.actorId),w=a?.weapons.find(w=>w.id===s.strike!.weaponId);
@@ -37,11 +34,11 @@ export function planSuddenCharge(state:readonly Combatant[],s:ChargeSelection,ge
  const first=planGroundMovement(state,a.id,'stride',s.first.x,s.first.y,geometry);
  if(first.route!=='resolver')return {ok:false,reason:first.reason};
  if(first.path.length<2)return {ok:false,reason:'Select a first Stride destination'};
- const intermediate=moveProjection(state,a.id,first);
+ const intermediate=projectGroundMove(state,a.id,first,geometry);
  const second=planGroundMovement(intermediate,a.id,'stride',s.second.x,s.second.y,geometry);
  if(second.route!=='resolver')return {ok:false,reason:second.reason};
  if(second.path.length<2)return {ok:false,reason:'Select a second Stride destination'};
- const projected=moveProjection(intermediate,a.id,second);
+ const projected=projectGroundMove(intermediate,a.id,second,geometry);
  const issues=strikeIssues(projected,s,geometry);
  if(issues.length)return {ok:false,reason:issues.join('; ')};
  return {ok:true,first,second,projected};
