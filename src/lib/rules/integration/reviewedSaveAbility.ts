@@ -12,7 +12,7 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {actionDisruption} from '../effects/conditionChecks';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {spellEffectImmunity} from './spellDisruption';
-import {phaseFamiliarCandidate} from './witchHexEffects';
+import {damageReactionCandidate} from './damageReactionEligibility';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -116,7 +116,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(!targets)return 'Illegal target plan';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
-   if(linked(state,target)||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||target.reactionAvailable&&hasCondition(target,'Magic Shield')||isOwnedSaveAbility(d)&&(phaseFamiliarCandidate(state,target.id)||target.regenerationState))return 'Unsupported recipient or reaction window';
+   if(linked(state,target)||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||target.regenerationState||d.damage.length>0&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }

@@ -9,7 +9,7 @@ import {cannotAct,hasCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {phaseFamiliarCandidate} from './witchHexEffects';
+import {damageReactionCandidate} from './damageReactionEligibility';
 import {burnItSpellBonus} from '../../spellEffects';
 import type {StrikeGeometry} from './atomicStrike';
 
@@ -36,7 +36,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Bomb manipulate reaction not migrated';
  if(state.some(a=>a.regenerationState||a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect or regeneration authority not available';
  const recipients=state.filter(a=>!a.defeated&&(a.id===target.id||a.id!==actor.id&&combatResearchField(actor)!=='Bomber'&&!!item.splashDamage&&creatureDistanceFt(a,target)<=5));
- if(recipients.some(a=>phaseFamiliarCandidate(state,a.id)))return 'Bomb damage reaction not migrated';
+ if(recipients.some(a=>damageReactionCandidate(state,a.id,false)))return 'Bomb damage reaction not migrated';
 }
 function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeometry,random:RandomSource){
  const reason=issue(state,r,c,g);if(reason)throw Error(reason);

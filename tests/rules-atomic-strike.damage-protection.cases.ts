@@ -5,6 +5,7 @@ import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integra
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {damageReactionCandidate} from '../src/lib/rules/integration/damageReactionEligibility';
 import {hero,enemy,defensiveGeometry,checkpoint,identity,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 
@@ -120,4 +121,17 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
  const invalid={...strikeRequest('invalid-lethality',attacker.id,victim.id,sword.id),choices:{weaponId:sword.id,nonlethal:'yes'}};
  assert.equal(dispatchCombatAction(start,invalid,0,g,{next:()=>0.5}).snapshot.revision,0);
  assert.deepEqual(dispatchCombatAction(gentle.snapshot,strikeRequest('native-nonlethal',attacker.id,victim.id,sword.id,true),0,g,{next:()=>0.1}).snapshot,gentle.snapshot);
+}
+
+// Native preflight and the legacy prompt share non-Strike event eligibility.
+{
+ const shielded:Combatant={...hero,conditions:[{name:'Magic Shield',value:5}],reactionAvailable:true};
+ const state=[enemy,shielded];
+ assert.deepEqual(damageReactionCandidate(state,shielded.id,true),{kind:'magic-shield-block',reactorId:shielded.id});
+ assert.equal(damageReactionCandidate(state,shielded.id,false),undefined);
+ assert.equal(damageReactionCandidate(state,shielded.id,true,0),undefined);
+ assert.equal(damageReactionCandidate([enemy,{...shielded,reactionAvailable:false}],shielded.id,true),undefined);
+ assert.equal(damageReactionCandidate([enemy,{...shielded,defeated:true}],shielded.id,true),undefined);
+ assert.deepEqual(damageReactionCandidate([enemy,familiar,witch],familiar.id,false,4),{kind:'phase-familiar',reactorId:witch.id});
+ assert.equal(damageReactionCandidate([enemy,familiar,witch],familiar.id,false,0),undefined);
 }

@@ -7,7 +7,7 @@ import {dieRollerFromRandom,checkedDie,type DieRoller} from '../resolution/check
 import {planPersistentDamageBatch,strongestPersistentConditions} from './persistentDamage';
 import {applyCombatDamage,type CombatDamageInput} from './combatDamage';
 import {oracleCurseFireDamage} from '../../oracleClass';
-import {phaseFamiliarCandidate} from './witchHexEffects';
+import {damageReactionCandidate} from './damageReactionEligibility';
 import {planBoneArmor} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
 import {reconcileCombatMutation} from './basicCombatState';
@@ -33,7 +33,7 @@ function capabilityIssue(state:readonly Combatant[],r:ActionRequest,g:NativeTurn
  // Native regeneration turn starts require a separate authoritative grant census.
  if(state.some(c=>c.regenerationState))return 'Regeneration lifecycle authority not available';
  for(const c of endingUnits(state,actor.id)){
-   if((strongestPersistentConditions(c.conditions).length||c.id===actor.id&&oracleCurseFireDamage(c)>0)&&phaseFamiliarCandidate(state,c.id))return 'Phase Familiar interrupt not migrated to turn boundary';
+   if((strongestPersistentConditions(c.conditions).length||c.id===actor.id&&oracleCurseFireDamage(c)>0)&&damageReactionCandidate(state,c.id,false))return 'Phase Familiar interrupt not migrated to turn boundary';
  }
 }
 export function endTurnRequest(id:string,actorId:string,recovery?:'check'|'heroic'):ActionRequest{return {id,actorId,actionId:END_TURN,targetIds:[],...(recovery?{choices:{recovery}}:{})};}
@@ -62,7 +62,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  const damage=(targetId:string,input:CombatDamageInput,label:string)=>{
   const target=working.find(c=>c.id===targetId);
   if(!target||target.defeated)return;
-  if(input.rawDamage>0&&phaseFamiliarCandidate(working,targetId))throw Error('Phase Familiar interrupt became eligible');
+  if(damageReactionCandidate(working,targetId,false,input.rawDamage))throw Error('Phase Familiar interrupt became eligible');
   const boneArmor=g.sizeGeometry&&(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}]).some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,working,g.sizeGeometry.tileMap):undefined;
   const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor}},r.actorId,roll);
   working=result.state;

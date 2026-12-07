@@ -129,6 +129,14 @@ assert.equal(abilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.acti
 assert.ok(abilityResult.snapshot.state.find(a=>a.id===abilityRecipient.id)!.currentHp<20);
 assert.equal(abilitySnapshot.state[0].actionsRemaining,3);
 assert.equal(abilitySnapshot.state[1].currentHp,20);
+// Nonmagical damage cannot trigger the compatibility spell shield window.
+const shieldAbilitySnapshot=initialCombatantSnapshot([abilityOrigin,{...abilityRecipient,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}]);
+assert.ok(previewReviewedSaveAbility(shieldAbilitySnapshot,reviewedAbility,abilityRequest,abilityGeometry).allowed);
+const shieldAbilityResult=executeReviewedSaveAbility(shieldAbilitySnapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>.2});
+assert.equal(shieldAbilityResult.status,'completed');
+assert.equal(shieldAbilityResult.snapshot.state[1].currentHp,abilityResult.snapshot.state[1].currentHp);
+assert.equal(shieldAbilityResult.snapshot.state[1].reactionAvailable,true);
+assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,magical:true},abilityRequest,abilityGeometry).allowed);
 const abilityReplay=executeReviewedSaveAbility(abilityResult.snapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>{throw Error('Replay must not roll');}});
 assert.equal(abilityReplay.status,'replayed');
 for(const [candidate,snapshot] of [
