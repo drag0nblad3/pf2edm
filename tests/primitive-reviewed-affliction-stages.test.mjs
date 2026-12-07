@@ -3,11 +3,11 @@ import {readFileSync} from 'node:fs';
 import {readReviewedAfflictionProfiles,materializeReviewedAffliction} from '../scripts/primitive-reviewed-affliction-stages.mjs';
 import {settleReviewedAfflictionStage,validateReviewedAfflictionStageProfile} from '../src/lib/rules/integration/reviewedAfflictionStages.ts';
 const profiles=readReviewedAfflictionProfiles();
-assert.equal(profiles.length,3);
+assert.equal(profiles.length,4);
 const actor=(id,conditions=[])=>({id,name:id,level:5,side:'pc',currentHp:40,maxHp:40,tempHp:0,conditions,defeated:false});
 const otherGrant={name:'Enfeebled',value:3,sourceId:'other',applicationId:'other-application'};
 const initial=[actor('origin'),actor('target',[otherGrant]),actor('other')];
-for(const p of profiles){
+for(const p of profiles.filter(p=>!p.rolledOnset)){
  const baseline=JSON.stringify(initial);
  assert.equal(p.save.dc,23);assert.deepEqual(p.definition.stages.map(s=>s.intervalSeconds),[86400,86400,86400]);
  const expose=degree=>settleReviewedAfflictionStage(p,initial,{kind:'expose',originId:'origin',recipientId:'target',instanceId:'test',nowSeconds:100,degree});
@@ -33,3 +33,39 @@ assert.throws(()=>materializeReviewedAffliction({...source,name:'altered'},appro
 assert.throws(()=>materializeReviewedAffliction(source,{...approval,save:{statistic:'fortitude',dc:99}},approval.sources[0]),/exactly match/);
 assert.throws(()=>materializeReviewedAffliction(source,{...approval,stages:approval.stages.slice(1)},approval.sources[0]),/exactly match/);
 console.log('Three reviewed source occurrences execute existing disease stages and stage-owned condition grants, including downgrade, recovery and unrelated source preservation');
+
+const virulent=profiles.find(p=>p.rolledOnset);
+assert.equal(virulent.save.dc,18);assert.equal(virulent.definition.virulent,true);
+assert.deepEqual(virulent.rolledOnset,{dieSides:4,unitSeconds:86400});
+const expose=(degree,onsetRoll)=>settleReviewedAfflictionStage(virulent,initial,{kind:'expose',originId:'origin',recipientId:'target',instanceId:'virulent-test',nowSeconds:100,degree,...(onsetRoll===undefined?{}:{onsetRoll})});
+const advance=(r,time,degree)=>settleReviewedAfflictionStage(virulent,r.combatants,{kind:'advance',application:r.application,nowSeconds:time,...(degree===undefined?{}:{degree})});
+const values=r=>r.combatants[1].conditions.filter(c=>c.sourceId==='origin').map(c=>c.value);
+assert.equal(expose('success').application,null);
+assert.throws(()=>expose('success',1),/onset roll/);
+for(const roll of [undefined,0,5,1.5])assert.throws(()=>expose('failure',roll),/onset roll/);
+for(const roll of [1,2,3,4]){
+ const pending=expose('criticalFailure',roll),due=100+roll*86400;
+ assert.equal(pending.application.state.stage,2);assert.equal(pending.application.state.onsetPending,true);
+ assert.equal(pending.application.onsetRoll,roll);assert.equal(pending.application.state.nextSaveAt,due);
+ assert.deepEqual(values(pending),[]);assert.deepEqual(values(advance(pending,due-1)),[]);
+ assert.throws(()=>advance(pending,due,'success'),/timing/);
+ assert.throws(()=>advance({...pending,application:{...pending.application,onsetRoll:5}},due),/onset roll/);
+ assert.throws(()=>advance({...pending,application:{...pending.application,state:{...pending.application.state,nextSaveAt:due+1}}},due),/timing/);
+ let active=advance(pending,due);
+ assert.equal(active.application.state.onsetPending,false);assert.deepEqual(values(active),[2]);
+ assert.equal(active.application.state.nextSaveAt,due+86400);
+ assert.throws(()=>advance(active,due+1,'success'),/timing/);
+ active=advance(active,due+86400,'success');assert.deepEqual(values(active),[2]);assert.equal(active.application.state.consecutiveSuccesses,1);
+ active=advance(active,due+2*86400,'success');assert.deepEqual(values(active),[1]);assert.equal(active.application.state.consecutiveSuccesses,0);
+ active=advance(active,due+3*86400,'criticalSuccess');assert.equal(active.application,null);assert.deepEqual(active.combatants[1].conditions,[otherGrant]);
+}
+let active=advance(expose('failure',1),86500);
+active=advance(active,172900,'success');assert.equal(active.application.state.consecutiveSuccesses,1);
+active=advance(active,259300,'failure');assert.equal(active.application.state.consecutiveSuccesses,0);assert.deepEqual(values(active),[2]);
+active=advance(active,345700,'success');assert.deepEqual(values(active),[2]);
+assert.throws(()=>validateReviewedAfflictionStageProfile({...virulent,definition:{...virulent.definition,onsetSeconds:86400}}),/Unsupported/);
+const newApproval=JSON.parse(readFileSync(new URL('../scripts/primitive-affliction-stage-approvals.json',import.meta.url),'utf8'))[1];
+const newSource=readFileSync(new URL('../data/pf2e-source/'+newApproval.archiveFile,import.meta.url),'utf8').trim().split('\n').map(JSON.parse).flatMap(r=>r.items??[]).find(x=>x.id===newApproval.sources[0].id);
+assert.throws(()=>materializeReviewedAffliction(newSource,{...newApproval,virulent:undefined},newApproval.sources[0]),/Stale/);
+assert.throws(()=>materializeReviewedAffliction(newSource,{...newApproval,onset:{...newApproval.onset,dieSides:6}},newApproval.sources[0]),/exactly match/);
+console.log('Reviewed rolled onset and virulent progression reuse native stage lifecycle across every legal roll, with clock/authority rejection and unrelated grant preservation');

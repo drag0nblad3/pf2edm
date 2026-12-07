@@ -14,10 +14,27 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function materializeReviewedAffliction(source,approval,identity,conditions=conditionCatalog){
  if(!source||source.id!==identity.id||hash(source)!==identity.fingerprint||source.name!==approval.name||source.type!=='action'||
     source.system.actionType?.value!=='passive'||source.system.actions?.value!==null||
-    !same(source.system.traits?.value,['disease'])||!same(source.system.rules,[])||
-    approval.kind!=='disease'||approval.save.statistic!=='fortitude'||!approval.stages.length)
+    !same(source.system.traits?.value,approval.virulent===true?['disease','virulent']:['disease'])||!same(source.system.rules,[])||
+    approval.kind!=='disease'||approval.save.statistic!=='fortitude'||!approval.stages.length||approval.virulent!==undefined&&approval.virulent!==true)
   throw Error('Stale or unsupported reviewed affliction source');
- const grants=[],stages=[],description=['<p><strong>Saving Throw</strong> @Check[fortitude|dc:'+approval.save.dc+']</p>','<hr />'];
+ const grants=[],stages=[],description=['<p><strong>Saving Throw</strong> @Check[fortitude|dc:'+approval.save.dc+']</p>'];
+ let rolledOnset,onsetSeconds;
+ if(approval.onset){
+  const onset=approval.onset;
+  if(onset.kind==='single-die'){
+   const duration=lowerReviewedDuration({value:1,unit:onset.unit});
+   if(!duration.ok||duration.template.kind!=='elapsed'||![4,6,8,10,12,20].includes(onset.dieSides)||!['minutes','hours','days','weeks'].includes(onset.unit))throw Error('Unbound rolled onset');
+   rolledOnset={dieSides:onset.dieSides,unitSeconds:duration.template.seconds};
+   const formula='1d'+onset.dieSides;
+   description.push('<p><strong>Onset</strong> [[/gmr '+formula+' #'+onset.unit+']]{'+formula+' '+onset.unit+'}</p>');
+  }else if(onset.kind==='fixed'){
+   const duration=lowerReviewedDuration({value:onset.value,unit:onset.unit});
+   if(!duration.ok||duration.template.kind!=='elapsed')throw Error('Unbound fixed onset');
+   onsetSeconds=duration.template.seconds;
+   description.push('<p><strong>Onset</strong> '+onset.value+' '+onset.unit+'</p>');
+  }else throw Error('Unsupported onset review');
+ }
+ description.push('<hr />');
  for(const [i,stage] of approval.stages.entries()){
   const duration=lowerReviewedDuration(stage.duration);
   if(!duration.ok||duration.template.kind!=='elapsed')throw Error('Unbound stage interval');
@@ -35,7 +52,7 @@ export function materializeReviewedAffliction(source,approval,identity,condition
   stages.push({intervalSeconds:duration.template.seconds,effectIds:stageEffectIds(source.id,i+1,members)});
  }
  if(source.system.description?.value!==description.join('\n'))throw Error('Stage declaration does not exactly match independently reviewed profile');
- const result={sourceId:source.id,sourceFingerprint:identity.fingerprint,save:approval.save,definition:{id:source.id,kind:approval.kind,stages},grants};
+ const result={sourceId:source.id,sourceFingerprint:identity.fingerprint,save:approval.save,definition:{id:source.id,kind:approval.kind,stages,...(approval.virulent?{virulent:true}:{}),...(onsetSeconds!==undefined?{onsetSeconds}:{})},grants,...(rolledOnset?{rolledOnset}:{})};
  validateReviewedAfflictionStageProfile(result);
  return result;
 }
