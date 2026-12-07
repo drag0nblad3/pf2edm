@@ -1,3 +1,4 @@
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {HELD_TARGET_DAMAGE} from '../src/lib/rules/integration/heldDamageDefinitions';
 import assert from 'node:assert/strict';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
@@ -18,7 +19,7 @@ import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/inte
 import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
 import {getEffectiveAttackBonus as kroothAttackBonus} from '../src/lib/rules/combat/statistics';
 import {wolfWorryRequest,chooseWolfWorry} from '../src/lib/rules/integration/monsterConstrict';
-import {reviewedMorayPharyngealJaws,pharyngealJawsBonus,holdModifiersCheckpointIssue,heldStatisticModifier} from '../src/lib/rules/integration/monsterGrab';
+import {reviewedMorayPharyngealJaws,pharyngealJawsBonus,holdModifiersCheckpointIssue,heldStatisticModifier,heldStatisticCandidates} from '../src/lib/rules/integration/monsterGrab';
 import {morayJawsRequest,chooseMorayJaws} from '../src/lib/rules/integration/morayJaws';
 import { enemy, wolf, w, target, c, victim, state, encounter, expected, hit, ordinary } from './monster-rules.traits-defenses-and-source-facts.cases';
 import { use } from './monster-rules.shadow-and-wisp.cases';
@@ -180,6 +181,9 @@ for(const template of ['none','elite','weak'] as const){
  assert.ok(holdModifiersCheckpointIssue([actor,{...prey,conditions:[{...prey.conditions[0],sourceId:'foreign'}]}]));
  assert.equal(prey.conditions[0].durationRounds,2);
  assert.equal(heldStatisticModifier(actor,prey,'swallow-whole-check'),2);
+ const candidates=heldStatisticCandidates(actor,prey,'escape-dc');
+ assert.equal(stackModifiers([...candidates,{source:'other circumstance',type:'circumstance',value:3},{source:'status',type:'status',value:1}]).total,4);
+ assert.equal(stackModifiers([...candidates,{source:'other circumstance',type:'circumstance',value:1}]).total,2);
  const hold=prey.conditions[0],grants=hold.holdModifiers!;
  assert.equal(grants.length,2);
  for(const bad of [[...grants,grants[0]],[{...grants[0],value:9},grants[1]],[{...grants[0],sourceId:'foreign'},grants[1]],[grants[0]]]){

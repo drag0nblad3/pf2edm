@@ -1,5 +1,5 @@
 import {equalJson,isJson} from '../core/predicates';
-import {stackModifiers} from '../resolution/modifiers';
+import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {MORAY_HOLD_SOURCE,morayHoldModifiers,type HoldModifierGrant,type HoldModifierSelector} from './heldDamageDefinitions';
 import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
@@ -43,6 +43,9 @@ export function reviewedMorayPharyngealJaws(a:Combatant):WeaponAttack|undefined{
 /** Only reviewed source-owned contributions are valid, and only on the
  * holder's exact live condition. Unknown selectors, altered values and
  * duplicate grants never become statistic inputs. */
+const holdGrantPolicies=new Map<string,{owns:(actor:Combatant)=>boolean;grants:readonly HoldModifierGrant[]}>([
+ [MORAY_HOLD_SOURCE,{owns:actor=>!!reviewedMorayPharyngealJaws(actor),grants:morayHoldModifiers}],
+]);
 export function validatedHoldModifiers(a:Combatant|undefined,t:Combatant,c:ConditionInstance):readonly HoldModifierGrant[]|undefined{
  const rows=c.holdModifiers;
  if(rows===undefined)return [];
@@ -50,25 +53,30 @@ export function validatedHoldModifiers(a:Combatant|undefined,t:Combatant,c:Condi
     (c.name!=='Grabbed'&&c.name!=='Restrained')||c.sourceId!==a.id||c.expiresOnId!==a.id||c.expiresAt!=='end'||![1,2].includes(c.durationRounds??0)||
     t.conditions.filter(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===a.id).length!==1||
     !Array.isArray(rows)||!rows.length||rows.length>16)return;
- const ids=new Set<string>();
+ const ids=new Set<string>(),sources=new Set<string>();
  for(const row of rows){
   if(!row||!isJson(row))return;
   const key=JSON.stringify([row.sourceId,row.selector]);
   if(ids.has(key))return;
   ids.add(key);
-  const expected=row.sourceId===MORAY_HOLD_SOURCE&&reviewedMorayPharyngealJaws(a)?morayHoldModifiers.find(m=>m.selector===row.selector):undefined;
+  const policy=holdGrantPolicies.get(row.sourceId);
+  const expected=policy?.owns(a)?policy.grants.find(m=>m.selector===row.selector):undefined;
+  sources.add(row.sourceId);
   if(!expected||!isJson(expected)||!equalJson(row,expected))return;
  }
  // Each reviewed grant must carry its full declared selector set.
- if(rows.length!==morayHoldModifiers.length)return;
+ for(const sourceId of sources)if(holdGrantPolicies.get(sourceId)!.grants.some(grant=>!ids.has(JSON.stringify([sourceId,grant.selector]))))return;
  return rows;
 }
-export function heldStatisticModifier(a:Combatant|undefined,t:Combatant,selector:HoldModifierSelector):number{
- if(!a)return 0;
+export function heldStatisticCandidates(a:Combatant|undefined,t:Combatant,selector:HoldModifierSelector):NumericModifier[]{
+ if(!a)return [];
  const rows=t.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===a.id);
- if(rows.length!==1)return 0;
+ if(rows.length!==1)return [];
  const grants=validatedHoldModifiers(a,t,rows[0]);
- return grants?stackModifiers(grants.filter(m=>m.selector===selector).map(m=>({source:m.sourceId,type:m.type,value:m.value}))).total:0;
+ return (grants??[]).filter(m=>m.selector===selector).map(m=>({source:m.sourceId,type:m.type,value:m.value}));
+}
+export function heldStatisticModifier(a:Combatant|undefined,t:Combatant,selector:HoldModifierSelector):number{
+ return stackModifiers(heldStatisticCandidates(a,t,selector)).total;
 }
 export function pharyngealJawsBonus(a:Combatant|undefined,t:Combatant):number{
  return heldStatisticModifier(a,t,'escape-dc');

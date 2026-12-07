@@ -11,7 +11,7 @@ import { ACTIVATE_DEFENSES } from '../lib/rules/integration/clockworkSoldier';
 import { PACK_SEEK } from '../lib/rules/integration/packAnimalSeek';
 import { MIST_CONSTRICT, WOLF_WORRY } from '../lib/rules/integration/monsterConstrict';
 import { MORAY_PHARYNGEAL_JAWS } from '../lib/rules/integration/morayJaws';
-import { MONSTER_GRAB, pharyngealJawsBonus } from '../lib/rules/integration/monsterGrab';
+import { MONSTER_GRAB, heldStatisticModifier } from '../lib/rules/integration/monsterGrab';
 import { WOLF_KNOCKDOWN } from '../lib/rules/integration/packAnimals';
 import { ASTRAL_POUNCE } from '../lib/rules/integration/astralPounce';
 import { ASTRAL_BLINK } from '../lib/rules/integration/astralBlink';
@@ -187,7 +187,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const amount=Number(receipt.events.find(e=>e.type==='damage.after')?.data.amount??0);
         const save=receipt.events.find(e=>e.type==='check.degree')?.data.degree;
         if(target){const col=vfxColorForDamageType(damageType);spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType,affectedCells:cellsForCombatant(target),diceCount:1},760);spawnFloat(target.x,target.y,'-'+amount,amount?'hit':'miss');}
-        pushLog({actorName:actor.name,side:actor.side,action,detail:(target?.name??'Creature')+' takes '+amount+' '+damageType+' damage.'+(save?' Fortitude: '+String(save)+'.':'')+(moray&&target&&pharyngealJawsBonus(actor,target)?' Escape DC increases by 2 while held.':'')});
+        pushLog({actorName:actor.name,side:actor.side,action,detail:(target?.name??'Creature')+' takes '+amount+' '+damageType+' damage.'+(save?' Fortitude: '+String(save)+'.':'')+(moray&&target&&heldStatisticModifier(actor,target,'escape-dc')?' Escape DC increases by 2 while held.':'')});
       }
       else if(receipt.request.actionId===ACTIVATE_DEFENSES){
         const target=combatantSnapshot.state.find(c=>c.id===(receipt.request.targetIds[0]??actor.id));
