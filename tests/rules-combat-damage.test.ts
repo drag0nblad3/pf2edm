@@ -246,11 +246,11 @@ assert.equal(advanceCombatTemporaryHp(startPool,new Set(['b']),'start').tempHp,0
 
 import {endTurnRequest,previewEndTurn,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
-const ticking={...owner,tempHp:0,currentHp:2,conditions:[p('fire','3')],side:'enemy' as const};
+const turnTicking={...owner,tempHp:0,currentHp:2,conditions:[p('fire','3')],side:'enemy' as const};
 const following={...base,id:'next',actionsRemaining:0,conditions:[]};
-const boundarySnapshot=initialCombatantSnapshot([ticking,following]);
-const turnRequest=endTurnRequest('turn-fixture',ticking.id);
-const turnGeometry={round:1,turnOwnerId:ticking.id};
+const boundarySnapshot=initialCombatantSnapshot([turnTicking,following]);
+const turnRequest=endTurnRequest('turn-fixture',turnTicking.id);
+const turnGeometry={round:1,turnOwnerId:turnTicking.id};
 assert.equal(previewEndTurn(boundarySnapshot,turnRequest,turnGeometry).allowed,true);
 const ended=executeEndTurn(boundarySnapshot,turnRequest,turnGeometry,0,{next:()=>0});
 assert.equal(ended.status,'completed');
@@ -265,3 +265,14 @@ if(ended.status==='completed'){
 assert.equal(boundarySnapshot.state[0].currentHp,2);
 assert.equal(executeEndTurn(boundarySnapshot,turnRequest,turnGeometry,1,{next:()=>0}).status,'rejected');
 console.log('Native turn boundary persistent damage, defeat, initiative and replay passed');
+
+const recovering={...base,id:'recovering',currentHp:0,tempHp:0,heroPoints:1,conditions:[{name:'Dying' as const,value:1},{name:'Unconscious' as const}]};
+const recoverySnapshot=initialCombatantSnapshot([recovering,following]);
+const recoveryRequest=endTurnRequest('heroic-turn',recovering.id,'heroic');
+const heroicTurn=executeEndTurn(recoverySnapshot,recoveryRequest,{round:1,turnOwnerId:recovering.id},0,{next:()=>{throw Error('Heroic recovery drew dice');}});
+assert.equal(heroicTurn.status,'completed');
+if(heroicTurn.status==='completed'){
+ assert.equal(heroicTurn.snapshot.state[0].heroPoints,0);
+ assert.equal(heroicTurn.snapshot.state[0].conditions.some(c=>c.name==='Dying'),false);
+ assert.equal(heroicTurn.receipt.events.some(e=>e.type==='turn.recover'),true);
+}

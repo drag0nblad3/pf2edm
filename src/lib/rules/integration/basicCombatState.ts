@@ -62,7 +62,7 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   if (snapshot.pending) return snapshot;
   const updated = update(snapshot.state);
   if(updated===snapshot.state)return snapshot;
-  const state=reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated))).map(reconcileCombatTemporaryHp);
+  const state=reconcileCombatMutation(snapshot.state,updated);
   return { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
@@ -119,8 +119,11 @@ export function conditionTransitionWeapon(actor:Combatant,actionId:string){
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
+export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp);
+}
 export function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)))).map(reconcileCombatTemporaryHp);
+  return reconcileCombatMutation(state,mutateRaw(state,change));
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
 export function reviewedReadinessWeapon(actor:Combatant,id:string){
