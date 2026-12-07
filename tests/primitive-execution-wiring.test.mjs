@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {classifyReference} from '../scripts/primitive-canonical-reference-wiring.mjs';
-import {exactStrikeWeapon,normalizedStrikePackets,verifyStrikeReceipt,classifyMissingParent,classifyArchiveParent} from '../scripts/primitive-strike-gameplay-sweep.ts';
+import {exactStrikeWeapon,normalizedStrikePackets,verifyStrikeReceipt,classifyMissingParent,classifyArchiveParent,strikeFixtureTargetPosition} from '../scripts/primitive-strike-gameplay-sweep.ts';
 const row={id:'npc:item/item:weapon',parentId:'npc:item',name:'Jaws',sourceFingerprint:'a'.repeat(64),strikeSource:{attack:{bonus:7},packets:[{status:'literal-candidate',formula:'1d6+2',type:'piercing',category:null}]}};
 const w={id:'weapon',name:'Jaws',attackBonus:7,damageComponents:[{formula:'1d6+2',type:'piercing'}]};
 assert.equal(exactStrikeWeapon(row,[w]),w);
@@ -14,7 +14,12 @@ assert.equal(classifyReference(row,{status:'name-review',targetId:'target'},inde
 assert.equal(classifyReference(row,{status:'name-review',targetId:'target',identity:{disposition:'upstream-compiled-name'}},index).stage,'stale-proof');
 assert.equal(classifyReference(row,{status:'exact-source',targetId:'missing'},index).stage,'outside-catalog');
 assert.equal(classifyReference(row,{status:'exact-source',targetId:'target',disabled:true},index).stage,'supporting');
-console.log('Exact reference and Strike identity regressions passed');
+const fixtureActor={x:1,y:2,size:'Tiny',conditions:[]};
+assert.deepEqual(strikeFixtureTargetPosition(fixtureActor,{isRanged:false,reachFt:5}),{x:1,y:2});
+assert.deepEqual(strikeFixtureTargetPosition(fixtureActor,{isRanged:false,reachFt:10}),{x:2,y:2});
+assert.deepEqual(strikeFixtureTargetPosition(fixtureActor,{isRanged:true,reachFt:5}),{x:2,y:2});
+assert.deepEqual(strikeFixtureTargetPosition({...fixtureActor,size:'Gargantuan',spaceSquares:6},{isRanged:false,reachFt:5}),{x:7,y:2});
+console.log('Exact reference, Strike identity and native fixture geometry regressions passed');
 
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
