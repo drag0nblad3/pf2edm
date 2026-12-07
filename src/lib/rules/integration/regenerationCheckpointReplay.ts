@@ -7,6 +7,7 @@ import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {dispatchCombatAction,resumeCombatAction,RAISE_SHIELD,STAND} from './basicCombatActions';
 import type {GroundGeometry} from './groundMovement';
 import type {ExecutionResult} from '../core/resolverContracts';
+import {encounterRoundSeconds} from './encounterTime';
 import {projectRegenerationReceiptClock} from './regenerationReceiptClock';
 import {regenerationCheckpointIssue,type RegenerationCheckpointAuthority,type RegenerationGrant,type RegenerationActorState} from './regeneration';
 
@@ -44,7 +45,7 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
  if(!ground||request.actorId!==geometry.turnOwnerId||
    request.actionId==='basic:strike'&&!ground.strike)
   fail('unbound historical or pending action');
- const g:GroundGeometry={...ground,...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration}}:{})};
+ const g:GroundGeometry={...ground,...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration,nowSeconds:encounterRoundSeconds(geometry.encounterStartSeconds,geometry.round)??ground.strike.nowSeconds}}:{})};
  if(![RAISE_SHIELD,STAND,'basic:strike'].includes(request.actionId)){
   const strike=g.strike;
   if(!strike)fail('unbound historical or pending action');

@@ -5,6 +5,9 @@ export {validEncounterStartEvidence,type EncounterStartEvidence} from '../core/t
 import {SeededRandom,validEncounterStartEvidence,type EncounterStartEvidence} from '../core/transactionSupport';
 import {initialCombatantSnapshot} from './basicCombatState';
 import {bindEncounterRegeneration} from './nativeRegenerationAuthority';
+import {replayRegenerationCheckpoint} from './regenerationCheckpointReplay';
+import {buildTileMap} from '../combat/gridGeometry';
+import type {EncounterCheckpoint} from './encounterCheckpoint';
 import {projectRegenerationReceiptClock} from './regenerationReceiptClock';
 
 export function reconstructEncounterStart(party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],template:'none'|'weak'|'elite',evidence:EncounterStartEvidence,reviewedInitiative:readonly ReviewedInitiativeAuthority[]=[]){
@@ -17,4 +20,20 @@ export function reconstructEncounterStart(party:CharacterSheet[],encounter:Comba
  if(!owner||owner.defeated||snapshot.state[0].id!==owner.id)throw Error('Unsupported initial initiative owner');
  const authority=projectRegenerationReceiptClock(encounter.id,primary.map(a=>a.id),binding.grants,snapshot,owner.id,1);
  return {init,snapshot,binding,ownerId:owner.id,authority};
+}
+
+/** Bounded checkpoint authority reconstruction for a seeded encounter.
+ * Geometry starts from the encounter's authored terrain and exploration
+ * lights, not the mutable checkpoint. Unknown actions and unrecorded
+ * revisions remain explicit blockers; this is not a legacy migration. */
+export function replayEncounterRegeneration(party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],template:'none'|'weak'|'elite',
+ checkpoint:Pick<EncounterCheckpoint,'startEvidence'|'snapshot'|'ownerId'|'round'>,reviewedInitiative:readonly ReviewedInitiativeAuthority[]=[],encounterStartSeconds?:number){
+ if(!checkpoint.startEvidence)throw Error('Missing encounter start evidence');
+ const start=reconstructEncounterStart(party,encounter,flags,template,checkpoint.startEvidence,reviewedInitiative);
+ if(start.binding.blocked.length)throw Error('Unreviewed regeneration placements: '+start.binding.blocked.map(b=>b.actorId).join(', '));
+ const tileMap=buildTileMap(encounter.terrainTiles);
+ const lightSources=[...(encounter.lightSources??[]),...start.init.extraLightSources],darknessZones=encounter.darknessZones??[];
+ const ground={encounter,tileMap,strike:{encounter,tileMap,lightSources,darknessZones,turnOwnerId:start.ownerId,round:1,defensiveWindows:true,outcomeWindows:true,nowSeconds:encounterStartSeconds}};
+ const geometry={sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds};
+ return replayRegenerationCheckpoint(encounter.id,start.snapshot.state,start.binding.grants,geometry,checkpoint.snapshot,checkpoint.ownerId,checkpoint.round,ground);
 }
