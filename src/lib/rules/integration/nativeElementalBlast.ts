@@ -21,7 +21,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
  if(!['melee','ranged'].includes(c.mode)||![1,2].includes(c.cost)||typeof c.channel!=='boolean'||!(profile.types as readonly string[]).includes(c.damageType)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||impulseAttackModifier(a)===undefined)return 'Invalid elemental choice or acquisition';
  if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||a.freeHands===0||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
  if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>(c.mode==='melee'?5:profile.range)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Impulse target out of reach';
- if(state.some(x=>x.regenerationState||x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect or regeneration authority not available';
+ if(state.some(x=>x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect authority not available';
  if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
  const line=(reactor:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(reactor.x,reactor.y,p.x,p.y,g.tileMap).blocked;
  if(reactiveStrikeCandidates(a,a,state,'manipulate',line).length||c.mode==='ranged'&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Impulse attack reaction not migrated';
