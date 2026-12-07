@@ -154,6 +154,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     const timer = setTimeout(() => {
       if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
       const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
+      const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
+      if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command'].includes(decision.type)){handleEndTurn();return;}
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -165,7 +167,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       }
       if (decision.type === 'regrip') {
         spendActions(activeCombatant.id, 1);
-        // Interact is a manipulate action: grabbed creatures need a DC 5 flat check.
         if (hasCondition(activeCombatant, 'Grabbed')) {
           const flat = rollD20();
           if (flat < 5) {
@@ -211,6 +212,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       }
       if (decision.type === 'reload' && decision.weapon) {
         if(decision.weapon.id===GUARD_CROSSBOW_ID){if(!dispatchBoardTransaction(guardReloadRequest('board:guard-reload:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;}
+        if(strict){handleEndTurn();return;}
         const reloadCost = Math.max(1, decision.weapon.reload);
         spendActions(activeCombatant.id, reloadCost);
         setCombatants((prev) =>
@@ -234,7 +236,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         return;
       }
       if(decision.type==='fly'&&decision.destX!==undefined&&decision.destY!==undefined){
-        // Never downgrade a reviewed Fly request to a legacy Stride.
         if(!dispatchGroundMove(activeCombatant,'fly',decision.destX,decision.destY))handleEndTurn();
         return;
       }
@@ -300,10 +301,11 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           if(kind==='knockdown'&&reviewedWolfJaws(activeCombatant,weapon)){
             if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
           }
+          if(strict){handleEndTurn();return;}
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=resolveAthleticsDefenseDC(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
-          spendActions(activeCombatant.id,1); // monster Grab/Knockdown checks neither apply nor increase MAP
+          spendActions(activeCombatant.id,1); // No MAP.
           setCombatants(prev=>prev.map(c=>{
             if(c.id===activeCombatant.id)return {...c,lastStrikeHit:undefined,conditions:kind==='knockdown'&&deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
             if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
@@ -339,21 +341,20 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         if(!dispatchBoardTransaction(dockhandBottleDrawRequest('board:draw-bottle:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='swig'){
-        dispatchBoardTransaction(dockhandSwigRequest('board:swig:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());return;
+        if(!dispatchBoardTransaction(dockhandSwigRequest('board:swig:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry())&&strict)handleEndTurn();return;
       }
       if(decision.type==='command'&&decision.targetId&&decision.commandMode){
         const geometry=boardStrikeGeometry();
-        dispatchBoardTransaction(bosunCommandRequest('board:command:'+(++pilotSequence.current),activeCombatant.id,decision.targetId,decision.commandMode),geometry);return;
+        if(!dispatchBoardTransaction(bosunCommandRequest('board:command:'+(++pilotSequence.current),activeCombatant.id,decision.targetId,decision.commandMode),geometry)&&strict)handleEndTurn();return;
       }
       if(decision.type==='pike'&&decision.targetId&&decision.weapon){
         const geometry=boardStrikeGeometry();
         const target=combatants.find(c=>c.id===decision.targetId);
         const weapons=[decision.weapon.id,...(decision.followupWeaponId?[decision.followupWeaponId]:[])];
         if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,weapons,geometry.strike).length){
-          // An admitted transaction owns its outcome; never retry a failed
-          // dispatch through the legacy Strike path.
-          dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,weapons),geometry);return;
+          if(!dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,weapons),geometry)&&strict)handleEndTurn();return;
         }
+        if(strict){handleEndTurn();return;}
         if(target)executeStrike(activeCombatant,target,decision.weapon);
         return;
       }
@@ -365,6 +366,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           if (acted) return;
         }
       }
+      if(strict){handleEndTurn();return;}
       if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
         const ab = activeCombatant.abilities?.[decision.abilityIndex];
         if (ab) {
@@ -383,7 +385,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           const spent=spendEnemyAbility(activeCombatant,ab,index,encounter.id,round,decision.targetId,sides=>rollDie(sides));
           enemyStepDelayRef.current = 940;
           if(spent!==activeCombatant){
-            // Debit the action and persist the resource in the same state transition.
             setCombatants(prev=>{
               const debit=planCombatActionDebit(prev,activeCombatant.id,cost,0);
               if(!debit)return prev;
@@ -478,7 +479,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
                 notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)'+pushNote);
               };
               const nat=rollD20();
-              // The caster's spell attack roll isn't the PC's check; a saving throw is, so it can be rerolled with a Hero Point.
+              // Only the PC's save can be rerolled.
               if(spell.isSpellAttack){applyFor(nat);continue;}
               spellTasks.push({pc,luckContext:{kind:'save',save},label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,fortuneApplied:()=>counterSpellResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor});
             }
@@ -544,8 +545,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
               [{ x: activeCombatant.x, y: activeCombatant.y }, { x: origin.x, y: origin.y }, ...victims.map((v) => ({ x: v.x, y: v.y }))],
               1050
             );
-
-            // PF2e Summoner RAW: If Summoner & Eidolon are both caught in an AoE, both roll saves and their Shared HP pool takes ONLY the worse damage once!
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
             const conditionVictimIds: string[] = [];

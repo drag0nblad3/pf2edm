@@ -13,7 +13,8 @@ import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck,type DieRoller} from '../resolution/checks';
-import {applyCombatDamage} from './combatDamage';
+import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
+import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 
 type Plan={a:Combatant;t:Combatant;w:WeaponAttack;existing?:ConditionInstance};
 type Binding={definition:ActionDefinition;policy:FollowupPolicy;weapon:(a:Combatant,w:WeaponAttack)=>boolean;
@@ -28,17 +29,17 @@ const binding=new Map<string,Binding>([
 ]);
 const degrees=new Set(['criticalSuccess','success','failure','criticalFailure','flatFailure']);
 const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
-function deal(state:readonly Combatant[],a:Combatant,t:Combatant,amount:number,roll:DieRoller){
+function deal(state:readonly Combatant[],a:Combatant,t:Combatant,amount:number,roll:DieRoller,regeneration?:RegenerationDamageAuthority){
  return applyCombatDamage([...state],{targetId:t.id,rawDamage:amount,damageType:'bludgeoning',isCrit:false,
-  extra:{attackerId:a.id,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},a.id,roll);
+  extra:{attackerId:a.id,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},a.id,roll,regeneration);
 }
 /** One shared settlement for registered subordinate maneuvers. Admission still
  * checks the exact source and weapon occurrence; replay consumes that hit once.
  * Holds retain their existing origin-owned clock and reach reconciliation. */
-export function applyStrikeFollowup(state:readonly Combatant[],change:StateChange):Combatant[]{
+export function applyStrikeFollowup(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const d=change.data,b=binding.get(change.source.id),a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons.find(v=>v.id===d.weaponId);
  if(change.type!==STRIKE_FOLLOWUP||!b||!equal(change.source,b.definition.source)||!a||!t||!w||!b.weapon(a,w)||
-    Object.keys(d).length!==6||!degrees.has(String(d.degree))||typeof d.renew!=='boolean'||
+    Object.keys(d).length!==(d.regenerationBound===true?7:6)||!degrees.has(String(d.degree))||typeof d.renew!=='boolean'||
     typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice)||
     a.defeated||a.currentHp<=0||t.defeated||t.currentHp<=0||t.side==='enemy'||a.zFt!==t.zFt||
     a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||
@@ -66,9 +67,11 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
   }
   return {...c,conditions:addOrUpdateCondition(c.conditions,{name:outcome})};
  });
+ const authority=d.amount?directRegenerationDamageAuthority(regeneration,t.id,false):undefined;
+ if((d.regenerationBound===true)!==!!authority)throw Error('Followup regeneration authority mismatch');
  const tape=[...d.recoveryDice];
  if(!d.amount){if(tape.length)throw Error('Unexpected followup recovery dice');return next;}
- const result=deal(next,a,t,d.amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid followup recovery die');return n;});
+ const result=deal(next,a,t,d.amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid followup recovery die');return n;},authority);
  if(tape.length)throw Error('Unused followup recovery dice');
  return result.state;
 }
@@ -96,11 +99,12 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
    events.push(natural?event('check','check.degree',{degree,natural,total,dc}):event('flat','check.after',{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}));
   }
   const amount=degree==='criticalSuccess'&&p.criticalDamageDie?roll(p.criticalDamageDie):0,recoveryDice:number[]=[];
+  const authority=amount?directRegenerationDamageAuthority(g.regeneration,t.id,false):undefined;
   if(amount){
-   const result=deal(state,a,t,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
+   const result=deal(state,a,t,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
    events.push(event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage}));
   }
-  return {status:'continue',changes:[{id:i.occurrenceId+':result',type:STRIKE_FOLLOWUP,entityId:a.id,source,data:{targetId:t.id,weaponId:w.id,degree,renew:!!existing,amount,recoveryDice}}],events,
+  return {status:'continue',changes:[{id:i.occurrenceId+':result',type:STRIKE_FOLLOWUP,entityId:a.id,source,data:{targetId:t.id,weaponId:w.id,degree,renew:!!existing,amount,recoveryDice,...(authority?{regenerationBound:true}:{})}}],events,
    trace:[{phase:'effect',ruleId:source.id,outcome:'applied',detail:existing?'Renewed existing hold without a check':source.name+' '+degree+'; no MAP applied or increased',source}]};
  }};
 }
