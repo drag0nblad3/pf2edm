@@ -233,6 +233,10 @@ if(nativeBomb.kind==='native'){
  const after=nativeBomb.result.snapshot.state;
  assert.equal(after.find(c=>c.id===fum.id)?.actionsRemaining,2);
  assert.equal(after.find(c=>c.id===fum.id)?.consumables?.find(i=>i.id==='af')?.usedThisSession,1);
+ const retry=routeNativeBomb(nativeBomb.result.snapshot,'native-bomb',fum.id,'foe',{kind:'held',itemId:'af'},bombGeometry,rng(0.1));
+ assert.equal(retry.kind,'native');if(retry.kind==='native'){assert.equal(retry.result.status,'replayed');assert.equal(retry.result.snapshot.revision,nativeBomb.result.snapshot.revision);}
+ const conflict=routeNativeBomb(nativeBomb.result.snapshot,'native-bomb',fum.id,'foe',{kind:'held',itemId:'missing'},bombGeometry,rng(0.1));
+ assert.equal(conflict.kind,'native');if(conflict.kind==='native')assert.equal(conflict.result.status,'rejected');
  assert.ok(after.find(c=>c.id==='foe')!.currentHp<bombSnapshot.state.find(c=>c.id==='foe')!.currentHp);
  assert.equal(after.find(c=>c.id==='ally')?.currentHp,ally.currentHp);
 }
