@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {canonicalWork,referenceWork,semanticReferenceIndex,gameplayWork,fixtureWork,makeQueueSummary} from '../scripts/primitive-wiring-remaining.mjs';
+import {canonicalWork,referenceWork,semanticReferenceIndex,auditSemanticQueueDelta,gameplayWork,fixtureWork,makeQueueSummary} from '../scripts/primitive-wiring-remaining.mjs';
 assert.deepEqual(canonicalWork({stage:'nonmechanical',entries:[]}),[]);
 assert.deepEqual(canonicalWork({stage:'blocked',entries:[]}),[{status:'blocked',reasons:['no-native-entry-evidence']}]);
 const rows=canonicalWork({stage:'candidate-wiring-available',entries:[
@@ -69,3 +69,10 @@ assert.throws(()=>semanticReferenceIndex([{...baseDecision,disposition:'approved
 assert.equal(referenceWork({...edge,stage:'unresolved-identity'},baseDecision).status,'blocked');
 assert.equal(canonicalWork({stage:'blocked',entries:[]})[0].status,'blocked');
 console.log('Validated exact semantic occurrence join removes only supporting reference demands, preserves mechanics and fails closed on stale or forged evidence');
+
+const reviewed={reviewed:12,matched:10,unmatched:2,dispositions:{'descriptive-reference':2,'corroborating-rule-reference':3,'mechanical-dependency':2,'mechanical-constraint':1,'unresolved-intent':2}};
+assert.deepEqual(auditSemanticQueueDelta(reviewed,20,15,{queue:15,statuses:{'semantic-review':7}}),{referenceQueueBefore:20,referenceQueueAfter:15,referenceOccurrencesRemoved:5,semanticQueueBefore:15,semanticQueueAfter:7,mechanicalOccurrencesReclassified:3,matchedUnresolvedIntent:2});
+assert.throws(()=>auditSemanticQueueDelta(reviewed,20,15,{queue:14,statuses:{'semantic-review':7}}),/accounting mismatch/);
+assert.throws(()=>auditSemanticQueueDelta(reviewed,20,15,{queue:15,statuses:{'semantic-review':8}}),/accounting mismatch/);
+assert.throws(()=>auditSemanticQueueDelta({...reviewed,matched:11},20,15,{queue:15,statuses:{'semantic-review':7}}),/accounting mismatch/);
+console.log('Semantic queue delta reconciles exactly, never counting mechanical reclassification as removed work');
