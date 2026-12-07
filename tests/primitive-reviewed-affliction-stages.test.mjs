@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {readReviewedAfflictionProfiles,materializeReviewedAffliction} from '../scripts/primitive-reviewed-affliction-stages.mjs';
-import {settleReviewedAfflictionStage,validateReviewedAfflictionStageProfile} from '../src/lib/rules/integration/reviewedAfflictionStages.ts';
+import {settleReviewedAfflictionStage,validateReviewedAfflictionStageProfile,planReviewedAfflictionBoundary,settleReviewedAfflictionBoundary} from '../src/lib/rules/integration/reviewedAfflictionStages.ts';
 const profiles=readReviewedAfflictionProfiles();
 assert.equal(profiles.length,8);
 const actor=(id,conditions=[])=>({id,name:id,level:5,side:'pc',currentHp:40,maxHp:40,tempHp:0,conditions,defeated:false});
@@ -88,3 +88,33 @@ for(const p of fixed){
  active=advance(active,259300,'criticalSuccess');assert.equal(active.application,null);assert.deepEqual(active.combatants[1].conditions,[otherGrant]);
 }
 console.log('Eight exact source profiles cover ordinary, fixed-onset and rolled-onset virulent diseases across archive packs; exact DC variants remain distinct');
+
+for(const p of profiles){
+ const onsetRoll=p.rolledOnset?1:undefined;
+ let r=settleReviewedAfflictionStage(p,initial,{kind:'expose',originId:'origin',recipientId:'target',instanceId:'boundary',nowSeconds:100,degree:'failure',...(onsetRoll===undefined?{}:{onsetRoll})});
+ const due=r.application.state.nextSaveAt;
+ assert.equal(r.application.sourceFingerprint,p.sourceFingerprint);
+ assert.equal(planReviewedAfflictionBoundary(p,r.application,due-1),null);
+ const late=due+10*86400;
+ const boundary=planReviewedAfflictionBoundary(p,r.application,late);
+ assert.equal(boundary.dueAt,due);
+ assert.equal(boundary.id,planReviewedAfflictionBoundary(p,r.application,due).id);
+ assert.equal(boundary.kind,r.application.state.onsetPending?'onset':'save');
+ if(boundary.kind==='save')assert.deepEqual([boundary.statistic,boundary.dc],['fortitude',p.save.dc]);
+ assert.throws(()=>planReviewedAfflictionBoundary({...p,sourceFingerprint:'f'.repeat(64)},r.application,late),/Mismatched/);
+ assert.throws(()=>settleReviewedAfflictionBoundary(p,r.combatants,r.application,{boundaryId:boundary.id,nowSeconds:due-1}),/premature/);
+ const degree=boundary.kind==='save'?'failure':undefined;
+ assert.throws(()=>settleReviewedAfflictionBoundary(p,r.combatants,r.application,{boundaryId:boundary.id,nowSeconds:late,...(degree===undefined?{degree:'failure'}:{})}),/outcome/);
+ const input=JSON.stringify(r);
+ const next=settleReviewedAfflictionBoundary(p,r.combatants,r.application,{boundaryId:boundary.id,nowSeconds:late,...(degree===undefined?{}:{degree})});
+ assert.equal(JSON.stringify(r),input);
+ assert.ok(next.application);
+ assert.ok(next.application.state.nextSaveAt>due);
+ assert.ok(next.application.state.nextSaveAt<late);
+ assert.throws(()=>settleReviewedAfflictionBoundary(p,next.combatants,next.application,{boundaryId:boundary.id,nowSeconds:late,degree:'failure'}),/Stale/);
+ const nextBoundary=planReviewedAfflictionBoundary(p,next.application,late);
+ assert.notEqual(nextBoundary.id,boundary.id);
+ assert.equal(nextBoundary.kind,'save');
+ assert.equal(nextBoundary.dc,p.save.dc);
+}
+console.log('All reviewed afflictions expose distinct onset and save boundaries with exact source identity and stale receipt rejection, including overdue clock jumps');
