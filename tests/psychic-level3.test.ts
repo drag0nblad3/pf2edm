@@ -160,4 +160,11 @@ const burstSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychi
 const burstActor={...initializeCombatants([burstSheet],encounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,psychicPsyche:active.psychicPsyche};
 const burst=planPsiBurst([burstActor,foe],burstActor.id,foe.id,burstActor.id,1,'mental',encounter,new Map());
 assert.ok(burst);if(burst){assert.equal(burst.save,'will');assert.equal(burst.dice,2);assert.equal(burst.state[0].actionsRemaining,2);assert.equal(planPsiBurst(burst.state,burstActor.id,foe.id,burstActor.id,1,'bludgeoning',encounter,new Map()),undefined);}
+if(burst){
+ const spent=burst.state[0];
+ assert.equal(spent.abilityResources?.entries[0].key,'feats:ryBj7phZqASQSEjV');
+ assert.equal(spent.abilityResources?.entries[0].lastRound,1);
+ assert.ok(planPsiBurst(burst.state,burstActor.id,foe.id,burstActor.id,2,'bludgeoning',encounter,new Map()));
+ assert.equal(planPsiBurst(burst.state,burstActor.id,foe.id,burstActor.id,2,'mental',{...encounter,id:'other-encounter'},new Map()),undefined);
+}
 assert.equal(planPsiBurst([{...burstActor,psychicPsyche:undefined},foe],burstActor.id,foe.id,burstActor.id,1,'mental',encounter,new Map()),undefined);
