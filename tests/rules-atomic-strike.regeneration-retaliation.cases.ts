@@ -1,3 +1,4 @@
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import assert from 'node:assert/strict';
 import type {Combatant,SpellEntry} from '../src/types/pf2e';
@@ -104,3 +105,34 @@ console.log('Regeneration nested retaliation, combined damage and immunity repla
  assert.equal(victim.state[2].regenerationState,undefined);
 }
 console.log('Regeneration non-damage Drained and Doomed vitality policy passed.');
+
+
+// The actual save-spell transaction, not just a condition helper, can
+// reconstruct an incapacitating Drained outcome without a damage packet.
+{
+ const condition={name:'Drained' as const,value:1};
+ const spell:SpellEntry={...directSpell,id:'test:regen-drained',damageType:'void',damageFormula:'1d4',saveOutcomes:{
+   criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
+   failure:{damageMultiplier:0,conditions:[condition]},criticalFailure:{damageMultiplier:0,conditions:[condition]}}};
+ const actor:Combatant={...spellHero,currentHp:30,maxHp:30,spellcasters:[{...directCaster,spells:[spell]}]};
+ const target={...other,currentHp:1,level:1};
+ const f=setup(actor,armor,[target]);
+ const request=directSaveSpellRequest('regen-drained-spell',{...spellSelection,optionKey:buildCastOptions(actor)[0].key},target.id);
+ const cast=executeDirectSaveSpell(f.initial,request,0,f.ground.strike,{next:()=>0});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ const down=cast.snapshot.state.find(a=>a.id===target.id)!;
+ assert.equal(down.currentHp,0);
+ assert.equal(down.defeated,false);
+ assert.ok(down.conditions.some(c=>c.name==='Dying'));
+ assert.equal(down.regenerationState,undefined);
+ assert.equal(f.restore(cast.snapshot).committed.size,0);
+ // A previously suppressed grant does not protect the same non-damage
+ // knockout. The suppression itself is unchanged.
+ const wounded={...target,currentHp:2};
+ const suppressed=applyCombatDamage([actor,armor,wounded],{targetId:target.id,rawDamage:1,damageType:'piercing'},actor.id,()=>1,f.authority).state;
+ const outcome=settleSaveOutcome(suppressed,{packets:[],persistent:[],conditions:[condition]},{originId:actor.id,targetId:target.id,turnOwnerId:actor.id,fallbackDamageType:'void',criticalDamage:false,magical:true,regeneration:f.authority},()=>1);
+ const dead=outcome.state.find(a=>a.id===target.id)!;
+ assert.equal(dead.defeated,true);
+ assert.deepEqual(dead.regenerationState,suppressed[2].regenerationState);
+}
+console.log('Native save-spell non-damage vitality replay and suppressed defeat passed.');
