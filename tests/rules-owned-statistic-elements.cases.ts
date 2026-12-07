@@ -150,3 +150,25 @@ const cycle=registry.collect([consumer,{...producer,predicate:{not:{option:'owne
 assert.equal(cycle.modifiers.length,0);
 assert.equal(cycle.issues[0].code,'invalid-element-data');
 assert.equal(registry.collect([consumer,producer],{...scope,roll:{...scope.roll,subjectId:'other'},options:['window:accepted']}).modifiers.length,0);
+
+
+// DamageDice contributes typed terms to the same native rider settlement.
+// Test the actual imported path and a distinct ordinary/precision term.
+import {collectStrikeDamageRiders,settleStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
+const damageScope={...scope,roll:{id:'damage',kind:'damage' as const,selector:'strike-damage',subjectId:'hero'}};
+const damageElement={id:'test:dice',type:'DamageDice',source,data:{selector:'strike-damage',count:1,sides:6,type:'fire',category:'ordinary',criticalOnly:false}};
+const damageCollected=registry.collect([damageElement],damageScope);
+assert.deepEqual(damageCollected.issues,[]);
+assert.equal(settleStrikeDamageRiders(damageCollected.damageDice,true,()=>3,'slashing').packets[0].amount,6);
+assert.equal(registry.collect([damageElement],scope).damageDice.length,0);
+assert.equal(registry.collect([{...damageElement,data:{...damageElement.data,count:0}}],damageScope).issues.length,1);
+assert.equal(registry.collect([{...damageElement,predicate:{option:'absent'}}],damageScope).damageDice.length,0);
+assert.equal(registry.collect([damageElement,damageElement],damageScope).damageDice.length,1);
+const bleedOwner={...fighter,level:5,feats:[classifyImportedFeat('Bloody Blows','Ancestry',5)]};
+const fist={...basicWeapon,traits:['unarmed']};
+const bleed=collectStrikeDamageRiders(bleedOwner,frightened,fist,[bleedOwner,frightened],{critical:true,offGuard:false});
+assert.deepEqual(bleed.issues,[]);
+assert.equal(bleed.riders.length,1);
+assert.deepEqual(settleStrikeDamageRiders(bleed.riders,true,()=>{throw Error('Persistent dice must not roll now');},fist.damageType).persistent,[{formula:'1d4',type:'bleed',category:'persistent'}]);
+assert.equal(collectStrikeDamageRiders(bleedOwner,frightened,fist,[bleedOwner,frightened],{critical:false,offGuard:false}).riders.length,0);
+assert.equal(collectStrikeDamageRiders(bleedOwner,frightened,{...fist,traits:['unarmed','nonlethal']},[bleedOwner,frightened],{critical:true,offGuard:false}).riders.length,0);

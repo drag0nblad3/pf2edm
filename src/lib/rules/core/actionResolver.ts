@@ -29,6 +29,8 @@ export class ActionResolver<S> {
     // silently accept an action graph whose outcome contributions go unused.
     for (const adjustment of [...(active.degreeAdjustments ?? []), ...elements.degreeAdjustments])
       issues.push(issue('unbound-degree-adjustment', adjustment.id, 'Degree candidate requires a native check consumer'));
+    for (const term of [...(active.damageDice ?? []), ...elements.damageDice])
+      issues.push(issue('unbound-damage-dice', term.id, 'Damage term requires a native damage consumer'));
     const modifiers = [...(active.modifiers ?? []), ...elements.modifiers];
     const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions, ...extraExceptions];
     const requirements = [...(active.requirements ?? []), ...elements.requirements];

@@ -1,6 +1,7 @@
 import type {Combatant,WeaponAttack,GridTile,DamageComponent} from '../../../types/pf2e';
-import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
-import {isPredicate,matchesPredicate} from '../core/predicates';
+import type {RuleContext,RuleIssue,RuleSource,RuleElement,RuleDamageDice} from '../core/contracts';
+import {RuleRegistry} from '../core/ruleRegistry';
+import {isPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import type {FeatRuleCatalog} from './runtimeModifiers';
 import {checkedDie} from '../resolution/checks';
@@ -11,6 +12,7 @@ import {devisedForTarget} from '../../playerRules';
 import raw from '../../../data/compendium/runtime-strike-rider-rules.json';
 
 const catalog:FeatRuleCatalog=raw;
+const registry=new RuleRegistry();
 const reviewed=new Set([
  'feats:AbgHCPWOKULeXrJ2/rule:0', // Sly Striker
  'feats:JvTSfyCkG70bmY7f/rule:0', // Bloody Blows
@@ -23,23 +25,17 @@ const reviewed=new Set([
 const norm=(s:string)=>s.trim().toLowerCase();
 const allowedFields=new Set(['key','selector','diceNumber','dieSize','damageType','category','critical','predicate']);
 const damageTypes=new Set(['acid','bleed','poison','bludgeoning','piercing','slashing','cold','electricity','fire','force','mental','sonic','spirit','vitality','void']);
-export interface StrikeDamageRider {
- id:string; source:RuleSource; count:number;sides:number;type:string;
- category:'precision'|'persistent'|'ordinary';criticalOnly:boolean;
- /** Explicit false is damage present on both success and critical success, not doubled.
-  * Omitted doubles ordinary damage on a critical unless it is critical-only. */
- doubleOnCritical?:boolean;
-}
+export type StrikeDamageRider = RuleDamageDice;
 export interface StrikeRiderContext {
  critical:boolean;offGuard:boolean;
  /** Map is required to establish actual ally reach and line of effect. */
  tileMap?:Map<string,GridTile>;
 }
 export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],scope:StrikeRiderContext){
- const issues:RuleIssue[]=[],riders:StrikeDamageRider[]=[];
+ const issues:RuleIssue[]=[],elements:RuleElement[]=[];
  if(catalog.schemaVersion!==1||catalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(catalog.revision))throw Error('Unverified rider catalog');
  const owned=catalog.records.filter(record=>record.type==='feat'&&!record.parentId&&record.system.actionType.value==='passive'&&['ORC','OGL'].includes(record.publication.license)&&owner.feats?.some(f=>norm(f.name)===norm(record.name)&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive')));
- if(!owned.length)return {riders,issues};
+ if(!owned.length)return {riders:[] as StrikeDamageRider[],issues};
  const traits=new Set(weapon.traits.map(norm)),unarmed=traits.has('unarmed');
  const options=new Map<string,string>(),active:string[]=[];
  const bind=(key:string,value:boolean)=>{options.set(key,key);if(value)active.push(key);};
@@ -66,13 +62,11 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
      if(rule.critical===true&&!scope.critical)continue;
      const translated=translatePredicate(rule.predicate??[],options);
      if(translated.status!=='candidate'||!isPredicate(translated.predicate)){issue('unbound-rider-predicate','Missing or unsupported damage rider context');continue;}
-     const ctx:RuleContext={actorId:owner.id,targetIds:[target.id],source,actionId:'basic:strike',traits:{},options:active,facts:{}};
-     if(!matchesPredicate(translated.predicate,ctx))continue;
      let count=rule.diceNumber,die=rule.dieSize;
      // Only reviewed bounded expressions; no runtime evaluation of source code.
-     if(record.id==='feats:AbgHCPWOKULeXrJ2'&&count==='ternary(gte(@actor.level,14),ternary(gte(@actor.flags.system.sneakAttackDamage.number,3),2,1),1)')
+     if(count==='ternary(gte(@actor.level,14),ternary(gte(@actor.flags.system.sneakAttackDamage.number,3),2,1),1)')
        count=owner.level>=14&&owner.sneakAttackDice>=3?2:1;
-     if(record.id==='feats:PFcg6OHheNy2dnoo'&&die==='match(when(lte(@actor.system.skills.medicine.rank, 3), "d6"), when(gte(@actor.system.skills.medicine.rank, 4), "d10"))')
+     if(die==='match(when(lte(@actor.system.skills.medicine.rank, 3), "d6"), when(gte(@actor.system.skills.medicine.rank, 4), "d10"))')
        die=owner.skillRanks?.medicine===8?'d10':'d6';
      const sides=typeof die==='string'&&/^d(?:4|6|8|10|12)$/.test(die)?Number(die.slice(1)):0;
      if(typeof count!=='number'||!Number.isSafeInteger(count)||count<1||count>4||!sides){issue('unsupported-rider-dice','Expected bounded damage dice');continue;}
@@ -80,10 +74,16 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
      const category=rule.category??(rule.damageType==='bleed'?'persistent':'ordinary');
      const type=rule.damageType??weapon.damageType;
      if(!['ordinary','precision','persistent'].includes(String(category))||typeof type!=='string'||!damageTypes.has(type)){issue('unsupported-rider-type','Unsupported damage category/type');continue;}
-     riders.push({id:JSON.stringify([owner.id,occurrence]),source,count,sides,type,category:category as StrikeDamageRider['category'],criticalOnly:rule.critical===true,...(rule.critical===false?{doubleOnCritical:false}:{})});
+     elements.push({id:JSON.stringify([owner.id,occurrence]),source,type:'DamageDice',
+       predicate:translated.predicate,data:{selector:'strike-damage',count,sides,type,category:category as string,
+       criticalOnly:rule.critical===true,...(rule.critical===false?{doubleOnCritical:false}:{})}});
    }
  }
- return {riders,issues};
+ const context:RuleContext={actorId:owner.id,targetIds:[target.id],source:{id:'basic:strike',kind:'basic',name:'Strike'},
+   actionId:'basic:strike',traits:{},options:active,facts:{},
+   roll:{id:'strike-damage',kind:'damage',selector:'strike-damage',subjectId:owner.id,opposingId:target.id}};
+ const collected=registry.collect(elements,context);
+ return {riders:[...collected.damageDice],issues:[...issues,...collected.issues]};
 }
 /** Adapt pinned Foundry's critical inclusion modes: critical-only, doubled
  * on crit, or always included without doubling. Preserve PF2EDM's existing

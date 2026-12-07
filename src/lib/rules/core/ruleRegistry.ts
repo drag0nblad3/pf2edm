@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, Predicate } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
 
@@ -48,6 +48,27 @@ const degreeImprovement: RuleElementHandler = {
   },
 };
 
+const damageTypes = new Set(['acid','bleed','poison','bludgeoning','piercing','slashing','cold',
+  'electricity','fire','force','mental','sonic','spirit','vitality','void']);
+const damageDice: RuleElementHandler = {
+  type: 'DamageDice',
+  collect(element, context) {
+    const { selector, count, sides, type, category, criticalOnly, doubleOnCritical } = element.data;
+    if (Object.keys(element.data).some(k => !['selector','count','sides','type','category','criticalOnly','doubleOnCritical'].includes(k)) ||
+        !context.roll || context.roll.kind !== 'damage' || context.roll.selector !== selector ||
+        context.roll.subjectId !== context.actorId || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > 10 ||
+        typeof sides !== 'number' || ![4,6,8,10,12].includes(sides) ||
+        typeof type !== 'string' || !damageTypes.has(type) ||
+        (category !== 'ordinary' && category !== 'precision' && category !== 'persistent') ||
+        (type === 'bleed' && category !== 'persistent') || typeof criticalOnly !== 'boolean' ||
+        (doubleOnCritical !== undefined && typeof doubleOnCritical !== 'boolean') ||
+        (criticalOnly && doubleOnCritical === true))
+      return invalid(element, 'Expected a scoped bounded damage dice term');
+    return { damageDice: [{ id: element.id, source: element.source, count, sides, type, category,
+      criticalOnly, ...(doubleOnCritical === undefined ? {} : { doubleOnCritical }) }] };
+  },
+};
+
 // The derived namespace is reserved for registry output, never for raw
 // activation facts. Producers may only depend on the authoritative base.
 const ownedOptionPrefix = 'owned-option:';
@@ -82,6 +103,7 @@ export class RuleRegistry {
     this.registerElement(ephemeralOffGuard);
     this.registerElement(degreeImprovement);
     this.registerElement(rollOption);
+    this.registerElement(damageDice);
   }
 
   registerAction(action: ActionDefinition): void {
@@ -108,11 +130,12 @@ export class RuleRegistry {
     this.handlers.set(handler.type, handler);
   }
   collect(elements: readonly RuleElement[], context: RuleContext): {
+    damageDice: readonly RuleDamageDice[];
     rollOptions: readonly RuleRollOption[]; options: readonly string[];
     degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
-    const degreeAdjustments: RuleDegreeAdjustment[] = [];
+    const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
     const seen = new Set<string>(), valid: RuleElement[] = [];
     const rollOptions: RuleRollOption[] = [];
     // Strip any preinjected derived values. Every invocation recomputes them.
@@ -154,10 +177,11 @@ export class RuleRegistry {
       const result = this.handlers.get(element.type)!.collect(element, effective);
       modifiers.push(...(result.modifiers ?? []));
       degreeAdjustments.push(...(result.degreeAdjustments ?? []));
+      dice.push(...(result.damageDice ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, degreeAdjustments, exceptions, requirements, issues, rollOptions, options };
+    return { modifiers, degreeAdjustments, damageDice: dice, exceptions, requirements, issues, rollOptions, options };
   }
 }
