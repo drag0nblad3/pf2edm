@@ -1,3 +1,4 @@
+import {USE_AUTHORED_DAMAGE_ITEM} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {ELEMENTAL_BLAST} from '../lib/rules/integration/nativeElementalBlast';
 import {THROW_BOMB,QUICK_BOMBER} from '../lib/rules/integration/nativeBomb';
 import {END_TURN} from '../lib/rules/integration/nativeTurnBoundary';
@@ -6,7 +7,7 @@ import type {RuleEvent} from '../lib/rules/core/contracts';
 import type {createTacticalVfxActions} from './createTacticalVfxActions';
 import {degreeLabel} from '../lib/pf2eRules';
 export function presentDamageActivityEvent(event:RuleEvent,a:Combatant|undefined,t:Combatant|undefined,pushLog:(entry:Omit<CombatLogEntry,'id'|'round'>)=>void,spawnFloat:ReturnType<typeof createTacticalVfxActions>['spawnFloat']){
-  if([THROW_BOMB,QUICK_BOMBER,ELEMENTAL_BLAST].includes(event.actionId)&&a&&t){
+  if([THROW_BOMB,QUICK_BOMBER,ELEMENTAL_BLAST,USE_AUTHORED_DAMAGE_ITEM].includes(event.actionId)&&a&&t){
     if(event.type==='check.degree')pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:'Roll '+event.data.total+' — '+degreeLabel(event.data.degree as DegreeOfSuccess),degree:event.data.degree as DegreeOfSuccess});
     if(event.type==='damage.after'){const amount=Number(event.data.amount);spawnFloat(t.x,t.y,'-'+amount,amount?'hit':'miss');pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:t.name+' takes '+amount+' '+event.data.damageType+' damage.'});}
     if(event.type==='check.after')pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:String(event.data.reason)});

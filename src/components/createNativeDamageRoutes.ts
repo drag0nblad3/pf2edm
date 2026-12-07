@@ -1,3 +1,4 @@
+import {routeNativeAuthoredDamageItem} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {routeNativeBlast,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
 import type {Combatant} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
@@ -49,5 +50,16 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     if(route.kind==='unsupported')return false;
     publishNativeActivity(route.result);return true;
  };
- return {tryNativeBomb,tryNativeAbility,tryNativeBlast};
+ const tryNativeDamageItem=(itemId:string,targetId:string)=>{
+    const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
+    const route=routeNativeAuthoredDamageItem(combatantSnapshot,'board:item:'+(++pilotSequence.current),activeCombatant.id,targetId,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported')return false;
+    const result=route.result;
+    if(publishNativeActivity(result)&&result.status==='completed'){
+      const item=activeCombatant.consumables?.find(i=>i.id===itemId),pc=activeCombatant.sourceCharacterId;
+      if(item&&pc&&!isAlchemistInfusion(item))setConsumablesUsedByPc(prev=>({...prev,[pc]:[...(prev[pc]??[]),item.name]}));
+    }
+    return true;
+ };
+ return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem};
 }
