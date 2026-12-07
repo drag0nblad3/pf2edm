@@ -400,7 +400,7 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
  * rather than trusting a saved status or explicit table alone. */
 
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
-  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine'].includes(spell.targetType)||spell.actions!==2||
+  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||spell.actions!==2||
      spell.isFocus||spell.isInnate||spell.innateUsesPerDay!==undefined||
      !Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return;
   const cantrip=spell.isCantrip===true;
@@ -412,7 +412,7 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   // Shared geometry and source gate for every reviewed record, rather
   // than a spell-name conditional per area. Canonical full comparison below
   // still rejects altered geometry, damage, conditions, traits and costs.
-  const shape=spell.targetType==='aoeCone'?'cone':spell.targetType==='aoeBurst'?'burst':spell.targetType==='aoeLine'?'line':undefined;
+  const shape=spell.targetType==='aoeCone'?'cone':spell.targetType==='aoeBurst'?'burst':spell.targetType==='aoeLine'?'line':spell.targetType==='emanation'?'emanation':undefined;
   const matches=reviewedSpellSaveRecords.filter(r=>r.id===hit.sourceId&&
     r.name===hit.n&&r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&
     r.baseRank===hit.r&&cantrip===(r.baseRank===0)&&r.saveType===hit.sv&&!r.focus&&

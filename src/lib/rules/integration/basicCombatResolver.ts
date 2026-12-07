@@ -13,12 +13,10 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
-import { createMorayJawsHandler } from './morayJaws';
-import { WOLF_WORRY, createHeldBasicSaveDamageHandler } from './monsterConstrict';
-import { createMonsterGrabHandler } from './monsterGrab';
-import { createWolfKnockdownHandler } from './packAnimals';
+import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
+import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
-import { ASTRAL_BLINK, createAstralBlinkHandler } from './astralBlink';
+import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
 import { HEFT_CRATE } from './battlefieldObjects';
 import { createHeftCrateHandler } from './dockhandHeftCrate';
 import { GUARD_RELOAD, guardReloadIssue } from './guardWeapons';
@@ -76,10 +74,8 @@ if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
- localEffects.register(createWolfKnockdownHandler(geometry.strike));
- localEffects.register(createMonsterGrabHandler(geometry.strike));
- localEffects.register(createHeldBasicSaveDamageHandler(geometry.strike));
- localEffects.register(createMorayJawsHandler(geometry.strike));
+ localEffects.register(createStrikeFollowupHandler(geometry.strike));
+ localEffects.register(createHeldTargetDamageHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));
  localEffects.register(createBosunCommandHandler(geometry.strike));
  localEffects.register(createWeaponReadyHandler(id=>registry.action(id),reviewedReadinessWeapon,
@@ -87,7 +83,7 @@ if(geometry?.strike){
    id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):'Unknown readiness source',
   {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
- localEffects.register(createAstralBlinkHandler(geometry.strike));
+ localEffects.register(createTeleportHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
  localEffects.register(createGoblinSongHandler(geometry.strike));
  localEffects.register(createCatfolkDanceHandler(geometry.strike));
@@ -99,6 +95,7 @@ localEffects.register({
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
      strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,geometry.strike,'ordinary',(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
+   if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    if(a.actionId===EXACTING_STRIKE){
      const actor=actorFor(state,a.actorId);
      if(!actor||!exactingStrikeAvailable(actor)||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Exacting Strike requires an acquired feat, prior attack and own turn');
@@ -126,7 +123,7 @@ localEffects.register({
  begin:(state,invocation,random)=>{
    const a=invocation.action.context;
    if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
-   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId'])},random);
+   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId']),...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{})},random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
    if(!strikeWindows)throw Error('Strike continuation geometry unavailable');
@@ -221,6 +218,10 @@ const ports: ResolverPorts<Combatant[]> = {
     if(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE){
       if(d.id===HUNTERS_AIM){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
+      if(r.choices?.nonlethal!==undefined){
+        if(d.id===STRIKE&&typeof r.choices.nonlethal==='boolean')facts['strike.nonlethal']=r.choices.nonlethal;
+        else facts['strike.invalidChoice']=true;
+      }
       facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
       facts['trait.affectedByMAP']=(d.id!==EXACTING_STRIKE&&d.id!==ASSISTING_SHOT&&d.id!==COMBAT_GRAB&&d.id!==BRUTISH_SHOVE&&d.id!==DRAGGING_STRIKE)||!!(actorFor(state,r.actorId)?.attacksThisTurn);
       if(d.id===VICIOUS_SWING||d.id===UNITED_ASSAULT)facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;

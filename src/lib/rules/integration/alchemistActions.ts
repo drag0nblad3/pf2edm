@@ -49,7 +49,7 @@ export type AlchemyResult<T = object> = ({ ok: false; reason: string }) | ({ ok:
 let seq = 0;
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
-function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: string): string | undefined {
+export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: string): string | undefined {
   if (!a || a.id !== turnOwnerId) return 'Not your turn';
   if (!hasQuickAlchemy(a)) return 'Quick Alchemy unavailable';
   if (cannotAct(a) || combatActionRestrictions(a, { id: 'quick-alchemy', traits: ['manipulate', 'alchemist'] }).length) return "You can't use manipulate actions now";
@@ -60,11 +60,11 @@ function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: string): str
 export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable'; formula: string };
 
 /** The item Quick Alchemy would make, or why it can't. */
-export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round: number): { item: ConsumableItem; spendsVial: boolean } | { reason: string } {
+export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round: number, stableId?:string): { item: ConsumableItem; spendsVial: boolean } | { reason: string } {
   const field = combatResearchField(a);
   if (choice.mode === 'quick-vial') {
     const vial = versatileVialItem(a.level, field, choice.damageType, true);
-    return { item: { ...vial, id: newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round }, spendsVial: false };
+    return { item: { ...vial, id: stableId??newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round }, spendsVial: false };
   }
   const book = (a.formulaBook ?? []).map(f => norm(formulaFamily(f)));
   if (!book.includes(norm(formulaFamily(choice.formula)))) return { reason: `${choice.formula} isn't in your formula book` };
@@ -72,7 +72,7 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   const made = bestItemForFormula(choice.formula, a.level);
   if (!made) return { reason: `${choice.formula} isn't automated yet` };
   const lasting = hasFeat(a, 'Enduring Alchemy') && made.category !== 'bomb';
-  return { item: { ...made, id: newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
+  return { item: { ...made, id: stableId??newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {
@@ -186,13 +186,14 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
 
 /** Quick Bomber: Quick Vial (or a bomb from Quick Alchemy) and Strike with it, 1 action total. */
 export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, choice: QuickAlchemyChoice, round: number,
-  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
+  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
   if (!a || !hasFeat(a, 'Quick Bomber')) return { ok: false, reason: 'Quick Bomber unavailable' };
   const problem = quickAlchemyProblem(a, turnOwnerId);
   if (problem) return { ok: false, reason: problem };
-  const made = quickAlchemyItem(a, choice, round);
+  const made = quickAlchemyItem(a, choice, round,opts.stableItemId);
   if ('reason' in made) return { ok: false, reason: made.reason };
+  if(a.consumables?.some(i=>i.id===made.item.id))return {ok:false,reason:'Duplicate alchemy item identity'};
   if (made.item.category !== 'bomb') return { ok: false, reason: 'Quick Bomber needs a bomb' };
   const debit = planCombatActionDebit(state, actorId, 1, 1);
   if (!debit) return { ok: false, reason: 'Insufficient actions' };

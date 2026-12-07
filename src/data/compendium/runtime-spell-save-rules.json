@@ -5834,6 +5834,7 @@
     },
     {
       "id": "spells:Aap7nGpC7neTWm78",
+      "primitiveReviewFingerprint": "f659ac33d70e683bd0bd6ce10ae76762f32cc8c4b236023736d3958ab74568bf",
       "name": "Animal Allies",
       "file": "spells/spells/rank-1/animal-allies.json",
       "publication": {
@@ -6433,6 +6434,7 @@
     },
     {
       "id": "spells:rnNGALRtsjspFTws",
+      "primitiveReviewFingerprint": "7b1744f9f55e29e7f8d2689c47496f732e2396354a5ff1410203f5c1b2a33980",
       "name": "Acidic Burst",
       "file": "spells/spells/rank-1/acidic-burst.json",
       "publication": {
@@ -7095,6 +7097,7 @@
     },
     {
       "id": "spells:y6rAdMK6EFlV6U0t",
+      "primitiveReviewFingerprint": "ba7cad55354853ba8e1fff8c98ee7f0ee43200e684ef8f0b1e71d34a2334e742",
       "name": "Breathe Fire",
       "file": "spells/spells/rank-1/breathe-fire.json",
       "publication": {

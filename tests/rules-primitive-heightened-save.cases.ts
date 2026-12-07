@@ -15,19 +15,22 @@ import type {ExecutionResult} from '../src/lib/rules/core/resolverContracts';
 // fixtures exercise the same board ownership, geometry, payment and outcome
 // settlement used by the live route. Fixed save modifiers make all degrees
 // reachable at each rank; not a test of high-level character progression.
-const cases=[
- {name:'Fireball',id:'spells:sxQZ6yqTn0czJxVd',sides:6,count:(rank:number)=>rank*2,targetX:7},
- {name:'Lightning Bolt',id:'spells:9AAkVUCwF6WVNNY2',sides:12,count:(rank:number)=>rank+1,targetX:2}
+const cases:[{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean},...{name:string;id:string;sides:number;count:(rank:number)=>number;targetX:number;baseRank:number;tradition:'arcane'|'primal';emanation?:boolean}[]]=[
+ {name:'Fireball',id:'spells:sxQZ6yqTn0czJxVd',sides:6,count:(rank:number)=>rank*2,targetX:7,baseRank:3,tradition:'arcane'},
+ {name:'Lightning Bolt',id:'spells:9AAkVUCwF6WVNNY2',sides:12,count:(rank:number)=>rank+1,targetX:2,baseRank:3,tradition:'arcane'},
+ {name:'Breathe Fire',id:'spells:y6rAdMK6EFlV6U0t',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane'},
+ {name:'Animal Allies',id:'spells:Aap7nGpC7neTWm78',sides:4,count:rank=>rank*3,targetX:2,baseRank:1,tradition:'primal',emanation:true},
+ {name:'Acidic Burst',id:'spells:rnNGALRtsjspFTws',sides:6,count:rank=>rank*2,targetX:2,baseRank:1,tradition:'arcane',emanation:true}
 ];
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',5),attachCompanion:false});
 let journeys=0;
-for(const test of cases)for(let rank=3;rank<=10;rank++){
- const level=2*rank-1,base=resolveSpellEntry(test.name,3,'arcane',level);
- const profile:SpellcasterProfile={name:'Reviewed prepared fixture',tradition:'arcane',castingType:'prepared',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},spells:[base],preparedSlots:{[rank]:[{spellName:base.name,expended:false}]}};
+for(const test of cases)for(let rank=test.baseRank;rank<=10;rank++){
+ const level=2*rank-1,base=resolveSpellEntry(test.name,test.baseRank,test.tradition,level);
+ const profile:SpellcasterProfile={name:'Reviewed prepared fixture',tradition:test.tradition,castingType:'prepared',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},spells:[base],preparedSlots:{[rank]:[{spellName:base.name,expended:false}]}};
  const encounter:CombatEncounterData={id:test.name+':'+rank,title:'Heightened native save',subtitle:'Regression',description:'Prepared spell profile and exact recipient geometry',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
   instantiateCreature({compendiumId:wolf.id,id:'target',spawnX:test.targetX,spawnY:1}),
-  instantiateCreature({compendiumId:wolf.id,id:'peer',spawnX:test.targetX+1,spawnY:1}),
+  instantiateCreature({compendiumId:wolf.id,id:'peer',spawnX:test.emanation?1:test.targetX+1,spawnY:test.emanation?2:1}),
   instantiateCreature({compendiumId:wolf.id,id:'outside',spawnX:9,spawnY:9})]};
  const actors=initializeCombatants([sheet],encounter,[]).map(a=>a.side==='pc'?{...a,level,spellcasters:[profile],conditions:[],feats:[],actionsRemaining:3}:{...a,currentHp:1000,maxHp:1000,tempHp:0,saves:{...a.saves,reflex:7},conditions:[],reactionAvailable:false});
  const caster=actors.find(a=>a.side==='pc')!;const option=buildCastOptions(caster).find(o=>o.spell.name===test.name&&o.defaultRank===rank&&o.kind==='prepared')!;
@@ -35,8 +38,9 @@ for(const test of cases)for(let rank=3;rank<=10;rank++){
  assert.equal(option.spell.damageFormula,test.count(rank)+'d'+test.sides);
  const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const};
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
- const request:ActionRequest|undefined=areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.targetX===7?{x:7,y:1}:{x:4,y:1},actors,option.spell,g);
+ const request:ActionRequest|undefined=areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.emanation?undefined:test.targetX===7?{x:7,y:1}:{x:4,y:1},actors,option.spell,g);
  assert.ok(request);assert.equal(request.targetIds.length,2);assert.ok(!request.targetIds.includes(caster.id));
+ if(test.emanation){assert.equal(request.choices?.aimX,undefined);assert.equal(areaSaveSpellRequest('invalid-aim',selection,{x:1,y:1},actors,option.spell,g),undefined);const forged={...request,targetIds:[...request.targetIds,caster.id]};assert.equal(previewDirectSaveSpell(initialCombatantSnapshot(actors),forged,g).allowed,false);}
  const initial=initialCombatantSnapshot(actors);
  assert.equal(canRouteDirectSaveSpell(initial,request,g,option.spell),true,JSON.stringify(previewDirectSaveSpell(initial,request,g)));
  const raw=test.count(rank)*3;
@@ -61,5 +65,5 @@ for(const test of cases)for(let rank=3;rank<=10;rank++){
   journeys++;
  }
 }
-assert.equal(journeys,64);
-console.log('64 heightened production gateway journeys across 16 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');
+assert.equal(journeys,184);
+console.log('184 heightened production gateway journeys across 46 rank profiles, all degrees, shared dice, exact geometry, prepared slot debit and replay');

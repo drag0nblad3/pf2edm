@@ -103,11 +103,11 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   if(spell.actions!==1&&spell.actions!==2&&spell.actions!==3){add(materialized,'route','variable-or-non-action-cast');continue;}
   const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:spell.actions};
   let request=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)?
-    areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
+    areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='emanation'?undefined:spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
     directSaveSpellRequest('batch:'+row.id,selection,target.id);
   if(expanded&&!request&&['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)){
    for(const aim of [{x:target.x,y:target.y},{x:target.x+1,y:target.y},{x:4,y:1},{x:7,y:1},{x:1,y:2}]){
-    request=areaSaveSpellRequest('batch:'+row.id,selection,aim,actors,spell,g);if(request?.targetIds.length)break;
+    request=areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='emanation'?undefined:aim,actors,spell,g);if(request?.targetIds.length)break;
    }
   }
   if(expanded&&spell.targetType==='multiEnemy'){

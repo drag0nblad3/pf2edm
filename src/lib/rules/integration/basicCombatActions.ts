@@ -98,8 +98,8 @@ export function snaggingStrikeRequest(id:string,actorId:string,targetId:string,w
 export function huntersAimRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:HUNTERS_AIM,targetIds:[targetId],choices:{weaponId}};
 }
-export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId}};
+export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string,nonlethal?:boolean):ActionRequest{
+ return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId,...(nonlethal===undefined?{}:{nonlethal})}};
 }
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  const store=new MemoryRuleSnapshotStore(snapshot);
