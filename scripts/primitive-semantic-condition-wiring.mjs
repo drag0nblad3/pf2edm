@@ -15,6 +15,27 @@ const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const blocked=(code,detail)=>({stage:'blocked',code,...(detail?{detail}:{})});
 const selected=(family,r)=>r.disposition==='mechanical-dependency'&&family.split(' / ').includes('condition.apply')&&r.targetId?.startsWith('conditions:');
 const count=(s,needle)=>s.split(needle).length-1;
+const degrees=new Set(['criticalFailure','failure','success','criticalSuccess']);
+/** A single source reference can be repeated by compiler expansion across
+ * mutually exclusive save outcomes. Accept only a shared degree producer
+ * with pairwise-disjoint gates and identical condition payload. Do not
+ * collapse gates, duplicate events or infer branch equivalence. */
+export function disjointDegreeConditionOperations(ops){
+ if(ops.length<2)return false;
+ const first=ops[0],producer=first.when?.effectId,used=new Set();
+ if(!producer||first.scope!=='target')return false;
+ for(const op of ops){
+  const gate=op.when;
+  if(op.scope!==first.scope||!same(op.data,first.data)||!gate||
+    Object.keys(gate).some(k=>!['effectId','outcomes'].includes(k))||
+    gate.effectId!==producer||!Array.isArray(gate.outcomes)||!gate.outcomes.length)return false;
+  for(const outcome of gate.outcomes){
+   if(!degrees.has(outcome)||used.has(outcome))return false;
+   used.add(outcome);
+  }
+ }
+ return true;
+}
 export function probeConditionReference(row,occurrence,identity){
  if(!row||row.id!==occurrence.sourceId||row.sourceFingerprint!==occurrence.sourceFingerprint||
     !identity||identity.fingerprint!==occurrence.targetFingerprint||identity.id!==occurrence.targetId)
@@ -31,23 +52,39 @@ export function probeConditionReference(row,occurrence,identity){
  if(clause.parserComparison==='different-operations-review'||clause.parserComparison?.status==='different-operations-review')return blocked('parser-disagreement');
  const plan=compilePrimitiveSteps(clause.steps,{namespace:'semantic-condition:'+occurrence.id});
  if(plan.issues.length)return blocked('composition-compile-blocked',plan.issues.map(i=>({code:i.code,primitive:i.primitive,path:i.path})));
- const candidates=plan.operations.filter(o=>o.type==='condition.apply'&&o.data.conditionId===identity.id);
- if(candidates.length!==1)return blocked(candidates.length?'ambiguous-native-condition-operation':'no-exact-native-condition-operation');
- const operation=candidates[0];
- if(operation.data.name!==identity.name||operation.data.reference!==undefined&&operation.data.reference!==occurrence.reference)
-  return blocked('condition-operation-identity-mismatch');
- // Supply only the catalog identity and an explicit duration declaration
- // already present in the translated operation. No invented DC, clock
- // subject, round policy or inherited duration. True denotes a potential
- // clock provider for binding, not an authorized live application.
- const authority={identities:identity.identities,...(operation.data.duration!=null?
-  {durations:{[operation.id]:{kind:'explicit',policy:{}}}}:{})};
- const bound=bindReviewedConditionOperation(operation,authority,true);
- if(!bound.ok)return blocked('native-condition-binding-required',bound.reason);
- return {stage:'native-condition-leaf-bound',owner:'bindReviewedConditionOperation',
-  clauseKey:clause.clauseKey,scope:clause.scope,operationId:operation.id,operationScope:operation.scope,
-  ...(operation.when?{when:operation.when}:{}),data:bound.data,
-  requirements:[...new Set([...operation.requirements,'complete-source-action','actual-owner-recipient-payment','original-degree-rank-stage-and-event-scope','exclusive-native-application'])],
+ // Scheduled and immediate operations are distinct owners. A unique
+ // operation can bind its leaf shape inside a schedule, but the event,
+ // optionality, recurrence and actor must accompany that result.
+ const locations=[...plan.operations.map(operation=>({operation})),
+   ...plan.schedules.flatMap(schedule=>schedule.operations.map(operation=>({operation,schedule})))];
+ const candidates=locations.filter(({operation:o})=>o.type==='condition.apply'&&o.data.conditionId===identity.id);
+ if(!candidates.length)return blocked('no-exact-native-condition-operation');
+ if(candidates.length>1){
+  const sameOwner=candidates.every(c=>c.schedule?.id===candidates[0].schedule?.id);
+  if(!sameOwner||!disjointDegreeConditionOperations(candidates.map(c=>c.operation)))
+   return blocked('ambiguous-native-condition-operation');
+ }
+ const bindings=[];
+ for(const {operation,schedule} of candidates){
+  if(operation.data.name!==identity.name||operation.data.reference!==undefined&&operation.data.reference!==occurrence.reference)
+   return blocked('condition-operation-identity-mismatch');
+  // Supply only the catalog identity and the explicit source declaration.
+  // No invented DC, round policy, clock subject or inherited duration.
+  const authority={identities:identity.identities,...(operation.data.duration!=null?
+   {durations:{[operation.id]:{kind:'explicit',policy:{}}}}:{})};
+  const bound=bindReviewedConditionOperation(operation,authority,true);
+  if(!bound.ok)return blocked('native-condition-binding-required',bound.reason);
+  bindings.push({operationId:operation.id,operationScope:operation.scope,
+    ...(operation.when?{when:operation.when}:{}),data:bound.data,
+    ...(schedule?{schedule:{id:schedule.id,event:schedule.event,actor:schedule.actor,occurrence:schedule.occurrence,optional:schedule.optional}}:{}),
+    requirements:[...new Set([...operation.requirements,...(schedule?['owning-application','boundary-authority',...(schedule.optional?['decision-continuation']:[])]:[]),
+      'complete-source-action','actual-owner-recipient-payment','original-degree-rank-stage-and-event-scope','exclusive-native-application'])]});
+ }
+ // Keep original single-leaf fields for existing consumers. Multi-branch
+ // consumers must read each binding, not apply the first one unconditionally.
+ return {stage:bindings.length===1?'native-condition-leaf-bound':'native-condition-branches-bound',
+  owner:'bindReviewedConditionOperation',clauseKey:clause.clauseKey,scope:clause.scope,
+  ...(bindings.length===1?bindings[0]:{}),bindings,
   planOperations:plan.operations.length,planSchedules:plan.schedules.length,productionActivated:false};
 }
 async function* lines(file){for await(const l of readline.createInterface({input:createReadStream(file),crlfDelay:Infinity}))if(l.trim())yield JSON.parse(l);}

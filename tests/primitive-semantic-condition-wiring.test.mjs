@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {probeConditionReference} from '../scripts/primitive-semantic-condition-wiring.mjs';
+import {probeConditionReference,disjointDegreeConditionOperations} from '../scripts/primitive-semantic-condition-wiring.mjs';
 const id='conditions:fixture',ref='Compendium.pf2e.conditionitems.Item.fixture',anchor='@UUID['+ref+']';
 const raw='<p>The target is '+anchor+'{Frightened 2}.</p>',scope={degree:'failure',heightened:null,section:null};
 const occurrence={id:'fixture',sourceId:'source',sourceFingerprint:'s',targetId:id,targetFingerprint:'t',reference:ref,path:['system','description','value',raw.indexOf(anchor)],scope,evidenceSpan:[0,raw.length]};
@@ -27,3 +27,27 @@ assert.equal(probeConditionReference(withInput({name:'Sickened'}),occurrence,sic
 const timed=probeConditionReference(withInput({duration:{boundary:'end',owner:'origin',turn:'next'}}),occurrence,identity);
 assert.equal(timed.stage,'native-condition-leaf-bound');assert.equal(timed.data.duration.kind,'next-turn-boundary');
 console.log('Exact source anchors bind native condition operations without manufacturing recovery, duration, degree or ownership authority');
+
+const save={primitive:'check.roll',input:{kind:'save',actor:'recipient',statistic:'will',dcBinding:'requires-review'}};
+const branch={primitive:'composition.branch',input:{on:'defender-degree',branches:{criticalSuccess:[],success:[],failure:[op],criticalFailure:[op]}}};
+const both=probeConditionReference(withClause({steps:[save,branch]}),occurrence,identity);
+assert.equal(both.stage,'native-condition-branches-bound');
+assert.equal(both.bindings.length,2);
+assert.deepEqual(both.bindings.flatMap(x=>x.when.outcomes).sort(),['criticalFailure','failure']);
+assert.equal(both.bindings[0].when.effectId,both.bindings[1].when.effectId);
+assert.equal(both.data,undefined);
+assert.equal(both.productionActivated,false);
+const different={...branch,input:{...branch.input,branches:{...branch.input.branches,criticalFailure:[{...op,input:{...op.input,value:3}}]}}};
+assert.equal(probeConditionReference(withClause({steps:[save,different]}),occurrence,identity).code,'ambiguous-native-condition-operation');
+const scheduled={primitive:'composition.event-trigger',input:{event:'turn-end',actor:'recipient',occurrence:'each-matching',optional:true,then:[op]}};
+const later=probeConditionReference(withClause({steps:[scheduled]}),occurrence,identity);
+assert.equal(later.stage,'native-condition-leaf-bound');
+assert.equal(later.schedule.event,'turn-end');assert.equal(later.schedule.actor,'recipient');
+assert.equal(later.schedule.occurrence,'each-matching');assert.equal(later.schedule.optional,true);
+assert.ok(later.requirements.includes('decision-continuation'));
+assert.equal(probeConditionReference(withClause({steps:[op,scheduled]}),occurrence,identity).code,'ambiguous-native-condition-operation');
+const g={scope:'target',data:op.input,when:{effectId:'save1',outcomes:['failure']}};
+assert.equal(disjointDegreeConditionOperations([g,g]),false);
+assert.equal(disjointDegreeConditionOperations([g,{...g,when:{effectId:'save2',outcomes:['criticalFailure']}}]),false);
+assert.equal(disjointDegreeConditionOperations([g,{...g,when:{effectId:'save1',outcomes:['criticalFailure'],and:[{effectId:'other',outcomes:['match']}]}}]),false);
+console.log('Condition reference binding preserves mutually exclusive save branches and scheduled ownership without flattening');
