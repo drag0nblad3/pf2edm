@@ -1,5 +1,5 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
-import type {ActionRequest,RandomSource} from '../core/contracts';
+import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {rollFormula,evaluateDegreeOfSuccess} from '../../pf2eRules';
@@ -28,7 +28,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,itemId:string,g:Strike
  if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Consumable targeting not migrated';
  if(state.some(x=>x.regenerationState||x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effects not migrated';
  const line=(x:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(x.x,x.y,p.x,p.y,g.tileMap).blocked;
- if(attackDamageReactionIssue(state,t,false)||reactiveStrikeCandidates(a,a,state,'manipulate',line).length||!item.autoHit&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Consumable reaction not migrated';
+ if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,false)||reactiveStrikeCandidates(a,a,state,'manipulate',line).length||!item.autoHit&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Consumable reaction not migrated';
 }
 function plan(state:readonly Combatant[],r:ActionRequest,itemId:string,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
  const a=state.find(x=>x.id===r.actorId)!,item=itemFor(a,itemId)!;
@@ -48,8 +48,8 @@ function plan(state:readonly Combatant[],r:ActionRequest,itemId:string,g:StrikeG
  const persistent=hit&&item.persistentDamage?{...item.persistentDamage,formula:burn&&item.persistentDamage.type.toLowerCase()==='fire'?item.persistentDamage.formula+'+1':item.persistentDamage.formula}:undefined;
  return {state:working,label:item.name,check:{natural,total,ac,degree},damage:hit?[{targetId,type,amount:base*(isCrit?2:1)+splash,isCrit,persistent}]:degree==='failure'&&splash>0?[{targetId,type,amount:splash,isCrit:false,splash:true}]:[],...(hit&&item.appliesConditionToTarget?{condition:{targetId,condition:item.appliesConditionToTarget}}:{})};
 }
-export function routeNativeAuthoredDamageItem(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,itemId:string,g:StrikeGeometry,random:RandomSource){
+export function routeNativeAuthoredDamageItem(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:USE_AUTHORED_DAMAGE_ITEM,choices:{itemId}};
  const item=snapshot.state.find(c=>c.id===actorId)?.consumables?.find(i=>i.id===itemId);
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:1,traits:item?.autoHit?['manipulate']:['attack','manipulate'],issue:s=>issue(s,r,itemId,g),plan:(s,rng)=>plan(s,r,itemId,g,rng)},random);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:1,traits:item?.autoHit?['manipulate']:['attack','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,itemId,g),plan:(s,rng)=>plan(s,r,itemId,g,rng)},random,decision);
 }
