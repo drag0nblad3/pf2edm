@@ -1,13 +1,13 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {heldDamageEffect,type HeldDamagePolicy} from './heldDamageDefinitions';
+import {heldDamageEffect,morayHoldModifiers,type HeldDamagePolicy} from './heldDamageDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedMorayPharyngealJaws,reviewedHeldTarget,pharyngealJawsBonus} from './monsterGrab';
 import {canOfferReaction} from '../../playerRules';
 
 export const MORAY_PHARYNGEAL_JAWS='creature:moray-pharyngeal-jaws';
 const source={id:MORAY_PHARYNGEAL_JAWS,kind:'creature' as const,name:'Pharyngeal Jaws'};
-export const morayHeldDamagePolicy:HeldDamagePolicy={save:null,die:6,bonus:4,dc:0,damageType:'piercing',attack:false,require:'grabbed',reinforceHold:true};
+export const morayHeldDamagePolicy:HeldDamagePolicy={save:null,die:6,bonus:4,dc:0,damageType:'piercing',attack:false,require:'grabbed',holdModifiers:morayHoldModifiers};
 export const morayJawsDefinition:ActionDefinition={id:MORAY_PHARYNGEAL_JAWS,source,automation:'automated',traits:{action:[]},costs:[{id:MORAY_PHARYNGEAL_JAWS+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[heldDamageEffect(MORAY_PHARYNGEAL_JAWS+':effect',morayHeldDamagePolicy)]};
 export function morayJawsRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:MORAY_PHARYNGEAL_JAWS,targetIds:[targetId]};}
 export function planMorayHeldDamage(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){

@@ -18,7 +18,7 @@ import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/inte
 import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
 import {getEffectiveAttackBonus as kroothAttackBonus} from '../src/lib/rules/combat/statistics';
 import {wolfWorryRequest,chooseWolfWorry} from '../src/lib/rules/integration/monsterConstrict';
-import {reviewedMorayPharyngealJaws,pharyngealJawsBonus,pharyngealJawsCheckpointIssue} from '../src/lib/rules/integration/monsterGrab';
+import {reviewedMorayPharyngealJaws,pharyngealJawsBonus,holdModifiersCheckpointIssue,heldStatisticModifier} from '../src/lib/rules/integration/monsterGrab';
 import {morayJawsRequest,chooseMorayJaws} from '../src/lib/rules/integration/morayJaws';
 import { enemy, wolf, w, target, c, victim, state, encounter, expected, hit, ordinary } from './monster-rules.traits-defenses-and-source-facts.cases';
 import { use } from './monster-rules.shadow-and-wisp.cases';
@@ -175,10 +175,18 @@ for(const template of ['none','elite','weak'] as const){
  assert.equal(prey.currentHp,95-delta);assert.equal(actor.actionsRemaining,1);assert.equal(actor.attacksThisTurn,1);
  assert.equal(pharyngealJawsBonus(actor,prey),2);assert.equal(pharyngealJawsBonus(actor,{...prey,conditions:[]}),0);
  assert.equal(pharyngealJawsBonus({...actor,monsterSaveRoot:undefined},prey),0);
- assert.equal(pharyngealJawsCheckpointIssue(result.snapshot.state),undefined);
- assert.equal(pharyngealJawsCheckpointIssue(JSON.parse(JSON.stringify(result.snapshot.state))),undefined);
- assert.ok(pharyngealJawsCheckpointIssue([actor,{...prey,conditions:[{...prey.conditions[0],sourceId:'foreign'}]}]));
+ assert.equal(holdModifiersCheckpointIssue(result.snapshot.state),undefined);
+ assert.equal(holdModifiersCheckpointIssue(JSON.parse(JSON.stringify(result.snapshot.state))),undefined);
+ assert.ok(holdModifiersCheckpointIssue([actor,{...prey,conditions:[{...prey.conditions[0],sourceId:'foreign'}]}]));
  assert.equal(prey.conditions[0].durationRounds,2);
+ assert.equal(heldStatisticModifier(actor,prey,'swallow-whole-check'),2);
+ const hold=prey.conditions[0],grants=hold.holdModifiers!;
+ assert.equal(grants.length,2);
+ for(const bad of [[...grants,grants[0]],[{...grants[0],value:9},grants[1]],[{...grants[0],sourceId:'foreign'},grants[1]],[grants[0]]]){
+  const forged={...prey,conditions:[{...hold,holdModifiers:bad}]};
+  assert.ok(holdModifiersCheckpointIssue([actor,forged]));
+  assert.equal(heldStatisticModifier(actor,forged,'escape-dc'),0);
+ }
  assert.equal(chooseMorayJaws({...actor,actionsRemaining:3},[{...actor,actionsRemaining:3},prey],g.strike),undefined);
  const damageDelta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===HELD_TARGET_DAMAGE)!;
  assert.ok(damageDelta);assert.equal(applyHeldTargetDamage(initial.state,JSON.parse(JSON.stringify(damageDelta))).find(c=>c.id===prey.id)?.currentHp,95-delta);

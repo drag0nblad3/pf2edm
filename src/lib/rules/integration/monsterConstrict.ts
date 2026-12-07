@@ -16,8 +16,8 @@ import {equalJson,isJson} from '../core/predicates';
 export const MIST_CONSTRICT='creature:mist-constrict';
 export const WOLF_WORRY='creature:dire-wolf-worry';
 const heldPolicies:Record<string,HeldDamagePolicy>={
- [WOLF_WORRY]:{save:'fortitude',die:10,bonus:2,dc:20,damageType:'piercing',attack:true,require:'hold',reinforceHold:false},
- [MIST_CONSTRICT]:{save:'fortitude',die:8,bonus:4,dc:21,damageType:'bludgeoning',attack:false,require:'hold',reinforceHold:false},
+ [WOLF_WORRY]:{save:'fortitude',die:10,bonus:2,dc:20,damageType:'piercing',attack:true,require:'hold',holdModifiers:[]},
+ [MIST_CONSTRICT]:{save:'fortitude',die:8,bonus:4,dc:21,damageType:'bludgeoning',attack:false,require:'hold',holdModifiers:[]},
 };
 const worrySource={id:WOLF_WORRY,kind:'creature' as const,name:'Worry'};
 const worryText='Published rule (manual unless separately automated): Requirements The dire wolf has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained] in its jaws Effect The dire wolf fiercely shakes the creature with its teeth, dealing @Damage[(1d10+2)[piercing]] damage with a @Check[fortitude|dc:20|basic] save.';
@@ -72,10 +72,9 @@ export function applyHeldTargetDamage(state:readonly Combatant[],change:StateCha
     typeof d.critical!=='boolean'||!p.save&&d.critical||!Array.isArray(d.recoveryDice))throw Error('Invalid held-target damage delta');
  const tape=[...d.recoveryDice],result=damage(state,a.id,t.id,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid held damage recovery die');return n;},p.damageType);
  if(tape.length)throw Error('Unused held damage dice');
- // A reinforcement belongs to the existing hold, not a separately expiring
- // condition. The legacy hold marker remains until generic hold metadata adoption.
+ // Source-keyed grants belong to the existing hold, never a separate timer.
  return result.state.map(c=>c.id===a.id&&p.attack?{...c,attacksThisTurn:c.attacksThisTurn+1}:
-  c.id===t.id&&p.reinforceHold&&!c.defeated&&c.currentHp>0?{...c,conditions:c.conditions.map(k=>k.name==='Grabbed'&&k.sourceId===a.id&&k.expiresOnId===a.id&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)?{...k,pharyngealJaws:true as const}:k)}:c);
+  c.id===t.id&&p.holdModifiers.length&&!c.defeated&&c.currentHp>0?{...c,conditions:c.conditions.map(k=>k.name==='Grabbed'&&k.sourceId===a.id&&k.expiresOnId===a.id&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)?{...k,holdModifiers:[...(k.holdModifiers??[]).filter(m=>!p.holdModifiers.some(grant=>grant.sourceId===m.sourceId&&grant.selector===m.selector)),...p.holdModifiers.map(m=>({...m}))]}:k)}:c);
 }
 /** One damage settlement for source-bound held-target abilities. A basic save
  * is optional; it is never synthesized for an unconditional damage policy. */
