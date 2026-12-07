@@ -19,7 +19,21 @@ const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
 const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
-assert.equal(cases.length,19);
+assert.equal(cases.length,18);
+// Real source alias is a unique physical link, not permission to ignore its
+// two-handed RollOption and DamageAlteration rules.
+const abbot=roots.find(r=>r.id==='pathfinder-npc-core:oAKCSQ9z2bLTO9sr');assert.ok(abbot);
+const cane=abbot.items.find(i=>i.sourceId==='i8T4igNA9npQP3pv');
+const alias=physicalStrikeCandidates(abbot,cane);assert.deepEqual(alias.map(i=>i.sourceId),['YS9jVkfYN5LbkJiC']);
+assert.deepEqual(alias[0].system.rules.map(r=>r.key),['RollOption','DamageAlteration']);
+assert.deepEqual(physicalStrikeCandidates(abbot,{...cane,system:{...cane.system,baseItem:'wrong-base'}}),[]);
+assert.deepEqual(physicalStrikeCandidates(abbot,{...cane,system:{...cane.system,damage:{...cane.system.damage,damageType:'fire'}}}),[]);
+assert.deepEqual(physicalStrikeCandidates(abbot,{...cane,name:'Griffon Cane (Similar to a Staff)'}),[]);
+const abbotCandidate=classifyReloadStock(abbot,abbot.items.find(i=>i.sourceId==='w6s4FoI4lqBRww84'));
+const abbotReview=reviewReloadInventory(abbot,abbotCandidate,strikeCounts);
+assert.deepEqual(abbotReview.blockers,[{reason:'explicit-alias-strike-rule-owner',itemId:cane.sourceId}]);
+assert.equal(abbotReview.physicalItems,undefined);
+assert.equal(catalog.records.some(r=>r.parentId===abbot.id),false);
 const verified=[];
 for(const profile of cases){
  const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
@@ -39,14 +53,7 @@ for(const profile of cases){
   assert.equal(v.system.equipped.handsHeld,item.initialHands);
   assert.equal(v.system.equipped.carryType,item.initialHands?'held':'worn');
   assert.equal(v.system.usage.value,item.hands===2?'held-in-two-hands':'held-in-one-hand');
-  assert.deepEqual(physicalStrikeCandidates(root,v).map(i=>i.sourceId),[item.strikeId]);
- }
- // Explicit source aliases must not silently become fuzzy name matches.
- for(const item of physical.filter(i=>i.name.includes(' (Functions as '))){
-  const matched=physicalStrikeCandidates(root,item);assert.equal(matched.length,1);
-  assert.deepEqual(physicalStrikeCandidates(root,{...item,system:{...item.system,baseItem:'wrong-base'}}),[]);
-  assert.deepEqual(physicalStrikeCandidates(root,{...item,system:{...item.system,damage:{...item.system.damage,damageType:'fire'}}}),[]);
-  assert.deepEqual(physicalStrikeCandidates(root,{...item,name:matched[0].name+' (Similar to a Staff)'}),[]);
+  assert.deepEqual(root.items.filter(i=>i.type==='melee'&&i.name===v.name).map(i=>i.sourceId),[item.strikeId]);
  }
  const review=reviewReloadInventory(root,candidate,strikeCounts);
  assert.deepEqual(review.blockers,[],parentId);
