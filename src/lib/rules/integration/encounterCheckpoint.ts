@@ -1,4 +1,4 @@
-import {validateEffectComponentState,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
+import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
 import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles} from './battlefieldObjects';
@@ -169,20 +169,14 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    auraAuthority='kind' in expectedAuras?(expectedAuras.kind==='paid-aura-census'?derivePaidAuraCheckpointAuthority(s,expectedBattlefield,tiles,expectedAuras,value.round):deriveIntrinsicAuraCheckpointAuthority(s.state,expectedBattlefield,tiles,expectedAuras)):expectedAuras;
    const issue=validateReviewedAuraRoster(s.state,expectedBattlefield,tiles,value.auraGroups,auraAuthority);if(issue)throw Error(issue);
  }
- // Component storage is generic; active groups still use their existing
- // authoritative validation above. A historical component receipt requires
- // an explicit complete independent census, even when none remain active.
- const hasComponentReceipts=s.receipts.some(r=>r.changes.some((c:import('../core/contracts').StateChange)=>c.type==='effect.target-outcome'));
- if(value.effectComponents!==undefined||expectedComposition||hasComponentReceipts){
-   if(!expectedComposition||!Array.isArray(value.effectComponents))throw Error('Effect checkpoint requires authoritative component inventory');
-   const groups=[...(auraAuthority?.groups??[]),...s.state.flatMap(a=>a.compiledEffects?.groups??[])];
-   validateEffectComponentState(s,groups,value.effectComponents,expectedComposition);
- }
+ // Additional parent families are reconstructed by independently bound
+ // census owners; historical markers require them even after recovery.
+ const componentGroups=[...(auraAuthority?.groups??[]),...s.state.flatMap(a=>a.compiledEffects?.groups??[])];
+ validateEffectCheckpointInventory(s,componentGroups,value.effectComponents,expectedComposition);
  const regenIssue=regenerationCheckpointIssue(s.state,expectedBattlefield?.id,expectedRegeneration);if(regenIssue)throw Error(regenIssue);
  const ownedIssue=ownedResourceCheckpointIssue(s.state,expectedOwnedResources);if(ownedIssue)throw Error(ownedIssue);
  const p=s.pending;
  if(p){
-   if(value.effectComponents?.length||p.changes?.some(c=>c.type==='effect.target-outcome'))throw Error('Pending composed effects require working component authority');
    if(value.auraGroups?.length||auraAuthority?.applications.length)throw Error('Pending aura transaction requires working parent authority');
    if(p.request?.actionId===HEFT_CRATE||p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE))throw Error('Unsupported pending crate terrain');
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);

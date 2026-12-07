@@ -6,7 +6,7 @@ import type {ActionRequest,Json,StateChange} from '../core/contracts';
 import {equalJson,isJson} from '../core/predicates';
 import {findReceipt,type RuleSnapshot} from '../core/transactions';
 import type {EffectGroup} from '../effects/effectGroups';
-import {validateEffectComponentState,type EffectComponentBinding,type EffectComponentState} from '../effects/effectComponentState';
+import {validateEffectComponentState,type EffectComponentBinding,type EffectComponentState,type EffectComponentCensus} from '../effects/effectComponentState';
 import type {SaveDegree} from '../effects/afflictions';
 import {campaignElapsedEvent} from '../../campaigns/campaignElapsedTime';
 import {planReviewedAfflictionBoundary,settleReviewedAfflictionStage,type ReviewedAfflictionApplication,type ReviewedAfflictionStageProfile,type ReviewedAfflictionBoundary} from './reviewedAfflictionStages';
@@ -141,4 +141,10 @@ export function nextReviewedAfflictionBoundary(active:ReviewedAfflictionCheckpoi
  if(new Set(active.map(e=>appKey(e.application))).size!==active.length)throw Error('Duplicate active affliction application');
  const due=active.flatMap(e=>{const boundary=planReviewedAfflictionBoundary(e.profile,e.application,event.nowSeconds);return boundary?[{...e,boundary}]:[];});
  return due.sort((a,b)=>a.boundary.dueAt-b.boundary.dueAt||(a.boundary.id<b.boundary.id?-1:a.boundary.id>b.boundary.id?1:0))[0]??null;
+}
+
+/** The codec invokes this on the decoded snapshot, not a previously projected
+ * or saved inventory. A complete independent history is required even after recovery. */
+export function reviewedAfflictionCensus(histories:readonly ReviewedAfflictionHistory[]):EffectComponentCensus<Combatant[]>{
+ return {kind:'affliction-stage',derive:snapshot=>projectReviewedAfflictionCheckpoint(snapshot,histories)};
 }
