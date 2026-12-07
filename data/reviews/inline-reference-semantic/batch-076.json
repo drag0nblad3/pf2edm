@@ -1,0 +1,761 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        5031,
+        5032
+      ],
+      [
+        5070,
+        5071
+      ],
+      [
+        5226,
+        5227
+      ],
+      [
+        5248,
+        5249
+      ],
+      [
+        5288,
+        5289
+      ],
+      [
+        5293,
+        5294
+      ],
+      [
+        5305,
+        5306
+      ],
+      [
+        5309,
+        5310
+      ],
+      [
+        5313,
+        5314
+      ],
+      [
+        5423,
+        5431
+      ],
+      [
+        5443,
+        5444
+      ],
+      [
+        5471,
+        5473
+      ],
+      [
+        5495,
+        5496
+      ],
+      [
+        5497,
+        5498
+      ],
+      [
+        5569,
+        5570
+      ],
+      [
+        5601,
+        5602
+      ],
+      [
+        5649,
+        5653
+      ],
+      [
+        5685,
+        5686
+      ],
+      [
+        5687,
+        5688
+      ],
+      [
+        5695,
+        5696
+      ],
+      [
+        5776,
+        5777
+      ],
+      [
+        5797,
+        5798
+      ],
+      [
+        5809,
+        5810
+      ],
+      [
+        5819,
+        5820
+      ],
+      [
+        5822,
+        5824
+      ],
+      [
+        5826,
+        5827
+      ],
+      [
+        5856,
+        5858
+      ],
+      [
+        5877,
+        5879
+      ],
+      [
+        5898,
+        5903
+      ],
+      [
+        5932,
+        5935
+      ],
+      [
+        5959,
+        5960
+      ],
+      [
+        5961,
+        5963
+      ],
+      [
+        5973,
+        5974
+      ],
+      [
+        6023,
+        6024
+      ],
+      [
+        6040,
+        6041
+      ],
+      [
+        6061,
+        6062
+      ],
+      [
+        6094,
+        6097
+      ],
+      [
+        6101,
+        6102
+      ],
+      [
+        6140,
+        6142
+      ],
+      [
+        6155,
+        6156
+      ],
+      [
+        6164,
+        6166
+      ],
+      [
+        6167,
+        6169
+      ],
+      [
+        6276,
+        6277
+      ],
+      [
+        6424,
+        6426
+      ],
+      [
+        6444,
+        6445
+      ],
+      [
+        6478,
+        6479
+      ],
+      [
+        6494,
+        6496
+      ],
+      [
+        6497,
+        6498
+      ],
+      [
+        6514,
+        6515
+      ],
+      [
+        6519,
+        6520
+      ],
+      [
+        7166,
+        7170
+      ],
+      [
+        7204,
+        7208
+      ],
+      [
+        7212,
+        7214
+      ],
+      [
+        7237,
+        7239
+      ],
+      [
+        7289,
+        7292
+      ],
+      [
+        7312,
+        7313
+      ],
+      [
+        7322,
+        7323
+      ],
+      [
+        7333,
+        7334
+      ],
+      [
+        7439,
+        7440
+      ],
+      [
+        7748,
+        7750
+      ]
+    ],
+    "occurrences": 99,
+    "lowOccurrences": 99,
+    "definitions": 66,
+    "groupManifestSha256": "6339f8ae7655261ab24132f348e0cbc940b969e5e14c0f9143e3cfac3ee860b0"
+  },
+  "decisions": [
+    [
+      [
+        5031
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Day Goggles suppress light blindness Dazzled from bright light only while worn over eyes, as wearer sees dim light instead."
+    ],
+    [
+      [
+        5070
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Soulspeaker casts Message with modified storage and playback on next activation, not immediate transmission."
+    ],
+    [
+      [
+        5226
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.suppression",
+      "Goz Mask ignores concealment due to fog, smoke or obscuring vapors for one minute."
+    ],
+    [
+      [
+        5248
+      ],
+      "mechanical-dependency",
+      "action.subordinate / vitality.recovery",
+      "Crying Angel Pendant activates Administer First Aid +1 item Medicine; successful stabilization restores one HP; preserve separate stop-bleeding outcome."
+    ],
+    [
+      [
+        5288,
+        5293,
+        5443,
+        5472,
+        5497,
+        5652,
+        5695,
+        5797,
+        5819,
+        5878,
+        5898,
+        5899,
+        5934,
+        5962,
+        6023,
+        6040,
+        6096,
+        6141,
+        6155,
+        6168,
+        6444,
+        6497,
+        6514,
+        6519,
+        7169,
+        7206,
+        7291,
+        7322
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Linked effect record requires comparison with parent trigger, recipient, duration and variant before equivalence or activation; preserve separate benefits and drawbacks."
+    ],
+    [
+      [
+        5305
+      ],
+      "mechanical-constraint",
+      "spell.cast / movement.footprint",
+      "Kirin Echo Chime catalyst modifies Gust of Wind to push flying creatures 30 feet in chosen direction instead of spell direction."
+    ],
+    [
+      [
+        5309
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Glamorous Buckler successful Feint Dazzles target one round."
+    ],
+    [
+      [
+        5313
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Purifying Spoon Ladle casts Cleanse Cuisine on stirred food or drink, up to 16 gallons."
+    ],
+    [
+      [
+        5423,
+        5424,
+        5425
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Splinter of Finality -1 status saves against effects inflicting Clumsy, Drained or Enfeebled, -2 at level 10; not condition application."
+    ],
+    [
+      [
+        5426,
+        5427,
+        5428,
+        5429
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Splinter +2 status saves against spirits, haunts or effects imposing Confused, Controlled, Doomed or Stupefied; separate spirit resistance."
+    ],
+    [
+      [
+        5430
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.source-reference",
+      "Destruction requires all 13 splinters assembled into Silent Lenore then Blunt the Final Blade ritual, not ordinary use."
+    ],
+    [
+      [
+        5471
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Holy Steam Ball one-hour +2 item Will saves against fiend/undead possession and their Controlled-inflicting effects."
+    ],
+    [
+      [
+        5495
+      ],
+      "mechanical-dependency",
+      "composition.counteract / condition.adjust",
+      "Moon Radish Soup +6 counteract against Stupefied; success reduces value by one, critical success two, 24-hour immunity."
+    ],
+    [
+      [
+        5569
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Bortled Favorite adds 10 minutes Hustle exploration, until 24h or next preparations."
+    ],
+    [
+      [
+        5601
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Smoke Fan 5-foot radius mutual concealment one minute or strong wind dispersion."
+    ],
+    [
+      [
+        5649,
+        5650
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Razmiri Mask +1 item Deception to Lie or Feint while worn."
+    ],
+    [
+      [
+        5651
+      ],
+      "mechanical-dependency",
+      "condition.remove / vitality.recovery",
+      "Razmir benevolence restores consciousness to unconscious target and prevents HP-loss unconsciousness while level-times-two temporary HP remain; expires 24h."
+    ],
+    [
+      [
+        5685
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Boots of Dead chosen undead Off-Guard against next own melee attack before current turn end."
+    ],
+    [
+      [
+        5687
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Whispering Wire activation sends mouthed words with Message cantrip effects."
+    ],
+    [
+      [
+        5776
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "Hunter's Bane changes hidden attacker to observed or undetected to hidden relative to user, unless behind lead."
+    ],
+    [
+      [
+        5809
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.event-trigger",
+      "Preserved Alecost catalyst modifies Create Food, eater gains one temporary HP per spell rank for hour."
+    ],
+    [
+      [
+        5822
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.transform",
+      "Disagreeable Disguise functions as Masquerade Scarf with curse modifications and fuses when invested; not grant of separate item."
+    ],
+    [
+      [
+        5823
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Scarf casts rank-1 Illusory Disguise on user with disadvantageous appearance based on intent."
+    ],
+    [
+      [
+        5826
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Mesmerizing Opal activation attempts Feint, success upgrades to critical success and critical failure to failure."
+    ],
+    [
+      [
+        5856,
+        5857
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.check-adjustment",
+      "Cat's Eye Elixir for minute reduces Hidden targeting flat check to DC5 and waives Concealed flat check only within 30 feet."
+    ],
+    [
+      [
+        5877
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / condition.adjust",
+      "Emetic Paste applied to own skin or reachable Sickened creature; grants purge opportunity, not unconditional condition removal."
+    ],
+    [
+      [
+        5900
+      ],
+      "mechanical-dependency",
+      "composition.counteract / composition.target-eligibility",
+      "Bottled Catharsis rank-1 +6 counteract each emotion effect or source imposing Stupefied on user."
+    ],
+    [
+      [
+        5901,
+        5902
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Gelid Shard increases DC of Make Impression and Request or Aid on them by two, not general Diplomacy penalty."
+    ],
+    [
+      [
+        5932
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ooze Ammunition critical hit additionally Immobilized one round; ordinary speed and acid effects separate."
+    ],
+    [
+      [
+        5933
+      ],
+      "mechanical-dependency",
+      "action.subordinate / condition.remove",
+      "Escape DC16 ends sticky foam, other creature may provide action at half persistent acid damage; victim still takes that turn's damage."
+    ],
+    [
+      [
+        5959
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Wayfinder activation targets item with rank-1 Light."
+    ],
+    [
+      [
+        5961
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.predicate",
+      "Abidance Blinders suppress combat-induced Frightened and automatic flight on eligible noncombat-trained nonminion domesticated animal; not general fear immunity."
+    ],
+    [
+      [
+        5973
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Blood Pack Squib adjacent target Reflex DC16 failure Dazzled until end of next turn; reaction alternative on puncture."
+    ],
+    [
+      [
+        6061
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Monkey Pin activation Climb +1 item check, full Speed on successful Climb until turn end, critical failure upgrades to failure."
+    ],
+    [
+      [
+        6094,
+        6095
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Feather +1 item Demoralize and Make Impression for hour; other skill penalties distinct."
+    ],
+    [
+      [
+        6101
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.predicate",
+      "Demon Bone Tiles catalyst changes Shield appearance; preserve variant's actual mechanics separately, not extra cast."
+    ],
+    [
+      [
+        6140
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Bloodhound Mask scent Track proficiency equals level even untrained and +1 item Survival; GM scent retention DC."
+    ],
+    [
+      [
+        6164
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.predicate",
+      "Discordant Strings modifies Concordant Choir when used as catalyst."
+    ],
+    [
+      [
+        6165
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed save against modified Concordant Choir also Deafened one round."
+    ],
+    [
+      [
+        6167
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Bronze Bull Pendant activation Athletics Shove +1 item, 10-foot success or 20-foot critical success."
+    ],
+    [
+      [
+        6276
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Hand of Mage activation casts Telekinetic Hand."
+    ],
+    [
+      [
+        6424
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moonlit Spellgun critical success double damage and Dazzled until start of next turn."
+    ],
+    [
+      [
+        6425
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Same critical success additionally Enfeebled 1 one minute if silver weakness or silver-bypassable resistance."
+    ],
+    [
+      [
+        6478
+      ],
+      "mechanical-dependency",
+      "composition.counteract / condition.remove",
+      "Dragon Blood Pudding +6 counteract one source of Slowed using source rank and DC."
+    ],
+    [
+      [
+        6494,
+        6495
+      ],
+      "mechanical-dependency",
+      "composition.counteract / composition.target-eligibility",
+      "Surging Serum minor rank-1 +6 counteracts each effect inflicting Clumsy or Enfeebled, not unconditional removal."
+    ],
+    [
+      [
+        7166,
+        7167
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Bounce makes one High Jump or Long Jump, not both."
+    ],
+    [
+      [
+        7168
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Haywire adds Knockdown rider to attacks along with damage and attack penalty, duration 10min or destruction."
+    ],
+    [
+      [
+        7204,
+        7212
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Tainted Rage ends when owner Unconscious or after minute, with normal cleanup."
+    ],
+    [
+      [
+        7205,
+        7213
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.predicate",
+      "Tainted Rage permits Seek despite ordinary concentrate restriction."
+    ],
+    [
+      [
+        7207
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Ride cited as example of feat making Command Animal easier, no required feat or grant."
+    ],
+    [
+      [
+        7237
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.action-adjustment",
+      "Danika Command Animal lets minion act twice on her turn; otherwise one action limited to Stride or Strike."
+    ],
+    [
+      [
+        7238
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Stalker extra 1d4 precision damage against existing Off-Guard targets."
+    ],
+    [
+      [
+        7289,
+        7290
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Putrid Blast adjacent Fortitude DC18 failure Slowed 1, crit failure 2 instead until end next turn, plus separate bile save penalty."
+    ],
+    [
+      [
+        7312
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Bottled Lightning hit Off-Guard until next turn start."
+    ],
+    [
+      [
+        7333
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Hunter's Aim child explicitly granted via Ephemeral Effect; not another invocation."
+    ],
+    [
+      [
+        7439
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Deteriorated associated with Zombie Dedication; exact trigger and child ownership need review, no automatic grant from association."
+    ],
+    [
+      [
+        7748
+      ],
+      "mechanical-constraint",
+      "composition.choice / composition.predicate",
+      "Offer Story alternative Recall Knowledge status bonus only if origin owns Illuminating Stories."
+    ],
+    [
+      [
+        7749
+      ],
+      "mechanical-constraint",
+      "composition.choice / composition.predicate",
+      "Offer Story alternative melee fire damage only if origin owns Raging Stories."
+    ]
+  ]
+}
