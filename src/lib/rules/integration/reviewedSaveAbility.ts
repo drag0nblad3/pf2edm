@@ -1,5 +1,5 @@
 import type {Combatant,DamagePacket,DegreeOfSuccess,EnemyAbility,SaveKey,SpellSaveOutcomes} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
+import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange,ReactionDecision} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
@@ -13,6 +13,8 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {spellEffectImmunity} from './spellDisruption';
 import {damageReactionCandidate} from './damageReactionEligibility';
+import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -79,12 +81,12 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(outcomeIssue)return outcomeIssue;
  if(!d.damage.length&&Object.values(d.outcomes).some(o=>o.damageMultiplier!==0))return 'Missing outcome damage';
 }
-export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string}|{kind:'area';aim?:{x:number;y:number}}):ActionRequest{
- return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:{})};
+export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number}}):ActionRequest{
+ return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 function planTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  if(d.target.kind==='single-hostile'){
-   if(r.targetIds.length!==1||Object.keys(r.choices??{}).length)return;
+   if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
    if(!target||target.defeated||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
    return [{id:target.id,coverBonus:0}];
@@ -116,14 +118,15 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(!targets)return 'Illegal target plan';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
-   if(linked(state,target)||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||target.regenerationState||d.damage.length>0&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
+   const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
+   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||target.regenerationState||d.damage.length>0&&!(isOwnedSaveAbility(d)&&g.defensiveWindows)&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
 }
-function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller){
+function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
- const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,...(isOwnedSaveAbility(d)?{damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap}:{})},roll);
+ const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),...(isOwnedSaveAbility(d)?{damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap}:{})},roll);
  return {...transition,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
@@ -137,6 +140,50 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
  registry.registerAction(action);
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data'],targetId?:string):RuleEvent=>({id:r.id+':'+suffix,type,transactionId:r.id,actorId:r.actorId,actionId:r.actionId,targetIds:targetId?[targetId]:r.targetIds,data});
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
+ const run=(state:readonly Combatant[],random:RandomSource,decisions:readonly DamageDecision[]=[])=>{
+    const actor=state.find(a=>a.id===r.actorId)!;
+    const targets=planTargets(state,actor,d,r,g);
+    if(!targets)throw Error('Ability target plan unavailable');
+    const events:RuleEvent[]=[],changes:StateChange[]=[];
+    const windows=isOwnedSaveAbility(d)&&g.defensiveWindows?createDamageWindows(r,decisions):undefined;
+    const perTarget=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
+    const batch=composeSaveBatch(state,actor.id,targets,{
+      check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess},string>=>{
+        if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
+        if(d.target.kind==='single-hostile'){
+          const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+          if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
+        }
+        if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
+        const check=resolveRolledEffectSave(target,d.save,roll(20),d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
+        const adjustment=applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&target.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[]);
+        return {kind:'resolved',check:{...check,...adjustment}};
+      },
+      rollDamage:roll=>d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total})),
+      settle:(working,target,check,base,roll)=>{
+        const offset=windows?.used()??0;
+        const result=settle(working,d,r,target.id,check.degree,base,g,roll,windows);
+        if(windows)perTarget.set(target.id,{offset,decisions:decisions.slice(offset,windows.used())});
+        return result;
+      }
+    },dieRollerFromRandom(random));
+    windows?.finish();
+    for(const [index,entry] of batch.entries.entries()){
+      const id=entry.recipient.id,prefix='recipient:'+index+':';
+      if(entry.kind==='skipped'){events.push(event(prefix+'skipped','check.after',{reason:entry.detail},id));continue;}
+      const {check,settlement,basePackets,recoveryDice}=entry;
+      const protection=perTarget.get(id);
+      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...(protection?{damageOffset:protection.offset,damageDecisions:json(protection.decisions)}:{})}});
+      events.push(event(prefix+'save','check.degree',{subjectId:id,degree:check.degree,saveType:d.save},id));
+      if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},id));
+      if('boneArmor' in settlement)for(const hit of settlement.boneArmor?.hits??[]){
+        const reactionEvent=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(prefix+'bone-armor:'+phase+':'+hit.targetId,phase,data,hit.targetId),actorId:id,actionId:'creature:bone-armor'});
+        events.push(reactionEvent('check.degree',{degree:hit.degree,saveType:'reflex'}),reactionEvent('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'}));
+      }
+      for(const [i,c] of settlement.outcome.conditions.entries())events.push(event(prefix+'condition:'+i,'condition.apply',{condition:c.name,...(c.value===undefined?{}:{value:c.value})},id));
+    }
+    return {changes,events,trace:[]};
+ };
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,def,request)=>({actorId:request.actorId,targetIds:request.targetIds,source:def.source,actionId:def.id,traits:def.traits,options:[],facts:{}}),
   validate:state=>issues(state),effectSupport:state=>issues(state),
@@ -157,9 +204,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
+    const windows=change.data.damageDecisions===undefined?undefined:createDamageWindows(r,change.data.damageDecisions as unknown as readonly DamageDecision[],Number(change.data.damageOffset));
     const result=settle(state,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
       const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;
-    });
+    },windows);
+    windows?.finish();
     if(tape.length)throw Error('Unused recovery dice');
     return result.state;
   },
@@ -175,43 +224,12 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const flat=resolveFlatCheck(requirement.dc,roll);
     return {status:flat.success?'continue':'disrupted',changes,events:[event('disruption','check.after',{success:flat.success})],trace:[]};
   },
-  resolve:(state,_prepared,random)=>{
-    const actor=state.find(a=>a.id===r.actorId)!;
-    const targets=planTargets(state,actor,d,r,g);
-    if(!targets)throw Error('Ability target plan unavailable');
-    const events:RuleEvent[]=[],changes:StateChange[]=[];
-    const batch=composeSaveBatch(state,actor.id,targets,{
-      check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess},string>=>{
-        if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
-        if(d.target.kind==='single-hostile'){
-          const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
-          if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
-        }
-        if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
-        const check=resolveRolledEffectSave(target,d.save,roll(20),d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
-        const adjustment=applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&target.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[]);
-        return {kind:'resolved',check:{...check,...adjustment}};
-      },
-      rollDamage:roll=>d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total})),
-      settle:(working,target,check,base,roll)=>settle(working,d,r,target.id,check.degree,base,g,roll)
-    },dieRollerFromRandom(random));
-    for(const [index,entry] of batch.entries.entries()){
-      const id=entry.recipient.id,prefix='recipient:'+index+':';
-      if(entry.kind==='skipped'){events.push(event(prefix+'skipped','check.after',{reason:entry.detail},id));continue;}
-      const {check,settlement,basePackets,recoveryDice}=entry;
-      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice}});
-      events.push(event(prefix+'save','check.degree',{subjectId:id,degree:check.degree,saveType:d.save},id));
-      if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},id));
-      if('boneArmor' in settlement)for(const hit of settlement.boneArmor?.hits??[]){
-        const reactionEvent=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(prefix+'bone-armor:'+phase+':'+hit.targetId,phase,data,hit.targetId),actorId:id,actionId:'creature:bone-armor'});
-        events.push(reactionEvent('check.degree',{degree:hit.degree,saveType:'reflex'}),reactionEvent('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'}));
-      }
-      for(const [i,c] of settlement.outcome.conditions.entries())events.push(event(prefix+'condition:'+i,'condition.apply',{condition:c.name,...(c.value===undefined?{}:{value:c.value})},id));
-    }
-    return {changes,events,trace:[]};
-  }
+  resolve:(state,_prepared,random)=>run(state,random),
+  resolvePhased:(state,_prepared,random)=>damagePhase('save-ability-v1',random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
+  resumeResolution:(state,_prepared,value,decision,random,history)=>resumeDamagePhase('save-ability-v1',random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)
+
  };
- return new ActionResolver(registry,ports);
+ return new ActionResolver(registry,ports,COMBAT_RULESET_VERSION);
 }
 export function previewReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder){
  const issue=reviewedSaveAbilityIssue(d);
@@ -222,4 +240,8 @@ export function executeReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)return {status:'rejected' as const,snapshot,issues:[{code:'invalid-ability',ruleId:d?.id??'unknown',message:issue}],trace:[]};
  return createReviewedSaveAbilityResolver(d,r,g,binder).execute(snapshot,r,revision,random);
+}
+
+export function resumeReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:SaveAbility,r:ActionRequest,decision:ReactionDecision,g:SaveAbilityGeometry,random:RandomSource,binder?:PlayerAbilityBinder){
+ return createReviewedSaveAbilityResolver(d,r,g,binder).resume(snapshot,decision,snapshot.revision,random);
 }
