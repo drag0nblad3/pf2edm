@@ -58,7 +58,6 @@
           "after": "memory-vault.enc.12"
         }
       ],
-      "xpBeforeFirstHeart": 19766,
       "assumedReceipts": [
         {
           "id": "inverted-keep.enc.armory-defenders",
@@ -1090,7 +1089,9 @@
           "xp": 80,
           "partyLevel": 20
         }
-      ]
+      ],
+      "nonHeartXpIncludingPriorRegions": 19766,
+      "xpAtFirstHeartReceipt": 19566
     },
     {
       "startXp": 11392,
@@ -1142,7 +1143,6 @@
           "after": "roots-of-night.enc.10"
         }
       ],
-      "xpBeforeFirstHeart": 19243,
       "assumedReceipts": [
         {
           "id": "inverted-keep.enc.armory-defenders",
@@ -2099,7 +2099,9 @@
           "xp": 80,
           "partyLevel": 20
         }
-      ]
+      ],
+      "nonHeartXpIncludingPriorRegions": 19243,
+      "xpAtFirstHeartReceipt": 19123
     },
     {
       "startXp": 11392,
@@ -2151,7 +2153,6 @@
           "after": "roots-of-night.enc.10"
         }
       ],
-      "xpBeforeFirstHeart": 19243,
       "assumedReceipts": [
         {
           "id": "inverted-keep.enc.armory-defenders",
@@ -3108,7 +3109,9 @@
           "xp": 80,
           "partyLevel": 20
         }
-      ]
+      ],
+      "nonHeartXpIncludingPriorRegions": 19243,
+      "xpAtFirstHeartReceipt": 19123
     },
     {
       "startXp": 11392,
@@ -3160,7 +3163,6 @@
           "after": "roots-of-night.enc.10"
         }
       ],
-      "xpBeforeFirstHeart": 19243,
       "assumedReceipts": [
         {
           "id": "inverted-keep.enc.armory-defenders",
@@ -4122,7 +4124,9 @@
           "xp": 80,
           "partyLevel": 20
         }
-      ]
+      ],
+      "nonHeartXpIncludingPriorRegions": 19243,
+      "xpAtFirstHeartReceipt": 19123
     },
     {
       "startXp": 11447,
@@ -4174,7 +4178,6 @@
           "after": "memory-vault.enc.12"
         }
       ],
-      "xpBeforeFirstHeart": 19766,
       "assumedReceipts": [
         {
           "id": "inverted-keep.enc.armory-defenders",
@@ -5211,10 +5214,13 @@
           "xp": 80,
           "partyLevel": 20
         }
-      ]
+      ],
+      "nonHeartXpIncludingPriorRegions": 19766,
+      "xpAtFirstHeartReceipt": 19566
     }
   ],
   "limitations": [
-    "Starting estimates are not legal routes. Accomplishment region minima may front-load unavailable XP; exact predicates remain unverified. Some source-bound hazards may be inaccessible or unsupported, and eleven unresolved hazard sites excluded. Some optional content is not consistently tagged in prior files. Do not equate reaching level 20 here with a viable playthrough."
+    "Starting estimates are not legal routes. Accomplishment region minima may front-load unavailable XP; exact predicates remain unverified. Some source-bound hazards may be inaccessible or unsupported, and eleven unresolved hazard sites excluded. Some optional content is not consistently tagged in prior files. Do not equate reaching level 20 here with a viable playthrough.",
+    "The nonHeartXpIncludingPriorRegions value includes all non-Heart receipts even if earned after entering Heart; xpAtFirstHeartReceipt is the modeled total before the first Heart receipt, not actual travel arrival."
   ]
 }
