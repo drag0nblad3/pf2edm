@@ -56,15 +56,26 @@ const scopedSkillPredicate=(p:unknown)=>Array.isArray(p)&&p.some(x=>typeof x==='
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
 
+export type ActorValueBinding={selector:'off-guard-protection-level'|'flanking-gang-up';mode:'override'|'add';valueFrom?:'actor-level';value?:number};
+/** Foundry actor paths with a connected native consumer. This is a table
+ * of consumers, not of items: every owned source whose ActiveEffectLike
+ * rules match a row runs by default. Unlisted paths stay off (manual). */
+const ACTOR_VALUE_BINDINGS:readonly {path:string;mode:string;value:unknown;predicate:boolean;data:ActorValueBinding}[]=[
+ {path:'system.attributes.flanking.offGuardable',mode:'override',value:'@actor.level',predicate:true,
+  data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}},
+ {path:'system.attributes.flanking.canGangUp',mode:'add',value:true,predicate:false,
+  data:{selector:'flanking-gang-up',mode:'add',value:1}},
+];
 /** Translate exact Foundry path into a semantic native selector, never evaluate it. */
 export function translateDefaultActorValue(rule:Record<string,unknown>,options:ReadonlyMap<string,string>){
- if(Object.keys(rule).some(k=>!['key','mode','path','predicate','value','ignored'].includes(k))||
-    rule.path!=='system.attributes.flanking.offGuardable'||rule.mode!=='override'||rule.value!=='@actor.level'||
+ const binding=ACTOR_VALUE_BINDINGS.find(b=>b.path===rule.path&&b.mode===rule.mode&&b.value===rule.value);
+ if(!binding||Object.keys(rule).some(k=>!['key','mode','path','predicate','value','ignored'].includes(k))||
+    (!binding.predicate&&rule.predicate!==undefined)||
     (rule.ignored!==undefined&&rule.ignored!==false))return {code:'unbound-actor-value'} as const;
  const translated=translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],new Map(options));
  if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
    return {code:translated.code??'unmapped-actor-value-predicate'} as const;
- return {predicate:translated.predicate,data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}} as const;
+ return {predicate:translated.predicate,data:binding.data} as const;
 }
 /** The native save degree consumer matches the original outcome and does not
  * cascade upgrades. Only conditional, one-step improvements have a complete
@@ -162,7 +173,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
 /** Implicit class projection currently owns only the protection domain. */
 export function isNativeProtectionRoot(id:string):boolean{
  const rules=records.get(id)?.system.rules.filter(r=>r.ignored!==true);
- return !!rules?.length&&rules.every(r=>r.key==='ActiveEffectLike'&&!('code' in translateDefaultActorValue(r,OFF_GUARD_PROTECTION_OPTIONS)));
+ return !!rules?.length&&rules.every(r=>{
+  if(r.key!=='ActiveEffectLike')return false;
+  const t=translateDefaultActorValue(r,OFF_GUARD_PROTECTION_OPTIONS);
+  return !('code' in t)&&t.data.selector==='off-guard-protection-level';
+ });
 }
 const dispositions=new Map<string,readonly RuleIssue[]>();
 export function defaultOwnedRuleDisposition(id:string):readonly RuleIssue[]|undefined{

@@ -61,6 +61,14 @@ const actorValue: RuleElementHandler = {
         return invalid(element,'Expected a bound literal recovery DC reduction');
       return {actorValues:[{id:element.id,source:element.source,selector,mode,value}]};
     }
+    if(selector==='flanking-gang-up'){
+      // Foundry `flanking.canGangUp` add `true`: any ally counts as a
+      // flanking partner. Narrower partner lists stay unbound.
+      if(Object.keys(element.data).length!==3||mode!=='add'||value!==1||context.roll?.selector!==selector||
+         context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0)
+        return invalid(element,'Expected a bound any-ally Gang Up projection');
+      return {actorValues:[{id:element.id,source:element.source,selector,mode,value}]};
+    }
     const level=context.facts['actor-level'];
     if(Object.keys(element.data).length!==3||selector!=='off-guard-protection-level'||mode!=='override'||
        valueFrom!=='actor-level'||context.roll?.selector!==selector||context.roll.subjectId!==context.actorId||
