@@ -80,7 +80,7 @@ A recurring scheduled task that starts a fresh session on this repository and do
 4. Regenerate the census and audits, open a draft PR stating the census delta (CI posts and guards it too), and update WORK_IN_PROGRESS.md only if ownership changes.
 5. Never merge, never weaken gates, never promote without a probe. Stop and report if CI on main is red for unrelated reasons.
 
-Status: scheduled daily at 12:33 America/New_York as the "PF2EDM rules wiring worker" scheduled task. Runs stack on #408 until it merges. Known risk: sessions without package-install network access cannot run the census (`bun install` fails); the worker stops and reports in that case.
+Status: scheduled hourly (at :36) as the "PF2EDM rules wiring worker" scheduled task. Each run claims its blocker first with a draft "[worker]" PR, and runs pause when more than 6 worker PRs await review. Runs stack on #408 until it merges. Known risk: sessions without package-install network access cannot run the census (`bun install` fails); the worker stops and reports in that case.
 
 ## Order
 
