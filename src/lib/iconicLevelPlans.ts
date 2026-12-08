@@ -1,3 +1,4 @@
+import {ownedMaximumHpDelta} from './rules/imports/ownedVitalityRuntime';
 import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey, SpellEntry } from '../types/pf2e';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { listCompendiumFeats, listCompendiumSpells, normalizeRulesName } from './pf2eRulesCompendium';
@@ -57,12 +58,9 @@ export function applyIconicFeatPlan(pc: CharacterSheet): { character: CharacterS
       continue;
     }
     const feat = classifyImportedFeat(picked.n, categories[slot], pc.level);
-    character = { ...character, feats: [...character.feats, feat] };
-    // Existing native level-up accounts for Toughness on subsequent levels.
-    // Account for its retroactive HP when acquired here, without reapplying it later.
-    if (normalizeRulesName(feat.name) === 'toughness') {
-      character = { ...character, maxHp: character.maxHp + pc.level, currentHp: character.currentHp + pc.level };
-    }
+    const acquired = { ...character, feats: [...character.feats, feat] };
+    const hpDelta=ownedMaximumHpDelta(character,acquired);
+    character = {...acquired,maxHp:acquired.maxHp+hpDelta,currentHp:acquired.currentHp+hpDelta};
     highlights.push(`${categories[slot]} feat: ${feat.name}`);
   }
   return { character, highlights };
@@ -78,4 +76,37 @@ export function iconicRankSpells(pc: CharacterSheet, tradition: SpellEntry['trad
   return listCompendiumSpells(s => s.r > 0 && s.r <= rank && !s.fo && (!s.ra || s.ra === 'common') && s.tr.includes(tradition) && !owned.has(normalizeRulesName(s.n)))
     .sort((a,b) => Number(b.r === rank)-Number(a.r === rank) || (priority.get(normalizeRulesName(a.n)) ?? 100) - (priority.get(normalizeRulesName(b.n)) ?? 100) || b.rm-a.rm || Number(!!b.dm)-Number(!!a.dm) || a.n.localeCompare(b.n,'en'))
     .slice(0, Math.max(0,count)).map(s => resolveSpellEntry(s.n,rank,tradition,level));
+}
+
+/** Existing fallback repertoire for characters without a planned spell selection. */
+export function getUnlockedSpellsForRank(tradition: SpellEntry['tradition'], rank: number, casterLevel: number): SpellEntry[] {
+  const namesByTradition: Record<string, Record<number, string[]>> = {
+    arcane: {
+      2: ['Breathe Fire', 'Hydraulic Push'],
+      3: ['Fireball', 'Lightning Bolt'],
+      4: ['Fireball', 'Slow'],
+      5: ['Cone of Cold', 'Lightning Bolt'],
+    },
+    divine: {
+      2: ['Heal', 'Noise Blast'],
+      3: ['Heal', 'Harm'],
+      4: ['Heal', 'Bane'],
+      5: ['Heal', 'Noise Blast'],
+    },
+    primal: {
+      2: ['Chilling Spray', 'Heal'],
+      3: ['Fireball', 'Lightning Bolt'],
+      4: ['Heal', 'Slow'],
+      5: ['Cone of Cold', 'Heal'],
+    },
+    occult: {
+      2: ['Noise Blast', 'Soothe'],
+      3: ['Slow', 'Haste'],
+      4: ['Soothe', 'Fear'],
+      5: ['Noise Blast', 'Slow'],
+    },
+  };
+  const table = namesByTradition[tradition] ?? namesByTradition.arcane;
+  const names = table[Math.min(5, Math.max(2, rank))] ?? ['Fireball'];
+  return names.map((name) => resolveSpellEntry(name, rank, tradition, casterLevel));
 }

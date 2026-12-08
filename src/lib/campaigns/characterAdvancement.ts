@@ -1,3 +1,4 @@
+import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
 import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
 import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
 import { psychicMind } from '../../data/characterBuilder/classes';
@@ -6,7 +7,7 @@ import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
 import { refreshCantrip } from '../rules/spellcasting/preparation';
 import { advanceSkills } from '../skillAdvancement';
 import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
-import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
+import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells, getUnlockedSpellsForRank } from '../iconicLevelPlans';
 import {
   AttributeKey,
   CampaignState,
@@ -53,37 +54,6 @@ function normalizeAttrMod(raw: number | undefined): number {
   return val > 7 ? Math.floor((val - 10) / 2) : val;
 }
 
-function getUnlockedSpellsForRank(tradition: SpellEntry['tradition'], rank: number, casterLevel: number): SpellEntry[] {
-  const namesByTradition: Record<string, Record<number, string[]>> = {
-    arcane: {
-      2: ['Breathe Fire', 'Hydraulic Push'],
-      3: ['Fireball', 'Lightning Bolt'],
-      4: ['Fireball', 'Slow'],
-      5: ['Cone of Cold', 'Lightning Bolt'],
-    },
-    divine: {
-      2: ['Heal', 'Noise Blast'],
-      3: ['Heal', 'Harm'],
-      4: ['Heal', 'Bane'],
-      5: ['Heal', 'Noise Blast'],
-    },
-    primal: {
-      2: ['Chilling Spray', 'Heal'],
-      3: ['Fireball', 'Lightning Bolt'],
-      4: ['Heal', 'Slow'],
-      5: ['Cone of Cold', 'Heal'],
-    },
-    occult: {
-      2: ['Noise Blast', 'Soothe'],
-      3: ['Slow', 'Haste'],
-      4: ['Soothe', 'Fear'],
-      5: ['Noise Blast', 'Slow'],
-    },
-  };
-  const table = namesByTradition[tradition] ?? namesByTradition.arcane;
-  const names = table[Math.min(5, Math.max(2, rank))] ?? ['Fireball'];
-  return names.map((name) => resolveSpellEntry(name, rank, tradition, casterLevel));
-}
 
 function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; preview: LevelUpPreview } {
   const fromLevel = pc.level;
@@ -206,10 +176,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     }
   }
 
-  // 2. HP Gain (Class HP + CON mod + Toughness + retroactive CON boost HP)
-  const hasToughness = pc.feats.some((f) => f.name.toLowerCase().includes('toughness'));
+  // 2. HP gain: only the delta of already-owned contributions is added to the saved base.
+  const ownedHpGain = ownedMaximumHpDelta(pc,{...pc,level:toLevel},true);
   const retroConHp = attrDeltas.con > 0 ? fromLevel * attrDeltas.con : 0;
-  const hpGain = Math.max(1, getClassHpPerLevel(pc.className) + baseAttrs.con + (hasToughness ? 1 : 0) + retroConHp);
+  const hpGain = Math.max(1, getClassHpPerLevel(pc.className) + baseAttrs.con + ownedHpGain + retroConHp);
   const newMaxHp = pc.maxHp + hpGain;
 
   // 3. Class Proficiency Bumps & Automatic Fundamental Runes / ABP curve
@@ -532,6 +502,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     companions: updatedCompanions,
   };
   const planned = applyIconicFeatPlan(leveled);
+  // A new HP grant also changes the shared eidolon pool.
+  if(planned.character.maxHp!==newMaxHp&&planned.character.companions?.some(c=>c.kind==='eidolon'))
+    planned.character={...planned.character,companions:planned.character.companions.map(c=>c.kind==='eidolon'?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc):c)};
   // A Mature ... Companion feat picked at this level matures the companion now.
   if (hasMatureCompanionFeat(planned.character.feats, toLevel) && planned.character.companions?.some(c => c.kind === 'animal_companion' && !c.isMature))
     planned.character = { ...planned.character, companions: planned.character.companions.map(c =>

@@ -1,3 +1,4 @@
+import {ownedMaximumHpBonus} from '../rules/imports/ownedVitalityRuntime';
 import {
   AttributeKey,
   CharacterDiffItem,
@@ -258,4 +259,18 @@ export function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
       effectNote:source.d,
     }];
   });
+}
+
+/** The unsliced Pathbuilder export is the authority for existing HP totals. */
+export function importedMaximumHp(rawAttrs:Record<string,unknown>,con:number,level:number,isSlicedDown:boolean,importedFeats:ImportedFeat[]):number{
+  const ancestryHp = typeof rawAttrs.ancestryhp === 'number' ? rawAttrs.ancestryhp : 8;
+  const classHp = typeof rawAttrs.classhp === 'number' ? rawAttrs.classhp : 8;
+  const rawBonusHp = typeof rawAttrs.bonushp === 'number' ? rawAttrs.bonushp : 0;
+  const rawBonusHpPerLevel = typeof rawAttrs.bonushpPerLevel === 'number' ? rawAttrs.bonushpPerLevel : 0;
+  // Unsliced exports are authoritative; a lower slice may retain only an
+  // acquired, source-backed portion of the reported per-level bonus.
+  const ownedHp=ownedMaximumHpBonus({id:'pathbuilder:hp',level,feats:importedFeats});
+  const bonusHpPerLevel = isSlicedDown ? Math.min(rawBonusHpPerLevel,ownedHp/level) : rawBonusHpPerLevel;
+  const bonusHp = isSlicedDown ? (level >= 3 ? Math.min(rawBonusHp, 5) : 0) : rawBonusHp;
+  return Math.max(6, ancestryHp + (classHp + con + bonusHpPerLevel) * level + bonusHp);
 }

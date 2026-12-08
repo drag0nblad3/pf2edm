@@ -276,8 +276,8 @@ export interface RuleDamageDefense {
 export interface RuleActorValue {
   readonly id: RuleId;
   readonly source: RuleSource;
-  readonly selector: 'off-guard-protection-level';
-  readonly mode: 'override';
+  readonly selector: 'off-guard-protection-level' | 'recovery-dc-base';
+  readonly mode: 'override' | 'subtract';
   readonly value: number;
 }
 export interface RuleContributions {
