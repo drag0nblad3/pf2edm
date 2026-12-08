@@ -31,7 +31,7 @@ assert.ok(defaultOwnedSourceIssues(mixed).some(i=>i.code==='unsupported-element'
 const unknown={...raw,system:{...raw.system,rules:[...raw.system.rules,{key:'FlatModifier',selector:'saving-throw',type:'status',value:1,predicate:['unknown-option']}]}};
 assert.ok(defaultOwnedSourceIssues(unknown).some(i=>i.code==='unmapped-option'));
 const missingConsumer={...raw,system:{...raw.system,rules:[...raw.system.rules,{key:'DamageDice'}]}};
-assert.ok(defaultOwnedSourceIssues(missingConsumer).some(i=>i.code==='unbound-element-consumer'));
+assert.ok(defaultOwnedSourceIssues(missingConsumer).some(i=>i.code==='unsupported-dice-override-shape'));
 assert.equal(defaultOwnedRules(owner,new Set([ember]),inventory.revision).records.some(r=>r.id===ember),false);
 assert.throws(()=>defaultOwnedRules(owner,new Set(),'stale'),/revision mismatch/);
 console.log('Default owned rule admission: published passive save checks, exact ownership, predicates, duplicate grants, whole-source blockers and overrides passed');
