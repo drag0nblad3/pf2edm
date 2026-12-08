@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createCampaignState } from '../src/data/campaigns/factory';
 import { buildRoadmapSessionModule, findRoadmapChapterByNumber } from '../src/lib/roadmapSessionBuilder';
-import { triangulationSolved, pressureSolved, transferPressure } from '../src/lib/optionalPuzzleMechanics';
+import { triangulationSolved, routeProgress, routeSolved } from '../src/lib/optionalPuzzleMechanics';
 
 const campaign = createCampaignState();
 for (let n=21; n<=26; n++) {
@@ -59,19 +59,36 @@ for (let n=21; n<=26; n++) {
       const m=puzzle.mechanic;
       const matches=[];
       for(let x=0;x<m.size;x++)for(let y=0;y<m.size;y++)if(triangulationSolved(m,x,y))matches.push([x,y]);
-      assert.deepEqual(matches,[[2,2]]);
+      assert.deepEqual(matches,[[4,4]]);
     }
     if(n===25){
-      assert.ok(puzzle.mechanic?.kind==='pressure');
+      assert.ok(puzzle.mechanic?.kind==='route');
       const m=puzzle.mechanic;
-      let values=m.initial;
-      for(const target of [1,1,1,2])values=transferPressure(values,0,target);
-      assert.ok(pressureSolved(m,values,4));
-      assert.ok(!pressureSolved(m,values,5));
+      const solutions:string[][]=[];
+      const search=(path:string[])=>{
+        const r=routeProgress(m,path);
+        if(!r.valid)return;
+        if(routeSolved(m,path)){solutions.push(path);return;}
+        const last=path[path.length-1];
+        for(const e of m.passages){
+          if(e.from!==last&&e.to!==last)continue;
+          search([...path,e.from===last?e.to:e.from]);
+        }
+      };
+      search([m.start]);
+      assert.deepEqual(solutions,[['entry','conduit','gallery','vault','bridge','cistern','entry']]);
       assert.ok(!walk([puzzle.setsFlagOnSolve]).has(id('skirmish')));
     }
     if(n===26){
-      assert.deepEqual(puzzle.dials.map(d=>d.correctOption),['Anchor','Cipher','Key','Failsafe']);
+      const names=puzzle.dials[0].options;
+      const perm=(remaining:string[]):string[][]=>remaining.length===0?[[]]:remaining.flatMap((name,i)=>perm(remaining.filter((_,j)=>i!==j)).map(tail=>[name,...tail]));
+      const solutions=perm(names).filter(p=>{
+        const at=(name:string)=>p.indexOf(name);
+        return at('Cipher')-at('Anchor')===2&&at('Mirror')-at('Key')===1&&
+          at('Failsafe')>at('Cipher')&&at('Bell')<at('Key')&&at('Mirror')!==5&&at('Bell')!==0;
+      });
+      assert.deepEqual(solutions,[['Anchor','Bell','Cipher','Key','Mirror','Failsafe']]);
+      assert.deepEqual(puzzle.dials.map(d=>d.correctOption),solutions[0]);
       assert.ok(defaultPath.has(id('final-preparation'))&&defaultPath.has(id('homecoming')));
     }
   }

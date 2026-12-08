@@ -84,22 +84,22 @@ export function draftFinaleScenes(session: SessionModule): void {
   if (n === 23) {
     const solved = flag('axis_bearings_aligned');
     const bearings = [
-      { name: 'North Gate', x: 2, y: 0, dx: 0, dy: 1, flag: flag('bearing_north'), direction: 'South' },
-      { name: 'West Spire', x: 0, y: 2, dx: 1, dy: 0, flag: flag('bearing_west'), direction: 'East' },
-      { name: 'Southeast Arch', x: 4, y: 4, dx: -1, dy: -1, flag: flag('bearing_southeast'), direction: 'Northwest' },
+      { name: 'West Spire', x: 0, y: 2, dx: 2, dy: 1, flag: flag('bearing_west'), direction: 'Two east, one south' },
+      { name: 'North Arch', x: 6, y: 0, dx: -1, dy: 2, flag: flag('bearing_north'), direction: 'One west, two south' },
+      { name: 'Low Gate', x: 0, y: 6, dx: 2, dy: -1, flag: flag('bearing_low'), direction: 'Two east, one north' },
     ];
     recon.hotspots = bearings.map((bearing, i) => ({
-      id: flag('survey_' + i), label: 'Survey ' + bearing.name,
+      id: i === 0 ? `hs-s${n}-glyphs` : flag('survey_' + i), label: 'Survey ' + bearing.name,
       description: 'Read the invariant geometry on this landmark.', skill: (['arcana', 'occultism', 'survival'] as const)[i],
       dc: 38, setFlagOnSuccess: bearing.flag,
       outcomes: { success: 'The ' + bearing.name + ' bearing runs ' + bearing.direction + '.', failure: 'The inscriptions are unclear; the standard approach remains open.' },
     }));
     recon.optionalPuzzle = {
       id: flag('impossible_coordinate'), title: 'The Impossible Coordinate',
-      prompt: 'On the five-by-five lattice, the North Gate looks away from the northern edge, the West Spire looks away from the western edge, and the Southeast Arch points toward the opposite corner. Locate the one square on all three rays. Survey the landmarks to illuminate the bearings.',
-      mechanic: { kind: 'triangulation', size: 5, bearings }, dials: [],
+      prompt: 'The seven-by-seven lattice obeys three laws. From the West Spire, travel toward the interior: each southward step requires twice that distance eastward. From the North Arch, descend twice as far as you move west. From the Low Gate, every northward step is paired with two eastward steps. Each law defines a straight ray, and the safe cell satisfies all three. Surveying a landmark illuminates its ray; you can also infer the result directly from the inscriptions.',
+      mechanic: { kind: 'triangulation', size: 7, bearings }, dials: [],
       bypassSkill: 'arcana', bypassDc: 43, maxAttempts: 3,
-      failureHint: 'Trace each ray inward from its landmark; the intersection must lie on every ray, not merely between the landmarks.',
+      failureHint: 'Mark the first legal displacement from each landmark, then repeat the same displacement. Do not change the ratio of horizontal to vertical distance.',
       setsFlagOnSolve: solved, solveNarration: 'The route resolves into a stable approach, allowing your squad to deploy before the defenders react.',
       failNarration: 'The lattice remains uncertain. The marked standard route is still usable.',
     };
@@ -138,41 +138,61 @@ export function draftFinaleScenes(session: SessionModule): void {
   if (n === 25) {
     const solved = flag('resonance_balanced');
     recon.optionalPuzzle = {
-      id: flag('resonance_balance'), title: 'The Resonance Balance',
-      prompt: 'Balance the three reservoirs without creating or destroying energy. Transfer one unit at a time, and match the three engraved target values in at most four transfers. A balanced relay opens a hidden service passage around the outer picket.',
-      mechanic: { kind: 'pressure', chambers: ['Crown', 'Chasm', 'Nexus'], initial: [6, 1, 2], target: [2, 4, 3], maxMoves: 4 },
+      id: flag('resonance_balance'), title: 'The Closing Chasm',
+      prompt: 'The ward pulses are closing the First Age service passages. Start at the entry, retrieve the alignment token in the vault, then return to the entry before twelve pulses elapse. The chart shows travel costs and the last pulse at which each passage can be crossed. Passages work both ways until closed. A tempting short route to the vault is not enough: plan the return journey before committing.',
+      mechanic: {
+        kind: 'route', start: 'entry', cache: 'vault', budget: 12,
+        places: [
+          { id: 'entry', label: 'Entry' }, { id: 'conduit', label: 'Conduit' },
+          { id: 'gallery', label: 'Gallery' }, { id: 'vault', label: 'Token vault' },
+          { id: 'bridge', label: 'Bridge' }, { id: 'cistern', label: 'Cistern' },
+          { id: 'stair', label: 'Spiral stair' }, { id: 'landing', label: 'Landing' },
+        ],
+        passages: [
+          { from: 'entry', to: 'conduit', cost: 1, closesAt: 3 },
+          { from: 'conduit', to: 'gallery', cost: 2, closesAt: 5 },
+          { from: 'gallery', to: 'vault', cost: 2, closesAt: 7 },
+          { from: 'vault', to: 'bridge', cost: 3, closesAt: 10 },
+          { from: 'bridge', to: 'cistern', cost: 2, closesAt: 12 },
+          { from: 'cistern', to: 'entry', cost: 2, closesAt: 12 },
+          { from: 'conduit', to: 'stair', cost: 1, closesAt: 6 },
+          { from: 'stair', to: 'vault', cost: 4, closesAt: 8 },
+          { from: 'gallery', to: 'bridge', cost: 3, closesAt: 10 },
+          { from: 'entry', to: 'landing', cost: 1, closesAt: 12 },
+          { from: 'landing', to: 'bridge', cost: 5, closesAt: 12 },
+          { from: 'stair', to: 'cistern', cost: 4, closesAt: 10 },
+        ],
+      },
       dials: [], bypassSkill: 'crafting', bypassDc: 45, maxAttempts: 3,
-      failureHint: 'Compare each chamber’s surplus or deficit before moving anything. Every transfer must help meet a target.',
-      setsFlagOnSolve: solved, solveNarration: 'The reservoirs stabilize and expose the quiet service passage. The outer picket can be bypassed.',
-      failNarration: 'The service passage stays sealed, but the main stairs are open.',
+      failureHint: 'Calculate the latest arrival time at the vault by working backward from the entry along the available return passages.',
+      setsFlagOnSolve: solved, solveNarration: 'You recover the token before the service passages close. The token opens a quiet bypass around the outer picket.',
+      failNarration: 'The ward pulses close the service passages, but the main stairs remain open.',
+      lootReward: { name: 'First Age maintenance ingot', gpValue: 1200, description: 'A sealed ingot recovered from the service passage.' },
     };
-    route('recon', 'skirmish', 'gauntlet', solved, 'Bypassed the outer picket through the balanced service passage');
+    route('recon', 'skirmish', 'gauntlet', solved, 'Bypassed the outer picket through the secured service passage');
     recon.nextLabel = 'Descend through the service passage if opened, otherwise take the main stairs';
-    // Bypass preserves the ordinary encounter loot only when the battle is fought;
-    // the successful puzzle reveals a separate, non-repeatable cache.
-    recon.optionalPuzzle.lootReward = { name: 'First Age maintenance ingot', gpValue: 1200, description: 'A sealed ingot recovered from the service passage.' };
   }
 
   if (n === 26) {
     const camp = nodes[id('camp')];
     if (camp?.type !== 'exploration') return;
     const solved = flag('first_age_seal_aligned');
-    const options = ['Anchor', 'Cipher', 'Key', 'Failsafe'];
+    const options = ['Mirror', 'Key', 'Failsafe', 'Bell', 'Anchor', 'Cipher'];
     camp.optionalPuzzle = {
       id: flag('first_age_seal'), title: 'The First Age Seal',
-      prompt: 'The inscription requires four emblems, each once. The Cipher comes immediately after the Anchor. The Key comes before the Failsafe. The Anchor must come before the Key. Determine the sequence that prepares the safe approach into the nexus.',
-      dials: ['Anchor', 'Cipher', 'Key', 'Failsafe'].map((correctOption, i) => ({
+      prompt: 'Six emblems must each be used exactly once. Six inscriptions survive: (1) Exactly one activation separates the Anchor from the Cipher, with the Anchor earlier. (2) The Mirror immediately follows the Key. (3) The Failsafe follows the Cipher, not necessarily immediately. (4) The Bell precedes the Key. (5) The Mirror is not last. (6) The Bell is not first. Determine the only sequence that satisfies every inscription.',
+      dials: ['Anchor', 'Bell', 'Cipher', 'Key', 'Mirror', 'Failsafe'].map((correctOption, i) => ({
         id: flag('seal_' + i), label: 'Position ' + (i + 1),
-        options: [options[(i+2)%4], options[(i+3)%4], options[i], options[(i+1)%4]], correctOption,
+        options: [...options.slice(i), ...options.slice(0,i)], correctOption,
       })),
       clueFlags: [
-        { flag: 's18_failsafe_codex_recovered', hint: 'The Codex says the Failsafe should close the sequence.' },
-        { flag: 's19_prime_cipher_claimed', hint: 'The Cipher must follow a stable anchor directly.' },
-        { flag: 's23_climax_victory', hint: 'Axis’s anchors are established before the resonance key is turned.' },
-        { flag: 's22_climax_victory', hint: 'The Maze’s key is not the final seal.' },
+        { flag: 's18_failsafe_codex_recovered', hint: 'The Codex confirms that the Failsafe is later than the Cipher, but not necessarily next.' },
+        { flag: 's19_prime_cipher_claimed', hint: 'The Cipher’s rubbing shows a single intervening emblem after the Anchor.' },
+        { flag: 's23_climax_victory', hint: 'Axis’s records treat the Anchor-to-Cipher spacing as fixed.' },
+        { flag: 's22_climax_victory', hint: 'The Maze confirms that the Bell precedes the Key, and the Key and Mirror form an adjacent pair.' },
       ],
       bypassSkill: 'occultism', bypassDc: 45, maxAttempts: 3,
-      failureHint: 'Treat the Anchor and Cipher as one adjacent pair, then compare that pair with the Key.',
+      failureHint: 'Try the Key and Mirror as a two-position block. Count how many places remain before and after the block for the other constraints.',
       setsFlagOnSolve: solved, solveNarration: 'The seal opens into a sheltered staging room and records your successful alignment.',
       failNarration: 'The outer staging route remains open even though the ancient seal resists.',
     };
