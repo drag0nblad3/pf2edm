@@ -125,6 +125,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       castingType: cls.castingType,
       ...(cls.castingType==='prepared'?{preparationAccess:mainClassPreparationAccess(cls.name,tradition)}:{}),
       ability: spellAbility,
+      proficiencyRank: spellProf,
       attackBonus: spellMod + lvl + spellProf,
       spellDC: 10 + spellMod + lvl + spellProf,
       slotsMax,
@@ -184,6 +185,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       castingType: sc.castingType,
       ...(sc.castingType==='prepared'?{preparationAccess:'known' as const}:{}),
       ability: sc.ability,
+      proficiencyRank: 2,
       attackBonus: mod + lvl + 2,
       spellDC: 10 + mod + lvl + 2,
       slotsMax: {},
@@ -210,7 +212,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
   }
   if (wardenSpells.length) {
-    spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+    spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }
   if(patron){
     focusSpells.push(resolveSpellEntry(patron.hex,0,patron.tradition,lvl,true));

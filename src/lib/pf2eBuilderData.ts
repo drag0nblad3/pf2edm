@@ -302,7 +302,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
-  const armorPotency = lvl >= 5 ? 1 : 0;
+  const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   // At levels 1–3 the Ruffian alone has native medium-armor training.
   // A selected Armor Proficiency feat can grant the next category.
@@ -346,9 +346,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
 
-  // Weapons with auto-scaling Potency & Striking Runes for higher levels
-  const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
-  const wpnDice = lvl >= 4 ? 2 : 1;
+  // New equipment has no purchased fundamental runes.
+  const wpnPotency = 0;
+  const wpnDice = 1;
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
   const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
@@ -378,12 +378,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       : mods.str;
     return {
       id: `wpn-b-${item.id}`,
-      name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
+      name: item.name,
       group: item.group,
       weaponCategory: item.category,
       attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
-      striking:wpnDice===2?1:0,
+      striking:0,
       damageSourceInventory:{materials:[],propertyRunesKnown:true},
       attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
@@ -565,11 +565,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     currentHp: maxHp,
     tempHp: 0,
     ac,
-    armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
+    armorPotency,
+    armorResilient: 0,
     speedFt: archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt) + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
+    sheetDetails: { proficiencies: {
+      perception: percProf, classDC: classDCProf,
+      saves: { fortitude: doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels), reflex: rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels), will: rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels) },
+      armor: { [armor.category]: armorProf },
+    } },
     skills,
     lores: builderAdditionalLores(feats,[...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
       .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
