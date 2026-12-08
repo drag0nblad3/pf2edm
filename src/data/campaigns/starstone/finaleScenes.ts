@@ -1,4 +1,5 @@
 import type { ConversationScene, DialogueOption, ExplorationScene, SessionModule } from '../../../types/pf2e';
+import { applyStarstoneHazards } from './hazardPlacements';
 
 // Content-only draft: use existing scene/flag/puzzle machinery. Do not alter enemy
 // stats, combat terrain, or final boss actions. Fixed advancement remains intact.
@@ -8,6 +9,7 @@ export function draftFinaleScenes(session: SessionModule): void {
   const id = (suffix: string) => `node-s${n}-${suffix}`;
   const flag = (suffix: string) => `s${n}_${suffix}`;
   const { nodes } = session;
+  applyStarstoneHazards(nodes);
   const briefing = nodes[id('briefing')];
   const recon = nodes[id('recon')];
   const skirmish = nodes[id('skirmish')];

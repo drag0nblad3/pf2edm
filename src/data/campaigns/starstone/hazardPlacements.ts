@@ -1,0 +1,59 @@
+import type { ExplorationScene, SceneHazardPlacement, SessionNode } from '../../../types/pf2e';
+
+/**
+ * Pinned published hazards at their source levels. These are standalone
+ * encounters, deliberately not mixed into existing creature XP budgets.
+ * No fake success flags, saving throws or damage settlement: the GM handles
+ * the full published encounter until the shared hazard runtime is available.
+ */
+const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
+  'node-s2-townhouse-entry': [{
+    id: 'hazard-s2-vaelen-spear', sourceId: 'hazards:vlMuFskctUvjJe8X',
+    name: 'Spear Launcher', level: 2, complex: false, resolution: 'manual',
+    location: 'The threshold of the debt-broker’s side office off the Vaelen foyer.',
+    gmGuidance: 'The cabal installed a pressure tile and a concealed spear socket to protect its papers. Use the published Stealth, Disable a Device and Strike; resolve before entering the upper hall. The main staircase and Milo remain accessible without entering this office.',
+  }],
+  'node-s6-reef-cave-entry': [{
+    id: 'hazard-s6-salvage-drowning-pit', sourceId: 'hazards:OekigjNLNp9XENjx',
+    name: 'Drowning Pit', level: 3, complex: true, resolution: 'manual',
+    location: 'A disused salvage sluice behind the dry ledge, separate from Corin’s refuge.',
+    gmGuidance: 'An old salvage crew left a disguised trapdoor over a water-fed shaft. The published trigger, spouts, initiative routine, Force Open and disabling options apply. Use the ordinary route to Corin if the party avoids the sluice. Finish or bypass the hazard before the sea-devil encounter.',
+  }],
+  'node-s8-corin-cliff-run': [{
+    id: 'hazard-s8-citadel-fireball-rune', sourceId: 'hazards:2GAOUxDfoA48uCWP',
+    name: 'Fireball Rune', level: 5, complex: false, resolution: 'manual',
+    location: 'A disused semaphore supply tunnel opening onto the cliff approach.',
+    gmGuidance: 'The sleeper cell has warded the tunnel with a magical sensor. Use the published detection, erasure or counteract options and fireball trigger. Corin’s normal cliff route remains accessible; do not add the rune to the dragon fight.',
+  }],
+  'node-s14-buried-court-explore': [{
+    id: 'hazard-s14-royal-flensing-blades', sourceId: 'hazards:g9HovYB4pfHgIML9',
+    name: 'Flensing Blades', level: 12, complex: true, resolution: 'manual',
+    location: 'A funerary preparation chamber branching from the northern court.',
+    gmGuidance: 'Spectral embalming implements rise when three creatures enter. Run the published haunt separately: initiative, moving blade routine, slashing and bleed, and four disabling successes via Thievery or Religion. A marked outer passage avoids the chamber; do not overlap with the Royal Tomb Watch fight.',
+  }],
+  'node-s18-frozen-stacks-explore': [{
+    id: 'hazard-s18-frozen-moment', sourceId: 'hazards:8gAoSgBJN8QqzP1R',
+    name: 'Frozen Moment', level: 17, complex: false, resolution: 'manual',
+    location: 'An isolated locked archive alcove, not the chronometer or the required Codex.',
+    gmGuidance: 'A higher-level legacy temporal ward is visibly foreshadowed by a suspended ink droplet and unmoving dust. Touching its warded object triggers the published time-disruption and mental effects. Use the exact detection and counteract rules; never make this optional alcove necessary for the chronometer, Codex, or progression.',
+  }],
+  'node-s22-recon': [{
+    id: 'hazard-s22-memorial-symphony', sourceId: 'hazards:mMXHyWdmmAN0GPvG',
+    name: "Banshee's Symphony", level: 18, complex: true, resolution: 'manual',
+    location: 'A sealed side gallery in the Maze of the Open Road, separate from the memorial trial.',
+    gmGuidance: 'The remnant of a corrupted funerary lament is confined to a distant side gallery. Use the published legacy trigger, range, counteract and repeating wail routine without treating the friendly Pathfinder echoes as hostile. Keep the memorial court outside the published trigger area; the party can avoid this gallery entirely. Resolve separately from combat.',
+  }],
+};
+
+/** Apply only to the explicitly authored Starstone exploration nodes. */
+export function withStarstoneHazards(node: ExplorationScene): ExplorationScene {
+  const authored = placements[node.id];
+  return authored ? { ...node, hazardPlacements: authored.map(h => ({ ...h })) } : node;
+}
+
+/** Shared with generated Starstone chapters; never mutates other packs. */
+export function applyStarstoneHazards(nodes: Record<string, SessionNode>): void {
+  for (const [id, node] of Object.entries(nodes)) {
+    if (node.type === 'exploration' && placements[id]) nodes[id] = withStarstoneHazards(node);
+  }
+}
