@@ -17,7 +17,7 @@
     "compendium:refresh-all": "node scripts/refresh-compendiums.mjs all",
     "compendium:check": "node scripts/check-compendiums.mjs",
     "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts && bun run classification:test",
-    "campaign:test": "bun tests/campaign-pack-modularity.test.ts && node --test tests/starstone-fixed-treasure.test.mjs tests/campaign-census.test.mjs && node --test tests/frontier-seed.test.mjs tests/sandbox-routes.test.mjs tests/settlement-ledger.test.mjs",
+    "campaign:test": "bun tests/campaign-pack-modularity.test.ts && node --test tests/starstone-fixed-treasure.test.mjs tests/campaign-census.test.mjs",
     "classification:test": "bun run character-source:test && bun tests/derived-classification.test.ts",
     "character-source:generate": "node scripts/build-character-source-facts.mjs",
     "character-source:check": "node scripts/build-character-source-facts.mjs --check",

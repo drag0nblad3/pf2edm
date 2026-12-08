@@ -1,6 +1,6 @@
 # Shared sandbox integration contract (draft)
 
-This document belongs to the Beyond the Frontier workstream but is intentionally generic. Do not register a playable pack or change other campaign save schemas until integration is tested. The route module is an isolated pure preview, not a movement executor. The settlement ledger is an isolated reducer, not a persisted authority.
+This document belongs to the Beyond the Frontier workstream but is intentionally generic. Do not register a playable pack or change other campaign save schemas until integration is tested. All prototypes and fixtures are parked inside the campaign content folder; they are not imported by the main application. The route module is an isolated pure preview, not a movement executor. The settlement ledger is an isolated reducer, not a persisted authority.
 
 ## Ownership and clock
 - `CampaignState.id` and `campaignDefinitionId` identify one save; all sandbox data lives in that save, not global storage. Authored graph is immutable and keyed by stable IDs. Discovery, access, rights and operation are independent mutable state.
@@ -18,7 +18,7 @@ The isolated `settlementLedger.mjs` reducer accepts a validated save snapshot pl
 - Resource accrual is prorated across changes in eligible production/upkeep using integer unit-seconds. Settlement weeks pay available upkeep, record shortages and clamp stock to capacity. Fractional accrual is carried forward. Long intervals must be split at project completion and other changes in eligibility; the host supplies trusted rates. A stale or foreign event is rejected rather than silently replayed.
 - Project acceptance reserves costs, verifies capabilities and prior tiers, limits crews and rejects repeated identities. Initial cancellation policy refunds reserved costs only if no game time elapsed; otherwise the investment is forfeited. This policy is provisional. No recruitment, repairs, workforce assignments, save validation or UI integration yet.
 - Route preview uses known/open graph state only. Actual edge authorization, encounter interruption, and state/time settlement must be implemented in the native transaction host. The prototype is deliberately not a second clock.
-- Regression command: `bun run campaign:test` (includes the three new Node suites). Isolated fixture logic was executed against the pinned branch files in the tool runtime: 29 passed, 0 failed; this is not a full repository or CI run.
+- Regression command: `node --test src/data/campaigns/beyond-the-frontier/tests/*.test.mjs` (standalone, not connected to application CI). Isolated fixture logic was executed against the pinned branch files in the tool runtime: 29 passed, 0 failed; this is not a full repository or CI run.
 
 ## Release gates
 Validate all graph and opportunity references; add independent save migration/backup tests; ensure route preview cannot reveal hidden shortcuts; reject stale confirmation, duplicate receipts and time reversal; simulate shortages and recovery; test alternate recruitment and defense outcomes; verify pinned encounters and actual campaign census. Add registry/factory entries only after a playable opening exists. No runtime support claim from isolated unit tests.

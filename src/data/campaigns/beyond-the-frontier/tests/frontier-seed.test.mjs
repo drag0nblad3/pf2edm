@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateFrontierSeed, readFrontierSeed } from '../scripts/validate-frontier-seed.mjs';
+import { validateFrontierSeed, readFrontierSeed } from '../tools/validate-frontier-seed.mjs';
 
 test('frontier draft cross references and draft XP supply',()=>assert.deepEqual(validateFrontierSeed(...readFrontierSeed()).errors,[]));
 const cases=[

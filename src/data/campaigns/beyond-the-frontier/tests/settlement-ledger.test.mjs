@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSettlementLedger,queueSettlementProject,cancelSettlementProject,settleSettlementTime} from '../src/lib/campaigns/settlementLedger.mjs';
+import {createSettlementLedger,queueSettlementProject,cancelSettlementProject,settleSettlementTime} from '../prototypes/settlementLedger.mjs';
 const WEEK=604800;
 const initial=()=>createSettlementLedger({saveId:"slot-a",campaignId:"example",caps:{food:20,wood:20},stock:{food:3,wood:10},crews:1,atSeconds:0});
 const flow={"productionPerWeek":{"food":6,"wood":4},"upkeepPerWeek":{"food":3}};

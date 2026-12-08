@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planSandboxRoute } from '../src/lib/campaigns/sandboxRoutes.mjs';
+import { planSandboxRoute } from '../prototypes/sandboxRoutes.mjs';
 const graph={"sites":[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"secret"}],"edges":[{"id":"ab","from":"a","to":"b","days":3,"bidirectional":true},{"id":"ac","from":"a","to":"c","days":1,"bidirectional":true},{"id":"cb","from":"c","to":"b","days":1,"bidirectional":false},{"id":"as","from":"a","to":"secret","days":1,"bidirectional":true},{"id":"sb","from":"secret","to":"b","days":1,"bidirectional":true}]};
 const view={"knownLocationIds":["a","b","c"],"openEdgeIds":["ab","ac","cb","as","sb"],"currentLocationId":"a"};
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
