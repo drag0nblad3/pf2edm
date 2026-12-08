@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {defaultOwnedSourceIssues,defaultOwnedRules,defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
 import {inheritedEffectSaveModifiers,inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
-import type {FeatOwner,SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
+import {resolveInitiativeModifier,resolveContextualFeatCheck,type FeatOwner,type SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
 import inventory from '../src/data/compendium/owned-rule-inventory.json';
 
 const ember='feats:l6Atklyi9p93IFRj', anatomy='ancestry-features:mEDTJi7d1bTEiwUD';
@@ -55,3 +55,27 @@ assert.equal(inheritedEffectSaveDegree({...degreeOwner,feats:[...degreeOwner.fea
 const blocked=(inventory.records as unknown as SourceRecord[]).find(r=>r.id==='feats:3SiZ4hrNi8aWjP8J')!;
 assert.ok(defaultOwnedSourceIssues(blocked).length>0);
 console.log('Default conditional save degree and mixed modifier/degree source tests passed');
+
+const surveyor='class-features:TIvzBALymvb56L79',climber='ancestry-features:gZvgt5n5OYO3av2V',pack='feats:aGpH394T1xr2ey88';
+const actionOwner:FeatOwner={id:'action-hero',level:7,feats:[
+ {id:'surveyor',name:'Battlefield Surveyor',level:7,publishedFeatSourceId:surveyor,actions:'passive'},
+ {id:'climber',name:'Natural Climber',level:0,publishedFeatSourceId:climber,actions:'passive'},
+ {id:'pack',name:'Pack Hunter',level:1,publishedFeatSourceId:pack,actions:'passive'},
+]};
+for(const id of [surveyor,climber,pack])assert.deepEqual(defaultOwnedRuleDisposition(id),[]);
+assert.equal(resolveInitiativeModifier(actionOwner,10,[],'perception').total,12);
+assert.equal(resolveInitiativeModifier(actionOwner,10,[],'stealth').total,10);
+assert.equal(resolveInitiativeModifier(actionOwner,10).total,10);
+assert.equal(resolveInitiativeModifier({...actionOwner,level:6},10,[],'perception').total,10);
+assert.equal(resolveInitiativeModifier(actionOwner,10,[{source:'other',type:'circumstance',value:3}],'perception').total,13);
+assert.equal(resolveContextualFeatCheck(actionOwner,'climb','athletics',10).total,12);
+assert.equal(resolveContextualFeatCheck(actionOwner,'escape','athletics',10).total,10);
+assert.equal(resolveContextualFeatCheck(actionOwner,'climb','acrobatics',10).total,10);
+assert.equal(resolveContextualFeatCheck(actionOwner,'aid','athletics',10).total,12);
+assert.equal(resolveContextualFeatCheck(actionOwner,'aid','attack',10).total,10);
+assert.equal(resolveContextualFeatCheck({...actionOwner,feats:actionOwner.feats!.map(f=>({...f,publishedFeatSourceId:undefined}))},'aid','athletics',10).total,10);
+assert.equal(resolveContextualFeatCheck({...actionOwner,feats:[...actionOwner.feats!,actionOwner.feats![2]]},'aid','athletics',10).total,12);
+const packSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===pack)!;
+assert.ok(defaultOwnedSourceIssues({...packSource,system:{...packSource.system,rules:[{key:'FlatModifier',selector:'skill-check',type:'circumstance',value:2,predicate:[{not:'action:aid'}]}]}}).some(i=>i.code==='unbound-selector'));
+assert.ok(defaultOwnedSourceIssues({...packSource,system:{...packSource.system,rules:[...packSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
+console.log('Default initiative and scoped skill rules: published roots, context, stacking and fail-closed tests passed');
