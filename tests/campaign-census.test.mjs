@@ -129,6 +129,28 @@ test('placed enemy Strikes follow static native capability when supplied',()=>{
  assert.throws(()=>buildCampaignCensus({...inputs,enemyStrikes:enemyStrikes.slice(0,1)}),/Missing strike capability/);
 });
 
+test('whole enemies are greenlit by execution, not review flags',()=>{
+ const enemy={id:'e1',name:'Thug',compendiumId:'npc:thug',abilities:[],weapons:[{id:'club',name:'Club'}]};
+ const other={...enemy,id:'e2',name:'Brute'};
+ const encounter={id:'fight',enemies:[enemy,other],terrainTiles:[]};
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter}}}];
+ const requirements=[{domain:'statblock',occurrence:'base',status:'review'},{domain:'ai',occurrence:'ai',status:'review'},{domain:'persistence',occurrence:'save',status:'review'},
+  {domain:'strike',occurrence:'strike:0',name:'Club',status:'review',detail:{id:'club'}},{domain:'source-note',occurrence:'note:0',name:'Special abilities are reference-only; manual adjudication required.',status:'review'}];
+ const enemyAudit={roots:[{id:'root',requirements}],placements:encounter.enemies.map(e=>({placement:JSON.stringify([1,'fight',e.id]),rootId:'root'})),findings:[]};
+ const enemyStrikes=encounter.enemies.map(e=>({session:1,nodeId:'fight',enemyId:e.id,index:0,issues:[]}));
+ const enemyTurns=[{session:1,nodeId:'fight',enemyId:'e1',statblock:[],ai:[],persistence:[]},{session:1,nodeId:'fight',enemyId:'e2',statblock:['Statblock ac differs from archive'],ai:['AI decision ability has no native route'],persistence:[]}];
+ const inputs={sessions,parties:[],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit,revision:'rev',enemyStrikes};
+ const census=buildCampaignCensus({...inputs,enemyTurns});
+ const thug=census.entries.find(e=>e.kind==='enemy'&&e.ownerId==='e1'),brute=census.entries.find(e=>e.kind==='enemy'&&e.ownerId==='e2');
+ assert.equal(thug.status,'automated');
+ assert.deepEqual(thug.blockers,[]);
+ assert.equal(brute.status,'manual');
+ assert.deepEqual([...brute.blockers].sort(),['enemy-greenlight:ai:ai-decision-ability-has-no-native-route','enemy-greenlight:statblock:statblock-ac-differs-from-archive','whole-enemy-verification-required']);
+ // Without execution evidence the review flags still block.
+ assert.equal(buildCampaignCensus(inputs).entries.find(e=>e.kind==='enemy'&&e.ownerId==='e1').status,'manual');
+ assert.throws(()=>buildCampaignCensus({...inputs,enemyTurns:enemyTurns.slice(0,1)}),/Missing enemy turn greenlight/);
+});
+
 test('census delta lists turned-on occurrences and flags any automated occurrence turned off',async()=>{
  const {censusDelta}=await import('../scripts/campaign-census-delta.mjs');
  const entry=(id,status,blockers=[])=>({id,kind:'ability',name:'Jaws',session:1,status,blockers});
