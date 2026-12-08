@@ -31,6 +31,17 @@ const tail=uuid=>String(uuid??'').split('.').pop()?.trim().toLowerCase();
  * purpose: they describe what the element actually does. */
 function claims(rule,source){
   const k=rule.key;
+  // Exact numeric vitality clauses, scoped to native supported rule shapes.
+  if(k==='FlatModifier'&&rule.selector==='hp'&&rule.value==='@actor.level'&&
+     (rule.type===undefined||rule.type==='untyped')&&
+     (rule.ignored===undefined||rule.ignored===false)&&
+     Object.keys(rule).every(key=>['key','selector','value','type','ignored'].includes(key)))
+    return [/^(?:you )?increase your maximum hit points by your level[.!]?$/i];
+  if(k==='ActiveEffectLike'&&rule.path==='system.attributes.dying.recoveryDC'&&rule.mode==='subtract'&&
+     Number.isSafeInteger(rule.value)&&rule.value>=1&&rule.value<=10&&
+     (rule.ignored===undefined||rule.ignored===false)&&
+     Object.keys(rule).every(key=>['key','path','mode','value','ignored'].includes(key)))
+    return [new RegExp('^(?:you )?reduce the DC of (?:your )?recovery checks by '+rule.value+'[.!]?$','i')];
   // Self modifiers only: a clause granting allies a bonus is a different effect.
   if(k==='FlatModifier')return [c=>/\b(bonus|penalty)\b/i.test(c)&&!/\ball(y|ies)\b/i.test(c)];
   if(k==='AdjustDegreeOfSuccess'){

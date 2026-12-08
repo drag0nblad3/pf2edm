@@ -7,6 +7,8 @@ on:
       - 'scripts/*campaign-census*'
       - 'scripts/player-automation*'
       - 'tests/campaign-census.test.mjs'
+      - 'tests/owned-rule-admission.test.ts'
+      - 'tests/owned-*.cases.ts'
       - 'scripts/campaign-census-delta.mjs'
       - 'scripts/worklist.mjs'
       - 'scripts/integrability-scan.mjs'
@@ -61,6 +63,8 @@ jobs:
           name: session-enemy-audit
           path: session-enemy-audit.json
       - run: node --test tests/campaign-census.test.mjs
+      - name: Owned whole-root runtime and vitality regressions
+        run: bun tests/owned-rule-admission.test.ts
       - run: node --test tests/integrability-scan.test.mjs
       - name: Integrability scan is current
         run: node scripts/integrability-scan.mjs --check
