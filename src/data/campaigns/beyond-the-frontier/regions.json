@@ -290,6 +290,132 @@
       "initialDiscovery": "hidden",
       "weeklyYield": {},
       "challenge": "Planar instability"
+    },
+    {
+      "id": "wayfarer-watch",
+      "name": "Wayfarer Watch",
+      "regionId": "goldenfields",
+      "level": 1,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Restore sightline and recover survey records"
+    },
+    {
+      "id": "reedbank-ferry",
+      "name": "Reedbank Ferry",
+      "regionId": "southern-reach",
+      "level": 2,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Flooded ferry and contested toll rights"
+    },
+    {
+      "id": "cinder-orchard",
+      "name": "Cinder Orchard",
+      "regionId": "goldenfields",
+      "level": 2,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {
+        "provisions": 3
+      },
+      "challenge": "Diseased trees and nesting creatures"
+    },
+    {
+      "id": "stonecutters-camp",
+      "name": "Stonecutters' Camp",
+      "regionId": "goldenfields",
+      "level": 2,
+      "kind": "camp",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Missing quarry workers"
+    },
+    {
+      "id": "whispering-grove",
+      "name": "Whispering Grove",
+      "regionId": "greenveil",
+      "level": 3,
+      "kind": "ruin",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Fey boundary markers and corrupted wildlife"
+    },
+    {
+      "id": "mossbridge",
+      "name": "Mossbridge",
+      "regionId": "greenveil",
+      "level": 3,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Repair crossing without damaging sacred trees"
+    },
+    {
+      "id": "old-tollhouse",
+      "name": "Old Tollhouse",
+      "regionId": "southern-reach",
+      "level": 3,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Competing claims and abandoned records"
+    },
+    {
+      "id": "sunken-granary",
+      "name": "Sunken Granary",
+      "regionId": "goldenfields",
+      "level": 3,
+      "kind": "ruin",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Flooded chambers and spoiled supplies"
+    },
+    {
+      "id": "silverfin-landing",
+      "name": "Silverfin Landing",
+      "regionId": "goldenfields",
+      "level": 4,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "provisions": 3
+      },
+      "challenge": "Fishing rights and rescue from lake predators"
+    },
+    {
+      "id": "red-banner-crossing",
+      "name": "Red Banner Crossing",
+      "regionId": "southern-reach",
+      "level": 4,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Rival bridge project and contract dispute"
+    },
+    {
+      "id": "first-ridge-outpost",
+      "name": "First Ridge Outpost",
+      "regionId": "ironridge",
+      "level": 4,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Abandoned prospectors and unstable tunnels"
+    },
+    {
+      "id": "ashwater-weir",
+      "name": "Ashwater Weir",
+      "regionId": "goldenfields",
+      "level": 4,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {
+        "materials": 2
+      },
+      "challenge": "Broken waterworks and river hazard"
     }
   ],
   "edges": [
@@ -459,6 +585,139 @@
       "from": "starfall-crater",
       "to": "aetherwell",
       "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "fort-wayfarer--wayfarer-watch",
+      "from": "fort-wayfarer",
+      "to": "wayfarer-watch",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "ravine-bridge--reedbank-ferry",
+      "from": "ravine-bridge",
+      "to": "reedbank-ferry",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "millbrook-homestead--cinder-orchard",
+      "from": "millbrook-homestead",
+      "to": "cinder-orchard",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "old-kings-quarry--stonecutters-camp",
+      "from": "old-kings-quarry",
+      "to": "stonecutters-camp",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "poisoned-spring--whispering-grove",
+      "from": "poisoned-spring",
+      "to": "whispering-grove",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "greenveil-logging--mossbridge",
+      "from": "greenveil-logging",
+      "to": "mossbridge",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "caravan-crossing--old-tollhouse",
+      "from": "caravan-crossing",
+      "to": "old-tollhouse",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "cinder-orchard--sunken-granary",
+      "from": "cinder-orchard",
+      "to": "sunken-granary",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "silverfin-lake--silverfin-landing",
+      "from": "silverfin-lake",
+      "to": "silverfin-landing",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "red-banner-camp--red-banner-crossing",
+      "from": "red-banner-camp",
+      "to": "red-banner-crossing",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater--first-ridge-outpost",
+      "from": "crosswater",
+      "to": "first-ridge-outpost",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "silverfin-landing--ashwater-weir",
+      "from": "silverfin-landing",
+      "to": "ashwater-weir",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "reedbank-ferry--crosswater",
+      "from": "reedbank-ferry",
+      "to": "crosswater",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "wayfarer-watch--old-kings-quarry",
+      "from": "wayfarer-watch",
+      "to": "old-kings-quarry",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "mossbridge--rootwatch",
+      "from": "mossbridge",
+      "to": "rootwatch",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "whispering-grove--rootwatch",
+      "from": "whispering-grove",
+      "to": "rootwatch",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "red-banner-crossing--southgate",
+      "from": "red-banner-crossing",
+      "to": "southgate",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "first-ridge-outpost--broken-pick-mine",
+      "from": "first-ridge-outpost",
+      "to": "broken-pick-mine",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "ashwater-weir--fort-wayfarer",
+      "from": "ashwater-weir",
+      "to": "fort-wayfarer",
+      "days": 1,
       "bidirectional": true
     }
   ],

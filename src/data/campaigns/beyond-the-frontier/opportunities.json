@@ -47,7 +47,8 @@
         "Reclaim fort",
         "Recruit Mara after rescue",
         "Choose housing, food or defenses"
-      ]
+      ],
+      "rewardPolicy": "Award each resolved obstacle once; no double count for an alternative resolution."
     },
     {
       "id": "seeds-of-survival",
@@ -57,9 +58,39 @@
       "prerequisiteIds": [
         "forgotten-fort"
       ],
+      "encounters": [
+        {
+          "id": "seeds-of-survival-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Field vermin"
+        },
+        {
+          "id": "seeds-of-survival-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Collapsed irrigation channel"
+        },
+        {
+          "id": "seeds-of-survival-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Infested farmhouse"
+        },
+        {
+          "id": "seeds-of-survival-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Resolve homestead access and food supply"
+        }
+      ],
+      "choices": [
+        "Restore farm",
+        "Contract food from owners"
+      ],
       "outcomes": [
-        "Recruit Osric",
-        "Restore food production or negotiate supply"
+        "Recruit Osric or contract agriculture",
+        "Enable provisions site"
       ]
     },
     {
@@ -70,10 +101,46 @@
       "prerequisiteIds": [
         "forgotten-fort"
       ],
+      "encounters": [
+        {
+          "id": "broken-road-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Road ambush"
+        },
+        {
+          "id": "broken-road-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Wagon crossing"
+        },
+        {
+          "id": "broken-road-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Briar patrol"
+        },
+        {
+          "id": "broken-road-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Recover caravan and resolve route"
+        },
+        {
+          "id": "broken-road-5",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Return smith tools"
+        }
+      ],
+      "choices": [
+        "Escort merchants",
+        "Negotiate toll",
+        "Track raiders"
+      ],
       "outcomes": [
         "Recruit Tessa or contract merchant access",
-        "Recover Dagna's tools",
-        "Suppress or negotiate raider threat"
+        "Recover Dagna's tools"
       ]
     },
     {
@@ -84,42 +151,718 @@
       "prerequisiteIds": [
         "forgotten-fort"
       ],
-      "activationNote": "Telegraphed seasonal or threat trigger; do not require both other branches.",
+      "encounters": [
+        {
+          "id": "first-winter-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Outer raid"
+        },
+        {
+          "id": "first-winter-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Storehouse defense"
+        },
+        {
+          "id": "first-winter-3",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Protect civilians and supplies"
+        }
+      ],
+      "choices": [
+        "Defend directly",
+        "Arrange militia or treaty alternative"
+      ],
       "outcomes": [
-        "Defend storehouse and civilians",
-        "Apply partial damage if failed"
-      ]
+        "Defense outcome changes specific assets; no total reset"
+      ],
+      "activationNote": "Telegraphed seasonal or threat trigger; do not require other branches."
     }
   ],
   "sideOpportunities": [
     {
+      "id": "watch-on-the-hill",
+      "title": "Watch on the Hill",
+      "level": 1,
+      "locationId": "wayfarer-watch",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "watch-on-the-hill-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Occupied watch ruin"
+        },
+        {
+          "id": "watch-on-the-hill-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Unstable stairs"
+        },
+        {
+          "id": "watch-on-the-hill-3",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Predators on ridge"
+        },
+        {
+          "id": "watch-on-the-hill-4",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover survey markers"
+        },
+        {
+          "id": "watch-on-the-hill-5",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Reopen lookout"
+        }
+      ],
+      "choices": [
+        "Repair lookout",
+        "Share survey with local scouts"
+      ],
+      "outcomes": [
+        "Reveal quarry and regional routes"
+      ]
+    },
+    {
+      "id": "the-carpenters-debt",
+      "title": "The Carpenter's Debt",
+      "level": 1,
+      "locationId": "ravine-bridge",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "the-carpenters-debt-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Stranded supply cart"
+        },
+        {
+          "id": "the-carpenters-debt-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Unstable bank"
+        },
+        {
+          "id": "the-carpenters-debt-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Roadside creatures"
+        },
+        {
+          "id": "the-carpenters-debt-4",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover tools"
+        },
+        {
+          "id": "the-carpenters-debt-5",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Reach agreement on work crew"
+        }
+      ],
+      "choices": [
+        "Contract carpenter",
+        "Recruit Mara if not yet recruited"
+      ],
+      "outcomes": [
+        "Access construction without duplicate recruitment"
+      ]
+    },
+    {
       "id": "quarry-claims",
-      "locationId": "old-kings-quarry",
+      "title": "Quarry Claims",
       "level": 2,
+      "locationId": "old-kings-quarry",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "quarry-claims-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Quarry approach predators"
+        },
+        {
+          "id": "quarry-claims-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Loose rock"
+        },
+        {
+          "id": "quarry-claims-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Optional defense against tunnel predators"
+        },
+        {
+          "id": "quarry-claims-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Resolve rights"
+        },
+        {
+          "id": "quarry-claims-5",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Map safe extraction"
+        }
+      ],
       "choices": [
         "Shared quarry",
         "Trade concession",
-        "Defer"
+        "Buy materials elsewhere"
+      ],
+      "outcomes": [
+        "Access materials or negotiated supply"
       ]
     },
     {
       "id": "clean-water",
-      "locationId": "poisoned-spring",
+      "title": "Clean Water",
       "level": 2,
+      "locationId": "poisoned-spring",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "clean-water-1",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Contaminated spring"
+        },
+        {
+          "id": "clean-water-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Corrupted animals"
+        },
+        {
+          "id": "clean-water-3",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Predators upstream"
+        },
+        {
+          "id": "clean-water-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Trace and resolve contamination"
+        },
+        {
+          "id": "clean-water-5",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover herbs"
+        }
+      ],
       "choices": [
-        "Trace contamination",
-        "Recruit Nell",
-        "Restore access"
+        "Clean source",
+        "Isolate source and import water"
+      ],
+      "outcomes": [
+        "Recruit Nell or contract medicine"
+      ]
+    },
+    {
+      "id": "ferry-rights",
+      "title": "Ferry Rights",
+      "level": 2,
+      "locationId": "reedbank-ferry",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "ferry-rights-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "River predators"
+        },
+        {
+          "id": "ferry-rights-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Flooded landing"
+        },
+        {
+          "id": "ferry-rights-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Rescue trapped ferryman"
+        },
+        {
+          "id": "ferry-rights-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Establish passage rights"
+        },
+        {
+          "id": "ferry-rights-5",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover route records"
+        }
+      ],
+      "choices": [
+        "Shared ferry",
+        "Toll contract",
+        "Repair alternative bridge"
+      ],
+      "outcomes": [
+        "Open alternative Crosswater route"
+      ]
+    },
+    {
+      "id": "orchard-at-dusk",
+      "title": "Orchard at Dusk",
+      "level": 2,
+      "locationId": "cinder-orchard",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "orchard-at-dusk-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Orchard creatures"
+        },
+        {
+          "id": "orchard-at-dusk-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Diseased grove"
+        },
+        {
+          "id": "orchard-at-dusk-3",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Nest"
+        },
+        {
+          "id": "orchard-at-dusk-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Restore harvest rights"
+        }
+      ],
+      "choices": [
+        "Treat disease",
+        "Relocate harvest"
+      ],
+      "outcomes": [
+        "Additional provisions access"
       ]
     },
     {
       "id": "forest-compact",
-      "locationId": "greenveil-logging",
+      "title": "Forest Compact",
       "level": 3,
+      "locationId": "greenveil-logging",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "forest-compact-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Predator encounter"
+        },
+        {
+          "id": "forest-compact-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Dangerous trail"
+        },
+        {
+          "id": "forest-compact-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Blight creatures"
+        },
+        {
+          "id": "forest-compact-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Negotiate harvesting agreement"
+        },
+        {
+          "id": "forest-compact-5",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Survey site"
+        }
+      ],
       "choices": [
-        "Negotiate sustainable harvesting",
+        "Sustainable harvesting",
         "Purchase timber",
         "Defer"
+      ],
+      "outcomes": [
+        "Recruit Fen or Ilyra",
+        "Access materials by agreement"
+      ]
+    },
+    {
+      "id": "briar-parley",
+      "title": "Briar Parley",
+      "level": 3,
+      "locationId": "briar-hideout",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "briar-parley-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Outlying sentries or alternative approach"
+        },
+        {
+          "id": "briar-parley-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Hideout hazard"
+        },
+        {
+          "id": "briar-parley-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Raider command or equivalent challenge"
+        },
+        {
+          "id": "briar-parley-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Resolve captive and raider dispute"
+        }
+      ],
+      "choices": [
+        "Disband raiders",
+        "Negotiated surrender",
+        "Remove leadership"
+      ],
+      "outcomes": [
+        "Recruit Garran or hire guard staff",
+        "Resolve or suppress raiders"
+      ]
+    },
+    {
+      "id": "shrine-of-the-lost",
+      "title": "Shrine of the Lost",
+      "level": 3,
+      "locationId": "desecrated-shrine",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "shrine-of-the-lost-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Shrine undead"
+        },
+        {
+          "id": "shrine-of-the-lost-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Desecrated sanctuary"
+        },
+        {
+          "id": "shrine-of-the-lost-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Crypt guardians"
+        },
+        {
+          "id": "shrine-of-the-lost-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Restore shrine"
+        }
+      ],
+      "choices": [
+        "Consecrate",
+        "Seal and establish new shrine"
+      ],
+      "outcomes": [
+        "Recruit Aldren or contract religious services"
+      ]
+    },
+    {
+      "id": "the-rival-charter",
+      "title": "The Rival Charter",
+      "level": 3,
+      "locationId": "old-tollhouse",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "the-rival-charter-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Road creatures"
+        },
+        {
+          "id": "the-rival-charter-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Unstable ruin"
+        },
+        {
+          "id": "the-rival-charter-3",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Recover charter records"
+        },
+        {
+          "id": "the-rival-charter-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Negotiate claims"
+        }
+      ],
+      "choices": [
+        "Recognize rival claim",
+        "Shared roads",
+        "Independent route"
+      ],
+      "outcomes": [
+        "Faction reputation and agreement"
+      ]
+    },
+    {
+      "id": "silverfin-rescue",
+      "title": "Silverfin Rescue",
+      "level": 4,
+      "locationId": "silverfin-lake",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "silverfin-rescue-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Shore predators"
+        },
+        {
+          "id": "silverfin-rescue-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Dangerous water"
+        },
+        {
+          "id": "silverfin-rescue-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Lake predator"
+        },
+        {
+          "id": "silverfin-rescue-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Rescue fishers and settle access"
+        }
+      ],
+      "choices": [
+        "Protect fishers",
+        "Agree shared harvest"
+      ],
+      "outcomes": [
+        "Recruit Kestrel",
+        "Access fishery"
+      ]
+    },
+    {
+      "id": "ridge-prospect",
+      "title": "Ridge Prospect",
+      "level": 4,
+      "locationId": "first-ridge-outpost",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "ridge-prospect-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach creatures"
+        },
+        {
+          "id": "ridge-prospect-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Unstable tunnel"
+        },
+        {
+          "id": "ridge-prospect-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Deep chamber creatures"
+        },
+        {
+          "id": "ridge-prospect-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Recover survey and rescue prospectors"
+        }
+      ],
+      "choices": [
+        "Joint prospecting",
+        "Independent survey",
+        "Sell claim information"
+      ],
+      "outcomes": [
+        "Reveal Broken Pick Mine and Ironhold"
+      ]
+    },
+    {
+      "id": "crosswater-compact",
+      "title": "Crosswater Compact",
+      "level": 4,
+      "locationId": "crosswater",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "crosswater-compact-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Escort on road"
+        },
+        {
+          "id": "crosswater-compact-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Crossing hazard"
+        },
+        {
+          "id": "crosswater-compact-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Defend merchants"
+        },
+        {
+          "id": "crosswater-compact-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Conclude trade agreement"
+        },
+        {
+          "id": "crosswater-compact-5",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Settle local dispute"
+        }
+      ],
+      "choices": [
+        "Trade concession",
+        "Mutual defense",
+        "Neutral contract"
+      ],
+      "outcomes": [
+        "Trade access; recruit Elara if terms met"
+      ]
+    },
+    {
+      "id": "weir-restoration",
+      "title": "Weir Restoration",
+      "level": 4,
+      "locationId": "ashwater-weir",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "weir-restoration-1",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Flood control hazard"
+        },
+        {
+          "id": "weir-restoration-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "River creatures"
+        },
+        {
+          "id": "weir-restoration-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Occupied control chamber"
+        },
+        {
+          "id": "weir-restoration-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Restore waterworks"
+        }
+      ],
+      "choices": [
+        "Shared irrigation",
+        "Independent maintenance agreement"
+      ],
+      "outcomes": [
+        "Enable materials site and supply security"
+      ]
+    },
+    {
+      "id": "red-banner-crossing",
+      "title": "Red Banner Crossing",
+      "level": 4,
+      "locationId": "red-banner-crossing",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "encounters": [
+        {
+          "id": "red-banner-crossing-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Road predator"
+        },
+        {
+          "id": "red-banner-crossing-2",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Bridge hazard"
+        },
+        {
+          "id": "red-banner-crossing-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Joint rescue"
+        },
+        {
+          "id": "red-banner-crossing-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Negotiate crossing rights"
+        }
+      ],
+      "choices": [
+        "Joint contract",
+        "Compete for contract",
+        "Pay toll"
+      ],
+      "outcomes": [
+        "Alternative trade path or faction consequence"
       ]
     },
     {
@@ -165,5 +908,9 @@
       "objective": "Close breaches while defending settlement"
     }
   ],
-  "verification": "All encounters and outcome descriptions are planning-only; pinned compendium IDs, exact budgets, executable prerequisites and outcome transactions pending."
+  "verification": "All encounters and outcome descriptions are planning-only; pinned compendium IDs, exact budgets, executable prerequisites and outcome transactions pending.",
+  "rewardPolicy": {
+    "basis": "Provisional four-PC budget at authored party level; recalculate RAW for actual level/party size. Do not treat draft accomplishment targets or hazard XP as approved. Alternate resolutions of same challenge share one reward ID. No repeatable rewards.",
+    "routeAudit": "Early content targets 1000 XP per level band plus alternatives; actual encounter/hazard IDs and route audit pending. Some accomplishment totals intentionally provisional and must be replaced by RAW-valid awards or more encounters."
+  }
 }
