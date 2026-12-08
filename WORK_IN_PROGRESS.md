@@ -2,7 +2,7 @@
 
 ## Top priority (2026-12-08)
 
-User-directed after the second engine assessment (main `f547b87a`: still 3 engine / 171 partial / 3,431 unverified; 7 feats admitted for statistic rules; legacy board executors grew to 3,346 lines). [AGENTS.md top priority](AGENTS.md#top-priority-user-directed-2026-12-08-supported-rules-on-by-default-coverage-measured-by-the-campaign) now leads: supported rule elements on by default, and a campaign census (party feats/spells/items plus session 1–6 enemies) as the coverage metric. Next slices: census generator, then default-on admission in the registry.
+User-directed after the second engine assessment (main `f547b87a`: still 3 engine / 171 partial / 3,431 unverified; 7 feats admitted for statistic rules; legacy board executors grew to 3,346 lines). [AGENTS.md top priority](AGENTS.md#top-priority-user-directed-2026-12-08-supported-rules-on-by-default-coverage-measured-by-the-campaign) now leads: supported rule elements on by default, and a campaign census (party feats/spells/items plus session 1–6 enemies) as the coverage metric. Census status now follows default-on: registry-admitted whole sources and natively capable placed enemy Strikes count as automated ([#408](https://github.com/drag0nblad3/pf2edm/pull/408): 0 → 174 of 1,095 at `75f1021e`). Next levers by census entries: spells (108 unverified), enemy review domains (86 each), action-activation consumer for owned feats, class-feature GrantItem packs, the 20 unsupported-trait Strikes.
 
 ## Active priority — composable native rules (2026-12-06)
 
