@@ -16,8 +16,8 @@ import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
-import { GRASPING_REACH_SOURCE, ownsAncestryFeat } from '../../ancestryFeatEffects';
-import {equipmentModeEffect} from './equipmentModeEffects';
+import { ownsAncestryFeat } from '../../ancestryFeatEffects';
+import {GRASPING_REACH_SOURCE,equipmentModeEffect} from './equipmentModeDefinitions';
 
 export const GOBLIN_SONG = 'feat:goblin-song';
 export const CATFOLK_DANCE = 'feat:catfolk-dance';

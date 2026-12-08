@@ -1,8 +1,9 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {enterStance,leaveStance} from '../effects/stances';
-import {availableHands,EVERSTAND_STANCE,weaponHeld,weaponHands,strikeRangeIncrement} from '../../playerRules';
+import {availableHands,weaponHeld,weaponHands,strikeRangeIncrement} from '../../playerRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';
-import {AGILE_SHIELD_GRIP_SOURCE,agileShieldModeEligible,clearAgileShieldMode,reconcileAgileShieldMode} from './equipmentModeState';
+import {AGILE_SHIELD_GRIP_SOURCE,EVERSTAND_STANCE} from './equipmentModeDefinitions';
+import {agileShieldModeEligible,clearAgileShieldMode,reconcileAgileShieldMode} from './equipmentModeState';
 
 export const POINT_BLANK_STANCE='feat:point-blank-stance';
 export const pointBlankSource={id:'feats:Yl2wYv24v5kw95aS',kind:'feat',name:'Point Blank Stance'} as const;
