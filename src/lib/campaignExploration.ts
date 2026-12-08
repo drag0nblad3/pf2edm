@@ -1,12 +1,16 @@
 import {resolveCheck,evaluateCheckDegree,type DieRoller} from './rules/resolution/checks';
 import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
+import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
 export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
-export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret);
+export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
+/** Only the explicitly supported action/statistic pair is admitted. */
+const validActionContext=(h:ExplorationHotspot)=>h.checkAction===undefined||
+  (h.checkAction==='climb'&&h.skill==='athletics'&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
 const validDc=(dc:number|undefined):dc is number=>Number.isSafeInteger(dc)&&dc!>0;
 /** The Ranger feat permits Diplomacy with animals, not arbitrary animal
  * control, hostile-combat pacification, or advanced conversation. */
@@ -15,6 +19,7 @@ export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
   actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&/^animal empathy(?: \(ranger\))?$/i.test(f.name.trim()))===true;
 }
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
+  if(!validActionContext(hotspot))return undefined;
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
   const checks: ExplorationCheck[] = [];
   for (const actor of actors) {
@@ -26,7 +31,13 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy'),dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
-    if (hotspot.skill && actor.skills?.[hotspot.skill] && validDc(hotspot.dc)) checks.push({ actor, label: hotspot.skill, modifier: explorationSkillModifier(actor,hotspot.skill), dc: hotspot.dc });
+    if (hotspot.skill && actor.skills?.[hotspot.skill] && validDc(hotspot.dc)) {
+      const base=explorationSkillModifier(actor,hotspot.skill);
+      if(Number.isSafeInteger(base)){
+        const modifier=hotspot.checkAction?resolveContextualFeatCheck(actor,hotspot.checkAction,hotspot.skill,base).total:base;
+        checks.push({actor,label:hotspot.checkAction?'Athletics · Climb':hotspot.skill,modifier,dc:hotspot.dc});
+      }
+    }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of actor.lores ?? []) {
       if (lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
     }
@@ -37,7 +48,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
  * select a candidate without consulting hidden DCs, preventing the choice
  * label from leaking which actor would succeed. */
 export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:CharacterSheet[],selectedPcId:string){
- if(hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy)return undefined; // special permission path requires explicit reviewed fixed-check support
+ if(!validActionContext(hotspot)||hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy)return undefined; // special permission path requires explicit reviewed fixed-check support
  const checks:Array<ExplorationCheck&{fixedTotal:number}>=[];
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0)continue;
@@ -57,7 +68,7 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
  * actual skill gate into an automatic success. Secret presentation receives
  * narrative separately from GM-only numerical details. */
 export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,roll:DieRoller,fixedTotal?:number){
- if(hotspot.utilitySpell||hotspot.squeeze)return undefined;
+ if(!validActionContext(hotspot)||hotspot.utilitySpell||hotspot.squeeze)return undefined;
  if(!check){
    if(requiresExplorationCheck(hotspot)||fixedTotal!==undefined)return undefined;
    return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined};

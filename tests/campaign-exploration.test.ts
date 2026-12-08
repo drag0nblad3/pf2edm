@@ -138,3 +138,24 @@ assert.equal(fixedAttempt.succeeded,true);
 assert.equal(fixedAttempt.check?.total,18);
 assert.equal(commitHotspotResult(scene,result,h,'overwrite'),result);
 assert.equal(commitHotspotResult(scene,result,other,'bypass'),result);
+
+// A real published action-scoped source uses the same default-on registry in
+// campaign exploration as it does in combat. The bonus must not leak to
+// ordinary Athletics or to Assurance.
+const climbHotspot:ExplorationHotspot={id:'hs-s5-reckon-rigging',label:'Climb the Mainmast',description:'Scale the wet shrouds',skill:'athletics',checkAction:'climb',dc:20,outcomes:{success:'Pennant raised',failure:'Use the deck halyard'}};
+const naturalClimber={...a,id:'climber',level:3,currentHp:12,skills:{athletics:{modifier:8,profRank:2}},feats:[{id:'climber-feature',name:'Natural Climber',level:0,actions:'passive',publishedFeatSourceId:'ancestry-features:gZvgt5n5OYO3av2V'},{name:'Assurance (Athletics)'}]} as unknown as CharacterSheet;
+const ordinaryClimber={...naturalClimber,id:'ordinary',feats:[],skills:{athletics:{modifier:9,profRank:2}}} as unknown as CharacterSheet;
+const climbingCheck=resolveExplorationCheck(climbHotspot,[ordinaryClimber,naturalClimber],'auto')!;
+assert.equal(climbingCheck.actor.id,'climber');
+assert.equal(climbingCheck.modifier,10);
+assert.equal(resolveExplorationAttempt(climbHotspot,climbingCheck,()=>10)?.succeeded,true);
+assert.equal(resolveExplorationAttempt(climbHotspot,resolveExplorationCheck(climbHotspot,[ordinaryClimber],'auto'),()=>10)?.succeeded,false);
+assert.equal(resolveExplorationCheck({...climbHotspot,checkAction:undefined},[naturalClimber],'auto')?.modifier,8);
+assert.equal(resolveExplorationAssurance(climbHotspot,[naturalClimber],'auto')?.fixedTotal,15);
+assert.equal(resolveExplorationCheck(climbHotspot,[{...naturalClimber,feats:[]}],'auto')?.modifier,8);
+assert.equal(resolveExplorationCheck(climbHotspot,[{...naturalClimber,currentHp:0}],'auto'),undefined);
+const malformedClimb={...climbHotspot,skill:'acrobatics' as const};
+assert.equal(resolveExplorationCheck(malformedClimb,[naturalClimber],'auto'),undefined);
+assert.equal(resolveExplorationAssurance(malformedClimb,[naturalClimber],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(malformedClimb,climbingCheck,()=>{throw Error('Invalid context rolled');}),undefined);
+console.log('Campaign Climb: default-on action modifier, auto-selection, check resolution, scope and Assurance passed');
