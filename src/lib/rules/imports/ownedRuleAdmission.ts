@@ -3,6 +3,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
+import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -102,6 +103,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(kind==='EphemeralEffect'){
    const translated=translateEphemeralOffGuard(rule,allEphemeralOptions(),allEphemeralNumericFacts());
    if('code' in translated)fail(translated.code??'unsupported-ephemeral',index,'Unbound target-local ephemeral effect');
+   continue;
+  }
+  if(kind==='Resistance'||kind==='Weakness'){
+   const translated=translateOwnedDamageDefense(rule,20);
+   if('code' in translated)fail(translated.code??'unsupported-defense',index,'Unbound damage defense');
    continue;
   }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
