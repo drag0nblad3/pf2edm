@@ -150,6 +150,7 @@ console.log('Default owned damage defenses: literal/scaled resistances, combined
 import './owned-passive-grants.cases';
 
 import './owned-actor-projection.cases';
+import './gang-up-campaign.cases';
 
 // Both previously independent handlers must remain available in one registry.
 import {ownedOffGuardProtectionLevel} from '../src/lib/rules/imports/ownedActorValues';
