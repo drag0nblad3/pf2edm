@@ -54,3 +54,29 @@ assert.equal(fired.degree,'criticalFailure');assert.equal(fired.daysSpent,1);ass
 assert.equal(resolveEarnIncomeTask({...job,fixedTotal:20},()=>{throw Error('Unexpected roll');}).totalGp,3);
 assert.equal(resolveEarnIncomeTask({...job,proficiency:0},()=>{throw Error('Untrained roll');}).daysSpent,0);
 assert.throws(()=>resolveEarnIncomeTask({...job,requestedDays:0},()=>20));
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {incomeSkillData} from '../src/lib/campaigns/earnIncome';
+const clever={...bard,id:'clever-income',level:5,attributes:{int:2,cha:1},
+ skills:{...bard.skills,crafting:{modifier:2,profRank:0},performance:{modifier:1,profRank:0}},
+ lores:[{name:'Sailing Lore',modifier:2,profRank:0}],feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]} as unknown as CharacterSheet;
+assert.deepEqual(trainedIncomeSkills(clever).map(s=>[s.key,s.modifier,s.profRank]),[['crafting',6,0],['lore:0',6,0],['performance',5,0]]);
+assert.equal(incomeSkillData(clever,'lore:1'),undefined);
+assert.equal(incomeSkillData({...clever,feats:[]},'crafting')?.eligible,false);
+assert.equal(incomeSkillData({...clever,feats:[classifyImportedFeat('Untrained Improvisation','General',3)]},'crafting')?.eligible,false);
+const permitted={...job,proficiency:0 as const,modifier:6,untrainedActionPermission:true as const};
+assert.equal(resolveEarnIncomeTask(permitted,()=>14).totalGp,2.7);
+assert.equal(resolveEarnIncomeTask(permitted,()=>20).dailyGp,.9);
+assert.equal(resolveEarnIncomeTask({...permitted,dc:16},()=>20).dailyGp,1.5);
+assert.equal(resolveEarnIncomeTask(permitted,()=>10).dailyGp,.2);
+assert.equal(resolveEarnIncomeTask(permitted,()=>1).daysSpent,1);
+assert.throws(()=>resolveEarnIncomeTask({...permitted,fixedTotal:20},()=>20));
+Math.random=()=>.65;
+try{
+ const result=runEarnIncomeCheck(clever,'crafting',1,2,1);
+ assert.equal(result.modifier,6);
+ assert.ok(result.totalGp>0);
+ assert.equal(result.record.daysSpent,2);
+ assert.equal(clever.skills.crafting.profRank,0);
+ assert.equal(runEarnIncomeCheck({...clever,feats:[]},'crafting',1,2,1).record.daysSpent,0);
+}finally{Math.random=realRandom;}
