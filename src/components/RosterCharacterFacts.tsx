@@ -2,7 +2,7 @@ import React from 'react';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import type { ActorSheetDetails } from '../types/pf2e/characters';
 import { formatMod, profRankLabel } from '../lib/pf2eRules';
-import { SHEET_ATTRIBUTES, recordedInventory, sheetRankText, sheetListText, sheetQuantityText } from '../lib/characterSheetPresentation';
+import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText } from '../lib/characterSheetPresentation';
 
 function Fact({label, value}: {label: string; value: React.ReactNode}) {
   return <div className="rounded bg-[#11141B] border border-white/5 p-2 min-w-0">
@@ -58,33 +58,15 @@ export function RosterLores({character: pc}: {character: CharacterSheet}) {
   </div>;
 }
 
-export function RosterInventory({character: pc}: {character: CharacterSheet}) {
-  const inventory = recordedInventory(pc);
-  return <section className="space-y-3 text-xs">
-    <p className="text-[#9CA3AF]">Recorded character equipment, not party loot. Inventory names do not establish that an item is held, worn or invested. Strike options are listed under Combat &amp; Skills.</p>
+export function RosterInventoryFacts({character: pc}: {character: CharacterSheet}) {
+  return <section className="space-y-2 text-xs">
     <h3 className="font-semibold text-[#E5B85C]">Personal currency</h3>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
       {(['pp','gp','sp','cp'] as const).map(coin => <Fact key={coin} label={coin.toUpperCase()} value={sheetQuantityText(pc.sheetDetails?.currency?.[coin])}/>)}
     </div>
-    <h3 className="font-semibold text-[#E5B85C]">Bulk & carrying capacity</h3>
-    <div className="grid grid-cols-3 gap-1.5">
-      <Fact label="Carried Bulk" value={sheetQuantityText(pc.sheetDetails?.bulk?.carried)}/>
-      <Fact label="Encumbered threshold" value={sheetQuantityText(pc.sheetDetails?.bulk?.encumberedAt)}/>
-      <Fact label="Maximum Bulk" value={sheetQuantityText(pc.sheetDetails?.bulk?.maximum)}/>
-    </div>
-    <h3 className="font-semibold text-[#E5B85C]">Equipped item state</h3>
-    {pc.sheetDetails?.equippedItems === undefined ? <Fact label="Held / worn / stowed / invested" value="Not recorded"/> :
-      pc.sheetDetails.equippedItems.length === 0 ? <p>None recorded in the explicit item-state list.</p> :
-      <div className="space-y-1">{pc.sheetDetails.equippedItems.map(item => <Fact key={item.itemId} label={item.name} value={item.state + (item.hands === undefined ? '' : ' · ' + item.hands + ' hands') + ' · Investment: ' + (item.invested === undefined ? 'Not recorded' : item.invested ? 'Yes' : 'No')}/>)}</div>}
-    <h3 className="font-semibold text-[#E5B85C]">Equipment records</h3>
-    {inventory.equipment.length ? <ul className="space-y-1">{inventory.equipment.map((item, i) => <li key={i} className="rounded bg-[#11141B] border border-white/5 p-2">{item}</li>)}</ul> : <p className="text-[#9CA3AF]">No equipment records.</p>}
-    {inventory.shield && <Fact label="Recorded shield" value={inventory.shield.name + ' · HP ' + inventory.shield.currentHp + '/' + inventory.shield.maxHp + ' · Hardness ' + inventory.shield.hardness}/>}
+    {pc.shield && <Fact label="Shield durability" value={pc.shield.name + ' · HP ' + pc.shield.currentHp + '/' + pc.shield.maxHp + ' · Hardness ' + pc.shield.hardness}/>}
     {(pc.armorPotency !== undefined || pc.armorResilient !== undefined) && <div className="grid grid-cols-2 gap-1.5"><Fact label="Armor potency tier" value={pc.armorPotency}/><Fact label="Armor resilient tier" value={pc.armorResilient}/></div>}
-    <h3 className="font-semibold text-[#E5B85C]">Consumable records</h3>
-    {inventory.consumables.length ? <div className="space-y-1">{inventory.consumables.map(item => <div key={item.id} className="flex justify-between gap-2 rounded bg-[#11141B] border border-white/5 p-2">
-      <span>{item.name} · {item.category}</span><span>Recorded quantity {item.quantity} · Used this session {item.usedThisSession}</span>
-    </div>)}</div> : <p className="text-[#9CA3AF]">No consumables recorded.</p>}
-    {inventory.formulaBook !== undefined && <Fact label="Formula book" value={inventory.formulaBook.join(', ') || 'No formulas recorded'}/>}
+    {pc.formulaBook !== undefined && <Fact label="Formula book" value={pc.formulaBook.join(', ') || 'No formulas recorded'}/>}
   </section>;
 }
 
