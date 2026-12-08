@@ -20,7 +20,7 @@ export interface CreatureRecord extends Partial<CreatureSourceFacts> {
  abilities:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[];spells:{name:string;rank?:number}[];notes:string[];
 }
 const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
- const reviewed=physicalModes.records.find(p=>p.parentId===c.id&&reloadCatalog.revision===physicalModes.revision&&reloadCatalog.records.some(r=>r.parentId===p.parentId));
+ const reviewed=physicalModes.records.find(p=>p.parentId===c.id&&reloadCatalog.revision===physicalModes.revision&&(('initialHands' in p&&[0,1].includes(p.initialHands??-1))||reloadCatalog.records.some(r=>r.parentId===p.parentId)));
  return {...c,...creatureSourceFacts[c.id],strikes:reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:c.strikes};
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
