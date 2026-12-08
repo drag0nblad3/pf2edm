@@ -89,7 +89,14 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const sheet=buildCharacterSheetFromDraft(draft);
   // Long-range burst cohort: actual reachable aim outside the caster's
   // own footprint and linked familiar/companion. Retain native guards.
-  const targetX=S2[row.id]&&sys.area?.type==='burst'?7:2;
+  // Place independently reviewed burst recipients outside the caster's own
+  // footprint and nearby linked creatures when the published range permits.
+  // This fixture tests deterministic RAW outcomes, not optional Hero Point
+  // decisions; do not suppress those decisions for an actual self-target.
+  const burstRadius=sys.area?.type==='burst'?sys.area.value:0;
+  const publishedRange=/^(\d+) feet?$/.exec(sys.range?.value??'');
+  const safeBurstX=Number.isSafeInteger(burstRadius)&&burstRadius>0?Math.ceil(burstRadius/5)+3:2;
+  const targetX=(S1[row.id]||S2[row.id])&&publishedRange&&safeBurstX<=8&&5*(safeBurstX-1)<=Number(publishedRange[1])?safeBurstX:2;
   const encounter:CombatEncounterData={id:'primitive-batch:'+row.id,title:'Published spell batch',subtitle:'Coverage',description:'Unmodified published creature and prepared spell',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
    instantiateCreature({compendiumId:wolf.id,id:'batch-target',spawnX:targetX,spawnY:1}),
    instantiateCreature({compendiumId:wolf.id,id:'batch-peer',spawnX:expanded&&sys.area?.type==='emanation'?1:targetX+1,spawnY:expanded&&sys.area?.type==='emanation'?2:1}),
