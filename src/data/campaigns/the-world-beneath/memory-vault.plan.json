@@ -1,0 +1,700 @@
+{
+  "region": "memory-vault",
+  "status": "keyed-budget-draft-source-binding-pending",
+  "typicalPartyLevels": [
+    14,
+    18
+  ],
+  "locations": [
+    {
+      "id": "memory-vault.keep-entry",
+      "region": "memory-vault",
+      "name": "Keep Archive Stair",
+      "kind": "route",
+      "hook": "The last gravity-stable stairs; warning about memory guardians.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.ancestral-entry",
+      "region": "memory-vault",
+      "name": "Ancestral Door",
+      "kind": "route",
+      "hook": "Court authorization or recovered counterseal; exit remains open from inside.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.mycelium-entry",
+      "region": "memory-vault",
+      "name": "Living Index",
+      "kind": "route",
+      "hook": "Protected Mycelial corridor terminates at a dry inspection alcove.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.vestibule",
+      "region": "memory-vault",
+      "name": "Registry Vestibule",
+      "kind": "exploration",
+      "hook": "Unaltered index shows which records were copied and which were edited.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.witness-court",
+      "region": "memory-vault",
+      "name": "Witness Court",
+      "kind": "social",
+      "hook": "Archivist Ione offers testimony; duplicate wax tablets survive her loss.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.pale-gallery",
+      "region": "memory-vault",
+      "name": "Pale Gallery",
+      "kind": "combat",
+      "hook": "Memorial spirits defend their own inscriptions, not the fabricated chronology.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.copy-room",
+      "region": "memory-vault",
+      "name": "Copyist Workshop",
+      "kind": "exploration",
+      "hook": "Independent copies of original seal and succession record.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.crown-room",
+      "region": "memory-vault",
+      "name": "Crown Repository",
+      "kind": "secret",
+      "hook": "Authenticity evidence and optional royal relic; property dispute with Court.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.expedition-room",
+      "region": "memory-vault",
+      "name": "Expedition Record",
+      "kind": "exploration",
+      "hook": "First expedition discovered the containment and diverted to Heart service stair.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.censor-hall",
+      "region": "memory-vault",
+      "name": "Censor Hall",
+      "kind": "combat",
+      "hook": "Official archivist construct patrols falsified records.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.archive-console",
+      "region": "memory-vault",
+      "name": "Contradictory Archive",
+      "kind": "puzzle",
+      "hook": "Identify the three inconsistent documents using independent physical evidence.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.testimony",
+      "region": "memory-vault",
+      "name": "Testimony Vault",
+      "kind": "combat",
+      "hook": "Preserved accounts can be freed without destroying their witnesses.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.quarantine",
+      "region": "memory-vault",
+      "name": "Quarantine Annex",
+      "kind": "combat",
+      "hook": "Optional sealed experiments; warnings before opening.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.rest",
+      "region": "memory-vault",
+      "name": "Still Scriptorium",
+      "kind": "haven",
+      "hook": "Recover after negotiating sanctuary or establishing a safe independent alcove.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.chronicle",
+      "region": "memory-vault",
+      "name": "Unaltered Chronicle",
+      "kind": "secret",
+      "hook": "Sundering conspiracy evidence and instructions for returning to Court.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.sun-road",
+      "region": "memory-vault",
+      "name": "Sun Archive Road",
+      "kind": "route",
+      "hook": "Ordinary sheltered path to Hollow Sun.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "memory-vault.heart-road",
+      "region": "memory-vault",
+      "name": "Heart Service Stair",
+      "kind": "route",
+      "hook": "Bypass into Heart outer vestibule; no ending interlock bypass.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "memory-vault.link.keep-entry--vestibule",
+      "from": "memory-vault.keep-entry",
+      "to": "memory-vault.vestibule",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.ancestral-entry--witness-court",
+      "from": "memory-vault.ancestral-entry",
+      "to": "memory-vault.witness-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.mycelium-entry--copy-room",
+      "from": "memory-vault.mycelium-entry",
+      "to": "memory-vault.copy-room",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.vestibule--witness-court",
+      "from": "memory-vault.vestibule",
+      "to": "memory-vault.witness-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.vestibule--pale-gallery",
+      "from": "memory-vault.vestibule",
+      "to": "memory-vault.pale-gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.vestibule--copy-room",
+      "from": "memory-vault.vestibule",
+      "to": "memory-vault.copy-room",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.witness-court--pale-gallery",
+      "from": "memory-vault.witness-court",
+      "to": "memory-vault.pale-gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.witness-court--rest",
+      "from": "memory-vault.witness-court",
+      "to": "memory-vault.rest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.pale-gallery--crown-room",
+      "from": "memory-vault.pale-gallery",
+      "to": "memory-vault.crown-room",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.crown-room--copy-room",
+      "from": "memory-vault.crown-room",
+      "to": "memory-vault.copy-room",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.copy-room--expedition-room",
+      "from": "memory-vault.copy-room",
+      "to": "memory-vault.expedition-room",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.copy-room--archive-console",
+      "from": "memory-vault.copy-room",
+      "to": "memory-vault.archive-console",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.expedition-room--censor-hall",
+      "from": "memory-vault.expedition-room",
+      "to": "memory-vault.censor-hall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.expedition-room--heart-road",
+      "from": "memory-vault.expedition-room",
+      "to": "memory-vault.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.censor-hall--archive-console",
+      "from": "memory-vault.censor-hall",
+      "to": "memory-vault.archive-console",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.censor-hall--testimony",
+      "from": "memory-vault.censor-hall",
+      "to": "memory-vault.testimony",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.archive-console--testimony",
+      "from": "memory-vault.archive-console",
+      "to": "memory-vault.testimony",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.archive-console--chronicle",
+      "from": "memory-vault.archive-console",
+      "to": "memory-vault.chronicle",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.testimony--quarantine",
+      "from": "memory-vault.testimony",
+      "to": "memory-vault.quarantine",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.testimony--rest",
+      "from": "memory-vault.testimony",
+      "to": "memory-vault.rest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.quarantine--sun-road",
+      "from": "memory-vault.quarantine",
+      "to": "memory-vault.sun-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.rest--chronicle",
+      "from": "memory-vault.rest",
+      "to": "memory-vault.chronicle",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.chronicle--sun-road",
+      "from": "memory-vault.chronicle",
+      "to": "memory-vault.sun-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.chronicle--heart-road",
+      "from": "memory-vault.chronicle",
+      "to": "memory-vault.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "memory-vault.link.rest--sun-road",
+      "from": "memory-vault.rest",
+      "to": "memory-vault.sun-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "memory-vault.enc.01",
+      "locationId": "memory-vault.pale-gallery",
+      "name": "Memorial custodians",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 14,
+          "count": 2,
+          "ecology": "spirits",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.02",
+      "locationId": "memory-vault.pale-gallery",
+      "name": "Defaced epitaph",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 15,
+          "count": 1,
+          "ecology": "undead",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.03",
+      "locationId": "memory-vault.crown-room",
+      "name": "Royal relic guardians",
+      "intendedLevel": 15,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 15,
+          "count": 2,
+          "ecology": "undead",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.04",
+      "locationId": "memory-vault.censor-hall",
+      "name": "Censor patrol",
+      "intendedLevel": 15,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 16,
+          "count": 1,
+          "ecology": "construct",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.05",
+      "locationId": "memory-vault.censor-hall",
+      "name": "Index purge detachment",
+      "intendedLevel": 15,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 14,
+          "count": 3,
+          "ecology": "construct",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 90,
+      "nominalThreatTarget": "severe",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.06",
+      "locationId": "memory-vault.testimony",
+      "name": "Bound witness wardens",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 16,
+          "count": 2,
+          "ecology": "spirit",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.07",
+      "locationId": "memory-vault.testimony",
+      "name": "Corrupted memory",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 18,
+          "count": 1,
+          "ecology": "undead",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.08",
+      "locationId": "memory-vault.quarantine",
+      "name": "Sealed experiment A",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 17,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 120,
+      "nominalThreatTarget": "severe",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.09",
+      "locationId": "memory-vault.quarantine",
+      "name": "Sealed experiment B",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.10",
+      "locationId": "memory-vault.expedition-room",
+      "name": "Expedition remains",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 15,
+          "count": 2,
+          "ecology": "undead",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.11",
+      "locationId": "memory-vault.chronicle",
+      "name": "Archive defense",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 17,
+          "count": 2,
+          "ecology": "construct",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "memory-vault.enc.12",
+      "locationId": "memory-vault.heart-road",
+      "name": "Service guardian",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 1,
+          "ecology": "construct",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "bypassable",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "memory-vault.haz.01",
+      "locationId": "memory-vault.pale-gallery",
+      "name": "Epitaph niche",
+      "targetLevel": 14,
+      "targetType": "haunt",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "memory-vault.haz.02",
+      "locationId": "memory-vault.crown-room",
+      "name": "Relic plinth",
+      "targetLevel": 15,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "memory-vault.haz.03",
+      "locationId": "memory-vault.censor-hall",
+      "name": "Sealed purge aisle",
+      "targetLevel": 15,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "memory-vault.haz.04",
+      "locationId": "memory-vault.copy-room",
+      "name": "Corrupted copy frame",
+      "targetLevel": 14,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "memory-vault.haz.05",
+      "locationId": "memory-vault.testimony",
+      "name": "Memory alcove",
+      "targetLevel": 16,
+      "targetType": "haunt",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "memory-vault.haz.06",
+      "locationId": "memory-vault.quarantine",
+      "name": "Isolation chamber",
+      "targetLevel": 17,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "memory-vault.haz.07",
+      "locationId": "memory-vault.chronicle",
+      "name": "Archive vault door",
+      "targetLevel": 17,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "memory-vault.haz.08",
+      "locationId": "memory-vault.heart-road",
+      "name": "Service stair ward",
+      "targetLevel": 18,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    }
+  ],
+  "notes": [
+    "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal."
+  ]
+}
