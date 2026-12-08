@@ -1,0 +1,192 @@
+{
+  "status": "precommit-design-audit",
+  "counts": {
+    "regions": 9,
+    "locations": 175,
+    "localLinks": 245,
+    "bridgeLinks": 15,
+    "encounters": 133,
+    "hazards": 66,
+    "accomplishments": 94,
+    "caches": 75
+  },
+  "graph": {
+    "allLocationsReachableInPermissiveGraph": true,
+    "missingOrdinaryRegionalEndpointPairs": [],
+    "staleFutureStubs": [
+      {
+        "from": "ossuary.lower-stair",
+        "destinationRegion": "sporewild",
+        "accessible": false,
+        "reason": "destination content not authored yet"
+      },
+      {
+        "from": "drowned-halls.veyr-road",
+        "destinationRegion": "under-veyr",
+        "accessible": false,
+        "reason": "destination content not authored yet"
+      },
+      {
+        "from": "iron-roads.glass-rail",
+        "destinationRegion": "glass-wastes",
+        "accessible": false,
+        "reason": "destination content not authored yet"
+      },
+      {
+        "from": "iron-roads.veyr-junction",
+        "destinationRegion": "under-veyr",
+        "accessible": false,
+        "reason": "destination content not authored yet"
+      }
+    ],
+    "notes": [
+      "Graph ignores access conditions and fight occupancy; not safe traversal proof.",
+      "Future stubs in earlier files are historical drafts; newer bridge records supersede them, but a final canonical reconciliation is required."
+    ]
+  },
+  "economy": {
+    "authoredCacheListGp": 37258.5,
+    "currencyGp": 10024,
+    "nominalCombatXp": 9500,
+    "authoredAccomplishmentXp": 4830
+  },
+  "runs": [
+    {
+      "mode": "broad",
+      "endLevel": 12,
+      "totalXp": 11447,
+      "carryXp": 447,
+      "resolvedOrAssumedEligible": 293,
+      "excludedConditionalCityFights": 0,
+      "unresolved": [],
+      "levelUps": [
+        {
+          "level": 2,
+          "after": "first-descent.enc.captain-s-guardians",
+          "total": 1050
+        },
+        {
+          "level": 3,
+          "after": "first-descent.enc.silt-ooze",
+          "total": 2018
+        },
+        {
+          "level": 4,
+          "after": "first-descent.haz.silt.quicksand",
+          "total": 3017
+        },
+        {
+          "level": 5,
+          "after": "first-descent.enc.quarry-guardians",
+          "total": 4003
+        },
+        {
+          "level": 6,
+          "after": "ossuary.accomplishment.sanctuary",
+          "total": 5044
+        },
+        {
+          "level": 7,
+          "after": "drowned-halls.accomplishment.harbor-contract",
+          "total": 6000
+        },
+        {
+          "level": 8,
+          "after": "iron-roads.accomplishment.station-nine",
+          "total": 7028
+        },
+        {
+          "level": 9,
+          "after": "sporewild.accomplishment.living-labyrinth",
+          "total": 8058
+        },
+        {
+          "level": 10,
+          "after": "under-veyr.accomplishment.historical-contradiction",
+          "total": 9013
+        },
+        {
+          "level": 11,
+          "after": "under-veyr.enc.observatory-trespassers",
+          "total": 10038
+        },
+        {
+          "level": 12,
+          "after": "glass-wastes.enc.slag-elementals",
+          "total": 11042
+        }
+      ],
+      "limitations": "Greedy opportunity-budget estimate, not a travel itinerary. Assumes every eligible noncombat objective can be achieved and hazards fought separately; no proof of prerequisite compatibility, safe travel, equipment adequacy or tactical survival."
+    },
+    {
+      "mode": "nonhostile-city",
+      "endLevel": 12,
+      "totalXp": 11392,
+      "carryXp": 392,
+      "resolvedOrAssumedEligible": 290,
+      "excludedConditionalCityFights": 3,
+      "unresolved": [],
+      "levelUps": [
+        {
+          "level": 2,
+          "after": "first-descent.enc.captain-s-guardians",
+          "total": 1050
+        },
+        {
+          "level": 3,
+          "after": "first-descent.enc.silt-ooze",
+          "total": 2018
+        },
+        {
+          "level": 4,
+          "after": "first-descent.haz.silt.quicksand",
+          "total": 3017
+        },
+        {
+          "level": 5,
+          "after": "first-descent.enc.quarry-guardians",
+          "total": 4003
+        },
+        {
+          "level": 6,
+          "after": "ossuary.accomplishment.sanctuary",
+          "total": 5044
+        },
+        {
+          "level": 7,
+          "after": "drowned-halls.accomplishment.harbor-contract",
+          "total": 6000
+        },
+        {
+          "level": 8,
+          "after": "iron-roads.accomplishment.station-nine",
+          "total": 7028
+        },
+        {
+          "level": 9,
+          "after": "sporewild.accomplishment.living-labyrinth",
+          "total": 8058
+        },
+        {
+          "level": 10,
+          "after": "under-veyr.accomplishment.historical-contradiction",
+          "total": 9013
+        },
+        {
+          "level": 11,
+          "after": "glass-wastes.accomplishment.constellation-fragment",
+          "total": 10053
+        },
+        {
+          "level": 12,
+          "after": "glass-wastes.enc.storm-guardians",
+          "total": 11017
+        }
+      ],
+      "limitations": "Greedy opportunity-budget estimate, not a travel itinerary. Assumes every eligible noncombat objective can be achieved and hazards fought separately; no proof of prerequisite compatibility, safe travel, equipment adequacy or tactical survival."
+    }
+  ],
+  "notes": [
+    "No integration, actual PF2e gameplay, build, route feasibility or merchant simulation. This audit intentionally surfaces unresolved issues rather than scaling threats or inventing rewards."
+  ]
+}

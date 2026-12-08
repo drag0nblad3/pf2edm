@@ -32,6 +32,19 @@ Precommit checks: region and local graph IDs/endpoints, all local locations reac
 
 Cumulative: six of sixteen regions keyed, 111 locations, 155 local links, 86 combat rosters and 44 hazard sites. Opening and kingdom rosters use pinned creature IDs and fixed counts. Nominal combat XP in the three new regions totals 3,125 at intended levels. Not a progression guarantee. Source-linked hazard sites are separate pending simultaneous hazard/encounter budget review. The Dragon's Drowned Treasury is a former dragon hoard, currently inhabited by aquatic predators, not a dragon encounter.
 
+## Deep Frontier expansion — levels 6–12 (design only)
+
+- `sporewild.plan.json`: 21 locations, 29 local links, 18 combat rosters, 8 hazards.
+- `under-veyr.plan.json`: 22 locations, 32 local links, 12 combat rosters, 4 hazards. City faction fights are conditional, not automatic.
+- `glass-wastes.plan.json`: 21 locations, 29 local links, 17 combat rosters, 10 hazards.
+- `deep-frontier-connections.plan.json`: eight exact cross-region links, including drainage and smuggler shortcuts, plus emergency ascent and five future stubs.
+- `deep-frontier-puzzles.plan.json`: Living Labyrinth (108 states), Runoff Station (13), Prism Foundry (162); all reachable abstract states recoverable.
+- `deep-frontier-factions.plan.json`: seven NPC drafts, nine persistent event outlines, eight clue placements with duplicates.
+- `deep-frontier-rewards.plan.json`: thirty accomplishments (1,750 XP), 27 caches (29,705 gp total listed value including optional rewards), pinned equipment IDs.
+- `nine-region-audit.plan.json`: cross-file identities, counts, permissive reachability, unresolved regional links/stubs and greedy XP opportunity estimates. Not a playtest.
+
+Cumulative: nine of sixteen regions keyed, 175 locations, 245 local links, 15 bridge links, 133 fixed rosters, 66 hazard sites, 94 accomplishments and 75 caches. Nominal new combat XP 3,265, not a guarantee of earned progression. Current greedy budget estimates: broad L12 (11447 XP); nonhostile-city L12 (11392 XP). Conditional fights may be skipped without earning encounter XP; no forced hostility to earn levels. Exact prerequisite and route validation pending.
+
 ## Next checkpoint
 
-Continue campaign-only authoring: Sporewild, Under-Veyr and Glass Wastes. Detail local loops, cross-region endpoints, puzzles, clues, NPC objectives, fixed rosters, rewards and alternate access. Review six-region XP/wealth routes, opening tactical layouts and exact hazard triggers, traversal and reward eligibility. No shared graph/persistence implementation, playable registration or merge until separately authorized.
+Continue isolated content authoring for Inverted Keep, Blackwater Expanse and Engineworks. Reconcile old future stubs against newer bridge records and missing regional endpoint pairs, author actual encounter geometry and hazard triggers, then simulate legal itineraries, treasure access and independent factions. Do not integrate or register campaign in main, and do not treat abstract puzzle models as runtime implementations.
