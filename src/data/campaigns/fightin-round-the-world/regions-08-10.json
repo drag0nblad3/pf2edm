@@ -1641,8 +1641,9 @@
         }
       ],
       "progression": {
-        "milestone": "Complete opening round or equivalent nonqualified/alternate appearance at level 19; advance once to 20 before quarterfinal or placement",
-        "exit": "Record champion only after actual final victory or disclosed tie policy; nonqualifiers receive alternate career ending"
+        "milestone": "At level 19 resolve the last-chance bracket if needed, then opening round if qualified. Complete three distinct core appearances through scheduled matches and/or finite nonranking consolation events; advance to level 20 once. Never enter a quarterfinal without actual qualification and opening-round advancement.",
+        "exit": "At level 20 resolve scheduled bracket or nonqualifier/placement route plus any needed core appearances. Crown a champion only after an actual final win or disclosed tie policy. Offer alternative career ending after failure to qualify; level-20 payouts settle after appearances.",
+        "fallbackFile": "fallback-events.json"
       }
     }
   ]

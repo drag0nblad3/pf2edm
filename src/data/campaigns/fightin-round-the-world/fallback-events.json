@@ -1,0 +1,3451 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-finite-appearance-templates",
+  "notes": "All 100 event templates are alternate/optional fixtures, not additional mandatory matches. 40 contracts and 60 core makeup templates. Maps reuse existing region layouts; objective markers and NPC profiles must be authored and validated. Intended as content coverage for all defeat/withdrawal/nonqualifier routes.",
+  "levels": [
+    {
+      "level": 1,
+      "regionId": "rust-belt-rumble",
+      "contractEvents": [
+        {
+          "id": "l1-contract-a",
+          "name": "Foundry public sparring",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": -1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 1,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l1-contract-b",
+          "name": "Scrap token delivery",
+          "kind": "contract",
+          "format": "relic-scramble",
+          "arenaId": "scrap-yard",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": -1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 1,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l1-makeup-1",
+          "name": "The Rust Belt Rumble consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": -1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 1,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l1-makeup-2",
+          "name": "The Rust Belt Rumble consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": -1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 1,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l1-makeup-3",
+          "name": "The Rust Belt Rumble consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": -1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": -1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 1,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 2,
+      "regionId": "rust-belt-rumble",
+      "contractEvents": [
+        {
+          "id": "l2-contract-a",
+          "name": "Foundry public sparring",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 0,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 2,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l2-contract-b",
+          "name": "Scrap token delivery",
+          "kind": "contract",
+          "format": "relic-scramble",
+          "arenaId": "scrap-yard",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 0,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 2,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l2-makeup-1",
+          "name": "The Rust Belt Rumble consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 0,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 2,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l2-makeup-2",
+          "name": "The Rust Belt Rumble consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 0,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 2,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l2-makeup-3",
+          "name": "The Rust Belt Rumble consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "practice-pit",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 0,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 0,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 2,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 3,
+      "regionId": "free-captains-cup",
+      "contractEvents": [
+        {
+          "id": "l3-contract-a",
+          "name": "Dock workers' exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 3,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l3-contract-b",
+          "name": "Captain's pennant race",
+          "kind": "contract",
+          "format": "capture-flag",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 3,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l3-makeup-1",
+          "name": "The Free Captains' Cup consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 3,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l3-makeup-2",
+          "name": "The Free Captains' Cup consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 3,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l3-makeup-3",
+          "name": "The Free Captains' Cup consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 3,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 4,
+      "regionId": "free-captains-cup",
+      "contractEvents": [
+        {
+          "id": "l4-contract-a",
+          "name": "Dock workers' exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 2,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 4,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l4-contract-b",
+          "name": "Captain's pennant race",
+          "kind": "contract",
+          "format": "capture-flag",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 2,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 4,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l4-makeup-1",
+          "name": "The Free Captains' Cup consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 2,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 4,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l4-makeup-2",
+          "name": "The Free Captains' Cup consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 2,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 4,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l4-makeup-3",
+          "name": "The Free Captains' Cup consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "tidewharf",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 2,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 2,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 4,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 5,
+      "regionId": "golden-gauntlet",
+      "contractEvents": [
+        {
+          "id": "l5-contract-a",
+          "name": "Merchant guard exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 3,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 5,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l5-contract-b",
+          "name": "Saffron purse relay",
+          "kind": "contract",
+          "format": "relic-scramble",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 3,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 5,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l5-makeup-1",
+          "name": "The Golden Gauntlet consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 3,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 5,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l5-makeup-2",
+          "name": "The Golden Gauntlet consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 3,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 5,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l5-makeup-3",
+          "name": "The Golden Gauntlet consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 3,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 5,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 6,
+      "regionId": "golden-gauntlet",
+      "contractEvents": [
+        {
+          "id": "l6-contract-a",
+          "name": "Merchant guard exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 4,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 6,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l6-contract-b",
+          "name": "Saffron purse relay",
+          "kind": "contract",
+          "format": "relic-scramble",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 4,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 6,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l6-makeup-1",
+          "name": "The Golden Gauntlet consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 4,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 6,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l6-makeup-2",
+          "name": "The Golden Gauntlet consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 4,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 6,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l6-makeup-3",
+          "name": "The Golden Gauntlet consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "sun-market",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 4,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 6,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 7,
+      "regionId": "crowns-challenge",
+      "contractEvents": [
+        {
+          "id": "l7-contract-a",
+          "name": "Royal guards' demonstration",
+          "kind": "contract",
+          "format": "relay-duels",
+          "arenaId": "royal-lists",
+          "slots": [],
+          "stages": [
+            {
+              "id": "pair-a",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "pair-b",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "team",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-3",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            }
+          ],
+          "xpBudget": 60,
+          "level": 7,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l7-contract-b",
+          "name": "Laurel banner challenge",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "crown-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 5,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 7,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l7-makeup-1",
+          "name": "The Crown's Challenge consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "royal-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 5,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 7,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l7-makeup-2",
+          "name": "The Crown's Challenge consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "royal-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 5,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 7,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l7-makeup-3",
+          "name": "The Crown's Challenge consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "royal-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 5,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 7,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 8,
+      "regionId": "crowns-challenge",
+      "contractEvents": [
+        {
+          "id": "l8-contract-a",
+          "name": "Royal guards' demonstration",
+          "kind": "contract",
+          "format": "relay-duels",
+          "arenaId": "royal-lists",
+          "slots": [],
+          "stages": [
+            {
+              "id": "pair-a",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 6,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 6,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "pair-b",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 6,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 6,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "team",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 6,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 6,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-3",
+                  "level": 6,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            }
+          ],
+          "xpBudget": 60,
+          "level": 8,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l8-contract-b",
+          "name": "Laurel banner challenge",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "crown-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 6,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 8,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l8-makeup-1",
+          "name": "The Crown's Challenge consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "royal-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 6,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 8,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l8-makeup-2",
+          "name": "The Crown's Challenge consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "royal-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 6,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 8,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l8-makeup-3",
+          "name": "The Crown's Challenge consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "royal-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 6,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 8,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 9,
+      "regionId": "trial-of-ancestors",
+      "contractEvents": [
+        {
+          "id": "l9-contract-a",
+          "name": "Winter camp challenge",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 7,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 9,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l9-contract-b",
+          "name": "Ice-marker contest",
+          "kind": "contract",
+          "format": "hazard-course",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 7,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 9,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l9-makeup-1",
+          "name": "The Trial of the Ancestors consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 7,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 9,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l9-makeup-2",
+          "name": "The Trial of the Ancestors consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 7,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 9,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l9-makeup-3",
+          "name": "The Trial of the Ancestors consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 7,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 9,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 10,
+      "regionId": "trial-of-ancestors",
+      "contractEvents": [
+        {
+          "id": "l10-contract-a",
+          "name": "Winter camp challenge",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 8,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 10,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l10-contract-b",
+          "name": "Ice-marker contest",
+          "kind": "contract",
+          "format": "hazard-course",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 8,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 10,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l10-makeup-1",
+          "name": "The Trial of the Ancestors consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 8,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 10,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l10-makeup-2",
+          "name": "The Trial of the Ancestors consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 8,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 10,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l10-makeup-3",
+          "name": "The Trial of the Ancestors consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "glacier-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 8,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 10,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 11,
+      "regionId": "five-winds",
+      "contractEvents": [
+        {
+          "id": "l11-contract-a",
+          "name": "Prism school exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 9,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 11,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l11-contract-b",
+          "name": "Terrace banner challenge",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 9,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 11,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l11-makeup-1",
+          "name": "The Five Winds Invitational consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 9,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 11,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l11-makeup-2",
+          "name": "The Five Winds Invitational consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 9,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 11,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l11-makeup-3",
+          "name": "The Five Winds Invitational consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 9,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 11,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 12,
+      "regionId": "five-winds",
+      "contractEvents": [
+        {
+          "id": "l12-contract-a",
+          "name": "Prism school exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 10,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 12,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l12-contract-b",
+          "name": "Terrace banner challenge",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 10,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 12,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l12-makeup-1",
+          "name": "The Five Winds Invitational consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 10,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 12,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l12-makeup-2",
+          "name": "The Five Winds Invitational consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 10,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 12,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l12-makeup-3",
+          "name": "The Five Winds Invitational consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "elemental-court",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 10,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 10,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 12,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 13,
+      "regionId": "emerald-crucible",
+      "contractEvents": [
+        {
+          "id": "l13-contract-a",
+          "name": "Temple guardians' demonstration",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 11,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 13,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l13-contract-b",
+          "name": "Canopy relic contest",
+          "kind": "contract",
+          "format": "relic-scramble",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 11,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 13,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l13-makeup-1",
+          "name": "The Emerald Crucible consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 11,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 13,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l13-makeup-2",
+          "name": "The Emerald Crucible consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 11,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 13,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l13-makeup-3",
+          "name": "The Emerald Crucible consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 11,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 13,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 14,
+      "regionId": "emerald-crucible",
+      "contractEvents": [
+        {
+          "id": "l14-contract-a",
+          "name": "Temple guardians' demonstration",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 12,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 14,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l14-contract-b",
+          "name": "Canopy relic contest",
+          "kind": "contract",
+          "format": "relic-scramble",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 12,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 14,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l14-makeup-1",
+          "name": "The Emerald Crucible consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 12,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 14,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l14-makeup-2",
+          "name": "The Emerald Crucible consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 12,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 14,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l14-makeup-3",
+          "name": "The Emerald Crucible consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "canopy-crossing",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 12,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 12,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 14,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 15,
+      "regionId": "celestial-masters",
+      "contractEvents": [
+        {
+          "id": "l15-contract-a",
+          "name": "Lotus school demonstration",
+          "kind": "contract",
+          "format": "relay-duels",
+          "arenaId": "lotus-lists",
+          "slots": [],
+          "stages": [
+            {
+              "id": "pair-a",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 13,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 13,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "pair-b",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 13,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 13,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "team",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 13,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 13,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-3",
+                  "level": 13,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            }
+          ],
+          "xpBudget": 60,
+          "level": 15,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l15-contract-b",
+          "name": "Terrace championship practice",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "thousand-steps",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 13,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 15,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l15-makeup-1",
+          "name": "The Celestial Masters consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "lotus-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 13,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 15,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l15-makeup-2",
+          "name": "The Celestial Masters consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "lotus-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 13,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 15,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l15-makeup-3",
+          "name": "The Celestial Masters consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "lotus-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 13,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 15,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 16,
+      "regionId": "celestial-masters",
+      "contractEvents": [
+        {
+          "id": "l16-contract-a",
+          "name": "Lotus school demonstration",
+          "kind": "contract",
+          "format": "relay-duels",
+          "arenaId": "lotus-lists",
+          "slots": [],
+          "stages": [
+            {
+              "id": "pair-a",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 14,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 14,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "pair-b",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 14,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 14,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "id": "team",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "opponent-1",
+                  "level": 14,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-2",
+                  "level": 14,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "opponent-3",
+                  "level": 14,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            }
+          ],
+          "xpBudget": 60,
+          "level": 16,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l16-contract-b",
+          "name": "Terrace championship practice",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "thousand-steps",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 14,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 16,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l16-makeup-1",
+          "name": "The Celestial Masters consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "lotus-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 14,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 16,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l16-makeup-2",
+          "name": "The Celestial Masters consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "lotus-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 14,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 16,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l16-makeup-3",
+          "name": "The Celestial Masters consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "lotus-lists",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 14,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 14,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 16,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 17,
+      "regionId": "dragons-crown",
+      "contractEvents": [
+        {
+          "id": "l17-contract-a",
+          "name": "Bastion defenders' exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 15,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 17,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l17-contract-b",
+          "name": "Gate-breach demonstration",
+          "kind": "contract",
+          "format": "siege",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 15,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 17,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l17-makeup-1",
+          "name": "The Dragon's Crown consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 15,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 17,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l17-makeup-2",
+          "name": "The Dragon's Crown consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 15,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 17,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l17-makeup-3",
+          "name": "The Dragon's Crown consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 15,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 15,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 17,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 18,
+      "regionId": "dragons-crown",
+      "contractEvents": [
+        {
+          "id": "l18-contract-a",
+          "name": "Bastion defenders' exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 16,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 18,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l18-contract-b",
+          "name": "Gate-breach demonstration",
+          "kind": "contract",
+          "format": "siege",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 16,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 18,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l18-makeup-1",
+          "name": "The Dragon's Crown consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 16,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 18,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l18-makeup-2",
+          "name": "The Dragon's Crown consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 16,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 18,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l18-makeup-3",
+          "name": "The Dragon's Crown consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "dragon-bowl",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 16,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 16,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 18,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 19,
+      "regionId": "world-grand-championship",
+      "contractEvents": [
+        {
+          "id": "l19-contract-a",
+          "name": "Colosseum public exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 17,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 19,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l19-contract-b",
+          "name": "Champions' forum invitation",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 17,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 19,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l19-makeup-1",
+          "name": "The World Grand Championship consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 17,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 19,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l19-makeup-2",
+          "name": "The World Grand Championship consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 17,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 19,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l19-makeup-3",
+          "name": "The World Grand Championship consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 17,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 17,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 19,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    },
+    {
+      "level": 20,
+      "regionId": "world-grand-championship",
+      "contractEvents": [
+        {
+          "id": "l20-contract-a",
+          "name": "Colosseum public exhibition",
+          "kind": "contract",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 18,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 20,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l20-contract-b",
+          "name": "Champions' forum invitation",
+          "kind": "contract",
+          "format": "territory",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 18,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 20,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "One optional contract slot on distinct settled appearance; victory not required.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "coreMakeupEvents": [
+        {
+          "id": "l20-makeup-1",
+          "name": "The World Grand Championship consolation appearance 1",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 18,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 20,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l20-makeup-2",
+          "name": "The World Grand Championship consolation appearance 2",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 18,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 20,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        },
+        {
+          "id": "l20-makeup-3",
+          "name": "The World Grand Championship consolation appearance 3",
+          "kind": "core-makeup",
+          "format": "elimination",
+          "arenaId": "starstone-qualifier-ring",
+          "slots": [
+            {
+              "slotId": "opponent-1",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-2",
+              "level": 18,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "opponent-3",
+              "level": 18,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "level": 20,
+          "rankingEligible": false,
+          "status": "roster-and-map-draft",
+          "payoutPolicy": "Counts toward missing core appearance slots only; no separate optional payout.",
+          "notes": "Objective markers and format-specific geometry require explicit review. No replay payout; no championship result."
+        }
+      ],
+      "availability": "Core makeups offered only for missing core appearances after scheduled route resolves or is skipped. At most three core and two contract slots per level; unique event identity; no ranking points. Mandatory bracket/qualifier decisions may not be bypassed to enter title rounds."
+    }
+  ]
+}
