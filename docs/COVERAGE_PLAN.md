@@ -14,7 +14,7 @@ The campaign is small once repeated occurrences collapse into unique sources:
 | Campaign scope | Unique sources not automated |
 |---|---:|
 | Feats and features: blocked by admission | 32 |
-| Feats and features: no Foundry rule data | 19 |
+| Feats and features: no rule elements of their own (mechanics in linked effects, inline rolls or description text) | 19 |
 | Feats and features: no exact source link | 8 |
 | Spells | 25 |
 | Items | 17 |
@@ -54,7 +54,7 @@ Order by census occurrences unlocked:
 | ChoiceSet bound to the sheet's recorded choice | Divine Font, Domain Initiate, Deity, Fighter Weapon Mastery, Arcane School |
 | ActiveEffectLike skill/proficiency rank (`upgrade`, idempotent with the sheet base) | Toughness, Gang Up, Fast Recovery, Domain Initiate, Perception/Reflex Expertise |
 | Notes → assisted prompts | Continual Recovery, Ward Medic, Assured Identification |
-| Natively implemented text-only feats (no rule data) | Battle Medicine, Sudden Charge, Intimidating Strike/Glare, Cat Fall, Mobility, Reactive Shield, Quick Identification and others |
+| Natively implemented feats without own rule elements | Battle Medicine, Sudden Charge, Intimidating Strike/Glare, Cat Fall, Mobility, Reactive Shield, Quick Identification and others |
 | Text-coverage gaps | Bravery (Frightened reduction on every condition path), Clever Improviser (untrained skill actions) |
 
 Each handler is proven by handler tests, published samples and an execution probe on a campaign character. It then turns on every catalog item that needed only it.
@@ -78,7 +78,7 @@ Weapons and armor through the existing native Strike/AC paths with item-source l
 
 ## Phase 5: catalog level ≤ 8
 
-Only after the campaign census is green or assisted. Use [FEAT_AUDIT_LEVEL_8.md](FEAT_AUDIT_LEVEL_8.md) blocker counts. The largest generic levers are skill and proficiency rank (604 sources), ItemAlteration (385), ChoiceSet (323), GrantItem packs (322) and non-passive lifecycle (279). The 2,249 sources with no Foundry rule data need encodings (see below), not handlers.
+Only after the campaign census is green or assisted. Use [FEAT_AUDIT_LEVEL_8.md](FEAT_AUDIT_LEVEL_8.md) blocker counts. The largest generic levers are skill and proficiency rank (604 sources), ItemAlteration (385), ChoiceSet (323), GrantItem packs (322) and non-passive lifecycle (279). Of the 2,249 sources without their own rule elements, 261 carry rules in linked Foundry effect items and 291 use inline roll macros; both can be bound from the archive. The 1,697 that are description text only in Foundry need native encodings (see below).
 
 ## Guards
 
