@@ -879,7 +879,7 @@ function useTacticalBoardController({
     } else if (terrain === 'greater_difficult') {
       rulesList.push('Greater Difficult Terrain (costs 15 ft of movement per square).');
     } else if (terrain === 'hazard') {
-      rulesList.push(hazardsDisabled?'Hazard disabled.':dmMode?`Hazard: Reflex DC ${tile?.hazardDC ?? getLevelDC(encounterLevel)} (${tile?.hazardDamage ?? '1d8'} damage).`:'Known ground hazard. Entering may require a Reflex save.');
+      rulesList.push(hazardsDisabled?'Hazard disabled.':dmMode?`Hazard: ${tile?.hazardSaveType??'reflex'} DC ${tile?.hazardDC ?? getLevelDC(encounterLevel)} (${tile?.hazardDamage ?? '1d8'} damage).`:'Known ground hazard. Entering may require a save.');
     } else {
       rulesList.push('Open floor (5 ft movement per square).');
     }

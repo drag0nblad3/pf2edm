@@ -140,7 +140,7 @@ export function buildDrownedPactGrandMatTiles(): GridTile[] {
         terrain,
         ...(elevationFt ? { elevationFt } : {}),
         ...(label ? { label } : {}),
-        ...(hazardDamage ? { hazardDamage, hazardDC } : {}),
+        ...(hazardDamage ? { hazardDamage, hazardDC, hazardSaveType:'will' as const } : {}),
       });
     }
   }
