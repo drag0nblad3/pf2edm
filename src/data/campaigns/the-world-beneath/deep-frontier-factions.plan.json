@@ -1,0 +1,203 @@
+{
+  "status": "design-only",
+  "npcDrafts": [
+    {
+      "id": "speaker-of-threads",
+      "name": "Speaker of Threads",
+      "locationId": "sporewild.thread-court",
+      "faction": "mycelial-concord",
+      "goal": "protect viable colonies and stop untreated runoff",
+      "alternatives": [
+        "treat runoff",
+        "isolate source",
+        "independent path via cliffs"
+      ],
+      "clue": "Original Seal living record can also be copied at Seed Vault"
+    },
+    {
+      "id": "luma-cap",
+      "name": "Luma Cap",
+      "locationId": "sporewild.sporehaven",
+      "faction": "independent",
+      "goal": "maintain neutral healing and antidote supplies",
+      "alternatives": [
+        "ordinary trade",
+        "supply contract"
+      ],
+      "clue": "cultivation notes copied on shelter placard"
+    },
+    {
+      "id": "damas-venn",
+      "name": "Damas Venn",
+      "locationId": "under-veyr.council",
+      "faction": "free-houses",
+      "goal": "free transit and balanced treaties",
+      "alternatives": [
+        "joint compact",
+        "bilateral treaties",
+        "remain neutral"
+      ],
+      "clue": "archive duplicate access via Keeper Cell"
+    },
+    {
+      "id": "irena-sable",
+      "name": "Irena Sable",
+      "locationId": "under-veyr.embassy-court",
+      "faction": "sepulchral-court",
+      "goal": "recognition of documented succession",
+      "alternatives": [
+        "authenticate records",
+        "negotiate neutral embassy access"
+      ],
+      "clue": "copied Silent Bells liturgy remains in archive"
+    },
+    {
+      "id": "tovan-reed",
+      "name": "Tovan Reed",
+      "locationId": "under-veyr.guild-yard",
+      "faction": "independent",
+      "goal": "open fair market and ferry contracts",
+      "alternatives": [
+        "nonexclusive tariffs",
+        "independent charter"
+      ],
+      "clue": "copy of trade cipher and Ninth Station manifest"
+    },
+    {
+      "id": "keeper-ash",
+      "name": "Keeper Ash",
+      "locationId": "under-veyr.keeper-cell",
+      "faction": "keepers",
+      "goal": "secure copies of containment maintenance records",
+      "alternatives": [
+        "evidence exchange",
+        "independent recovery in sealed laboratory"
+      ],
+      "clue": "historical contradiction and prism maintenance"
+    },
+    {
+      "id": "saren-glass",
+      "name": "Saren Glass",
+      "locationId": "glass-wastes.survey-camp",
+      "faction": "independent",
+      "goal": "map dangerous ruins and restore emergency ascent",
+      "alternatives": [
+        "share survey",
+        "ordinary purchase",
+        "neutral shelter"
+      ],
+      "clue": "prism diagnostic instructions and coordinate plate fragments"
+    }
+  ],
+  "events": [
+    {
+      "id": "runoff-current-state",
+      "when": "inspect current runoff configuration",
+      "effect": "clean treated flow enables joint Concord/Compact agreement; isolated flow protects Concord but suspends industry; dirty flow keeps dispute active",
+      "repeat": "derive state, reward distinct agreement once"
+    },
+    {
+      "id": "colony-bridge",
+      "when": "growth conditions satisfied and bridge anchored",
+      "effect": "open optional labyrinth link; colony protection objective",
+      "repeat": "once"
+    },
+    {
+      "id": "veyr-charter",
+      "when": "secure independent market contract or council charter",
+      "effect": "unlock ordinary settlement services and diplomatic meeting options; never require allegiance",
+      "repeat": "once"
+    },
+    {
+      "id": "veyr-watch-response",
+      "when": "specific proven hostile action against watch or settlement; permit surrender and arbitration before combat",
+      "effect": "conditional hostile watch roster, never ambient city battle; witnesses and survivors persist",
+      "repeat": "named participants only"
+    },
+    {
+      "id": "freight-blockade",
+      "when": "explicit embargo dispute escalates after failed/declined negotiated resolution",
+      "effect": "conditional blockade encounter; preserve walking bypass and independent charter",
+      "repeat": "named participants only"
+    },
+    {
+      "id": "keeper-raid",
+      "when": "party discovers cell and chosen faction action exposes it; telegraph and offer evacuation",
+      "effect": "conditional raid encounter; archives remain recoverable elsewhere",
+      "repeat": "once"
+    },
+    {
+      "id": "smuggler-shortcut",
+      "when": "interpret Rootworks trade marker plus manifest copy or independent cipher evidence",
+      "effect": "open Rootworks–Under-Veyr shortcut from either side",
+      "repeat": "once"
+    },
+    {
+      "id": "glass-ascent",
+      "when": "release mechanism and verify return path",
+      "effect": "open fifth-band surface exit from below; no level gate",
+      "repeat": "once"
+    },
+    {
+      "id": "prism-latched",
+      "when": "successful protected diagnostic",
+      "effect": "open foundry–convergence door and retain repair evidence",
+      "repeat": "once"
+    }
+  ],
+  "cluePlacements": [
+    {
+      "chain": "silent-bells",
+      "locationId": "under-veyr.embassy-court",
+      "evidence": "copied liturgy plus notation of bells' silent order",
+      "duplicate": "under-veyr.archive"
+    },
+    {
+      "chain": "missing-king",
+      "locationId": "under-veyr.embassy-court",
+      "evidence": "court records with missing claimant's seal",
+      "duplicate": "under-veyr.archive"
+    },
+    {
+      "chain": "ninth-station",
+      "locationId": "under-veyr.guild-yard",
+      "evidence": "freight manifest showing erased station",
+      "duplicate": "under-veyr.archive"
+    },
+    {
+      "chain": "broken-crown",
+      "locationId": "under-veyr.archive",
+      "evidence": "heraldry comparison with drowned heirloom",
+      "duplicate": "under-veyr.embassy-court"
+    },
+    {
+      "chain": "false-constellation",
+      "locationId": "glass-wastes.observatory",
+      "evidence": "vitrified sky diagram with nonstellar reference points",
+      "duplicate": "glass-wastes.memory-shard"
+    },
+    {
+      "chain": "first-expedition",
+      "locationId": "under-veyr.refuge",
+      "evidence": "written testimony from surviving expedition porter",
+      "duplicate": "under-veyr.archive"
+    },
+    {
+      "chain": "sundering-conspiracy",
+      "locationId": "under-veyr.archive",
+      "evidence": "public history contradicts old maintenance ledger",
+      "duplicate": "under-veyr.keeper-cell"
+    },
+    {
+      "chain": "original-seal",
+      "locationId": "sporewild.seed-vault",
+      "evidence": "preserved growth pattern reproduces seal network",
+      "duplicate": "sporewild.thread-court"
+    }
+  ],
+  "notes": [
+    "Narrative NPCs do not have custom combat statistics. Assign source-backed combat identity if needed.",
+    "No faction standing inflation from toggling infrastructure; retain derived current conditions and idempotent receipts.",
+    "Exact dialogue branches, event predicates and mechanical checks pending. No runtime integration."
+  ]
+}
