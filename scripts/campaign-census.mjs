@@ -71,15 +71,19 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     } else blockers.push('player-evidence:'+row.status);
     if(admission&&admission.sourceId===sourceId){
       if(admission.status==='admitted'){
-        status='partial';
-        blockers=blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence');
-        blockers.push('campaign-route-verification-required');
+        // Default-on (AGENTS.md top priority): every rule element of this
+        // exact source has a production RuleRegistry handler proven by
+        // handler tests plus published samples, and runtime admission runs
+        // the whole source. No per-item route review is required.
+        status='automated';
+        blockers=[];
       }else if(admission.status==='blocked'||admission.status==='implicit-unbound'){
         for(const b of admission.blockers??[])blockers.push('registry:'+b.key+':'+b.code);
       }else if(admission.status==='transitional-override')blockers.push('registry:transitional-override');
       else if(admission.status==='no-rule-inventory')blockers.push('registry:no-rule-inventory');
     }
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
+    if (status==='automated'&&blockers.length) status='partial';
     add(where,kind,occurrence,entry.name,sourceId,status,blockers,{
       ...(!sourceId&&kind==='spell'?{sourceReview:sourceReview(kind,entry,occurrence.startsWith('ritual:')?'ritual':'spell')}:{}),
       ...details,registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
@@ -214,6 +218,6 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const implicitClassFeatures=counts(entries.filter(e=>e.implicitClassFeature));
   return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
 }
