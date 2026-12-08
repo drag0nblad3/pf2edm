@@ -57,9 +57,9 @@ export function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
         : 'starstone_nexus',
       ambientLight: 'bright',
       faction: 'Vigilant Seal',
-      scoutName: isRiftAssault ? 'Planar Rift Fiend' : 'Axiomite Arbiter Scout',
-      scoutTraits: isRiftAssault ? ['Fiend', 'Planar'] : ['Monitor', 'Axiomite', 'Planar'],
-      scoutWeapon: isRiftAssault ? 'Infernal Rift Greatsword' : 'Harmonic Starlight Spear',
+      scoutName: isVaultOfKeys ? 'Split-Astrolabe Siege Agent' : isMaze ? 'Fallen Pathfinder Echo' : isRiftAssault ? 'Planar Rift Fiend' : 'Axiomite Arbiter Scout',
+      scoutTraits: isVaultOfKeys ? ['Human', 'Humanoid'] : isMaze ? ['Spirit', 'Planar'] : isRiftAssault ? ['Fiend', 'Planar'] : ['Monitor', 'Axiomite', 'Planar'],
+      scoutWeapon: isVaultOfKeys ? 'Runed Siege Spear' : isMaze ? 'Echo-Forged Spear' : isRiftAssault ? 'Infernal Rift Greatsword' : 'Harmonic Starlight Spear',
       bruiserName: 'Starstone Echo Warden',
       bruiserTraits: ['Construct', 'Planar'],
       bruiserWeapon: 'Crystal Resonant Halberd',
@@ -68,24 +68,40 @@ export function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
       casterWeapon: 'Axiomatic Lance',
       bossName: isCapstone
         ? 'Starstone Arcane Dragon'
+        : isVaultOfKeys
+        ? 'Split-Astrolabe Siege Commander'
+        : isMaze
+        ? 'Echo of a Fallen Venture-Captain'
         : isRiftAssault
         ? 'Overlord Planar Rift Fiend'
         : 'Ascended First Age Herald',
       bossTraits: isCapstone
         ? ['Dragon', 'Arcane']
+        : isVaultOfKeys
+        ? ['Human', 'Humanoid']
+        : isMaze
+        ? ['Spirit', 'Planar']
         : isRiftAssault
         ? ['Fiend', 'Planar']
         : ['Monitor', 'Axiomite', 'Planar'],
       bossWeapon: isCapstone
         ? 'Starlight Jaws & Arcane Claws'
+        : isVaultOfKeys
+        ? 'Harmonic Siege Halberd'
+        : isMaze
+        ? 'Chronicle-Bound Halberd'
         : isRiftAssault
         ? 'Flaming Rift Greatsword'
         : 'Crown-Forged Starlight Halberd',
       bossSpecialName: isCapstone
         ? 'First Age Starlight Breath'
+        : isVaultOfKeys ? 'Siege Relay Discharge'
+        : isMaze ? 'Echo of the Last Expedition'
         : 'Starstone Harmonic Convergence',
       bossSpecialDesc: isCapstone
         ? 'Unleashes a torrent of radiant First Age arcane starlight across the harmonic dais.'
+        : isVaultOfKeys ? 'Channels stolen Lodge relay power in a jarring shockwave.'
+        : isMaze ? 'Relives the final expedition in a burst of resonant memories.'
         : 'Channels raw First Age ley-line resonance across the nexus dais in a blazing shockwave.',
     };
   }

@@ -8,16 +8,8 @@ import raw from '../../../data/compendium/runtime-resistance-feat-rules.json';
 
 type Actor=Partial<Pick<Combatant,'id'|'side'|'className'|'level'|'feats'|'conditions'|'psychicPsyche'>>;
 const registry=new RuleRegistry();
-/** Closed expression vocabulary: no eval or general Foundry expression execution. */
-export function resistanceValue(value:unknown,level:number):number|undefined{
- if(!Number.isSafeInteger(level)||level<1||level>20)return;
- if(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0)return value;
- switch(value){
- case 'floor(@actor.level/2)':return Math.floor(level/2);
- case 'max(1,floor(@actor.level/2))':return Math.max(1,Math.floor(level/2));
- case '@actor.level':return level;
- }
-}
+import {resistanceValue} from './ownedDefenseTranslation';
+export {resistanceValue} from './ownedDefenseTranslation';
 /** Authoritative actor state, shared by reviewed resistance rules.
  * Unknown state is unbound, not implicitly false. */
 export function resistanceActorOptions(actor:Actor){

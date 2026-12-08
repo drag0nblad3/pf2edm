@@ -2,10 +2,11 @@ import {nativeRegenerationIssue,regenerationBasicActionSupported} from './native
 import { projectCombatReadState } from './combatReadProjection';
 import {createBoardMovementHandler} from './boardMovementHandler';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
-import { AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
+import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
+import {createEquipmentModeHandler} from './equipmentModeEffects';
 import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
-import { GOBLIN_SONG, GRASPING_REACH, SCAMPER, createSkillDefenseHandler, createGraspingReachHandler, createScamperHandler } from './ancestryActions';
+import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
@@ -48,10 +49,7 @@ import { actorFor, payment, actionIssues, mutate as mutateCombatState, resourceS
 export function createResolver(geometry?:GroundGeometry){
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration);
 const localEffects=new EffectRegistry<Combatant[]>();
- localEffects.register({type:'shield.agile-grip',validate:(state,invocation)=>{
-   const a=actorFor(state,invocation.action.context.actorId);
-   return a&&agileGripAvailable(a)&&!cannotAct(a)&&geometry?.strike?.turnOwnerId===a.id?[]:[{code:'grip-unavailable',ruleId:AGILE_SHIELD_GRIP,source:agileGripSource,message:'Requires a held shield with boss or spikes in one hand'}];
- },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'shield.agile-grip',source:agileGripSource,data:{}}],events:[],trace:[]})});
+ localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
@@ -91,7 +89,7 @@ if(geometry?.strike){
  localEffects.register(createTeleportHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
  localEffects.register(createSkillDefenseHandler(geometry.strike));
- localEffects.register(createGraspingReachHandler(geometry.strike));}
+}
 localEffects.register({
  type:'strike.resolve',
  validate:(state,invocation)=>{
@@ -175,7 +173,7 @@ const ports: ResolverPorts<Combatant[]> = {
         facts['trait.raging']=hasCondition(singer,'Raging')&&!hasCondition(singer,'Moment of Clarity');
       }
     }
-    if(d.id===GRASPING_REACH&&typeof r.choices?.weaponId==='string')facts['grasping.weaponId']=r.choices.weaponId;
+    if(d.effects.some(e=>e.type===EQUIPMENT_MODE_EFFECT)&&typeof r.choices?.weaponId==='string')facts['equipment.modeWeaponId']=r.choices.weaponId;
     if(d.id===SCAMPER){
       if(typeof r.choices?.x==='number')facts['scamper.x']=r.choices.x;
       if(typeof r.choices?.y==='number')facts['scamper.y']=r.choices.y;

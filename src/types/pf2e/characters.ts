@@ -168,6 +168,8 @@ export interface ConsumableItem {
 export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
 
 export interface ShieldProfile {
+  /** Pinned base equipment identity; authored HP and reinforcing state stay separate. */
+  equipmentSourceId?: string;
   name: string;
   acBonus: number;
   hardness: number;
