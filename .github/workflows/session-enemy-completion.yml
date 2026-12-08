@@ -7,6 +7,7 @@ on:
       - 'scripts/*campaign-census*'
       - 'scripts/player-automation*'
       - 'tests/campaign-census.test.mjs'
+      - 'scripts/campaign-census-delta.mjs'
       - 'package.json'
       - 'bun.lock'
       - 'tests/session-enemy-inventory.test.mjs'
@@ -28,6 +29,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  pull-requests: write
 # Superseded PR runs only; push, schedule and manual runs retain their identity.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
@@ -71,3 +73,37 @@ jobs:
           if-no-files-found: error
       - run: bun tests/bestiary-runtime.test.ts
       - run: bun tests/monster-rules.test.ts
+      # Automatic greenlight bookkeeping: compute the census on the PR base,
+      # post the delta on the PR, and fail if any automated occurrence was
+      # turned off. Turning rules on needs no review; turning them off does.
+      - name: Census delta against base
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git worktree add --detach /tmp/census-base "$BASE_SHA"
+          (cd /tmp/census-base && bun install --frozen-lockfile && node scripts/run-session-enemy-audit.mjs --campaign-census /tmp/census-base.json > /dev/null)
+          set +e
+          node scripts/campaign-census-delta.mjs /tmp/census-base.json campaign-census.json census-delta.md > /dev/null
+          status=$?
+          set -e
+          cat census-delta.md >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit $status
+        id: delta
+      - name: Post census delta on PR
+        if: always() && github.event_name == 'pull_request' && hashFiles('census-delta.md') != '' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          existing=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- campaign-census-delta -->"))][0].id // empty')
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@census-delta.md > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@census-delta.md > /dev/null
+          fi

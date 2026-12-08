@@ -117,3 +117,16 @@ test('placed enemy Strikes follow static native capability when supplied',()=>{
  assert.deepEqual(net.blockers,['strike:on-hit-effect-not-migrated']);
  assert.throws(()=>buildCampaignCensus({...inputs,enemyStrikes:enemyStrikes.slice(0,1)}),/Missing strike capability/);
 });
+
+test('census delta lists turned-on occurrences and flags any automated occurrence turned off',async()=>{
+ const {censusDelta}=await import('../scripts/campaign-census-delta.mjs');
+ const entry=(id,status,blockers=[])=>({id,kind:'ability',name:'Jaws',session:1,status,blockers});
+ const report=(revision,entries)=>({revision,entries,counts:{total:entries.length,automated:entries.filter(e=>e.status==='automated').length,partial:0,manual:entries.filter(e=>e.status==='manual').length},byKind:{}});
+ const base=report('base',[entry('a','manual',['x']),entry('b','automated')]);
+ const on=censusDelta(base,report('head',[entry('a','automated'),entry('b','automated')]));
+ assert.equal(on.turnedOn,1);assert.equal(on.turnedOff,0);
+ assert.match(on.markdown,/Turned on \(1\)/);
+ const off=censusDelta(base,report('head',[entry('a','manual',['x']),entry('b','manual',['strike:range'])]));
+ assert.equal(off.turnedOff,1);
+ assert.match(off.markdown,/Turned off \(1\).*\n\n- ability: Jaws \(session 1\) → manual: strike:range/);
+});

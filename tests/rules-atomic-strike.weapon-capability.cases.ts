@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
 import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
 import {strikeWeaponNativeIssues,strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 
 // Real published placements from the authored campaign, spawned through the
@@ -31,3 +32,11 @@ assert.equal(strikeWeaponTraitIssue(actor,odd,encounter),'Unsupported weapon tra
 assert.ok(strikeWeaponNativeIssues(actor,odd,encounter).includes('Unsupported weapon trait'));
 
 console.log('Static native Strike capability: real session-one placements, unreviewed riders and unsupported traits fail closed passed');
+
+// Automatic greenlight by execution: the clean real placement settles native
+// Strikes through the resolver; static failures never reach execution.
+const executed=placed.find(p=>!strikeWeaponNativeIssues(p.actor,p.weapon,p.encounter).length&&!strikeGreenlightIssues(p.actor,p.weapon.id,p.encounter).length);
+assert.ok(executed,'At least one real session-one Strike is greenlit by native execution');
+assert.deepEqual(strikeGreenlightIssues({...actor,weapons:[odd]},odd.id,encounter),['Unsupported weapon trait']);
+assert.deepEqual(strikeGreenlightIssues(actor,'missing-weapon',encounter),['Weapon not projected']);
+console.log('Strike greenlight by native execution: real placement settles through the resolver; unsupported weapons fail before execution passed');
