@@ -173,6 +173,14 @@ export function reviewReloadInventory(root,candidate,strikeCounts){
  for(const item of physical){
   const v=item.system??{},hands=v.usage?.value==='held-in-one-hand'?1:v.usage?.value==='held-in-two-hands'?2:undefined;
   const initialHands=v.equipped?.handsHeld,carryType=v.equipped?.carryType;
+  if(item.type==='shield'){
+   const shield={itemId:item.sourceId,name:item.name,acBonus:v.acBonus,hardness:v.hardness,maxHp:v.hp?.max,currentHp:v.hp?.value,brokenThreshold:Math.floor(v.hp?.max/2),initialHands};
+   const valid=owned(root,item)&&v.quantity===1&&v.containerId===null&&!v.rules?.length&&!v.traits?.value?.length&&!v.traits?.integrated&&!v.material?.type&&!v.runes?.reinforcing&&!v.speedPenalty&&[v.acBonus,v.hardness,v.hp?.max,v.hp?.value].every(n=>Number.isSafeInteger(n)&&n>0)&&v.hp.value<=v.hp.max&&((carryType==='held'&&initialHands===1)||(carryType==='worn'&&initialHands===0))&&physical.filter(i=>i.type==='shield').length===1;
+   const approved=valid&&same(shield,declared?.shield)&&declared?.physicalItems.some(i=>i.itemId===item.sourceId&&i.strikeId===null&&i.hands===1&&i.initialHands===initialHands);
+   mapping.push({itemId:item.sourceId,name:item.name,type:item.type,quantity:v.quantity,carryType,initialHands,hands:1,sourceSha256:digest(item),strikeCandidates:[],shield,approvedShield:!!approved});
+   if(!approved)add('shield-owner-required',item.sourceId);
+   continue;
+  }
   const matches=physicalStrikeCandidates(root,item);
   const sharedModes=sharedPhysicalWeaponModes(root,item,matches,projected);
   const pair=sharedModes&&declaredPairs.records.find(p=>p.parentId===root.id&&p.itemId===item.sourceId&&p.quantity===v.quantity&&p.melee.id===sharedModes.modes[0].strikeId&&p.thrown.id===sharedModes.modes[1].strikeId&&same(p.melee,recovered.find(s=>s.id===p.melee.id))&&same(p.thrown,recovered.find(s=>s.id===p.thrown.id)));
@@ -200,7 +208,7 @@ export function reviewReloadInventory(root,candidate,strikeCounts){
  const used=physical.reduce((n,i)=>n+(i.system?.equipped?.carryType==='held'&&Number.isInteger(i.system.equipped.handsHeld)?i.system.equipped.handsHeld:0),0);
  if(used>2)add('overfull-initial-grip',root.sourceId);
  if(!physical.some(i=>i.id===candidate.weaponId))add('missing-reload-physical-item',root.sourceId);
- const physicalItems=blockers.length?undefined:mapping.map(i=>({itemId:i.itemId,strikeId:i.canonicalStrikeId??i.strikeCandidates[0].strikeId,hands:i.hands,initialHands:i.initialHands}));
+ const physicalItems=blockers.length?undefined:mapping.map(i=>({itemId:i.itemId,strikeId:i.approvedShield?null:i.canonicalStrikeId??i.strikeCandidates[0].strikeId,hands:i.hands,initialHands:i.initialHands}));
  return {parentId:root.id,name:root.name,level:candidate.level,strikeId:candidate.strikeId,rootSha256:candidate.rootSha256,initialReadiness:candidate.initialReadiness,usedHands:used,mapping,blockers,physicalItems,productionActivated:false,remainingOwners:['independent-source-review','existing-runtime-owner-conflict-review','native-acquisition-and-execution-fixture']};
 }
 /** Keep recovery distinct from the runtime snapshot. Re-project the exact
