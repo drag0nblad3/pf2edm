@@ -4,7 +4,7 @@ import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/t
 import {lookupCreature} from '../../bestiary';
 import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,publishedPhysicalThrowHistoryIssue,standalonePhysicalBinding,projectStandalonePhysicalGrip,physicalGripKey} from './physicalWeaponModes';
+import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,publishedPhysicalThrowHistoryIssue,standalonePhysicalBinding,projectStandalonePhysicalGrip,physicalGripKey,ownsStandalonePhysicalRoot,standaloneExtraPhysicalItem,standaloneExtraPhysicalId} from './physicalWeaponModes';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
 import {exactPublishedRangedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';
@@ -31,7 +31,7 @@ function ownerBinding(a:Combatant){
  const b=byRoot.get(a.monsterSaveRoot?.parentId??'');
  return b&&ownsRoot(a,b)?b:undefined;
 }
-export function publishedReloadEquipmentOwner(a:Combatant){return !!ownerBinding(a)||!!standalonePhysicalBinding(a);}
+export function publishedReloadEquipmentOwner(a:Combatant){return !!ownerBinding(a)||ownsStandalonePhysicalRoot(a);}
 export function publishedPhysicalShield(a:Combatant):boolean{
  const s=ownerBinding(a)?.shield,w=a.shield;
  return !!s&&!!w&&w.name===s.name&&w.acBonus===s.acBonus&&w.hardness===s.hardness&&w.maxHp===s.maxHp&&w.brokenThreshold===s.brokenThreshold&&Number.isInteger(w.currentHp)&&w.currentHp>=0&&w.currentHp<=s.currentHp;
@@ -51,7 +51,7 @@ function exactOwnedWeapon(a:Combatant,b:Binding):WeaponAttack|undefined{
 /** Physical carried-item mapping, not an inferred weapon from a Strike name. */
 export function publishedPhysicalWeaponHands(a:Combatant,weaponId:string):number|undefined{
  const standalone=standalonePhysicalBinding(a);
- if(standalone)return physicalGripKey(standalone)===weaponId&&physicalModeHasStock(a,standalone)?1:undefined;
+ if(standalone)return physicalGripKey(standalone)===weaponId?(physicalModeHasStock(a,standalone)?1:undefined):standaloneExtraPhysicalItem(a,weaponId)?.hands;
  const b=ownerBinding(a),item=b?.physicalItems.find(i=>i.strikeId===weaponId);
  if(!b||!item)return;
  if(isPublishedPhysicalMeleeId(weaponId)){
@@ -69,7 +69,7 @@ export function publishedPhysicalWeaponIssue(a:Combatant,w:WeaponAttack):string|
   if((!b&&!standalonePhysicalBinding(a))||!pair||!physicalModeReady(a,pair,w))return 'Draw the exact source-owned physical weapon first';
   return;
  }
- if(!b?.physicalItems.some(i=>i.strikeId===w.id))return;
+ if(!b?.physicalItems.some(i=>i.strikeId===w.id)&&!standaloneExtraPhysicalId(a,w.id))return;
  const hands=publishedPhysicalWeaponHands(a,w.id),owned=a.weapons.find(v=>v.id===w.id),map=a.heldWeaponHands;
  const held=map?.[w.id],traits=owned&&weaponGripTraits(owned);
  const optionalGrip=hands===1&&held===2&&!!traits?.twoHand;
@@ -114,6 +114,10 @@ function handIssue(a:Combatant,b:Binding,reloading:boolean){
  if(reloading&&b.hands===1&&availableHands(a)<1)return 'A free hand is required to reload';
 }
 export function publishedCarriedStrikeIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{encounter:CombatEncounterData;round:number;legacyDynamicStrike?:boolean}):string|undefined{
+ if(standaloneExtraPhysicalId(a,w.id)){
+  const pair=standalonePhysicalBinding(a);
+  if(!pair||publishedPhysicalThrowPlacementIssue(a,pair,g.encounter))return 'Unbound additional physical weapon';
+ }
  if(isPublishedPhysicalMeleeId(w.id)){
   const pair=publishedPhysicalThrowBinding(a,w.id);
   if(!pair||publishedPhysicalThrowPlacementIssue(a,pair,g.encounter))return 'Unbound physical melee Strike';
