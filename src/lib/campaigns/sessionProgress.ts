@@ -4,6 +4,7 @@ import type { CharacterNote, ConditionInstance, ConsumableItem, ConversationScen
 import type { SqueezeProgress } from '../rules/exploration/squeeze';
 import type { SimpleHazardState } from '../rules/exploration/hazardState';
 import type { TransactionReceipt } from '../rules/core/transactions';
+import type {SessionTemporaryHpPools} from '../rules/integration/sessionTemporaryHp';
 import type { RestClock } from '../restTracking';
 import type { DowntimeProgress } from '../../components/DowntimeSceneView';
 
@@ -63,6 +64,8 @@ export interface SavedSessionProgress {
   consumablesUsedByPc: Record<string, string[]>;
   lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>;
   partyHp: Record<string, number>;
+  /** Explicit elapsed, source-owned pools only; absent on older saves. */
+  partyTemporaryHp?:SessionTemporaryHpPools;
   partyFocus: Record<string, number>;
   partyCasters?: Record<string, SpellcasterProfile[]>;
   partyDaily?: Record<string, DailyResources>;
