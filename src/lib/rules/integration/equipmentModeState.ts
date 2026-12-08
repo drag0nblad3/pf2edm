@@ -39,21 +39,21 @@ export function ownsGraspingReach(actor:AncestryActor):boolean{
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&
   matchesModeSource(f,GRASPING_REACH_SOURCE));
 }
-function checkedGraspingSelection(actor:AncestryActor):string|undefined{
+export function readGraspingReachSelection(actor:AncestryActor):string|undefined{
  const option=checkedSelfMode(actor,GRASPING_REACH_SOURCE);
  if(option===undefined)return;
  if(!option.startsWith(graspingModePrefix)||!option.slice(graspingModePrefix.length))throw Error('Invalid weapon mode selection');
  return option.slice(graspingModePrefix.length);
 }
 export function graspingReachSelection(actor:AncestryActor):string|undefined{
- try{return checkedGraspingSelection(actor);}catch{return undefined;}
+ try{return readGraspingReachSelection(actor);}catch{return undefined;}
 }
 export function graspingReachActive(actor:AncestryActor,weapon:GraspWeapon):boolean{
  return graspingReachSelection(actor)===weapon.id&&graspingReachWeaponEligible(actor,weapon);
 }
 export function selectGraspingReachWeapon(actor:Combatant,weaponId?:string):Combatant{
  if(!ownsGraspingReach(actor))throw Error('Unowned weapon mode source');
- checkedGraspingSelection(actor);
+ readGraspingReachSelection(actor);
  if(weaponId!==undefined&&!actor.weapons.some(w=>w.id===weaponId&&graspingReachWeaponEligible(actor,w)))throw Error('Invalid selected weapon');
  return {...writeSelfMode(actor,GRASPING_REACH_SOURCE,weaponId===undefined?undefined:graspingModePrefix+weaponId),graspingReachWeaponId:undefined};
 }
@@ -76,18 +76,19 @@ export function agileShieldModeEligible(actor:ShieldModeActor):boolean{
   !!actor.weapons?.some(weaponAttachedToShield)&&!!actor.feats?.some(f=>(f.category==='Class'||f.category==='Archetype')&&
    f.level<=(actor.level??0)&&matchesModeSource(f,AGILE_SHIELD_GRIP_SOURCE));
 }
-function checkedAgileShieldMode(actor:ModeOwner):boolean{
+export function readAgileShieldMode(actor:ModeOwner):boolean{
  const option=checkedSelfMode(actor,AGILE_SHIELD_GRIP_SOURCE);
  if(option===undefined)return false;
  if(option!==agileMode)throw Error('Invalid shield mode selection');
  return true;
 }
 export function agileShieldModeActive(actor:ShieldModeActor):boolean{
- try{return agileShieldModeEligible(actor)&&checkedAgileShieldMode(actor);}catch{return false;}
+ try{return agileShieldModeEligible(actor)&&readAgileShieldMode(actor);}catch{return false;}
 }
-export function toggleAgileShieldMode(actor:Combatant):Combatant{
+export function selectAgileShieldMode(actor:Combatant,active:boolean):Combatant{
  if(!agileShieldModeEligible(actor))throw Error('Agile Shield Grip unavailable');
- return {...writeSelfMode(actor,AGILE_SHIELD_GRIP_SOURCE,checkedAgileShieldMode(actor)?undefined:agileMode),shieldAgileGrip:undefined};
+ readAgileShieldMode(actor);
+ return {...writeSelfMode(actor,AGILE_SHIELD_GRIP_SOURCE,active?agileMode:undefined),shieldAgileGrip:undefined};
 }
 export function clearAgileShieldMode(actor:Combatant):Combatant{
  const present=actor.sourceScopedEffects?.some(e=>e.ownerId===actor.id&&e.sourceId===AGILE_SHIELD_GRIP_SOURCE);
