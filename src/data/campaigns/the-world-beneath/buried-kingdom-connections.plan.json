@@ -1,0 +1,129 @@
+{
+  "status": "design-only",
+  "bridges": [
+    {
+      "id": "bridge.waterways--ossuary",
+      "fromRegion": "waterways",
+      "toRegion": "ossuary",
+      "from": "first-descent.gallery",
+      "to": "ossuary.procession-gate",
+      "bidirectional": true,
+      "condition": "discover dry funeral stair from inspection gallery",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.waterways--drowned-halls",
+      "fromRegion": "waterways",
+      "toRegion": "drowned-halls",
+      "from": "first-descent.spillway",
+      "to": "drowned-halls.spillway-landing",
+      "bidirectional": true,
+      "condition": "stabilize high service path or resolve current traversal",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.rootworks--drowned-halls",
+      "fromRegion": "rootworks",
+      "toRegion": "drowned-halls",
+      "from": "first-descent.deep-gate",
+      "to": "drowned-halls.root-siphon",
+      "bidirectional": true,
+      "condition": "locate high siphon ledge",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.rootworks--iron-roads",
+      "fromRegion": "rootworks",
+      "toRegion": "iron-roads",
+      "from": "first-descent.prospectors",
+      "to": "iron-roads.root-adit",
+      "bidirectional": true,
+      "condition": "map adit; agreement helpful, not mandatory",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.ossuary--drowned-halls",
+      "fromRegion": "ossuary",
+      "toRegion": "drowned-halls",
+      "from": "ossuary.flood-stair",
+      "to": "drowned-halls.flood-stair",
+      "bidirectional": true,
+      "condition": "high stair usable independently of water puzzle",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.drowned-halls--iron-roads",
+      "fromRegion": "drowned-halls",
+      "toRegion": "iron-roads",
+      "from": "drowned-halls.iron-dock",
+      "to": "iron-roads.iron-dock",
+      "bidirectional": true,
+      "condition": "loading ramp",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.gateworks--iron-roads",
+      "fromRegion": "gateworks",
+      "toRegion": "iron-roads",
+      "from": "first-descent.lift",
+      "to": "iron-roads.lift-head",
+      "bidirectional": true,
+      "condition": "repair freight lift; test; opens from both sides",
+      "status": "planned cross-region route"
+    }
+  ],
+  "futureStubs": [
+    {
+      "from": "ossuary.lower-stair",
+      "destinationRegion": "sporewild",
+      "accessible": false,
+      "reason": "destination content not authored yet"
+    },
+    {
+      "from": "ossuary.lower-stair",
+      "destinationRegion": "inverted-keep",
+      "accessible": false,
+      "reason": "destination content not authored yet"
+    },
+    {
+      "from": "ossuary.ancestor-door",
+      "destinationRegion": "memory-vault",
+      "accessible": false,
+      "reason": "destination content not authored yet"
+    },
+    {
+      "from": "drowned-halls.veyr-road",
+      "destinationRegion": "under-veyr",
+      "accessible": false,
+      "reason": "destination content not authored yet"
+    },
+    {
+      "from": "iron-roads.glass-rail",
+      "destinationRegion": "glass-wastes",
+      "accessible": false,
+      "reason": "destination content not authored yet"
+    },
+    {
+      "from": "iron-roads.veyr-junction",
+      "destinationRegion": "under-veyr",
+      "accessible": false,
+      "reason": "destination content not authored yet"
+    },
+    {
+      "from": "iron-roads.station-nine",
+      "destinationRegion": "engineworks",
+      "accessible": false,
+      "reason": "destination content not authored yet"
+    }
+  ],
+  "surfaceAccess": [
+    {
+      "location": "iron-roads.mine-adit",
+      "condition": "clear collapse, establish return route",
+      "status": "planned"
+    }
+  ],
+  "notes": [
+    "Do not register these routes in main. Region bands are not access restrictions."
+  ]
+}
