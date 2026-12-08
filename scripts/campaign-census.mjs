@@ -38,7 +38,7 @@ export function createCampaignSourceReview(archiveSources) {
     return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
   };
 }
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[]}) {
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const evidence = new Map();
@@ -50,6 +50,8 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   const roots = new Map(enemyAudit.roots.map(r=>[r.id,r]));
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
+  const strikeCapability = enemyStrikes ? new Map(enemyStrikes.map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues])) : undefined;
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const add = (where,kind,occurrence,name,sourceId,status,blockers,details={}) => {
     const id = key(where.session,where.nodeId??null,where.ownerId??null,where.level??null,kind,occurrence);
     if (seen.has(id)) throw Error('Duplicate campaign occurrence '+id);
@@ -161,7 +163,14 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(variation?['placement-variation']:[])],
             {abilityType:a.type,ruleSlug:a.ruleSlug??null});
         }
-        for (const [i,w] of arr(enemy.weapons).entries()) add(where,'ability','strike:'+i,w.name,w.equipmentSourceId,'manual',['strike-campaign-route-verification-required'],{abilityType:'strike'});
+        for (const [i,w] of arr(enemy.weapons).entries()) {
+          // Default-on: a placed Strike whose weapon passes every static native
+          // gate runs through the native resolver in an ordinary context.
+          const issues=strikeCapability?.get(key(sn,nodeId,enemy.id,i));
+          if (strikeCapability && !issues) throw Error('Missing strike capability '+key(sn,nodeId,enemy.id,i));
+          add(where,'ability','strike:'+i,w.name,w.equipmentSourceId,issues&&!issues.length?'automated':'manual',
+            issues?issues.map(x=>'strike:'+slug(x)):['strike-campaign-route-verification-required'],{abilityType:'strike'});
+        }
       }
       const hazards=(tiles,origin,flag=null)=>{
         for (const [i,t] of arr(tiles).entries()) if(t.terrain==='hazard'||t.hazardKind) {
@@ -218,6 +227,6 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const implicitClassFeatures=counts(entries.filter(e=>e.implicitClassFeature));
   return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
 }

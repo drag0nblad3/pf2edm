@@ -99,3 +99,21 @@ test('implicit progression edges use source identity, deduplicate exact labels a
  assert.equal(census.registryRootWorklist[0].sourceId,other.id);
  assert.equal(census.entries.filter(e=>e.name==='Deny Advantage').length,1);
 });
+
+test('placed enemy Strikes follow static native capability when supplied',()=>{
+ const enemy={id:'e1',name:'Thug',compendiumId:'npc:thug',abilities:[],weapons:[{name:'Club'},{name:'Barbed Net'}]};
+ const encounter={id:'fight',enemies:[enemy],terrainTiles:[]};
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter}}}];
+ const enemyAudit={roots:[{id:'root',requirements:[]}],placements:[{placement:JSON.stringify([1,'fight','e1']),rootId:'root'}],findings:[]};
+ const inputs={sessions,parties:[],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit,revision:'rev'};
+ const legacy=buildCampaignCensus(inputs);
+ assert.ok(legacy.entries.filter(e=>e.occurrence.startsWith('strike:')).every(e=>e.status==='manual'&&e.blockers.includes('strike-campaign-route-verification-required')));
+ const enemyStrikes=[{session:1,nodeId:'fight',enemyId:'e1',index:0,issues:[]},{session:1,nodeId:'fight',enemyId:'e1',index:1,issues:['On-hit effect not migrated']}];
+ const census=buildCampaignCensus({...inputs,enemyStrikes});
+ const club=census.entries.find(e=>e.occurrence==='strike:0'),net=census.entries.find(e=>e.occurrence==='strike:1');
+ assert.equal(club.status,'automated');
+ assert.deepEqual(club.blockers,[]);
+ assert.equal(net.status,'manual');
+ assert.deepEqual(net.blockers,['strike:on-hit-effect-not-migrated']);
+ assert.throws(()=>buildCampaignCensus({...inputs,enemyStrikes:enemyStrikes.slice(0,1)}),/Missing strike capability/);
+});
