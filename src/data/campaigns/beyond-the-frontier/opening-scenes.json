@@ -178,6 +178,41 @@
           "outcome": "Construction capability access through voluntary agreement."
         }
       ]
+    },
+    {
+      "questId": "mill-race",
+      "hook": "A miller's apprentice is stranded beside a washed-out sluice; the owner asks for help, not a takeover.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "mill-race-1"
+        },
+        {
+          "kind": "combat",
+          "encounterId": "mill-race-2"
+        },
+        {
+          "kind": "skill",
+          "encounterId": "mill-race-3",
+          "skills": [
+            "Athletics",
+            "Crafting",
+            "Survival"
+          ],
+          "success": "Recover apprentice and sluice wheel from a stable approach.",
+          "failure": "Secure an alternate route or enlist local help; damage only from applicable source rules."
+        },
+        {
+          "kind": "decision",
+          "encounterId": "mill-race-4",
+          "choices": [
+            "Restore mill for its owner",
+            "Help rescue and leave restoration to local workers",
+            "Negotiate a grain-processing contract"
+          ],
+          "outcome": "Local goodwill or negotiated mill service; no new settlement-owned farm."
+        }
+      ]
     }
   ]
 }

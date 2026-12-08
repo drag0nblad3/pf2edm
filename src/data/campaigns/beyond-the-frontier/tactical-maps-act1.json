@@ -911,6 +911,186 @@
       "exits": "West return route and east supply road are open.",
       "alternateResolution": "GM-reviewed avoidance, negotiation or retreat; no duplicate XP; only award an equivalent significant accomplishment if eligible.",
       "status": "authored geometry draft, not runtime map"
+    },
+    {
+      "id": "map-mill-race-1",
+      "questId": "mill-race",
+      "encounterId": "mill-race-1",
+      "grid": {
+        "width": 20,
+        "height": 16,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 2,
+          "y": 7
+        },
+        {
+          "x": 2,
+          "y": 8
+        },
+        {
+          "x": 3,
+          "y": 7
+        },
+        {
+          "x": 3,
+          "y": 8
+        }
+      ],
+      "enemySpawns": [
+        {
+          "x": 13,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:rVzdgqUn7slx2WSS",
+          "occurrence": 1
+        },
+        {
+          "x": 14,
+          "y": 11,
+          "compendiumId": "pathfinder-monster-core-2:rVzdgqUn7slx2WSS",
+          "occurrence": 2
+        }
+      ],
+      "terrain": [
+        {
+          "type": "water",
+          "x": 15,
+          "y": 0,
+          "w": 5,
+          "h": 16,
+          "note": "Shallow millrace, depth to be adjudicated with standard water rules"
+        },
+        {
+          "type": "difficult",
+          "x": 12,
+          "y": 1,
+          "w": 3,
+          "h": 14,
+          "note": "Muddy bank"
+        },
+        {
+          "type": "blocking",
+          "x": 7,
+          "y": 3,
+          "w": 3,
+          "h": 4,
+          "note": "Mill wall"
+        },
+        {
+          "type": "cover",
+          "x": 9,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "note": "Sluice timber"
+        },
+        {
+          "type": "elevated",
+          "x": 4,
+          "y": 2,
+          "w": 2,
+          "h": 4,
+          "note": "Dry bank, 5 ft"
+        }
+      ],
+      "objective": "Reach the dry bypass and keep the rescue route clear.",
+      "exits": "West road remains clear; east water route is optional and uses published movement rules.",
+      "alternateResolution": "Safe bypass or rescue with GM-reviewed accomplishment award; no double reward.",
+      "status": "authored geometry draft, not runtime map"
+    },
+    {
+      "id": "map-mill-race-2",
+      "questId": "mill-race",
+      "encounterId": "mill-race-2",
+      "grid": {
+        "width": 22,
+        "height": 18,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 2,
+          "y": 8
+        },
+        {
+          "x": 2,
+          "y": 9
+        },
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 3,
+          "y": 9
+        }
+      ],
+      "enemySpawns": [
+        {
+          "x": 14,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+          "occurrence": 1
+        },
+        {
+          "x": 16,
+          "y": 12,
+          "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+          "occurrence": 2
+        }
+      ],
+      "terrain": [
+        {
+          "type": "water",
+          "x": 12,
+          "y": 1,
+          "w": 9,
+          "h": 16,
+          "note": "Sluice pool; use ordinary swim and aquatic combat rules"
+        },
+        {
+          "type": "elevated",
+          "x": 8,
+          "y": 6,
+          "w": 3,
+          "h": 5,
+          "note": "Dry wheel platform, 5 ft"
+        },
+        {
+          "type": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "note": "Stone support"
+        },
+        {
+          "type": "difficult",
+          "x": 9,
+          "y": 12,
+          "w": 3,
+          "h": 4,
+          "note": "Mud"
+        },
+        {
+          "type": "blocking",
+          "x": 21,
+          "y": 0,
+          "w": 1,
+          "h": 18,
+          "note": "Outer mill wall"
+        }
+      ],
+      "objective": "Recover the wheel from the dry platform and help the apprentice reach safety; do not require killing eels.",
+      "exits": "West road remains clear; east water route is optional and uses published movement rules.",
+      "alternateResolution": "Safe bypass or rescue with GM-reviewed accomplishment award; no double reward.",
+      "status": "authored geometry draft, not runtime map"
     }
   ]
 }
