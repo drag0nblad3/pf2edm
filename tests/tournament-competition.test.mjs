@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { createCompetition, recordResult, groupStandings, finalGroupPairings, rankCircuit, qualifyChampionship, localGroupSchedule } from '../src/lib/campaigns/tournament/competition.mjs';
+import { createCompetition, recordResult, groupStandings, finalGroupPairings, rankCircuit, planChampionshipQualification, completeChampionshipQualification, localGroupSchedule } from '../src/lib/campaigns/tournament/competition.mjs';
 
 function requireCondition(ok, message) { if (!ok) throw new Error(message); }
 
@@ -44,8 +44,14 @@ function testCircuit() {
   results.push({teamId:"b",regionId:"r0",placement:"champion"},{teamId:"c",regionId:"r1",placement:"champion"});
   const ranked=rankCircuit(ids,results,ids);
   checkEqual(ranked.map(r=>[r.teamId,r.points]),[["b",12],["c",12],["a",12],["d",0],["e",0]]);
-  checkEqual(qualifyChampionship(ranked,["e"],{ranked:1,regionalChampions:2,wildcard:1}),[{teamId:"b",route:"ranked"},{teamId:"c",route:"regional-champion"},{teamId:"a",route:"ranked-passdown"},{teamId:"e",route:"wildcard"}]);
-  checkThrows(()=>qualifyChampionship(ranked,["b"],{ranked:1,regionalChampions:2,wildcard:1}));
+  results.push({teamId:"d",regionId:"r0",placement:"participant"},{teamId:"e",regionId:"r1",placement:"participant"});
+  const updated=rankCircuit(ids,results,ids);
+  const plan=planChampionshipQualification(updated,results,{ranked:1,regionalChampions:2,wildcard:1});
+  checkEqual(plan.direct,[{teamId:"b",route:"ranked"},{teamId:"c",route:"regional-champion"}]);
+  checkEqual(plan.wildcardSlots,2);
+  checkEqual(plan.wildcardPool,["a","d","e"]);
+  checkEqual(completeChampionshipQualification(plan,["a","e"]),[{teamId:"b",route:"ranked"},{teamId:"c",route:"regional-champion"},{teamId:"a",route:"wildcard"},{teamId:"e",route:"wildcard"}]);
+  checkThrows(()=>completeChampionshipQualification(plan,["b","e"]));
   checkThrows(()=>rankCircuit(ids,[...results,results[0]]));
   checkThrows(()=>rankCircuit(ids,[...results,{teamId:"d",regionId:"r0",placement:"champion"}]));
 }
