@@ -62,3 +62,15 @@ test('later Starstone puzzle bypasses are Very Hard and the switchyard has a val
   assert.ok(routeSolved(route,['platform','coal_spur','armory_car','signal_gantry','turntable','platform']));
   assert.ok(!routeSolved(route,['platform','coal_spur','armory_car','coal_spur','platform']));
 });
+
+import {puzzleAttemptFlag,puzzleAttemptBudget} from '../src/lib/optionalPuzzleMechanics.ts';
+test('direct mechanism attempts persist independently of the one-time skill bypass',()=>{
+ const id='puz-s2-example',one=puzzleAttemptFlag(id,1),two=puzzleAttemptFlag(id,2),three=puzzleAttemptFlag(id,3);
+ assert.deepEqual(puzzleAttemptBudget(id,undefined,[]),{limit:3,remaining:3,nextFlag:one});
+ const flags=[one,one,'puzzle-bypass-attempt:'+id,'puzzle-bypass-hint:'+id,puzzleAttemptFlag('other',2),puzzleAttemptFlag(id,99),'puzzle-mechanism-attempt:'+id+':02'];
+ assert.deepEqual(puzzleAttemptBudget(id,3,flags),{limit:3,remaining:2,nextFlag:two});
+ assert.deepEqual(puzzleAttemptBudget(id,3,[...flags,three]),{limit:3,remaining:1,nextFlag:two});
+ assert.deepEqual(puzzleAttemptBudget(id,3,[...flags,two,three]),{limit:3,remaining:0,nextFlag:undefined});
+ assert.equal(puzzleAttemptBudget(id,0,[]).remaining,0);
+ assert.equal(puzzleAttemptBudget(id,-1,[]).remaining,0);
+});

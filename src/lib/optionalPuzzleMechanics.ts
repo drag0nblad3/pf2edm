@@ -49,3 +49,19 @@ export function routeSolved(p: Route, path: string[]) {
 export function bypassOutcome(degree: string, hint?: string) {
   return {solved:degree==='success'||degree==='criticalSuccess',hint:degree==='failure'?hint:undefined};
 }
+
+/** Persist direct mechanism attempts in the existing session flag ledger.
+ * Only canonical ordinal flags for this puzzle count; duplicates do not. */
+export function puzzleAttemptFlag(id:string,ordinal:number){return 'puzzle-mechanism-attempt:'+id+':'+ordinal;}
+export function puzzleAttemptBudget(id:string,maximum:number|undefined,flags:readonly string[]){
+ const limit=maximum===undefined?3:Number.isSafeInteger(maximum)&&maximum>=0?maximum:0;
+ const prefix='puzzle-mechanism-attempt:'+id+':';
+ const used=new Set<number>();
+ for(const flag of flags){
+  if(!flag.startsWith(prefix))continue;
+  const raw=flag.slice(prefix.length),ordinal=Number(raw);
+  if(Number.isSafeInteger(ordinal)&&ordinal>=1&&ordinal<=limit&&String(ordinal)===raw)used.add(ordinal);
+ }
+ let next=1;while(used.has(next))next++;
+ return {limit,remaining:limit-used.size,nextFlag:used.size<limit?puzzleAttemptFlag(id,next):undefined};
+}

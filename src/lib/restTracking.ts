@@ -6,6 +6,7 @@
 import type { CharacterSheet, ImportedFeat, RestAvailability, SessionNode } from '../types/pf2e';
 import { ancestryIdentity } from './ancestryFeatSlots';
 import {canUseNaturalMedicine} from './rules/exploration/medicineFeats';
+import {canAttemptSkillAction} from './rules/exploration/skillActionAccess';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 import { isPreparedCaster, isSpontaneousCaster } from './spellcasting';
 
@@ -88,7 +89,7 @@ export function takeShortRest(clock: RestClock, text: string, minutes:1|10=10): 
   return withLog({ ...next, shortRestsToday: next.shortRestsToday + 1 }, 'short', text);
 }
 
-type MedicinePractitioner=Pick<CharacterSheet,'skills'|'feats'>;
+type MedicinePractitioner=Pick<CharacterSheet,'skills'|'feats'>&Partial<Pick<CharacterSheet,'id'|'level'>>;
 function hasMedicineFeat(medic:MedicinePractitioner,name:string):boolean {
   return (medic.feats??[]).some(f=>normalizeRulesName(f.name)===name);
 }
@@ -97,7 +98,7 @@ export function treatWoundsImmunityMinutes(medic:MedicinePractitioner):number {
 }
 export function wardMedicCapacity(medic:MedicinePractitioner):number {
   const rank=medic.skills?.medicine?.profRank??0;
-  if(rank<2)return 0;
+  if(!canAttemptSkillAction(medic,medic.skills?.medicine?.profRank,2))return 0;
   if(rank<4||!hasMedicineFeat(medic,'ward medic'))return 1;
   return rank>=8?8:rank>=6?4:2;
 }

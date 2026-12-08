@@ -13,6 +13,7 @@ import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
 import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
+import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -149,7 +150,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
     const rank = practitioner.skills?.[skill]?.profRank ?? 0;
-    const mod = practitioner.skills?.[skill]?.modifier ?? 0;
+    const mod = explorationSkillModifier(practitioner,skill);
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
