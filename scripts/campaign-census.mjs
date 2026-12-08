@@ -1,4 +1,5 @@
 // Campaign occurrence inventory. This report never authorizes runtime content.
+import {textCoverage} from './owned-text-coverage.mjs';
 const arr = value => Array.isArray(value) ? value : [];
 const key = (...parts) => JSON.stringify(parts);
 const unique = values => [...new Set(values)].sort();
@@ -41,6 +42,7 @@ export function createCampaignSourceReview(archiveSources) {
 export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
+  const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
   const evidence = new Map();
   for (const row of playerReport.rows) {
     const id = row.archiveSource?.id;
@@ -62,7 +64,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   function player(where,kind,occurrence,entry,sourceId,admission,details={}) {
     const row = sourceId ? evidence.get(sourceId) : undefined;
     const valid = row && row.name===entry.name && (kind==='spell' ? row.kind==='spell' : row.kind==='feat'||row.kind==='archive');
-    let status='manual', blockers=[];
+    let status='manual', blockers=[], textGaps;
     if (!sourceId) blockers.push('missing-exact-source-identity');
     else if (!valid) blockers.push('no-matching-player-evidence');
     else if (row.status==='engine'||row.status==='legacy'||row.status==='partial') {
@@ -77,8 +79,11 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         // exact source has a production RuleRegistry handler proven by
         // handler tests plus published samples, and runtime admission runs
         // the whole source. No per-item route review is required.
-        status='automated';
-        blockers=[];
+        // Rule elements are often a partial encoding of the published text:
+        // every mechanical sentence must be claimed by an element.
+        const coverage=textCoverage(ownedSources.get(sourceId));
+        if(coverage.status==='covered'){status='automated';blockers=[];}
+        else{status='partial';blockers=['text-coverage:'+coverage.status];textGaps=coverage.uncovered;}
       }else if(admission.status==='blocked'||admission.status==='implicit-unbound'){
         for(const b of admission.blockers??[])blockers.push('registry:'+b.key+':'+b.code);
       }else if(admission.status==='transitional-override')blockers.push('registry:transitional-override');
@@ -88,7 +93,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     if (status==='automated'&&blockers.length) status='partial';
     add(where,kind,occurrence,entry.name,sourceId,status,blockers,{
       ...(!sourceId&&kind==='spell'?{sourceReview:sourceReview(kind,entry,occurrence.startsWith('ritual:')?'ritual':'spell')}:{}),
-      ...details,registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
+      ...details,...(textGaps?{textGaps}:{}),registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
       evidenceTest:valid?row.review?.test??null:null, ...(kind==='spell'?{rank:entry.rank}:{}),
     });
   }
