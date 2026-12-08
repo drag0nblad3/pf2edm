@@ -1,6 +1,7 @@
 import { basicSaveMultiplier, scaleDamage } from './rules/resolution/damage';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
 import { matchesAncestryFeat } from './ancestryFeatSlots';
+import {ownedVitalityDiceSize} from './rules/imports/runtimeModifiers';
 /** Sorcerous Potency: class-features:yBvGqA6Edp6ImaR3, class edge i4R73.
  * Only a verified spell-slot cast, never cantrips, focus, staff or innate.
  * Apply to initial damage/healing before degree scaling, once per recipient. */
@@ -45,13 +46,19 @@ export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:numbe
  * spell's d8s with d10s at every rank and action cost. Only an acquired,
  * level-eligible main-class feat participates; archetype acquisition is a
  * separate contract. Neither feat changes the two-action flat bonus. */
-export function vitalSpellDice(actor:Pick<Combatant,'side'|'className'|'level'|'feats'>,name:string,rank:number):string{
+export function vitalSpellDice(actor:Pick<Combatant,'side'|'className'|'level'|'feats'>&Partial<Pick<Combatant,'id'>>,name:string,rank:number):string{
  const spell=name.trim().toLowerCase();
  if(!Number.isSafeInteger(rank)||rank<1||rank>10||!['heal','harm','lay on hands'].includes(spell))throw Error('Invalid vitality spell dice');
  if(spell==='lay on hands')return rank+'d6';
  const required=spell==='heal'?'healing hands':'harming hands';
- const acquired=actor.side==='pc'&&actor.className?.trim().toLowerCase()==='cleric'&&actor.level>=1&&
-  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===required&&Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=actor.level);
+ if(actor.side!=='pc')return rank+'d8';
+ const automatic=ownedVitalityDiceSize({...actor,id:actor.id??'vitality-dice-caster'},spell as 'heal'|'harm');
+ if(automatic.sides!==undefined)return rank+'d'+automatic.sides;
+ if(automatic.issues.some(i=>i.code==='conflicting-dice-overrides'))return rank+'d8';
+ // Compatibility for old main-class sheets without source IDs only.
+ // An explicitly linked but rejected source cannot take the fallback.
+ const acquired=actor.className?.trim().toLowerCase()==='cleric'&&actor.level>=1&&
+  !!actor.feats?.some(f=>!f.sourceLink&&!f.publishedFeatSourceId&&!f.id?.startsWith('feats:')&&f.category==='Class'&&f.name.trim().toLowerCase()===required&&Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=actor.level);
  return rank+(acquired?'d10':'d8');
 }
 /** Player Core 2nd-level Panic the Dead. Mindless undead can be affected;
