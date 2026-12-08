@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import catalog from '../src/data/compendium/runtime-monster-reload.json';
+import pairs from '../src/data/compendium/runtime-monster-physical-modes.json';
 import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
 import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,representedOptionalGrip,sharedPhysicalWeaponModes,recoverTraitOnlyThrownStrikes} from '../scripts/primitive-reload-stock-wiring.mjs';
 import {traitOnlyThrownRange} from '../scripts/build-pf2e-bestiary.mjs';
@@ -23,7 +24,7 @@ const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
 const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
-assert.equal(cases.length,21);
+assert.equal(cases.length,29);
 // Exact alias with independently represented optional grip rule pair.
 const abbot=roots.find(r=>r.id==='pathfinder-npc-core:oAKCSQ9z2bLTO9sr');assert.ok(abbot);
 const cane=abbot.items.find(i=>i.sourceId==='i8T4igNA9npQP3pv');
@@ -53,7 +54,7 @@ const recoveredByPack={};
 for(const row of recoveredCohort){
  const pack=row.parentId.split(':')[0];recoveredByPack[pack]=(recoveredByPack[pack]??0)+1;
  const runtime=lookupCreature(row.parentId);assert.ok(runtime);
- assert.equal(runtime.strikes.some(s=>s.id===row.strike.id),['8qgPSrq5yQ1u9viJ','6sHclJAOjSOIHd1o'].includes(row.strike.id),row.strikeId);
+ assert.equal(runtime.strikes.some(s=>s.id===row.strike.id),pairs.records.some(p=>p.parentId===row.parentId&&p.thrown.id===row.strike.id),row.strikeId);
  assert.equal(row.strike.isRanged,true);assert.ok(row.strike.rangeIncrementFt>0);
  assert.equal(row.productionActivated,false);
 }
@@ -79,7 +80,7 @@ for(const profile of cases){
   assert.equal(v.system.equipped.carryType,item.initialHands?'held':'worn');
   assert.equal(v.system.usage.value,item.hands===2?'held-in-two-hands':'held-in-one-hand');
   const matches=physicalStrikeCandidates(root,v).map(i=>i.sourceId);
-  if(matches.length===2){assert.ok(['WOzz2GaTFiLGMKlV','nFYahNWZUkU0gnJ9'].includes(item.strikeId));assert.ok(matches.includes(item.strikeId));}
+  if(matches.length===2){assert.ok(pairs.records.some(p=>p.parentId===parentId&&p.itemId===item.itemId&&p.melee.id===item.strikeId));assert.ok(matches.includes(item.strikeId));}
   else assert.deepEqual(matches,[item.strikeId]);
  }
  const review=reviewReloadInventory(root,candidate,strikeCounts);
@@ -185,6 +186,6 @@ for(const profile of cases){
  assert.equal(publishedReloadHistoryIssue(snapshot,encounter,geometry.strike.round),undefined);
  verified.push({parentId,weaponId,needsStow,hands});
 }
-assert.equal(gripVerified.length,3);
+assert.equal(gripVerified.length,4);
 console.log('PUBLISHED_OPTIONAL_GRIP_EXECUTION '+JSON.stringify(gripVerified));
 console.log('PUBLISHED_STOWED_RELOAD_EXECUTION '+JSON.stringify({count:verified.length,verified,scope:'Source-acquired grip; paid draw/stow/Strike/Reload, stock and receipt consistency, no complete creature promotion'}));
