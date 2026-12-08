@@ -2,8 +2,9 @@ import type { DegreeOfSuccess,SaveKey,SkillKey } from '../../../types/pf2e';
 import type { RuleContext,RuleIssue,RuleElement,RuleSource } from '../core/contracts';
 import { isPredicate } from '../core/predicates';
 import { applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
-import { resolveInheritedStatistic,sourceRecords,combatFeatCatalog,newCombatFlatRuleIds,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
+import { resolveInheritedStatistic,sourceRecords,combatFeatCatalog,collectDefaultCombatSources,newCombatFlatRuleIds,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
+import {SAVE_EFFECT_TRAITS} from './ownedRuleAdmission';
 import { effectTraitScope } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
@@ -41,19 +42,20 @@ export const reviewedDegreeIds:ReadonlySet<string>=new Set([
 
 type DegreeScope={selector:SaveKey|SkillKey|'attack';selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
 function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- return {kind:'save',selector:save,selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'])};
+ return {kind:'save',selector:save,selectors:['saving-throw',save],...effectTraitScope(traits,SAVE_EFFECT_TRAITS)};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the
  * creature's static saving throw DC or a damage type inferred from text. */
 export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
  const scope=saveScope(save,traits);
+ const automatic=only?{catalog:combatFeatCatalog,ruleIds:new Set([...saveModifierIds].filter(id=>only.has(id))),issues:[]}:collectDefaultCombatSources(owner,saveModifierIds);
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,
    activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,
-   ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,allowDisplayLabel:true,requireCompendiumId:true,
- },0,[],combatFeatCatalog);
- return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
+   ruleIds:automatic.ruleIds,allowDisplayLabel:true,requireCompendiumId:true,
+ },0,[],automatic.catalog);
+ return {candidates:result.trace.map(t=>t.modifier),issues:[...automatic.issues,...result.issues]};
 }
 
 const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
