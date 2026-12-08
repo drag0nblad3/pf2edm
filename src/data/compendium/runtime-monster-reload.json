@@ -760,6 +760,44 @@
           "initialHands": 0
         }
       ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:8ZkfzgUmN06j4jIu",
+      "weaponId": "DqrzxTMw3ai7vzLf",
+      "carriedId": "Hhu2PjOqwyGDP0pz",
+      "ammoId": "dDPa6XmGhvlcxvNz",
+      "quantity": 10,
+      "hands": 2,
+      "shield": {
+        "itemId": "24SVCFRiw2TzBXhL",
+        "name": "Wooden Shield",
+        "acBonus": 2,
+        "hardness": 3,
+        "maxHp": 12,
+        "currentHp": 12,
+        "brokenThreshold": 6,
+        "initialHands": 1
+      },
+      "physicalItems": [
+        {
+          "itemId": "24SVCFRiw2TzBXhL",
+          "strikeId": null,
+          "hands": 1,
+          "initialHands": 1
+        },
+        {
+          "itemId": "3cJg9vZ2XrVsfSd0",
+          "strikeId": "WHitVgKt7gmUjjtV",
+          "hands": 1,
+          "initialHands": 0
+        },
+        {
+          "itemId": "Hhu2PjOqwyGDP0pz",
+          "strikeId": "DqrzxTMw3ai7vzLf",
+          "hands": 2,
+          "initialHands": 0
+        }
+      ]
     }
   ]
 }
