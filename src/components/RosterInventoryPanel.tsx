@@ -10,6 +10,7 @@ import {
   setInventoryItemInvested,
 } from '../lib/inventoryState';
 import { formatMod } from '../lib/pf2eRules';
+import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
 import { ownedWornItemSources } from '../lib/rules/imports/wornItemModifiers';
 import { AddInventoryGearForm, InventoryRulesFooter } from './RosterInventoryExtras';
 import { RosterInventoryFacts } from './RosterCharacterFacts';
@@ -246,7 +247,9 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             const canWear = item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot);
             const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);
             const linked = Boolean(item.linkedWeaponId || item.linkedShield || item.linkedConsumableId);
-            const isWeaponTwoHandOption = item.category === 'weapon' && (item.hands === 1 || item.hands === 2);
+            const linkedWeapon = selected.weapons.find(w=>w.id===item.linkedWeaponId);
+            const grip = linkedWeapon && weaponGripTraits(linkedWeapon);
+            const isWeaponTwoHandOption = Boolean(linkedWeapon && weaponHands(linkedWeapon)===1 && (grip?.twoHand || grip?.fatalAim));
 
             return (
               <div

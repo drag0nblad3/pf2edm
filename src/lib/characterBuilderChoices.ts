@@ -251,3 +251,15 @@ export function validateBuilderSkillChoices(draft: CharacterBuilderDraft, locked
   if (chosen.length !== required) return 'Choose '+required+' free trained skills ('+chosen.length+' selected).';
   return undefined;
 }
+
+export const SPELL_PICK_ROWS = [
+  { rank: 0, field: 'selectedCantrips', pool: 'cantrips', max: 5 },
+  { rank: 1, field: 'selectedRank1Spells', pool: 'rank1', max: 4 },
+  { rank: 2, field: 'selectedRank2Spells', pool: 'rank2', max: 3 },
+  { rank: 3, field: 'selectedRank3Spells', pool: 'rank3', max: 3 },
+  { rank: 4, field: 'selectedRank4Spells', pool: null, max: 3 },
+  { rank: 5, field: 'selectedRank5Spells', pool: null, max: 3 },
+] as const;
+
+export const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
+

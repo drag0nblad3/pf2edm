@@ -1,7 +1,7 @@
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
-import { validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
+import { SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -67,17 +67,6 @@ import { auditGeneralFeatSlots, generalSkillFeatIdentity, REVIEWED_GENERAL_FEATS
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
 import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
-
-const SPELL_PICK_ROWS = [
-  { rank: 0, field: 'selectedCantrips', pool: 'cantrips', max: 5 },
-  { rank: 1, field: 'selectedRank1Spells', pool: 'rank1', max: 4 },
-  { rank: 2, field: 'selectedRank2Spells', pool: 'rank2', max: 3 },
-  { rank: 3, field: 'selectedRank3Spells', pool: 'rank3', max: 3 },
-  { rank: 4, field: 'selectedRank4Spells', pool: null, max: 3 },
-  { rank: 5, field: 'selectedRank5Spells', pool: null, max: 3 },
-] as const;
-
-const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
