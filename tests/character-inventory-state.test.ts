@@ -260,3 +260,11 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   assert.deepEqual(ensureCharacterInventory(pc).filter(i=>i.name==='Audit Rope').map(i=>[i.id,i.quantity]),[[ropes[1].id,5]]);
   assert.equal(setInventoryItemInvested(pc,ropes[1].id,true).ok,false);
 }
+
+{
+  const pc = buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'greatsword',secondaryWeaponId:'',shieldId:'none'});
+  const item = ensureCharacterInventory(pc).find(i=>i.linkedWeaponId==='wpn-b-greatsword');
+  assert.ok(item);
+  assert.equal(setInventoryItemCarryState(pc,item.id,'held',1).ok,false);
+  assert.equal(setInventoryItemCarryState(pc,item.id,'held',0).ok,false);
+}

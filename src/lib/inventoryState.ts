@@ -1,4 +1,5 @@
 import { equipmentUnitPrice, lookupEquipmentByName } from './equipmentCompendium';
+import { weaponHands, weaponGripTraits } from './playerEquipmentRules';
 import {
   ownedWornItemSources,
   reviewedInvestmentUsage,
@@ -138,6 +139,14 @@ export function setInventoryItemCarryState(
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
 
   const desiredHands = nextHands ?? target.hands ?? 1;
+  if (nextState === 'held') {
+    const weapon = sheet.weapons.find(w => w.id === target.linkedWeaponId);
+    if (weapon) {
+      const minimum = weaponHands(weapon), grip = weaponGripTraits(weapon);
+      if (desiredHands < minimum || desiredHands > minimum && !(minimum===1 && (grip.twoHand || grip.fatalAim))) return {ok:false,reason:'That grip is not supported by this weapon.'};
+    } else if (target.linkedShield && desiredHands !== 1) return {ok:false,reason:'A shield requires one hand.'};
+    else if (!target.linkedShield && !weapon && desiredHands === 0) return {ok:false,reason:'A held item requires a hand.'};
+  }
   if (nextState === 'held' && desiredHands > 0) {
     const otherHeldHands = items
       .filter((i) => i.id !== itemId && i.carryState === 'held')
