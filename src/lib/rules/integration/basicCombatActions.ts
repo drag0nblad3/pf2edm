@@ -11,6 +11,7 @@ import { BOSUN_COMMAND } from './bosunCommand';
 import { PACK_SEEK } from './packAnimalSeek';
 import { MORAY_PHARYNGEAL_JAWS } from './morayJaws';
 import { WOLF_WORRY, MIST_CONSTRICT } from './monsterConstrict';
+import { IMPROVED_GRAB } from './strikeFollowupDefinitions';
 import { MONSTER_GRAB } from './monsterGrab';
 import { WOLF_KNOCKDOWN } from './packAnimals';
 import { ASTRAL_POUNCE } from './astralPounce';
@@ -38,7 +39,7 @@ export { initialCombatantSnapshot, updateLegacyCombatants } from './basicCombatS
 export { DEVOTED_GUARDIAN, RAISE_SHIELD, STAND, STEP, STRIDE, FLY, CRAWL, DUELING_PARRY, TWIN_PARRY, fighterShieldGripRequest, pointBlankStanceRequest, duelingParryRequest, twinParryRequest } from './basicCombatRegistry';
 
 const resolver=createResolver();
-const ownership = new Map([...publishedReloadDefinitions.map(d=>[d.id,'resolver' as const] as const),...classStanceActionIds.map(id=>[id,'resolver' as const] as const),...ancestryActionIds.map(id=>[id,'resolver' as const] as const),[HUNTERS_AIM,'resolver' as const],[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[POINT_BLANK_STANCE,'resolver' as const],[EVERSTAND_STANCE,'resolver' as const],[AGILE_SHIELD_GRIP,'resolver' as const],[DEVOTED_GUARDIAN,'resolver' as const],[LIGHTNING_SWAP,'resolver' as const],[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[ASSISTING_SHOT,'resolver' as const],[COMBAT_GRAB,'resolver' as const],[COMBAT_ASSESSMENT,'resolver' as const],[UNITED_ASSAULT,'resolver' as const],[BRUTISH_SHOVE,'resolver' as const],[DRAGGING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[TWIN_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[WOLF_WORRY,'resolver' as const],[MORAY_PHARYNGEAL_JAWS,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[TUMBLE,'resolver' as const],[CLIMB,'resolver' as const],[SNEAK,'resolver' as const],[LEAP,'resolver' as const],[QUICK_JUMP,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([...publishedReloadDefinitions.map(d=>[d.id,'resolver' as const] as const),...classStanceActionIds.map(id=>[id,'resolver' as const] as const),...ancestryActionIds.map(id=>[id,'resolver' as const] as const),[HUNTERS_AIM,'resolver' as const],[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[POINT_BLANK_STANCE,'resolver' as const],[EVERSTAND_STANCE,'resolver' as const],[AGILE_SHIELD_GRIP,'resolver' as const],[DEVOTED_GUARDIAN,'resolver' as const],[LIGHTNING_SWAP,'resolver' as const],[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[ASSISTING_SHOT,'resolver' as const],[COMBAT_GRAB,'resolver' as const],[COMBAT_ASSESSMENT,'resolver' as const],[UNITED_ASSAULT,'resolver' as const],[BRUTISH_SHOVE,'resolver' as const],[DRAGGING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[TWIN_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[IMPROVED_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[WOLF_WORRY,'resolver' as const],[MORAY_PHARYNGEAL_JAWS,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[TUMBLE,'resolver' as const],[CLIMB,'resolver' as const],[SNEAK,'resolver' as const],[LEAP,'resolver' as const],[QUICK_JUMP,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function devotedGuardianRequest(id:string,actorId:string,targetId:string):ActionRequest{
  return {id,actorId,actionId:DEVOTED_GUARDIAN,targetIds:[targetId]};
@@ -52,10 +53,25 @@ export function standRequest(id:string,actorId:string):ActionRequest{
 export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number,path?:readonly string[],assured=false):ActionRequest{
   return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='crawl'?CRAWL:mode==='tumble'?TUMBLE:mode==='climb'?CLIMB:mode==='sneak'?SNEAK:mode==='leap'?LEAP:mode==='quick_jump'?QUICK_JUMP:STRIDE,targetIds:[],choices:{x,y,...(path?{path:[...path]}:{}),...(assured?{assured:true}:{})}};
 }
+/** A zero-cost triggered action may not trust a mutable last-hit flag alone. */
+export function immediateNativeFollowupHit(snapshot:CombatantSnapshot){
+ const r=snapshot.receipts.at(-1);
+ if(snapshot.pending||!r||r.revision!==snapshot.revision||r.status!=='completed'||r.request.actionId!==STRIKE||r.request.targetIds.length!==1)return;
+ const {actorId,targetIds,choices,id}=r.request,targetId=targetIds[0],weaponId=choices?.weaponId;
+ if(typeof weaponId!=='string')return;
+ const a=snapshot.state.find(c=>c.id===actorId);
+ if(a?.side!=='enemy'||a.lastStrikeHit?.targetId!==targetId||a.lastStrikeHit.weaponId!==weaponId)return;
+ const checks=r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId);
+ const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&v.actionId===STRIKE);
+ if(checks.length!==1||hits.length!==1)return;
+ const c=checks[0].data,h=hits[0];
+ if(c.ordinary!==true||c.hit!==true||c.weaponId!==weaponId||c.targetId!==targetId||!['success','criticalSuccess'].includes(String(c.degree))||h.data.degree!==c.degree||h.data.weaponId!==weaponId||h.targetIds.length!==1||h.targetIds[0]!==targetId||h.data.natural!==c.nat||h.data.total!==c.total)return;
+ return {actorId,targetId,weaponId,receiptId:id};
+}
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
  const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap}}:{})};
+ return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,immediateFollowupHit:actionId===IMPROVED_GRAB?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);

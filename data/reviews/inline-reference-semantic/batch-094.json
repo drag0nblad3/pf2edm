@@ -1,0 +1,996 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        42219,
+        42224
+      ],
+      [
+        42226,
+        42228
+      ],
+      [
+        42239,
+        42240
+      ],
+      [
+        42241,
+        42246
+      ],
+      [
+        42250,
+        42251
+      ],
+      [
+        42252,
+        42255
+      ],
+      [
+        42256,
+        42257
+      ],
+      [
+        42282,
+        42284
+      ],
+      [
+        42285,
+        42286
+      ],
+      [
+        42287,
+        42288
+      ],
+      [
+        42293,
+        42295
+      ],
+      [
+        42296,
+        42302
+      ],
+      [
+        42309,
+        42314
+      ],
+      [
+        42316,
+        42317
+      ],
+      [
+        42321,
+        42322
+      ],
+      [
+        42330,
+        42331
+      ],
+      [
+        42353,
+        42354
+      ],
+      [
+        42375,
+        42377
+      ],
+      [
+        42379,
+        42380
+      ],
+      [
+        42385,
+        42388
+      ],
+      [
+        42429,
+        42433
+      ],
+      [
+        42434,
+        42435
+      ],
+      [
+        42437,
+        42441
+      ],
+      [
+        42442,
+        42443
+      ],
+      [
+        42446,
+        42447
+      ],
+      [
+        42451,
+        42456
+      ],
+      [
+        42463,
+        42464
+      ],
+      [
+        42468,
+        42469
+      ],
+      [
+        42485,
+        42486
+      ],
+      [
+        42488,
+        42490
+      ],
+      [
+        42496,
+        42499
+      ],
+      [
+        42534,
+        42536
+      ],
+      [
+        42537,
+        42538
+      ],
+      [
+        42543,
+        42550
+      ],
+      [
+        42570,
+        42576
+      ],
+      [
+        42578,
+        42584
+      ],
+      [
+        42586,
+        42593
+      ],
+      [
+        42602,
+        42605
+      ],
+      [
+        42606,
+        42608
+      ],
+      [
+        42612,
+        42614
+      ],
+      [
+        42615,
+        42617
+      ],
+      [
+        42629,
+        42630
+      ],
+      [
+        42633,
+        42635
+      ],
+      [
+        42639,
+        42640
+      ],
+      [
+        42650,
+        42652
+      ],
+      [
+        42660,
+        42663
+      ],
+      [
+        42668,
+        42672
+      ]
+    ],
+    "occurrences": 120,
+    "lowOccurrences": 0,
+    "definitions": 68,
+    "groupManifestSha256": "08a6c71c5743c7ef61338f9762734c5d8249de88695ce2ca23be46b4a48d69ca"
+  },
+  "decisions": [
+    [
+      [
+        42219
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.branch",
+      "Critical failure increases frightened by one capped4; double damage and healing half damage dealt."
+    ],
+    [
+      [
+        42220
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Success Off-Guard until target next turn start."
+    ],
+    [
+      [
+        42221
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure off-guard duration, if multiple failed targets Stupefied1 for duration."
+    ],
+    [
+      [
+        42222,
+        42223
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure adds Enfeebled1 and Clumsy1 only to creatures made Stupefied1 by this spell."
+    ],
+    [
+      [
+        42226
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Success foe Slowed1 round, other target unaffected."
+    ],
+    [
+      [
+        42227
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Failure other target Quickened round extra Step/Stride/Strike only; foe Slowed1 three rounds."
+    ],
+    [
+      [
+        42239
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Child Resistance physical except adamantine scales5/10/15/20 at ranks4/6/8/10; parent loses one minute per physical hit, not duplicate resistance."
+    ],
+    [
+      [
+        42241
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Ritual crit failure living creatures in area Sickened2 cannot reduce24h."
+    ],
+    [
+      [
+        42242
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Start turn nindoru fiends and undead in bloom Sickened1 unless Fort succeeds; living non-nindoru ground-standing healing and speed branch separate."
+    ],
+    [
+      [
+        42243
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Child +5 status land-speed only versus parent Speed wording; parent eligible start-turn creature, next-turn end and healing remain distinct. Resolve selector scope before binding."
+    ],
+    [
+      [
+        42244,
+        42245
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.heightening",
+      "Heightened7/10 bloom restores1d8/1d10 and replaces Sickened magnitude with2/3 respectively."
+    ],
+    [
+      [
+        42250
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise / composition.source-reference",
+      "Child Sense greater-darkvision matches parent's greater darkvision benefit; parent target and expiry control."
+    ],
+    [
+      [
+        42252
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.event-trigger",
+      "Thrall Charge replaces commanded one Strike with two distinct targets within10ft; defer MAP."
+    ],
+    [
+      [
+        42253,
+        42254
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Hit thrall strike Fort failure grabbed round, critical failure restrained instead; Escape spell DC not automatic."
+    ],
+    [
+      [
+        42256
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "First selecting feather appearance counts as disguise setup for Impersonate with mythic proficiency."
+    ],
+    [
+      [
+        42282
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.transform",
+      "Glass form target concealed, no scent or bleeding; resistances, weaknesses and duration reduction separate."
+    ],
+    [
+      [
+        42283
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Child resistance acid/cold/electricity/piercing and weakness sonic/bludgeoning match rank4 magnitude5 and +5 per two ranks. Parent scent, bleed, concealment, Shatter and depletion rules remain."
+    ],
+    [
+      [
+        42285
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Opposite sides of veil concealed, no movement/attack obstruction; leaving veil ends spell."
+    ],
+    [
+      [
+        42287
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / sense.precise-imprecise",
+      "Rune creates clairvoyance sensor within caster line of sight, not separate cast."
+    ],
+    [
+      [
+        42293,
+        42294
+      ],
+      "mechanical-constraint",
+      "condition.suppress / vitality.healing",
+      "Rebuke Death healing that removes Dying does not increase Wounded; preserve per-action target count and healing."
+    ],
+    [
+      [
+        42296
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure Drained1 plus Enfeebled2 minute and movement Will checks round."
+    ],
+    [
+      [
+        42297
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure permanent Drained2 and Enfeebled2 instead of base failure values/duration."
+    ],
+    [
+      [
+        42298
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Sound Body is example of magic that can remove permanent conditions, not an extra cast or exclusive removal requirement."
+    ],
+    [
+      [
+        42299
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure Stunned1 with double damage."
+    ],
+    [
+      [
+        42300
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Next Refocus permits Recall Knowledge check about affected creature to recall further information."
+    ],
+    [
+      [
+        42301
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed save Dazzled round, crit failure four rounds."
+    ],
+    [
+      [
+        42309,
+        42310
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Wild Feast ritual success -2 status to Command an Animal and Demoralize animal/fungus/plant creatures; attitude rule and pet exemptions separate."
+    ],
+    [
+      [
+        42311
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Fog mutual concealment across boundary and inside; living damage and caster exception separately."
+    ],
+    [
+      [
+        42312
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / damage.iwr",
+      "Child +1 circumstance AC and alternative resistance10 toggle corroborate parent options. Parent zone, qualifying damage, one-hit resistance, free/reaction costs and immunity must be enforced, not persistent toggle."
+    ],
+    [
+      [
+        42313
+      ],
+      "corroborating-rule-reference",
+      "vitality.healing / composition.source-reference",
+      "Child ChoiceSet rank and TempHP2 times rank match caster benefit; parent willing nondamaged ally spell trigger, divided ally pool and minute expiry remain."
+    ],
+    [
+      [
+        42316
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Marked target fatigued and cannot reduce normally; direction sensing same plane separately."
+    ],
+    [
+      [
+        42321
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.event-trigger",
+      "Child resistance all damage equal actor level corroborates triggering damage reduction; parent teleport, available space and one triggering damage event govern."
+    ],
+    [
+      [
+        42330
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed basic Will Stupefied1 round; only witnessing unique anathema allows casting, immunity minute."
+    ],
+    [
+      [
+        42353
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Child prose says undead within area of light, parent bright light only; TokenLight implements illumination but not reservoir increments, damage or dismissal. Resolve zone scope and lifecycle."
+    ],
+    [
+      [
+        42375,
+        42376
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.predicate",
+      "Familiar swarm form immune to prone and restrained, not caster or outside form."
+    ],
+    [
+      [
+        42379
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint / composition.source-reference",
+      "Child BaseSpeed fly max20 or land Speed matches spell. Parent duration including rank7 hour retained."
+    ],
+    [
+      [
+        42385
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / composition.branch",
+      "Child RollTwice lower Arcana/Occultism/Society/Lore corroborates success misfortune. Parent ten minutes and mixed true/false knowledge not supplied by child."
+    ],
+    [
+      [
+        42386
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / composition.branch",
+      "Child RollTwice lower and critical-failure choice for Recall Knowledge degree worse match failure family; parent permanent expiry and mixed knowledge separate."
+    ],
+    [
+      [
+        42387
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.choice",
+      "Child selected owned armor/shield/weapon material options with rank8 gate corroborate transformation; parent non-equipment target possibility, Hardness and temporary market value restrictions retained."
+    ],
+    [
+      [
+        42429,
+        42430
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.branch",
+      "Failure and crit failure must Drop Prone first action next turn, crit doubles damage and prevents Stand."
+    ],
+    [
+      [
+        42431
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.branch",
+      "Crit failure cannot Stand during next turn."
+    ],
+    [
+      [
+        42432
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Success half damage and Fascinated with caster round."
+    ],
+    [
+      [
+        42434
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure knocks prone; undead and nindoru full damage branch."
+    ],
+    [
+      [
+        42437
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Bird area mutual concealment, enter/end-turn piercing separately."
+    ],
+    [
+      [
+        42438
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed ritual caster Fatigued at ritual end."
+    ],
+    [
+      [
+        42439
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Failure terrain difficult and starts turn inside Slowed1."
+    ],
+    [
+      [
+        42440
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure also Restrained, Escape spell DC removes."
+    ],
+    [
+      [
+        42442
+      ],
+      "corroborating-rule-reference",
+      "composition.zone / composition.source-reference",
+      "Child Aura15ft affects allies via Protector's Sphere effect, corroborates protective aura; parent caster resistance3 plus heightening and membership/expiry must be preserved."
+    ],
+    [
+      [
+        42446
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.resource-cost",
+      "Holy Cascade amplifies vial of holy water, retain material requirement and spell-specific burst damage rather than ordinary thrown-item damage."
+    ],
+    [
+      [
+        42451,
+        42452
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Low gravity doubles Long Jump/Leap distance capped Speed; High Jump uses Long Jump calculation without doubling."
+    ],
+    [
+      [
+        42453
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "High gravity branch self Encumbered."
+    ],
+    [
+      [
+        42454
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "High gravity +2 status saves/DCs against being knocked prone or forced movement, not Prone application."
+    ],
+    [
+      [
+        42455
+      ],
+      "corroborating-rule-reference",
+      "condition.apply / effect.check-modifier",
+      "Child in-memory Encumbered and +2 status scoped saving-throw modifier corroborate high gravity branch; parent DCs, forced movement, jumps and falling damage separately."
+    ],
+    [
+      [
+        42463
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Success Enfeebled1 minute."
+    ],
+    [
+      [
+        42468
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Quickened round extra Strike/Step/Stride; significant-foe crit by target or ally20ft adds recipient and extends round, streak ends on round without crit."
+    ],
+    [
+      [
+        42485
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Child +2 circumstance Diplomacy with dragon trait and area predicate corroborates ten-minute benefit; retain GM dragon-aligned eligibility and original casting area; no extra enemy save."
+    ],
+    [
+      [
+        42488,
+        42489
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure Frightened3 and Fleeing round."
+    ],
+    [
+      [
+        42496
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / composition.predicate",
+      "Child AdjustDegreeOfSuccess one better versus inhaled poison/disease matches benefit; parent aware exposure and air breathing requirements remain."
+    ],
+    [
+      [
+        42497
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.event-trigger",
+      "Child selected triggering acid/cold/electricity/fire/sonic resistance corroborates adaptive protection; parent timing after initial damage, heightening and expiry remain."
+    ],
+    [
+      [
+        42498
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / composition.event-trigger",
+      "Child +1 status save (+2 rank8) and failure/success degree shifts corroborate parent; retain single triggering roll, unreducible critical failure and refund if no both critical branches."
+    ],
+    [
+      [
+        42534,
+        42535
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Illusory Disguise shared targets and Heartbond magically bonded creatures illustrate eligible magical connections; no grant or invocation of either."
+    ],
+    [
+      [
+        42537
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Grant Overload Vision reaction; use ends spell."
+    ],
+    [
+      [
+        42543,
+        42544,
+        42545
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Success Frightened1 half damage; failure Frightened2 full damage and cannot move closer to allies; crit Confused until no longer frightened, double damage."
+    ],
+    [
+      [
+        42546
+      ],
+      "corroborating-rule-reference",
+      "vitality.healing / composition.choice",
+      "Child TempHP badge value corroborates ally thematic action; parent adjacent recipient, 4d4 and heightened value, one-round duration and first Sustain each round control."
+    ],
+    [
+      [
+        42547,
+        42548
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Villain thematic action adjacent target failed Will Off-Guard or Slowed1 on crit failure until caster next turn end."
+    ],
+    [
+      [
+        42549
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "First gain persistent bleed per round while marked triggers immediate slashing equal to bleed amount, not new persistent damage."
+    ],
+    [
+      [
+        42570
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure also Stunned3."
+    ],
+    [
+      [
+        42571
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Honeyed Words +4 status Lie and deception against truth discernment, level even untrained; preserve implausibility adjustment."
+    ],
+    [
+      [
+        42572
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Child +4 status Lie and level proficiency corroborate parent; parent truth discernment and implausibility adjustments are not provided by child."
+    ],
+    [
+      [
+        42573
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Dust Storm obscures vision as Mist, plus unbreathable air and enter/start-turn slashing; not separate cast."
+    ],
+    [
+      [
+        42574
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Downpour mutual concealment, fire resistance10 inside and water weakness trigger separately."
+    ],
+    [
+      [
+        42575
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Child fire resistance formula2+2 times rank matches base10 and +2 per rank; parent zone entry/exit, concealment and water weakness separate."
+    ],
+    [
+      [
+        42578
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Enemies in area Frightened1 floor1 for spell duration."
+    ],
+    [
+      [
+        42579
+      ],
+      "corroborating-rule-reference",
+      "composition.zone / composition.source-reference",
+      "Child enemy-enter Aura30ft corroborates fear area; parent frightened floor1 and zone lifecycle remain separate."
+    ],
+    [
+      [
+        42580,
+        42581
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Unfriendly instead of Indifferent illustrates general one-step attitude worsening, not fixed attitude assignment; success social misfortune and duration separate."
+    ],
+    [
+      [
+        42582,
+        42583
+      ],
+      "corroborating-rule-reference",
+      "composition.check-adjustment / composition.branch",
+      "Both child RollTwice lower Deception/Diplomacy/Intimidation/Performance match respective success and failure branches. Parent ten minutes versus permanent, and one/two-step initial attitude change remain."
+    ],
+    [
+      [
+        42586
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Dinosaur attacks Strength-based for Enfeebled penalty; no condition application."
+    ],
+    [
+      [
+        42587,
+        42588,
+        42589,
+        42590,
+        42591,
+        42592
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.choice",
+      "Choose one dinosaur form's specific speeds, reach and unarmed attacks as listed, not summoning or granting all six creatures."
+    ],
+    [
+      [
+        42602,
+        42603,
+        42604
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Success Stupefied1 round; failure Stupefied2 and compelled approach round; crit Stupefied4 and approach then remain1d4 rounds on reaching destination."
+    ],
+    [
+      [
+        42606,
+        42607
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Cast/Sustain moves illusion up to30ft, enemies30ft emanation Will failure Frightened1 crit2."
+    ],
+    [
+      [
+        42612
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.event-trigger",
+      "Child selected acid/cold/electricity/fire resistance5 times rank minus5 corroborates base15 and heightening; parent only triggering effect initial damage, no persistent resistance."
+    ],
+    [
+      [
+        42613
+      ],
+      "mechanical-constraint",
+      "condition.remove / composition.event-trigger",
+      "Hostile action ends Luring Wail fascination only for attacked creature, not all targets."
+    ],
+    [
+      [
+        42615
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure Off-Guard plus all actions moving toward sound."
+    ],
+    [
+      [
+        42616
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint / composition.choice",
+      "Child ChoiceSet climb/swim or fly at rank5 and BaseSpeed equal land Speed match spell; parent selection and duration govern."
+    ],
+    [
+      [
+        42629
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Child status spell damage equal spell rank corroborates amplification; parent selected effect on each cast in area, caster/ally and no-duration constraints remain."
+    ],
+    [
+      [
+        42633
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Adjacent attacker at action end Will failure Dazzled until own next turn end; immunity until same time any result."
+    ],
+    [
+      [
+        42634
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.choice",
+      "Child selected color and action-count options corroborate armor resistance and light; parent adjacency-triggered Will save and temporary immunity remain, no second save."
+    ],
+    [
+      [
+        42639
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Child toggle raises both attack and all skill checks instead of parent's attack or specific skill of enemy crit; verify per-skill selector,20ft trigger and round expiry before binding."
+    ],
+    [
+      [
+        42650
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Aerial Form attacks Dexterity-based for Clumsy penalty, no condition grant."
+    ],
+    [
+      [
+        42651
+      ],
+      "corroborating-rule-reference",
+      "composition.transform / composition.choice",
+      "Child selected bat/bird/pterosaur/wasp ChoiceSet and BattleForm rank brackets corroborate parent form statistics; retain ordinary versus Untamed Form eligibility, form selection and expiry."
+    ],
+    [
+      [
+        42660
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.branch",
+      "Success all other creatures concealed relative to target round, cannot Sustain to extend."
+    ],
+    [
+      [
+        42661
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure Confused, repeated end-turn save ends confusion; residual relative concealment round."
+    ],
+    [
+      [
+        42662
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Child +4 status scoped skill checks corroborate chosen secret concealment; parent same bonus to specified saves and previous casting ends separately."
+    ],
+    [
+      [
+        42668,
+        42669
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Swarm form one-action crawl over creature sharing space Fort failure Sickened1 crit2."
+    ],
+    [
+      [
+        42670
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Child piercing/slashing resistance and area/splash weakness scale5 per two ranks, corroborate form; parent movement, no swarm mind, action restrictions and crawl save remain."
+    ],
+    [
+      [
+        42671
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Success Clumsy1 until target moves from current position."
+    ]
+  ]
+}
