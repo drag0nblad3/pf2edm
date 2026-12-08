@@ -7,6 +7,7 @@ import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
 
 export const SAVE_EFFECT_TRAITS=['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'] as const;
 const registry=new RuleRegistry();
@@ -93,6 +94,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(kind==='AdjustDegreeOfSuccess'){
    const translated=translateDefaultSaveDegree(rule,saveOptions);
    if('code' in translated)fail(translated.code??'unsupported-degree',index,'Unbound save degree adjustment');
+   continue;
+  }
+  if(kind==='EphemeralEffect'){
+   const translated=translateEphemeralOffGuard(rule,allEphemeralOptions(),allEphemeralNumericFacts());
+   if('code' in translated)fail(translated.code??'unsupported-ephemeral',index,'Unbound target-local ephemeral effect');
    continue;
   }
   if(kind==='DamageDice'){
