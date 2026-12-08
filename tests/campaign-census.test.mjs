@@ -161,6 +161,16 @@ test('text coverage holds partially encoded published sources at partial',async(
  for(const id of ['feats:X7s1EtZBb6m4w9u1','feats:aGpH394T1xr2ey88','feats:h11M3QrIHKLj2ezy'])assert.equal(textCoverage(get(id)).status,'uncovered',id);
  assert.deepEqual(textCoverage(get('feats:X7s1EtZBb6m4w9u1')).uncovered,['You only take half the normal damage from falling']);
  assert.equal(textCoverage(get('ancestry-features:gZvgt5n5OYO3av2V')).status,'covered');
+ // HP and recovery are separately bound native vitality domains.
+ const tough=get('feats:AmP0qu7c5dlBSath');
+ assert.equal(textCoverage(tough).status,'covered');
+ const vitality=(description,rules=tough.system.rules)=>textCoverage({...tough,system:{...tough.system,rules,description:{value:description}}});
+ assert.deepEqual(vitality(tough.system.description.value,tough.system.rules.slice(0,1)).uncovered,['You reduce the DC of recovery checks by 1.']);
+ assert.deepEqual(vitality(tough.system.description.value,tough.system.rules.slice(1)).uncovered,['Increase your maximum Hit Points by your level.']);
+ assert.equal(vitality('<p>Increase your maximum Hit Points by your level plus 2.</p>').status,'uncovered');
+ assert.equal(vitality('<p>You reduce the DC of recovery checks by 2.</p>').status,'uncovered');
+ assert.equal(vitality('<p>Increase your maximum Hit Points by your level and you gain resistance 5 to fire.</p>').status,'uncovered');
+ assert.equal(vitality('<p>You reduce the DC of recovery checks by 1.</p>',[ {...tough.system.rules[1],predicate:['unknown']} ]).status,'uncovered');
  assert.equal(textCoverage({system:{rules:[]}}).status,'source-unavailable');
 });
 

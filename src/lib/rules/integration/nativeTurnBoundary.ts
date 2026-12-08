@@ -13,9 +13,8 @@ import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planBoneArmor} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
 import {reconcileCombatMutation} from './basicCombatState';
-import {settleDyingRecovery,settleHeroicRecovery} from './dyingState';
+import {settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC} from './dyingState';
 import {hasCondition,getConditionValue} from '../combat/conditionState';
-import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 
 export const END_TURN='basic:end-turn';
@@ -53,7 +52,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
      working=working.map(c=>c.id===owner.id?heroic:c);
      event('turn.recover',owner.id,{label:'Heroic Recovery',detail:'Spent remaining Hero Points to stabilize without increasing Wounded.'});
    }else{
-     const dc=heritageRecoveryCheckDC(owner,getConditionValue(owner,'Dying'),owner.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
+     const dc=ownedRecoveryCheckDC(owner,getConditionValue(owner,'Dying'));
      const natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc),result=settleDyingRecovery(owner,degree,regeneration.preventsDeath(owner));
      working=working.map(c=>c.id===owner.id?result.actor:c);
      event('turn.recover',owner.id,{label:'Recovery Check',natural,dc,degree,dying:result.value,detail:'Flat check '+natural+' vs DC '+dc+'; '+degree+' (Dying '+result.value+').' });

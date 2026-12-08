@@ -104,7 +104,7 @@ assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,r
 assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[...healSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-grant-pack'));
 console.log('Default owned vitality dice size: published Heal/Harm rules, exact ownership, both domains, ranks, duplicates and legacy fallback passed');
 
-const blockedOwner:FeatOwner={...owner,feats:[...owner.feats!,{id:'toughness',name:'Toughness',level:1,actions:'passive',publishedFeatSourceId:'feats:AmP0qu7c5dlBSath'}]};
+const blockedOwner:FeatOwner={...owner,feats:[...owner.feats!,{id:'toughness',name:'Toughness',level:1,actions:'passive',sourceBook:'Mismatched fixture source',publishedFeatSourceId:'feats:AmP0qu7c5dlBSath'}]};
 const withManual=inheritedEffectSaveModifiers(blockedOwner,'will',['fire']);
 assert.equal(withManual.candidates.filter(m=>m.value===1).length,1);
 assert.deepEqual(withManual.issues,[]);
@@ -160,3 +160,5 @@ assert.equal(ownedOffGuardProtectionLevel(combinedOwner,new Set()).level,5);
 assert.equal(ownedUntrainedProficiency(combinedOwner).value,4);
 assert.equal(ownedOffGuardProtectionLevel({...combinedOwner,feats:[]},new Set()).level,5);
 assert.equal(ownedUntrainedProficiency({...combinedOwner,feats:[]}).value,0);
+
+import './owned-vitality-runtime.cases';
