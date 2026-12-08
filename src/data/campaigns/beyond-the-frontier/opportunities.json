@@ -1433,18 +1433,6 @@
       "outcomes": [
         "Alternative trade path or faction consequence"
       ]
-    },
-    {
-      "id": "broken-pick-claims",
-      "locationId": "broken-pick-mine",
-      "level": 5,
-      "choices": [
-        "Shared kobold operation",
-        "Ironhold concession",
-        "Independent engineer with lawful agreement",
-        "Salvage only",
-        "Defer"
-      ]
     }
   ],
   "defenseConcepts": [
