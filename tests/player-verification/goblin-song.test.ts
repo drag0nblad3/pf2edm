@@ -51,6 +51,18 @@ test('Goblin Song: source-pinned acquisition, target scaling, degrees, stacking,
   // Expiry on actor next turn start.
   assert.ok(!tickConditionDurations(s.snapshot.state, [actor.id], 'start').combatants.find((c) => c.id === 'e1')!.conditions.some((c) => c.name === 'Goblin Song'));
 
+  // One shared check, independent target eligibility, and idempotent replay.
+  const immune={...enemy,id:'e2',x:6,immunities:['auditory']};
+  const pairRequest=goblinSongRequest('gs-pair',actor.id,['e1','e2']);
+  const pair=dispatchCombatAction(initialCombatantSnapshot([actor,enemy,immune]),pairRequest,0,geo(actor.id),rng(20));
+  assert.equal(pair.route.route==='resolver'&&pair.route.result.status,'completed');
+  assert.equal(pair.snapshot.receipts[0].randomDraws?.length,1);
+  assert.ok(pair.snapshot.state.find(c=>c.id==='e1')?.conditions.some(c=>c.name==='Goblin Song'));
+  assert.ok(!pair.snapshot.state.find(c=>c.id==='e2')?.conditions.some(c=>c.name==='Goblin Song'));
+  const replay=dispatchCombatAction(pair.snapshot,pairRequest,pair.snapshot.revision,geo(actor.id),{next(){throw Error('Replay must not roll');}});
+  assert.equal(replay.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+  assert.equal(replay.snapshot.receipts.length,1);
+
   // Crit success -> 10 rounds; Crit failure -> temporary immunity persisted across JSON restore.
   const cs = dispatchCombatAction(initialCombatantSnapshot([actor, enemy]), goblinSongRequest('gs-cs', actor.id, ['e1']), 0, geo(actor.id), rng(20));
   assert.equal(cs.snapshot.state.find((c) => c.id === 'e1')?.conditions.find((c) => c.name === 'Goblin Song')?.durationRounds, 10);
