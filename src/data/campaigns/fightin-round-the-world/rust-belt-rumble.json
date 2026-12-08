@@ -577,7 +577,7 @@
       ],
       "xpBudget": 75,
       "scheduleDay": 5,
-      "threat": "low-plus",
+      "threat": "moderate-minus",
       "objectiveId": "banners",
       "mandatory": true,
       "notes": "Temporary NPC source templates, not final class builds; one level −1 seat reduces budget.",
@@ -613,7 +613,7 @@
       ],
       "xpBudget": 75,
       "scheduleDay": 6,
-      "threat": "low-plus",
+      "threat": "moderate-minus",
       "objectiveId": "elimination",
       "mandatory": true,
       "notes": "Temporary templates; no claimed inventor/alchemist class abilities.",
@@ -641,7 +641,7 @@
       ],
       "xpBudget": 75,
       "scheduleDay": 7,
-      "threat": "low-plus",
+      "threat": "moderate-minus",
       "objectiveId": "elimination",
       "mandatory": false,
       "notes": "Dangerous exhibition: no opposing team; standard creature encounter. Creature welfare and surrender handled by GM.",
@@ -1251,29 +1251,248 @@
       "hold-the-line",
       "saints-challenge"
     ],
-    "qualification": "top two of four-team local group by 3/1/0 points including one seeded offscreen opponent pairing per round; only two group rounds, not full round robin; ties by capped score differential, then seeded draw",
-    "finalRoute": "qualified player chooses pit-championship; others placement-bout; no forced replay; equivalent alternate seeded finalists require validated roster",
+    "qualification": "Rank by 3/1/0 points, capped normalized differential (−3 to +3), then stored deterministic tie order. Double withdrawal scores zero to both. Both teams appear twice; intentionally not a full round robin.",
+    "finalRoute": "After all four group results, top two play championship; bottom two play placement. Select finalVariants by route and opponent team ID. Offscreen settle the other pair. Red Tide not guaranteed. The two base match drafts are representative reference configurations, not a selection fallback.",
     "optional": [
       "beast-exhibition"
     ],
-    "nextRegion": "settle assigned final/placement match or withdraw; award placement points once; next region begins level 3"
+    "nextRegion": "settle assigned final/placement match or withdraw; award placement points once; next region begins level 3",
+    "groupTeamIds": [
+      "player",
+      "iron-wall",
+      "scrapyard-saints",
+      "red-tide"
+    ],
+    "groupSchedule": [
+      {
+        "id": "group-r1-player",
+        "round": 1,
+        "a": "player",
+        "b": "iron-wall",
+        "matchConceptId": "hold-the-line"
+      },
+      {
+        "id": "group-r1-offscreen",
+        "round": 1,
+        "a": "scrapyard-saints",
+        "b": "red-tide"
+      },
+      {
+        "id": "group-r2-player",
+        "round": 2,
+        "a": "player",
+        "b": "scrapyard-saints",
+        "matchConceptId": "saints-challenge"
+      },
+      {
+        "id": "group-r2-offscreen",
+        "round": 2,
+        "a": "iron-wall",
+        "b": "red-tide"
+      }
+    ],
+    "finalTie": "One non-paying replay if both competitors agree; if replay tied or either declines, joint placement (no exclusive champion; use participant points for joint third and runner-up points for joint first until a shared tiebreak rule is implemented). Runtime ranking currently supports exclusive titles only, so joint placement is a blocking policy decision rather than automatically settled."
   },
   "rewards": {
-    "status": "proposal",
+    "status": "proposal-revised",
     "currency": "gp",
-    "level1AppearancePerQualifier": 15,
-    "level2AppearancePerGroupMatch": 25,
-    "level2AppearanceFinalOrPlacement": 25,
-    "optionalExhibitionAppearance": 15,
+    "level1AppearancePerQualifier": 35,
+    "level2AppearancePerGroupMatch": 60,
+    "level2AppearanceFinalOrPlacement": 60,
+    "optionalExhibitionAppearance": 20,
     "placementBonus": {
       "champion": 35,
       "runnerUp": 20,
       "participant": 5
     },
-    "equipmentAllowancePerLevel": {
-      "1": 120,
-      "2": 200
+    "notes": "Party totals, provisional, no separate equipment allowance. Level 1 baseline cash 105 gp before starting wealth or items; level 2 baseline 180 gp plus placement. Compare to pinned campaign treasure guidelines and projected actual gear/consumable expenditure, not only lump-sum starting wealth. Ensure level 2 fundamental rune access through actual purchases, not automatic progression. Add capped source-backed item awards only after economic audit. Do not activate."
+  },
+  "finalVariants": [
+    {
+      "id": "championship-iron-wall",
+      "teamId": "iron-wall",
+      "route": "championship",
+      "level": 2,
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "borin-ironmantle",
+          "rivalId": "borin-ironmantle",
+          "profileId": "guard"
+        },
+        {
+          "seatId": "alessa-vane",
+          "rivalId": "alessa-vane",
+          "profileId": "bodyguard"
+        },
+        {
+          "seatId": "hedra-stonevoice",
+          "rivalId": "hedra-stonevoice",
+          "profileId": "guard"
+        },
+        {
+          "seatId": "korr-deepdelver",
+          "rivalId": "korr-deepdelver",
+          "profileId": "bodyguard"
+        }
+      ],
+      "xpBudget": 120,
+      "status": "provisional-source-template"
     },
-    "notes": "Draft party totals, not calibrated. Allowance is earmarked purchase credit, not extra cash; validate against canonical party treasure guidance including starting wealth and loot before activation. No repeat rewards."
-  }
+    {
+      "id": "placement-iron-wall",
+      "teamId": "iron-wall",
+      "route": "placement",
+      "level": 2,
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "borin-ironmantle",
+          "rivalId": "borin-ironmantle",
+          "profileId": "smith"
+        },
+        {
+          "seatId": "alessa-vane",
+          "rivalId": "alessa-vane",
+          "profileId": "smith"
+        },
+        {
+          "seatId": "hedra-stonevoice",
+          "rivalId": "hedra-stonevoice",
+          "profileId": "fisher"
+        },
+        {
+          "seatId": "korr-deepdelver",
+          "rivalId": "korr-deepdelver",
+          "profileId": "miner"
+        }
+      ],
+      "xpBudget": 80,
+      "status": "provisional-source-template"
+    },
+    {
+      "id": "championship-scrapyard-saints",
+      "teamId": "scrapyard-saints",
+      "route": "championship",
+      "level": 2,
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "nix-rattle",
+          "rivalId": "nix-rattle",
+          "profileId": "prisoner"
+        },
+        {
+          "seatId": "pippa-cog",
+          "rivalId": "pippa-cog",
+          "profileId": "guard"
+        },
+        {
+          "seatId": "brakka-fizz",
+          "rivalId": "brakka-fizz",
+          "profileId": "dancer"
+        },
+        {
+          "seatId": "joss-quickstep",
+          "rivalId": "joss-quickstep",
+          "profileId": "bodyguard"
+        }
+      ],
+      "xpBudget": 120,
+      "status": "provisional-source-template"
+    },
+    {
+      "id": "placement-scrapyard-saints",
+      "teamId": "scrapyard-saints",
+      "route": "placement",
+      "level": 2,
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "nix-rattle",
+          "rivalId": "nix-rattle",
+          "profileId": "dockhand"
+        },
+        {
+          "seatId": "pippa-cog",
+          "rivalId": "pippa-cog",
+          "profileId": "smith"
+        },
+        {
+          "seatId": "brakka-fizz",
+          "rivalId": "brakka-fizz",
+          "profileId": "drover"
+        },
+        {
+          "seatId": "joss-quickstep",
+          "rivalId": "joss-quickstep",
+          "profileId": "dockhand"
+        }
+      ],
+      "xpBudget": 80,
+      "status": "provisional-source-template"
+    },
+    {
+      "id": "championship-red-tide",
+      "teamId": "red-tide",
+      "route": "championship",
+      "level": 2,
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "rakka-redhand",
+          "rivalId": "rakka-redhand",
+          "profileId": "bodyguard"
+        },
+        {
+          "seatId": "doran-ash",
+          "rivalId": "doran-ash",
+          "profileId": "guard"
+        },
+        {
+          "seatId": "suri-stone",
+          "rivalId": "suri-stone",
+          "profileId": "dancer"
+        },
+        {
+          "seatId": "veska-omen",
+          "rivalId": "veska-omen",
+          "profileId": "prisoner"
+        }
+      ],
+      "xpBudget": 120,
+      "status": "provisional-source-template"
+    },
+    {
+      "id": "placement-red-tide",
+      "teamId": "red-tide",
+      "route": "placement",
+      "level": 2,
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "rakka-redhand",
+          "rivalId": "rakka-redhand",
+          "profileId": "miner"
+        },
+        {
+          "seatId": "doran-ash",
+          "rivalId": "doran-ash",
+          "profileId": "smith"
+        },
+        {
+          "seatId": "suri-stone",
+          "rivalId": "suri-stone",
+          "profileId": "dockhand"
+        },
+        {
+          "seatId": "veska-omen",
+          "rivalId": "veska-omen",
+          "profileId": "drover"
+        }
+      ],
+      "xpBudget": 80,
+      "status": "provisional-source-template"
+    }
+  ]
 }

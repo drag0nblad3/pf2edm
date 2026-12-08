@@ -29,3 +29,6 @@ Budgets use four-PC encounter XP, including simple hazard one-fifth XP. Four lev
 
 ## Next slice
 Implement standalone, reusable deterministic competition primitives with explicit result identity and validation (group standings, unique ranking, qualification and match settlement receipts); then test against the local two-round fixture. In parallel audit exact source abilities from the above profiles and translate layouts to existing board schema. No registry activation until both paths are complete.
+
+## Group pairing and final variants checkpoint
+The two-round local schedule is now explicit in the region data. The standings ledger uses 3/1/0, capped differential and persisted tie order, not the later full-round-robin head-to-head policy. Six opponent/route variants cover all possible opponents in championship (120 XP) and placement (80 XP); the original static Red Tide and local-placement drafts are examples only. Every variant still uses provisional NPC templates. Removed the separate purchase credit to prevent double-counting; cash proposals remain uncalibrated. Final ties need an explicit exclusive-title policy before integration; the pure ranking primitive rejects multiple champions rather than guessing.
