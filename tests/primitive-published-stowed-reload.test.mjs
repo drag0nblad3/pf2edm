@@ -24,7 +24,7 @@ const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
 const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
-assert.equal(cases.length,30);
+assert.equal(cases.length,33);
 // Exact alias with independently represented optional grip rule pair.
 const abbot=roots.find(r=>r.id==='pathfinder-npc-core:oAKCSQ9z2bLTO9sr');assert.ok(abbot);
 const cane=abbot.items.find(i=>i.sourceId==='i8T4igNA9npQP3pv');
@@ -82,6 +82,12 @@ for(const profile of cases){
    assert.equal(item.initialHands,v.system.equipped.handsHeld);continue;
   }
   assert.equal(v.type,'weapon');
+  if(!item.strikeId){
+   const inactive=profile.stowedOnly.find(i=>i.itemId===item.itemId);assert.ok(inactive);
+   assert.equal(inactive.name,v.name);assert.equal(inactive.quantity,v.system.quantity);
+   assert.equal(v.system.equipped.carryType,'worn');assert.equal(v.system.equipped.handsHeld,0);
+   assert.deepEqual(physicalStrikeCandidates(root,v),[]);continue;
+  }
   assert.equal(v.system.quantity,1);
   assert.equal(v.system.equipped.handsHeld,item.initialHands);
   assert.equal(v.system.equipped.carryType,item.initialHands?'held':'worn');
