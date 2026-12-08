@@ -1,3 +1,4 @@
+import { classifyImportedFeat } from './characterRules';
 import type {CharacterSheet,ImportedFeat} from '../../types/pf2e';
 import edges from '../../data/compendium/class-feature-edges.json';
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
@@ -43,4 +44,12 @@ export function implicitClassFeatureEdges(owner:{className?:string;level:number;
 export function passiveClassEdgeFeat(edge:ReturnType<typeof acquiredClassFeatureEdges>[number]):ImportedFeat|undefined{
  if(edge.actionType!=='passive')return undefined;
  return {id:'class-edge:'+edge.edge,name:edge.sourceName,level:edge.level,actions:'passive',category:'Feature',ruleStatus:'resolved',publishedFeatSourceId:edge.id,sourceBook:edge.sourceBook,summary:''};
+}
+
+/** Native encounter synthesis uses the actual class progression edge, not an unrelated same-name feat. */
+export function classifyNativeClassFeature(className:string,level:number,name:string):ImportedFeat{
+ const edge=findClassFeatureEdge(className,name);
+ const acquired=edge&&edge.level<=level;
+ const feature=classifyImportedFeat(name,'Feature',acquired?edge.level:1);
+ return acquired?linkAuthoredClassFeature(className,feature):feature;
 }
