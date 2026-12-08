@@ -5,10 +5,12 @@ import {ALL_SKILLS,formatMod,profRankLabel} from '../lib/pf2eRules';
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
 import {ownedWornItemSources,setWornItemRule,resolveWornItemModifier,reviewedInvestmentUsage,setEidolonInvestment} from '../lib/rules/imports/wornItemModifiers';
 import {buildWeaponInspect,useInspect} from './InspectOverlay';
+import { RosterCharacterFacts, RosterLores } from './RosterCharacterFacts';
 interface OverviewProps { selected:CharacterSheet;onUpdateCharacter:(char:CharacterSheet)=>void;showStrikesSection:boolean;setShowStrikesSection:React.Dispatch<React.SetStateAction<boolean>>;showSkillsSection:boolean;setShowSkillsSection:React.Dispatch<React.SetStateAction<boolean>>;longPressProps:ReturnType<typeof useInspect>['longPressProps']; }
 export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,setShowStrikesSection,showSkillsSection,setShowSkillsSection,longPressProps}:OverviewProps){
  return (
               <div className="space-y-4">
+                <RosterCharacterFacts character={selected} />
                 {/* Weapons & Shield */}
                 <div>
                   <button
@@ -50,7 +52,7 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                           <div>
                             <span className="font-semibold text-[#F3F4F6]">{w.name}</span>
                             <span className="text-[#9CA3AF] ml-2">
-                              {w.group} · {w.isRanged ? `Range ${w.rangeIncrementFt ?? 60} ft` : `Reach ${w.reachFt} ft`}
+                              {w.group} · {w.isRanged ? `Range ${w.rangeIncrementFt == null ? "not recorded" : `${w.rangeIncrementFt} ft`}` : `Reach ${w.reachFt} ft`}
                               {w.reload > 0 ? ` · Reload ${w.reload}` : ''}
                             </span>
                             {w.traits.length > 0 && (
@@ -70,7 +72,7 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                         <span>Speed: <strong className="text-[#F3F4F6] tabular-nums">{selected.speedFt} ft</strong></span>
                         {selected.shield && (
                           <span className="inline-flex items-center gap-1">
-                            <Shield className="w-3.5 h-3.5 text-[#D4A24C]" /> {selected.shield.name} (+{selected.shield.acBonus} AC, H{selected.shield.hardness}, {selected.shield.currentHp}/{selected.shield.maxHp} HP)
+                            <Shield className="w-3.5 h-3.5 text-[#D4A24C]" /> {selected.shield.name} (+{selected.shield.acBonus} AC when raised, H{selected.shield.hardness}, {selected.shield.currentHp}/{selected.shield.maxHp} HP{selected.shield.currentHp <= (selected.shield.brokenThreshold ?? Math.floor(selected.shield.maxHp / 2)) ? ' · Broken' : ''})
                           </span>
                         )}
                       </div>
@@ -104,22 +106,25 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                       {showSkillsSection ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C]" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />}
                       <span>Skills &amp; Lores</span>
                     </span>
-                    <span className="text-[11px] font-normal">{showSkillsSection ? 'Hide' : `${ALL_SKILLS.length} skills`}</span>
+                    <span className="text-[11px] font-normal">{showSkillsSection ? 'Hide' : `${ALL_SKILLS.length} skills · ${selected.lores?.length ?? 0} lores`}</span>
                   </button>
                   {showSkillsSection && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
                       {ALL_SKILLS.map((sk) => {
                         const entry = selected.skills[sk.key];
+                        if (!entry) return <div key={sk.key} className="text-[#9CA3AF] px-2.5 py-1.5">{sk.label}: Not recorded</div>;
+                        const displayed = resolveWornItemModifier(selected, sk.key, entry.modifier).total;
                         return (
                           <div
                             key={sk.key}
                             {...longPressProps(() => ({
                               title: `${sk.label} (${selected.name})`,
                               subtitle: `PF2e Skill · ${profRankLabel(entry.profRank)}`,
-                              badge: formatMod(entry.modifier),
+                              badge: formatMod(displayed),
                               accent: 'gold',
                               stats: [
-                                { label: 'Modifier', value: formatMod(entry.modifier) },
+                                { label: 'Sheet modifier', value: formatMod(displayed) },
+                                { label: 'Stored modifier', value: formatMod(entry.modifier) },
                                 { label: 'Proficiency', value: profRankLabel(entry.profRank) },
                               ],
                               sections: [
@@ -135,12 +140,13 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                               {sk.label}
                             </span>
                             <span className="font-mono tabular-nums text-[#E5B85C]">
-                              {formatMod(resolveWornItemModifier(selected,sk.key,entry.modifier).total)}{' '}
+                              {formatMod(displayed)}{' '}
                               <span className="text-[10px] text-[#9CA3AF]">{profRankLabel(entry.profRank)}</span>
                             </span>
                           </div>
                         );
                       })}
+                      <RosterLores character={selected} />
                     </div>
                   )}
                 </div>
