@@ -294,8 +294,9 @@ export function graspingReachWeaponEligible(actor:AncestryActor,weapon:GraspWeap
 export const GRASPING_REACH_SOURCE='feats:weYZzyMmlCIC2TZt';
 const graspingModePrefix='equipment:weapon-mode:';
 export function ownsGraspingReach(actor:AncestryActor):boolean{
- return ownsAncestryFeat(actor,'leshy','Grasping Reach')&&!!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&
-  f.level<=(actor.level??0)&&normalizeRulesName(f.name)==='grasping reach'&&
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat(['leshy'],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&
   (f.sourceLink?f.sourceLink.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&
     f.sourceLink.documentId===GRASPING_REACH_SOURCE&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===GRASPING_REACH_SOURCE):
     f.publishedFeatSourceId?f.publishedFeatSourceId===GRASPING_REACH_SOURCE:f.id===GRASPING_REACH_SOURCE||'feats:'+f.id===GRASPING_REACH_SOURCE));
@@ -325,7 +326,7 @@ export function selectGraspingReachWeapon(actor:Combatant,weaponId?:string):Comb
 export function reconcileGraspingReach(actor:Combatant):Combatant{
  const selected=graspingReachSelection(actor),hasMode=actor.sourceScopedEffects?.some(e=>e.ownerId===actor.id&&e.sourceId===GRASPING_REACH_SOURCE);
  if(!hasMode&&!actor.graspingReachWeaponId)return actor;
- if(selected&&actor.weapons.some(w=>w.id===selected&&graspingReachWeaponEligible(actor,w))&&!actor.graspingReachWeaponId)return actor;
+ if(selected&&actor.weapons.some(w=>w.id===selected&&graspingReachWeaponEligible(actor,w)))return actor.graspingReachWeaponId?{...actor,graspingReachWeaponId:undefined}:actor;
  return {...actor,graspingReachWeaponId:undefined,sourceScopedEffects:removeScopedSource(actor.sourceScopedEffects??[],actor.id,GRASPING_REACH_SOURCE)};
 }
 export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
