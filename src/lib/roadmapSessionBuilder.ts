@@ -11,6 +11,7 @@ import { resolveBattlemapAsset } from '../data/tokenAssets';
 import { prepareSessionAndPartyTokens } from './sessionPrep';
 import { levelDc, buildScaledEnemy, buildFlipMatTerrain } from './campaigns/generatedEncounter';
 import { selectChapterTheme, buildChapterRuneOrTreasure } from '../data/campaigns/starstone/generationTheme';
+import { polishStarstoneFinale } from '../data/campaigns/starstone/finalePolish';
 
 export interface NextSessionTargetInfo {
   sessionNumber: number;
@@ -91,10 +92,7 @@ export function findRoadmapChapterByNumber(
 }
 
 
-/**
- * Generates a complete, immediately playable, PF2e Remastered 500-XP SessionModule
- * directly from any STARSTONE_ECHOES_ROADMAP chapter — requiring ZERO JSON uploads!
- */
+/** Build a chapter using the shared roadmap template and authored finale refinements. */
 export function buildRoadmapSessionModule(
   chapter: CampaignChapterSlot,
   campaign: CampaignState
@@ -468,7 +466,7 @@ export function buildRoadmapSessionModule(
             type: 'exploration' as const,
             title: `Pre-Climax Bivouac: Eve of ${chapter.title}`,
             location: `${chapter.region} · Sheltered Staging Camp`,
-            narration: `With the inner guardhouse cleared and the sanctum’s outer wards locked from your side, ${chapter.ventureCaptain}’s field team holds the perimeter through the night. Use the Rest drawer for an 8-hour Long Rest (Daily Preparations) to restore full HP, spells, and daily abilities before facing the Extreme Act Finale!`,
+            narration: `With the inner guardhouse cleared and the sanctum’s outer wards locked from your side, ${chapter.ventureCaptain}’s field team holds the perimeter through the night. Use the Rest drawer for an 8-hour rest and daily preparations; treat remaining wounds before the Extreme finale.`,
             allowExplorationActivityPick: true,
             travelMinutes: 30,
             restAvailability: 'full' as const,
@@ -627,6 +625,7 @@ export function buildRoadmapSessionModule(
     createdAt: new Date().toISOString(),
   };
 
+  polishStarstoneFinale(rawSession);
   const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
   return prepareSessionAndPartyTokens(activeParty, rawSession).preparedSession;
 }
