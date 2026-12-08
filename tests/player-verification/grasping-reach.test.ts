@@ -6,7 +6,7 @@ import { initialCombatantSnapshot, dispatchCombatAction, graspingReachRequest } 
 import { graspingReachActive, graspingReachWeaponEligible } from '../../src/lib/ancestryFeatEffects';
 import { meleeReachFt } from '../../src/lib/rules/combat/sizeEffects';
 import { planStrikeDamage } from '../../src/lib/rules/integration/strikeDamage';
-import {collectOwnedWeaponSteps} from '../../src/lib/rules/integration/weaponStepRules';
+import {collectOwnedWeaponSteps,collectOwnedWeaponAdjustments,ownedWeaponReachFloor} from '../../src/lib/rules/integration/weaponStepRules';
 import { reconcileReachBoundConditions } from '../../src/lib/rules/combat/conditionState';
 
 const encounter = { id: 'enc-gr', title: 'Arena', gridWidth: 10, gridHeight: 10, ambientLight: 'bright', enemies: [], tiles: [] } as unknown as CombatEncounterData;
@@ -50,6 +50,22 @@ test('Grasping Reach: source-pinned 2H weapon toggle, 10-ft reach, die step redu
   assert.equal(graspingReachActive({...extended,id:'different'},greatsword),false);
   assert.equal(graspingReachActive(extended, greatsword), true);
   assert.equal(meleeReachFt(extended, greatsword), 10);
+  assert.deepEqual(collectOwnedWeaponAdjustments(extended,greatsword),[
+    {sourceId:'feats:weYZzyMmlCIC2TZt',dieStep:'downgrade',reachFloorFeet:10}
+  ]);
+  assert.equal(ownedWeaponReachFloor(extended,glaive),undefined);
+  assert.equal(ownedWeaponReachFloor({...extended,feats:[]},greatsword),undefined);
+  assert.equal(ownedWeaponReachFloor({...extended,id:'foreign'},greatsword),undefined);
+  assert.equal(ownedWeaponReachFloor({...extended,sourceScopedEffects:[...extended.sourceScopedEffects!,...extended.sourceScopedEffects!]},greatsword),undefined);
+  assert.equal(meleeReachFt(extended,{reachFt:5,isRanged:false}),5);
+  const enlarged={...extended,size:'Large' as const,conditions:[...extended.conditions,
+    {name:'Enlarged' as const,sizeChange:{originalSize:'Small' as const,reachBonusFt:5,meleeDamageBonus:2}}]};
+  assert.equal(meleeReachFt(enlarged,greatsword),15);
+  assert.equal(meleeReachFt(enlarged,glaive),15);
+  const shrunken={...extended,size:'Tiny' as const,conditions:[...extended.conditions,
+    {name:'Shrunken' as const,sizeChange:{originalSize:'Small' as const,reachBonusFt:0,meleeDamageBonus:0}}]};
+  assert.equal(meleeReachFt(shrunken,greatsword),0);
+  assert.equal(greatsword.reachFt,5);
   assert.deepEqual(collectOwnedWeaponSteps(extended,foe,greatsword),[
     {id:'feats:weYZzyMmlCIC2TZt/weapon-die-step',priority:0,mode:'downgrade'}
   ]);
