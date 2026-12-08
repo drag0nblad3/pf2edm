@@ -10,6 +10,16 @@ These two rules come before everything below. Composition and adoption work cont
 
 3. **Full automation is the end state (user-directed, 2026-12-08).** Nothing may require GM adjudication or lack automation. Mechanics that cannot fit are marked by the [integrability scan](docs/INTEGRABILITY_SCAN.md) and get an automatable alternative version or are removed; record each decision in `src/data/compendium/integrability-decisions.json`. Do not add GM prompts or manual fallbacks as a final state.
 
+### Most direct path to automated play (user-directed, 2026-12-08)
+Census at `16b4834`: 172 of 1,095 occurrences automated. Most manual occurrences are blocked by review flags or missing Foundry identities, not by missing rule-element handlers (party content carries only ~76 Foundry rule elements; enemy abilities and spells are prose in Foundry too). Work in this order and report the census delta for each step:
+1. **Greenlight whole enemies by execution**, as Strikes and spells already are: spawn through the production projection, run tactical turns for several seeds, checkpoint and restore. A pass is automated; a failure is a named blocker. Review flags alone are not blockers.
+2. **Link party items to pinned Foundry IDs** (unique-candidate matches first); unmatched labels get an explicit identity decision.
+3. **Rule handlers in census order:** GrantItem pack support and ChoiceSet, then ActiveEffectLike actor-value binding, then Note.
+4. *Undecided (awaiting Tyler):* rebuild `feats.json`/`spells.json` from the pinned `data/pf2e-source` archive (canonical copy) and key spells by compendium ID. Do not start without approval.
+5. **Route every battle-board action through the engine** and retire the legacy board path.
+
+Canonical data: `data/pf2e-source` (pinned Foundry revision in its `manifest.json`) is the single source; every other compendium file is a generated derivative. Keep Foundry's item shape and compendium IDs for owned items; do not port Foundry's runtime.
+
 ## Current engineering priority: composable mechanics
 Follow [the shared composition contract](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06). Generalize simple native mechanical primitives and combine them declaratively; content is data and provenance. Extend the existing mechanical inventory, resolver, effect registry, ownership, event and checkpoint contracts, not a new executor or a specialized adapter per spell/action combination. Before adding a handler, show why existing primitives cannot express the mechanic, identify independent reusable inputs/outcomes and test more than one content shape. Treat existing specialized paths as migration/reference fixtures. No unsupported content promotion. This priority supersedes older content-by-content queues.
 
