@@ -16,6 +16,7 @@ import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
+import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
@@ -257,11 +258,11 @@ const ports: ResolverPorts<Combatant[]> = {
     const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
     if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
     if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
-    if (actor && action.definition.id!=='basic:release-grip' && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    if (actor && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
   },
   pay: (state, action: PreparedAction): readonly StateChange[] => {
-    if(action.definition.id==='basic:release-grip'&&action.costs.length===0)return [];
+    if((action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
     if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')

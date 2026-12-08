@@ -4,7 +4,7 @@ import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {MORAY_HOLD_SOURCE,morayHoldModifiers,type HoldModifierGrant,type HoldModifierSelector} from './heldDamageDefinitions';
 import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {strikeFollowupEffect,holdPolicy} from './strikeFollowupDefinitions';
+import {strikeFollowupEffect,holdPolicy,IMPROVED_GRAB} from './strikeFollowupDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {explicitConditionImmunity} from './creatureImmunity';
@@ -26,9 +26,9 @@ const profiles={
  XUM2GwLpvy7pxzQZ:{parent:'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',name:'Tentacle',reach:10,attack:14,dice:2,die:8,bonus:4,type:'bludgeoning',traits:['finesse','reach-10','sweep']},
 } as const;
 export const isReviewedGrabRoot=(id:string)=>Object.values(profiles).some(p=>p.parent===id);
-export const isReviewedGrabWeapon=(id:string)=>Object.prototype.hasOwnProperty.call(profiles,id)||isPublishedManeuverWeapon(id,'grab');
+export const isReviewedGrabWeapon=(id:string)=>Object.prototype.hasOwnProperty.call(profiles,id)||isPublishedManeuverWeapon(id,'grab')||isPublishedManeuverWeapon(id,'improved-grab');
 export function reviewedGrabWeapon(a:Combatant,w:WeaponAttack):boolean{
- if(publishedManeuverWeapon(a,w,'grab'))return true;
+ if(publishedManeuverWeapon(a,w,'grab')||publishedManeuverWeapon(a,w,'improved-grab'))return true;
  if(!Object.prototype.hasOwnProperty.call(profiles,w.id))return false;
  const p=profiles[w.id as keyof typeof profiles],r=a.monsterSaveRoot,delta=w.attackBonus-p.attack;
  return a.side==='enemy'&&r?.parentId===p.parent&&r.revision===revision&&r.actorId===a.id&&r.placementId===a.sourceEnemyId&&!!r.placementId&&
@@ -130,17 +130,18 @@ export function reconcileReviewedMonsterHolds(before:readonly Combatant[],after:
  });
  return changed?next:after;
 }
-export function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
+export function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,freeInitial=false){
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
  if(!a||!t||a.id!==g.turnOwnerId||a.side!=='enemy'||t.side==='enemy'||cannotAct(a)||t.defeated||t.currentHp<=0||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
  if(a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon')||creatureSizeRank(t.size)>creatureSizeRank(a.size)+1)return;
  const existing=ownHold(a,t);
+ if(freeInitial&&existing)return;
  // Initial Grab attempts a subordinate Grapple; renewal and subsequent held-target
  // effects do not. Do not inherit the Attack restriction for an existing grip.
  if(combatActionRestrictions(a,existing?{id:MONSTER_GRAB,traits:[]}:{id:'grapple',traits:['attack']}).length||(!existing&&!Number.isFinite(a.skills.athletics)))return;
  if(held(t).length>(existing?1:0)||state.some(c=>c.id!==t.id&&ownHold(a,c)))return;
  const w=existing?a.weapons?.find(v=>reviewedGrabWeapon(a,v)):a.weapons?.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
- if(!w||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
+ if(!w||!existing&&publishedManeuverWeapon(a,w,'improved-grab')!==freeInitial||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
  // A renewal is valid only for our own unexpired, exact duration record.
  if(existing&&(![1,2].includes(existing.durationRounds??0)||existing.expiresOnId!==a.id||existing.expiresAt!=='end'))return;
  return {a,t,w,existing};
@@ -159,3 +160,7 @@ export function chooseGrabRenewal(a:Combatant,state:readonly Combatant[],g:Strik
 }
 export const monsterGrabDefinition:ActionDefinition={id:MONSTER_GRAB,source,automation:'automated',traits:{action:[]},costs:[{id:MONSTER_GRAB+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[strikeFollowupEffect(MONSTER_GRAB+':effect',holdPolicy)]};
 export function monsterGrabRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:MONSTER_GRAB,targetIds:[targetId]};}
+
+/** Improved Grab uses the same check and hold kernel; only the initial hit is free. */
+export const improvedGrabDefinition:ActionDefinition={...monsterGrabDefinition,id:IMPROVED_GRAB,source:{id:IMPROVED_GRAB,kind:'creature',name:'Improved Grab'},costs:[],effects:[strikeFollowupEffect(IMPROVED_GRAB+':effect',holdPolicy)]};
+export function improvedGrabRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:IMPROVED_GRAB,targetIds:[targetId]};}

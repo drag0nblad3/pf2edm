@@ -269,6 +269,28 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:h74BX4Iw78gWewa4",
+      "weaponId": "wE4iLJPGrq0wkEDS",
+      "abilityId": "pathfinder-monster-core-2:h74BX4Iw78gWewa4/item:y069NkkshFzZXQqB",
+      "effect": "improved-grab",
+      "level": 4,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 14,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 4,
+      "damageType": "piercing",
+      "formula": "2d8+4",
+      "traits": [],
+      "packets": [
+        {
+          "formula": "2d8+4",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:jiLbjz3kic9Uv5b6",
       "weaponId": "kTrRas6S4Cz4lOHk",
       "abilityId": "pathfinder-monster-core-2:jiLbjz3kic9Uv5b6/item:pfkLQui9NXRuZJMz",
@@ -604,6 +626,31 @@
         {
           "formula": "2d8+6",
           "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:zstEJQKVAKoMskcM",
+      "weaponId": "SaS7qHeGtLYWa1rX",
+      "abilityId": "pathfinder-monster-core-2:zstEJQKVAKoMskcM/item:YdhZnMjFk04WLsKK",
+      "effect": "improved-grab",
+      "level": 6,
+      "name": "Tail Claw",
+      "reachFt": 10,
+      "attackBonus": 17,
+      "damageDice": 2,
+      "damageDie": 4,
+      "damageBonus": 8,
+      "damageType": "slashing",
+      "formula": "2d4+8",
+      "traits": [
+        "agile",
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "2d4+8",
+          "type": "slashing"
         }
       ]
     },
@@ -1267,6 +1314,34 @@
         {
           "formula": "1d6+10",
           "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:vRAdYovWcy2euwuL",
+      "weaponId": "t8uaryivfTb4jrjH",
+      "abilityId": "pathfinder-monster-core:vRAdYovWcy2euwuL/item:CyCkk2GjnKUtz2Va",
+      "effect": "improved-grab",
+      "level": 3,
+      "name": "Leaf",
+      "reachFt": 10,
+      "attackBonus": 11,
+      "damageDice": 1,
+      "damageDie": 8,
+      "damageBonus": 2,
+      "damageType": "piercing",
+      "formula": "1d8+2",
+      "traits": [
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "1d8+2",
+          "type": "piercing"
+        },
+        {
+          "formula": "1d6",
+          "type": "acid"
         }
       ]
     },

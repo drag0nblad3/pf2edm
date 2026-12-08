@@ -4,12 +4,12 @@ function collectManeuvers(rows){
  const result=[];
  for(const root of rows){
   if(root.type!=='npc'||root.license!=='ORC'||root.publication?.remaster!==true||!Number.isInteger(root.system?.details?.level?.value)||root.system.details.level.value>6||!Number.isFinite(root.system?.skills?.athletics?.base))continue;
-  for(const effect of ['grab','knockdown']){
-   const name=effect==='grab'?'Grab':'Knockdown';
+  for(const effect of ['grab','knockdown','improved-grab']){
+   const improved=effect==='improved-grab',name=improved?'Improved Grab':effect==='grab'?'Grab':'Knockdown',glossary=improved?'ImprovedGrab':name;
    const abilities=(root.items??[]).filter(i=>i.name===name||i.system?.slug===effect);
    if(abilities.length!==1)continue;
    const a=abilities[0],as=a.system;
-   if(a.type!=='action'||a.name!==name||as.slug!==effect||as.actionType?.value!=='action'||as.actions?.value!==1||as.traits?.value?.length!==0||as.rules?.length!==0||as.description?.value!==`<p>@Localize[PF2E.NPC.Abilities.Glossary.${name}]</p>`)continue;
+   if(a.type!=='action'||a.name!==name||as.slug!==effect||as.actionType?.value!==(improved?'free':'action')||as.actions?.value!==(improved?null:1)||as.traits?.value?.length!==0||as.rules?.length!==0||as.description?.value!==`<p>@Localize[PF2E.NPC.Abilities.Glossary.${glossary}]</p>`)continue;
    const candidates=root.items.filter(i=>i.type==='melee'&&i.system?.attackEffects?.value?.includes(effect));
    // One exact limb/weapon for the hold lifetime; no compound riders or
    // ambiguous selection, custom action text, supplemental rules or range.
