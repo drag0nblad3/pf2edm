@@ -21,7 +21,7 @@ import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmen
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
-import { classifyNativeClassFeature } from '../../compendium/classFeatureIdentity';
+import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
 import { rollD20 } from '../../pf2eRules';
@@ -87,7 +87,7 @@ export function initializeEncounterWithExploration(
   const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
   const eidolonArmor=expectedEidolonArmor(party);
   party=party.map(projectWornItemStatistics);
-  // An alchemist who hasn't recorded daily preparations yet starts with today's vials and Advanced Alchemy batch.
+  // Initialize alchemy resources when daily preparations are absent.
   party=party.map(pc=>pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)});
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -110,7 +110,7 @@ export function initializeEncounterWithExploration(
     (f) => f.effectType === 'remove_construct_resistance' && flagSet.has(f.flag)
   );
 
-  // PF2e RAW: ANY ally using Scout grants the ENTIRE party +1 circumstance bonus to initiative!
+  // Scout grants the party a +1 circumstance initiative bonus.
   const mobileParty=party.filter(p=>!explicitlyDowned(p));
   const scoutPc = mobileParty.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
@@ -128,7 +128,7 @@ export function initializeEncounterWithExploration(
     .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
     .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
 
-  // Track PCs needing post-enemy-spawn exploration triggers (Avoid Notice vs Perception DC, Investigate, Search, Detect Magic)
+  // Track post-spawn exploration triggers.
   const avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }> = [];
   const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
 
@@ -378,7 +378,7 @@ export function initializeEncounterWithExploration(
       hasBattleMedicine: pc.hasBattleMedicine,
       hasGangUp: pc.hasGangUp,
       hasCatFall: pc.hasCatFall,
-      hasBravery: pc.hasBravery,
+      hasBravery: pc.hasBravery||acquiredClassFeatureEdges(pc.className,pc.level).some(e=>e.id==='class-features:GJKJafDGuX4BeAeN'),
       battleMedicineUsedOn: party
         .filter((patient) => (patient.battleMedicineImmuneFrom ?? []).includes(pc.id))
         .map((patient) => `comb-pc-${patient.id}`),
