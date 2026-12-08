@@ -380,3 +380,20 @@ test('Trained-only Treat Wounds permission is separate from rank and healing tie
  assert.equal(medic.skills.medicine.profRank,0);
  assert.equal(canTreatWoundsTargets(clock,{...medic,feats:[]},['a']),false);
 });
+
+import {skillActionCandidates} from '../src/lib/rules/exploration/skillActionAccess';
+test('Recovery candidates and Repair use the same modifier and actual rank as the check',()=>{
+ const skilled=classifyImportedFeat('Clever Improviser','Ancestry',5);
+ const novice={id:'novice',level:5,skills:{medicine:{profRank:0,modifier:2},crafting:{profRank:0,modifier:2}},attributes:{wis:2,int:2},feats:[]} as unknown as CharacterSheet;
+ const clever={...novice,id:'clever',feats:[skilled]};
+ const trained={...novice,id:'trained',skills:{medicine:{profRank:2,modifier:5},crafting:{profRank:2,modifier:5}}} as CharacterSheet;
+ assert.deepEqual(skillActionCandidates([novice,trained,clever],'medicine',2).map(c=>c.id),['clever','trained']);
+ assert.deepEqual(skillActionCandidates([novice,trained,clever],'crafting',0).map(c=>c.id),['clever','trained','novice']);
+ assert.deepEqual(repairCheck(clever,15,false,10),{total:16,degree:'success',rank:0});
+ assert.deepEqual(repairCheck(novice,15,false,13),{total:15,degree:'success',rank:0});
+ assert.equal(repairHpDelta(0,'success',5),5);
+ assert.equal(repairHpDelta(0,'criticalSuccess',5),10);
+ assert.equal(repairCheck(clever,15,true),undefined);
+ assert.equal(repairMinutes(clever),10);
+ assert.equal(repairCheck({...clever,skills:{} as CharacterSheet['skills']},15,false,20),undefined);
+});
