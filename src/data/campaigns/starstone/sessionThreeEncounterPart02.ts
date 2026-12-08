@@ -421,7 +421,7 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
           damageBonus: 5,
           damageType: 'piercing',
           propertyRunes: [],
-          traits: ['Range 60 ft.', 'Concussive'],
+          traits: ['Range Increment 60', 'Concussive'],
           isRanged: true,
           rangeIncrementFt: 60,
           reachFt: 5,

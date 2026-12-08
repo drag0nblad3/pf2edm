@@ -9,6 +9,9 @@ import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenli
 import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
 import {INITIAL_SESSION_FOUR} from '../src/data/sessionFour';
+import {INITIAL_SESSION_THREE} from '../src/data/sessionThree';
+import {fixedStrikeRange,rangedStrikeLimitFt,weaponRangeLabel} from '../src/lib/rules/combat/weaponRange';
+import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
 
 // Unit: descriptor traits are admitted alone and alongside profile traits.
 for(const traits of [['Arcane'],['divine','agile'],['Uncommon','Evocation'],['Alchemical']])
@@ -64,3 +67,68 @@ for(const [session,enemyId,name] of [
  assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait');
 }
 console.log('strike descriptor traits ok');
+
+// Fixed range is not a range increment. Exercise the real authored Force Bolt
+// rather than merely accepting punctuation in the native gate.
+{
+ const {actor,weapon,enc}=placed(INITIAL_SESSION_THREE as unknown as Session,'s3-ledger-arcanist','Force Bolt');
+ assert.deepEqual(fixedStrikeRange(weapon),{limitFt:60});
+ assert.equal(weaponRangeLabel(weapon),'60 ft max');
+ assert.equal(rangedStrikeLimitFt(weapon,120),60,'fixed maximum ignores increment changes');
+ assert.equal(rangedStrikeLimitFt({...weapon,traits:['Range 0 ft.']},60),0);
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined);
+ const attacker={...actor,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[]};
+ const target={...actor,id:'range-probe',side:'pc' as const,x:12,y:0,zFt:0,conditions:[],weapons:[]};
+ const at=(x:number)=>{const t={...target,x};return validateStrike(attacker,t,weapon,[attacker,t],new Map(),1,true);};
+ assert.equal(at(12).allowed,true,'fixed range boundary');
+ const outside=at(13);
+ assert.ok(!outside.allowed&&outside.reason==='range','fixed range rejects first square outside boundary');
+ const w2={...weapon,traits:['Range Increment 60']};
+ assert.equal(fixedStrikeRange(w2),undefined,'increment retains its existing six-increment path');
+ assert.equal(weaponRangeLabel(w2),'60 ft increment');
+ assert.equal(weaponRangeLabel(w2,120),'120 ft increment');
+ assert.equal(weaponRangeLabel({...w2,rangeIncrementFt:undefined}),'Range not recorded');
+ assert.equal(weaponRangeLabel({...weapon,rangeIncrementFt:30}),'Invalid range');
+ const second={...target,x:13};
+ assert.equal(validateStrike(attacker,second,w2,[attacker,second],new Map(),1,true).allowed,true);
+ assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],'real campaign Force Bolt settles natively');
+ for(const altered of [
+  {...weapon,traits:['Range 60 ft.','Range 30 ft.']},
+  {...weapon,traits:['Range 60 ft.','Range Increment 60']},
+  {...weapon,traits:['Range 60 ft.','Thrown 60']},
+  {...weapon,traits:['Range 0 ft.']},
+  {...weapon,rangeIncrementFt:30},
+  {...weapon,isRanged:false},
+ ]){
+  assert.ok(fixedStrikeRange(altered)&&'issue' in fixedStrikeRange(altered)!);
+  assert.ok(strikeWeaponTraitIssue(actor,altered,enc));
+ }
+ assert.equal(supportedStrikeTraits(['Range 60 ft.']),true);
+ assert.equal(supportedStrikeTraits(['Range 0 ft.']),false);
+ assert.equal(supportedStrikeTraits(['Range 60 ft.','Concussive']),false,'other mechanical traits remain blocked');
+ assert.equal(supportedStrikeTraits(['Thrown 20 ft.']),false,'finite thrown stock is not inferred');
+}
+
+// Vexen's authored physical firearm uses its recorded 60-ft increment,
+// not the finite magical-attack range. Other traits still require ownership.
+{
+ const {actor,weapon,enc}=placed(INITIAL_SESSION_THREE as unknown as Session,'s3-overseer-vexen','Runed Repeating Musket');
+ assert.equal(fixedStrikeRange(weapon),undefined);
+ assert.equal(weaponRangeLabel(weapon),'60 ft increment');
+ assert.equal(rangedStrikeLimitFt(weapon,60),360);
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait','Concussive remains blocked');
+}
+
+// Preserve the established first-Strike capability while full authored
+// reload inventory is still a separate missing route. No stock is invented.
+for(const [session,id,name] of [[INITIAL_SESSION_ONE,'aspis-sapper','Crossbow'],[INITIAL_SESSION_ONE,'causeway-arbalest','Crossbow']] as const){
+ const {actor,weapon,enc}=placed(session as unknown as Session,id,name);
+ assert.equal(weapon.reload,1);
+ assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[]);
+}
+// A thrown trait alone still cannot grant the finite carried-item route.
+{
+ const {actor,weapon,enc}=placed(INITIAL_SESSION_TWO as unknown as Session,'s2-shadow-broker','Weighted Dart');
+ const dart={...weapon,traits:['Agile','Thrown 20 ft.'],loaded:true};
+ assert.equal(strikeWeaponTraitIssue({...actor,weapons:[dart]},dart,enc),'Unsupported weapon trait');
+}
