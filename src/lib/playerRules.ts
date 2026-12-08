@@ -1,4 +1,5 @@
 import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership';
+import {fixedStrikeRange} from './rules/combat/weaponRange';
 import {weaponHands,weaponAttackHands,weaponReady} from './playerEquipmentRules';
 export * from './playerEquipmentRules';
 export * from './playerBarbarianRules';
@@ -274,6 +275,9 @@ function baseStrikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):numb
 }
 /** Strong Arm (rogue 2) then Far Shot (feats:r6dvGxru3FWNLVE2, ranger 4: double ranged weapons' range increments). */
 export function strikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
+ // A fixed maximum is not an increment, so neither Far Shot nor the
+ // range-increment penalty machinery may reinterpret it as one.
+ if(fixedStrikeRange(weapon))return;
  const range=baseStrikeRangeIncrement(actor,weapon);
  return range!==undefined&&weapon.isRanged&&ownsFeat(actor,'far shot')?range*2:range;
 }
