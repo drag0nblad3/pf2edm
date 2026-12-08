@@ -61,7 +61,7 @@ Status (#408): A1–A3 are implemented in `src/lib/rules/integration/spellGreenl
 
 ### Step E: AI-drafted encodings
 
-For sources the compilers cannot encode, such as text-only feats (about 2,250 at level ≤ 8) and alternative versions of `needs-ruling` integrability items:
+For sources whose mechanics Foundry keeps only in description text (1,697 feats and features at level ≤ 8; Foundry leaves these to players), and for alternative versions of `needs-ruling` integrability items. Sources whose rules live in linked Foundry effect items (261) or inline roll macros (291) are bound from the archive instead (step B and the primitive compiler), not drafted:
 
 - **E1** Draft the encoding in the primitive tree format, with source clause offsets for every operation.
 - **E2** The draft enters stage 2 like any compiled candidate. Nothing is promoted on generation alone: text coverage, integrability and the probe still gate it.
