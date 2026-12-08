@@ -1433,6 +1433,74 @@
       "outcomes": [
         "Alternative trade path or faction consequence"
       ]
+    },
+    {
+      "id": "mill-race",
+      "title": "The Mill Race",
+      "level": 1,
+      "locationId": "millbrook-homestead",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Rumor at fort; no requirement to finish Seeds of Survival first.",
+      "objective": "Recover a washed-away sluice wheel and guide the miller's apprentice home without claiming the mill.",
+      "choices": [
+        "Restore mill for its owner",
+        "Help rescue and leave restoration to local workers",
+        "Negotiate a grain-processing contract"
+      ],
+      "outcomes": [
+        "Voluntary grain-processing service or local goodwill; no duplicate production site."
+      ],
+      "encounters": [
+        {
+          "id": "mill-race-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Two river snakes shelter near the damaged millrace; take a dry route or safely redirect them.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:rVzdgqUn7slx2WSS",
+              "name": "Sea Snake",
+              "level": 0,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "mill-race-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Two eels have become trapped in the flooded sluice pool. Recover the wheel and avoid pursuing animals into deep water.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+              "name": "Electric Eel",
+              "level": 1,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "mill-race-3",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover and secure the stranded apprentice or wheel as a significant independent objective."
+        },
+        {
+          "id": "mill-race-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Restore safe mill access or establish a meaningful negotiated grain-processing arrangement; one reward."
+        }
+      ]
     }
   ],
   "defenseConcepts": [

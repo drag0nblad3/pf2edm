@@ -1342,6 +1342,74 @@
           "concept": "Secure an emergency supply agreement; only award once for a significant resolution."
         }
       ]
+    },
+    {
+      "id": "reedbank-relief",
+      "title": "Reedbank Relief",
+      "level": 6,
+      "locationId": "saltreed-hamlet",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "A local request for relief, independent of Salt of the Fen recruitment.",
+      "objective": "Deliver medicine to an isolated hamlet while defending its evacuation ferry; prevent a predator from reaching the loaded boats.",
+      "choices": [
+        "Escort medicine",
+        "Establish a local supplier contract",
+        "Evacuate and provide aid elsewhere"
+      ],
+      "outcomes": [
+        "Medical supply alternative and local goodwill; no repeatable XP or free supplies."
+      ],
+      "encounters": [
+        {
+          "id": "reedbank-relief-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Protect the ferry crew on the floodplain.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:mno9JBZ1XgEHo6m4",
+              "name": "Giant Mosquito",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "reedbank-relief-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "An aggressive giant threatens the ferry landing; negotiation or alternate evacuation remains possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:tuuSayyL0A5R6hZh",
+              "name": "Marsh Giant",
+              "level": 8,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "reedbank-relief-3",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Deliver medical crates to an intact safe landing."
+        },
+        {
+          "id": "reedbank-relief-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Resolve the independent relief effort; one reward across all outcomes."
+        }
+      ]
     }
   ]
 }
