@@ -171,10 +171,10 @@ export const combatFeatCatalog:FeatRuleCatalog={...checkCatalog,records:[
 const reviewedOverrides=new Set([...catalog.records,...contextualCatalog.records,...checkCatalog.records,...statisticCatalog.records].map(r=>r.id));
 /** Shared default-on admission feeds the existing statistic collector, not a
  * parallel executor. Explicit scoped/legacy override calls stay unchanged. */
-export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<string>){
+export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<string>,kind='FlatModifier'){
  const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
  return {catalog:{...combatFeatCatalog,records:[...combatFeatCatalog.records,...automatic.records]},
-  ruleIds:new Set([...ruleIds,...automatic.ruleIds]),issues:automatic.issues};
+  ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key===kind&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),issues:automatic.issues};
 }
 export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.flatMap(r=>
  r.system.rules.flatMap((rule,index)=>rule.key==='FlatModifier'?[r.id+'/rule:'+index]:[]));
