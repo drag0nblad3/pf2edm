@@ -764,11 +764,12 @@ function useSessionRunnerController({
   const handleHazardSearch=(actorId:string)=>{
     if(currentNode?.type!=='exploration'||currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
     const key=currentNode.id+':'+actorId;
-    if(hazardSearchRef.current.has(key))return;
+    if(hazardSearchRef.current.has(key)||hazardSearchRef.current.has(currentNode.id+':found'))return;
     const attempt=attemptHazardSearch(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions,actorId,rollD20);
     if(!attempt)return;
     hazardSearchRef.current.add(key);
-    setSimpleHazardStates(prev=>({...prev,[attempt.placementId]:attempt.state}));
+    if(attempt.discovered)hazardSearchRef.current.add(currentNode.id+':found');
+    setSimpleHazardStates(prev=>prev[attempt.placementId]&&prev[attempt.placementId].phase!=='hidden'?prev:{...prev,[attempt.placementId]:attempt.state});
     addFlagsAndSeeds([attempt.flag],[]);
     advanceExplorationTime(attempt.minutes,'Search side area');
   };
