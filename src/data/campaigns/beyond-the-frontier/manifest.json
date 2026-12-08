@@ -23,7 +23,8 @@
     "defenses.json",
     "economy-scenarios.json",
     "opening-scenes.json",
-    "tactical-maps-act1.json"
+    "tactical-maps-act1.json",
+    "progression-audit.json"
   ],
   "designDocument": "docs/BEYOND_THE_FRONTIER.md",
   "acts": [
