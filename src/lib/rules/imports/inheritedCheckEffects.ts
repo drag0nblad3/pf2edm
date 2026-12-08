@@ -49,13 +49,13 @@ function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
  * creature's static saving throw DC or a damage type inferred from text. */
 export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
  const scope=saveScope(save,traits);
- const automatic=only||traits===undefined?{catalog:combatFeatCatalog,ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,issues:[]}:collectDefaultCombatSources(owner,saveModifierIds);
+ const automatic=only||traits===undefined?{catalog:combatFeatCatalog,ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,issues:[],admissionIssues:[]}:collectDefaultCombatSources(owner,saveModifierIds);
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,
    activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,
    ruleIds:automatic.ruleIds,allowDisplayLabel:true,requireCompendiumId:true,
  },0,[],automatic.catalog);
- return {candidates:result.trace.map(t=>t.modifier),issues:[...automatic.issues,...result.issues]};
+ return {candidates:result.trace.map(t=>t.modifier),issues:result.issues,admissionIssues:automatic.admissionIssues};
 }
 
 const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
@@ -67,7 +67,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
  const automatic=scope.kind==='save'&&scope.options.size?collectDefaultCombatSources(owner,reviewedDegreeIds,'AdjustDegreeOfSuccess'):undefined;
  const degreeCatalog=automatic?{...catalog,records:[...catalog.records,...automatic.catalog.records.filter(r=>r.system.rules.some((rule,i)=>rule.key==='AdjustDegreeOfSuccess'&&automatic.ruleIds.has(r.id+'/rule:'+i)&&!reviewedDegreeIds.has(r.id+'/rule:'+i)))]}:catalog;
  const degreeIds=automatic?.ruleIds??reviewedDegreeIds;
- if(automatic)issues.push(...automatic.issues);
+ // Excluded whole roots remain manual, not execution failures.
  const ownedIds=new Set<string>();
  for(const feat of owner.feats??[]){
    const records=sourceRecords(feat,degreeCatalog,{requireCompendiumId:true});
@@ -127,7 +127,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
  const matches:DegreeAdjustment[]=collected.degreeAdjustments.filter(a=>a.from.includes(initial))
    .map(a=>({source:a.id,from:initial,shift:a.shift}));
  const resolved=applyDegreeAdjustments(initial,matches.slice(0,1));
- return {...resolved,issues:[...issues,...collected.issues],matchingSources:matches.map(m=>m.source)};
+ return {...resolved,issues:[...issues,...collected.issues],admissionIssues:automatic?.admissionIssues??[],matchingSources:matches.map(m=>m.source)};
 }
 export function inheritedEffectSaveDegree(owner:FeatOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[]){
  return inheritedDegree(owner,initial,saveScope(save,traits));
