@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "eed8d524dc23f1e7037aea37ce2402959f4add12",
+  "sourceCommit": "1dfb206483d4b6ce28181030d0463a7b5e367ac8",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "scope": "Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.",
   "summary": {
@@ -45092,7 +45092,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "38bf70553cdc8ed1e72b6cc1db0a61ab86fd59f7744f56e143d0e979ddbbe704",
         "direct": "7b5a2b61e1a2a9e38ba9540f9c79d7dc61b171f3e19fab58793804fdb33cf7e7",
@@ -46140,7 +46140,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "54c941ab2a692e10a2d168215cafa8f8fd313eed9481f39b5a695583a7759ec0",
         "direct": "87a8e7b0a699518ea361254716415584b7c70f0dce3d1ea7484e77e1ff9d41cc",
@@ -47307,7 +47307,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "05c8a8f72a9ea0d5d35e4e587a5f2f3cd4a194dd9efc13130d99112450892395",
         "direct": "1dbc3b3d60cd27ca3f49a2f9a644cc8859c6569f5e21a910211e211e017ce9db",
@@ -47360,7 +47360,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e8bfed12bfde443ea573ceca6fcd6d5ceea2278f8429ed57cd89c38eca348ba6",
         "direct": "15db4e28746e6d163970ab2ddb30bd3e24855ded15cc936fcd0388a19ff15170",
@@ -47413,7 +47413,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8e76adf6d4f8efe5731124370976bc4f34b187b3d553b6886ed17edf582d0e14",
         "direct": "624bf69cf12071fe366e1107ffa2d5cd5c82fc8819497f233990943efcd9146e",
@@ -48644,7 +48644,7 @@
         "testMarker": "Childlike Plant"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "de703693d020f95d6e71f61f5328e82e469a532c40de7f97893167b37855af12",
         "direct": "54aa0d0081a54031fc8e7a649ba9ee116127896ae1799a8e2e192b6c378cf742",
@@ -49609,7 +49609,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "dc7dac0e118d4f8ac190d57f54c73024d1754b3c2065a6d1583e6d29699db041",
         "direct": "870a0062f883028cdccee521c9021d9de5332c7731398289a4eaad5c1a219305",
@@ -56658,7 +56658,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "b5544920c0b0ac76a3d4edaf0ebf4fad9f68579ac807985a07eb133c26acdcd4",
         "direct": "0dd4e3268c72966bc58aa5c9962198b807126acda95faf0cdfa48e8d842a98e9",
@@ -56995,7 +56995,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "01c7c1db6459af1888c6502f2d3a9d387add10570e07bdcbc6be66cbd0a55df9",
         "direct": "cde4e5c043525f2d02ff8f54a64315454ebd6e2afcf57de3def788dce016c966",
@@ -58185,7 +58185,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "55222efdb1138bcff57f17df6e3ce653510ac3bdf086fab61bf492fae95694c5",
         "direct": "5883de521426f15cef8cd9d75be139489ffb804e54e46372a3675dec4ecd5efa",
@@ -58237,7 +58237,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6e737652e22886b129492ba8b6ae01b0d0199d4cdbc3565dd7ae6dee5cf948be",
         "direct": "6856947cfc2e720ef8c446eeb3889f468884906d202153be33d78dfc3be80f8a",
@@ -58325,7 +58325,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d5ba76889e73ab33d23ef541bfacbbfa8ecf2f406c08fc70213d5c9f42df411e",
         "direct": "c3bd235a9d4666b1557303f25c8ee146fdb963da3ae999003aa38eebfe5ca81b",
@@ -59747,7 +59747,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "266ca4dea536ff6770434586a056cb7b6f59dfc6f0769c3a8e37c0925189cb67",
         "direct": "6a7cda9bd9d1d4ada1a1fc88959f1d67a7bca004cc5253a59efda326ad98f5b1",
@@ -59872,7 +59872,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5d256840e67efd2aa6b2995fb41d5423d15a8c3b06ee581f2f1295d5624c0f44",
         "direct": "6bc4f41e7416aaa2f19e60231acf7bfc574ce46c3ed863a4c98c23e301a70a36",
@@ -62655,7 +62655,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4257b516ae4864fe6ba2b6d22852d7642bfe77c46ddc9de22004868b6bddaac5",
         "direct": "169e224a806fd46d97b7d5e996e9dfe150efff1d18cb181cd517f309b3acdefe",
@@ -62888,7 +62888,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "68a4ccf2122de9ecd6e1c4f9926d551914b22a6df63f28500bfd12c39bf791ed",
         "direct": "e5b5a3e4b3b30a92f43cac1e5b5b2478d5f19743f81f6d26358210db6c6054bc",
@@ -64766,7 +64766,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "530d2c3209f26476b9fab310e14fbab0d1aea4d0ad06f4d1668b3c402c7fabce",
         "direct": "49984e763746aef9cf539fae29ccbecdf08b064245d372b87124f0dbbca0edc4",
@@ -65638,7 +65638,7 @@
         "note": "Native cantrip choice and tradition; spell effects and heritage variants unverified."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "35a51541231e660c72714a8965e922b9d75501ee1eceb682aa24b3b3c39a8713",
         "direct": "5786d88ce8f671ed6355f35189fcd13c8f532bac5d078f94ee4d4cbb5846d6a9",
@@ -68164,7 +68164,7 @@
         "testMarker": "General Training"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "9ba06bc835c86ef5ef4986a33ba95a7c803568967e0b730c82a15b11fc2a8c39",
         "direct": "6a3bfc05e076f866d88ce5ae8a780a30514b796706a89b9d7ceb58193fd05480",
@@ -69236,7 +69236,7 @@
         "testMarker": "Gnome Obsession"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "cccbda4caa807c5315d78376751aa7faa325b1c2f784c76d8cc64922c9fe53a8",
         "direct": "3a91511d79b74faed7af2bc6134a487925a9316d7ec1444e8e07c344fb6d7279",
@@ -69324,7 +69324,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ab809a2e2cbd3968de028774c3ba16c5e74047e48e7963b6250b6658252a41a6",
         "direct": "44cb757ee3e84274827fcf6c8610d0a8082a15e674e2384441adf3c45ebe2090",
@@ -69412,7 +69412,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6ba5b715bd5de88a62addab7b522a21581b57c3893eb821ec44d5dfb3f5d869e",
         "direct": "5c7f2bd703be62cd074dad2abace15691115430a5b3703e3fa86d6dd3ff7e196",
@@ -69507,7 +69507,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6b9688a8ed7ac7527a806767a2f851eb5a672b00759f4a6c66927b1118fb739b",
         "direct": "12ccf4c75dfeb035737a6d714a5026859fc1e2e34a78b3874886ce31596ca31a",
@@ -69560,7 +69560,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0b054a389f6321875fd63c46fe6d4898c60adfeb07b0a47a79c51b6f6f1c2b7b",
         "direct": "5d4495b8bb264dc465062bfd1af384dbbc6544c60f563764312bad290c84b6f7",
@@ -69964,8 +69964,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "0be6f41d5dbc6e6c7c3a2949f8ab8f3ef518df4849edfe1366697414bf5a2a11",
-        "direct": "451454ac5710e3ac1eb05d51fa6cfa4a9732a74b02271d43ba390cb2fefbcedc",
-        "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+        "direct": "65892972d9b95abaf4e37ff706ffa6e9563d87ddd6052390dc857c078dfa02be",
+        "shared": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -71204,7 +71204,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "727bd7b66d460dc091fed2b3026f47d70e27666cd759ed0ce049a1932fb1ddf8",
         "direct": "52271c1651911dac44c9a7f1558f255eb932616c6bce0f13542769c0e0fbea9f",
@@ -71310,7 +71310,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "1e5c7a9236297bf864e6743b75435dd32628e1b11a5f05a35ffc685c011d57fe",
         "direct": "e958a7e2d9790bc1a1a3515b6b23e92a990cc813cbfb0ea18ef1454600ecf7a1",
@@ -71786,7 +71786,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6df617ccb902d85bf96e55ccd372c51d31a87799d8275a68a5b74c629cdaaf45",
         "direct": "ee70b1a232f7c9838c7dd94ee3f934d6e1ddf7ef4e16e398d205b012d676718c",
@@ -74172,7 +74172,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e44cc9725fff28a0f88d8987279f6327e939e59e27ba1c47401af625a657ecb5",
         "direct": "e5bdb4092b57df76f348356e23670084319b9c6faeb39c8945ccb3f652f55253",
@@ -78189,7 +78189,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "3a9f4535f1f77b579ffbaa1fbc991f28296b46c07414cc5de1e6c1bd3057cae0",
         "direct": "970872fadf6bbda218fd07fd697ebd68d841b05272a82bcd7eced9fea0da8eae",
@@ -78277,7 +78277,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bb3a590dd47a7c5d1019fc0d9e9c108035dba5f55363e9e51ff0fb5e74a8c326",
         "direct": "e3d3e3a88a8f41227ad2e30bfac2d2986f5ffc3b7515e46e5f2a422ab78de70e",
@@ -79271,7 +79271,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "67cd9a51ce8a0cd03679e87899083a4bdb643bd321b2c123718fc10d8fef5677",
         "direct": "27d4164665f6f748d1b0a67bbbf1f10568991d736247fe4444e427c8b4cdb962",
@@ -85594,7 +85594,7 @@
         "testMarker": "Natural Skill"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "7032c3a6237a21975e6eda827aab6319bc5777fc2b4618c6d5b83be9933fbc19",
         "direct": "058c93a2162c30eec9e2da7a2a98fc52ee016cf9fbf7440b75545dc91c2a73d5",
@@ -88106,7 +88106,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "dc52308f3961c716c24abfecf0664a1a3fb7b9dd995461a406d9cf61f976546d",
         "direct": "7bd3041381cb12d4251c306d29ed4ea08a085f71e07b4af380b1d1e465e34e6e",
@@ -88285,7 +88285,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0013ee1e69b355734b6806479984816374dd3be5c7ee5462ae4946e88834b589",
         "direct": "793b364f5f23364b5a2279afb84921e676d9a792abdc9582581998e635ba785f",
@@ -88645,7 +88645,7 @@
         "testMarker": "Otherworldly Magic"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8ddece8615b0aa431493a04654df3338589f9251a271a924c8ce8480e627b54b",
         "direct": "fefa62d58999f182dba28edb7537f12cc98078f3683deb6fb98319f37a03ff03",
@@ -91757,7 +91757,7 @@
         "testMarker": "Prairie Rider"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "23bbe4d99f792cbc3e684f3845c172ab266e72cde9baadae2760680b4ac4ea13",
         "direct": "a2c51a4a30f358b99a583f08d07f1b303bc3735c6a1012d9e5741a81cbbab9b2",
@@ -97958,7 +97958,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "09e23614b0974caa8f0cc8a7ba61b6b8a4799ec371eb9c4984ae81948c10a5fc",
         "direct": "95c1e3abcbccec5a796ef67569e1b9217de8e972ce14743e7a4e03bd7d595499",
@@ -98243,7 +98243,7 @@
         "testMarker": "Rough Rider"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "964b3b0ca4f7447fff858b3660bbc764e77d21249411d317314feb282bc7959a",
         "direct": "c7b7e93227ebe2b1fb75ac970d0b454e75e1bf4b76a1951dc79bef4ddcfa5b71",
@@ -98714,7 +98714,7 @@
         "testMarker": "Saber Teeth"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "005e45c536df9862b226c2466075888d3cf64512abc3421acc2ffefd1e8906c7",
         "direct": "7d30a44f93fe7b9abdb24cd114eb22e9eb2af486f7a225277662492a38d90d00",
@@ -99536,7 +99536,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "fefccd7f6b3b1c9deb0af8cc78d71796483cfb9ac506e891a133972fff9c42fd",
         "direct": "9b14c9b071193750fae587849aa7d5372fd626f813e2a24e37b4fd8b82b28dba",
@@ -100711,7 +100711,7 @@
         "testMarker": "Seedpod"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f493a2e920cc71d8b95c6cd2d268d83a67226c6417c65cba551cf7fb5f3d00c6",
         "direct": "6271629ff83bd05de5e0aad1539922c2cb2f3f69c10f633eea0974bc7011aeb8",
@@ -103736,7 +103736,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "14273944154f649bfc0326a844d35d398b77dc3575b6dbeca57f529b6c85caf4",
         "direct": "a03f7d541f256821a34e5a694dcf9673812c86904c9f0d732750575a12fcf065",
@@ -104275,7 +104275,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ef7ca9c794d92fd8d2f7b43b98039fba80e2af455ecfc689abb708564fa9845d",
         "direct": "400a98bee32406e28248ce646ce103d09a66877a49bb7e7f2a42f7553b356e36",
@@ -108237,7 +108237,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "58f16833b0320018c9e092755bd1357ed409bc4392a0ee7c2ef0fe938b3d9f57",
         "direct": "53ea8cf4f1bbda98590aa8b43a9e04089c57979029547cfb97d3f2ea54075b84",
@@ -113384,8 +113384,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "37b4d4150fcfe9e4579564c793f5d5e8988e21c0448565d32a9937e3bc2fdafc",
-        "direct": "a2f2d172fa243d084d5d48c969cb04c503d86ef924cffeeaa0bcc52f792f916d",
-        "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+        "direct": "e2dcfde134891c22da8baa529001c972bfb2f70b0d7e20a458083dc89a81b3d6",
+        "shared": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -115284,7 +115284,7 @@
         "testMarker": "Tusks (Orc)"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "c16e1db495984c66be40dc3114abbe1ae7c0248bacd705e1e160265c434bac72",
         "direct": "3b51b9c4998228d73cf3cbd2aca6109a90d4729d7dfe1cdec49231eef72d0235",
@@ -116123,7 +116123,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d205381c7780139abd11a033c5fa6fb2be3f2625765eb5dfc5d637bc98e38e5b",
         "direct": "0c4dffd7f01fed0b142805967dafcd12afea2da776c34bcd4897f4d7b831cb8f",
@@ -117476,7 +117476,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5b24952d84f16b596bba9953cdfbaacb345044a402988d6d8791e291849ff753",
         "direct": "fc2edd94821e7ef31ddce8876b5c77dd451219e2fdfce382ad624965ac10b53f",
@@ -118429,7 +118429,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "690789a58f0c4797ce11e49cf3df4a9cd91c9115c29bc0d29c1ec94c965bba3d",
         "direct": "336d503dfd5d0938a483c0373c5220514c131e43a6f1c872150f8a4cb648fe30",
@@ -121028,7 +121028,7 @@
         "testMarker": "Well-Met Traveler"
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "64d94fa4a79f21d48096a54d38cb8136e50a2f6f5534fcef3673cb62f705ad12",
         "direct": "a8a819066d1aa100a969550d1d274fdaf06d90ba9052e42f7a1848246ed45e4c",
@@ -164637,17 +164637,16 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+    "sharedFingerprint": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
     "counts": {
       "never": 1001,
-      "stale": 3557,
-      "fresh": 51
+      "stale": 3606,
+      "fresh": 2
     },
     "outcomes": {
       "never": 1001,
-      "stale": 3557,
-      "scoped-pass-needs-case": 48,
-      "baseline-pass-needs-case": 3
+      "stale": 3606,
+      "scoped-pass-needs-case": 2
     },
     "byScope": {
       "archive": {
@@ -164656,21 +164655,13 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3475,
-        "scoped-pass-needs-case": 48,
-        "baseline-pass-needs-case": 3
+        "stale": 3524,
+        "scoped-pass-needs-case": 2
       }
     },
-    "selected": 51,
+    "selected": 2,
     "suites": [
-      "tests/level1-ancestry-rules.test.ts",
-      "tests/player-verification/catfolk-dance.test.ts",
-      "tests/ancestry-passive-batch.test.ts",
-      "tests/level4-class-feats.test.ts",
-      "tests/class-feats.test.ts",
-      "tests/player-verification/goblin-song.test.ts",
       "tests/player-verification/grasping-reach.test.ts",
-      "tests/player-verification/scamper.test.ts",
       "tests/player-verification/titan-slinger.test.ts"
     ],
     "pendingDirect": 0
