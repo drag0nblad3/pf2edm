@@ -1,0 +1,651 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1191,
+        1193
+      ],
+      [
+        1196,
+        1198
+      ],
+      [
+        1695,
+        1697
+      ],
+      [
+        1701,
+        1702
+      ],
+      [
+        1737,
+        1739
+      ],
+      [
+        1742,
+        1744
+      ],
+      [
+        1772,
+        1774
+      ],
+      [
+        1827,
+        1829
+      ],
+      [
+        1854,
+        1858
+      ],
+      [
+        1864,
+        1866
+      ],
+      [
+        1886,
+        1890
+      ],
+      [
+        1990,
+        1995
+      ],
+      [
+        2117,
+        2118
+      ],
+      [
+        2127,
+        2128
+      ],
+      [
+        2131,
+        2132
+      ],
+      [
+        2133,
+        2134
+      ],
+      [
+        2137,
+        2139
+      ],
+      [
+        2214,
+        2215
+      ],
+      [
+        2274,
+        2275
+      ],
+      [
+        2285,
+        2286
+      ],
+      [
+        2289,
+        2291
+      ],
+      [
+        2315,
+        2317
+      ],
+      [
+        2332,
+        2334
+      ],
+      [
+        2335,
+        2336
+      ],
+      [
+        2942,
+        2944
+      ],
+      [
+        3068,
+        3073
+      ],
+      [
+        3128,
+        3130
+      ],
+      [
+        3216,
+        3218
+      ],
+      [
+        3371,
+        3373
+      ],
+      [
+        3553,
+        3554
+      ],
+      [
+        4099,
+        4101
+      ],
+      [
+        4729,
+        4734
+      ],
+      [
+        4742,
+        4744
+      ],
+      [
+        4765,
+        4770
+      ],
+      [
+        4800,
+        4801
+      ],
+      [
+        4856,
+        4857
+      ],
+      [
+        4886,
+        4887
+      ],
+      [
+        4935,
+        4936
+      ],
+      [
+        4955,
+        4957
+      ]
+    ],
+    "occurrences": 84,
+    "lowOccurrences": 84,
+    "definitions": 53,
+    "groupManifestSha256": "f65a05c930d0d295ae6952b1fc8790ddb331a2c730a6c9e1c2f0cc81b8de368f"
+  },
+  "decisions": [
+    [
+      [
+        1191,
+        1192,
+        1196
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Thatchling's Curse success, failure, critical failure effect links; verify each child's actual scope, recipient and duration before binding; not all three."
+    ],
+    [
+      [
+        1197
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Howl of Vengeful Fury effect link alone does not establish exact trigger or equivalence; verify child before application."
+    ],
+    [
+      [
+        1695
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.predicate",
+      "Confused creatures cannot target flickerwisp with attacks unless damaged by its shock within prior 24 hours; modifies Confused targeting only."
+    ],
+    [
+      [
+        1696
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Flicker Will DC18 failure Confused one round, critical failure two rounds, critical success 24-hour immunity."
+    ],
+    [
+      [
+        1701
+      ],
+      "mechanical-constraint",
+      "composition.requirement / target.range",
+      "Consume Confusion requires Confused creature within 15 feet."
+    ],
+    [
+      [
+        1737
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Invoke Reckoning hit Will DC17 failure Stunned 1; critical failure adds 2d6 piercing."
+    ],
+    [
+      [
+        1738
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Commanded skeletons gain Attack of Opportunity while skeletal Hellknight active and commanding; not permanent or immediate reaction use."
+    ],
+    [
+      [
+        1742,
+        1743
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Noxious Breath 15-foot cone Fortitude DC18 failure Sickened 1 or critical failure 2 instead."
+    ],
+    [
+      [
+        1772,
+        1773
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Intimidating Strike damaging melee hit Frightened 1, critical hit 2 instead."
+    ],
+    [
+      [
+        1827
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Standard Skeleton Key casts Knock on lock currently being picked."
+    ],
+    [
+      [
+        1828
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "After Haphazard Hack actor Off-Guard until start of next turn."
+    ],
+    [
+      [
+        1854
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Go for the Eyes hit Fortitude DC15 failure Blinded one round or critical failure one minute; critical Strike worsens save degree."
+    ],
+    [
+      [
+        1855,
+        1856
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Grasping Bites critical success Prone plus 1d6 bludgeoning and Restrained until end of swarm's next turn."
+    ],
+    [
+      [
+        1857
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Grasping Bites success Prone and Grabbed until end of swarm next turn; not Restrained."
+    ],
+    [
+      [
+        1864
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Successful Enshroud Restrains creature and permits Control Body effects."
+    ],
+    [
+      [
+        1865,
+        2315
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "If host destroyed, shredskin automatically releases body and becomes Off-Guard one round."
+    ],
+    [
+      [
+        1886,
+        1887
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Vargouille Kiss requires adjacent asleep, Paralyzed or Unconscious creature, exposes to transformation disease; not application of prerequisite conditions."
+    ],
+    [
+      [
+        1888
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Shriek non-vargouilles within 60 feet Fortitude DC16 failure Paralyzed three rounds."
+    ],
+    [
+      [
+        1889
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.requirement",
+      "Eschew Materials substitutes drawn sigils for material component pouch, not separate casting or waiver of other costs."
+    ],
+    [
+      [
+        1990
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.target-eligibility",
+      "Clinging Suckers successful Grab of larger creature triggers attachment, not independent Grab."
+    ],
+    [
+      [
+        1991
+      ],
+      "mechanical-dependency",
+      "composition.transform / movement.footprint",
+      "Grabbed creature carries attached grindylow when moving; if Medium or smaller -5-foot status Speeds."
+    ],
+    [
+      [
+        1992
+      ],
+      "mechanical-constraint",
+      "composition.suppression / condition.apply",
+      "Attached Grabbed creature expressly not Immobilized by attachment."
+    ],
+    [
+      [
+        1993
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Grindylow Off-Guard while attached."
+    ],
+    [
+      [
+        1994
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Clinging Suckers effect link needs exact comparison with attachment, speed and off-guard scope; not second application."
+    ],
+    [
+      [
+        2117
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Haywire effect adds Knockdown to Strikes alongside damage and attack penalty; apply relevant rider rules, not independent auto-prone."
+    ],
+    [
+      [
+        2127
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Slack of Opportunity critical failure loses triggering action and Stunned until start of next turn."
+    ],
+    [
+      [
+        2131
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.damage-adjustment",
+      "Healing Hands modifies Lisavet Heal dice to d10 instead of d8."
+    ],
+    [
+      [
+        2133
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Dazzling Flash failure Blinded one round and Dazzled one minute; eye-rubbing Interact ends only Blinded."
+    ],
+    [
+      [
+        2137
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Quick Smoke Bomb creates 10-foot radius burst mutual concealment, one minute or strong wind dispersion."
+    ],
+    [
+      [
+        2138
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dead Gaze Will DC20 failure Stunned one round; retain duration wording."
+    ],
+    [
+      [
+        2214
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Vulture outside vessel or receptacle Slowed 1, incorporeal and specified resistances; remove when state changes."
+    ],
+    [
+      [
+        2274
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Paralyzing Spew non-elf failed Fortitude DC17 additionally Paralyzed; repeat save end of turns with cumulatively declining DC, cooldown separate."
+    ],
+    [
+      [
+        2285
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Topple Furniture failed basic Reflex DC22 additionally Prone."
+    ],
+    [
+      [
+        2289
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Gasp failed Will DC18 within 10-foot emanation Frightened 1 while haunt active."
+    ],
+    [
+      [
+        2290
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / vitality.recovery",
+      "Lesser Mummy Rot death turns victim to dust, resurrection requires rank-7 Resurrect or similar magic."
+    ],
+    [
+      [
+        2316
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.predicate",
+      "Enshroud wraps restrained creature, Athletics vs Fortitude DC controls it on success until Escape; retain initial eligibility and outcome."
+    ],
+    [
+      [
+        2332
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Sudden Surge Quickened this turn, extra action only Stride or Strike."
+    ],
+    [
+      [
+        2333
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "First action of turn melee Strike target Off-Guard against that attack only."
+    ],
+    [
+      [
+        2335
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Husk zombie permanently Slowed 1 and cannot use reactions."
+    ],
+    [
+      [
+        2942,
+        3068,
+        3128,
+        3216,
+        3371,
+        4099
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Selected witch lesson grants named hex to witch; preserve selection and focus progression, not immediate casting."
+    ],
+    [
+      [
+        2943,
+        3129,
+        3217,
+        3372,
+        4100
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Selected lesson teaches named spell to familiar, not direct grant to witch or immediate cast."
+    ],
+    [
+      [
+        3069,
+        3070,
+        3071,
+        3072
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Lesson of Elements familiar learns exactly one of four listed spells, separate from Elemental Betrayal hex."
+    ],
+    [
+      [
+        3553
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Runic Crafter grants Magical Crafting ignoring prerequisites; separate rune formula learning remains."
+    ],
+    [
+      [
+        4729,
+        4730
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Manifest Will DC20 failure Frightened 1, critical failure 2 instead."
+    ],
+    [
+      [
+        4731
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Manifest frightened creatures Immobilized while remaining frightened."
+    ],
+    [
+      [
+        4732
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Perilous Sway success Clumsy 1 until start of creature's next turn."
+    ],
+    [
+      [
+        4733
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Perilous Sway failure Prone; preserve exact degree."
+    ],
+    [
+      [
+        4742
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Release Cauldron permits Grab an Edge on chain to avoid 30-foot fall."
+    ],
+    [
+      [
+        4743
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Vargouille Shriek failure Paralyzed until end of next turn."
+    ],
+    [
+      [
+        4765
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Molten Body creature grabbed by thoqqua takes 1d4 fire basic Reflex DC15; not applying Grabbed."
+    ],
+    [
+      [
+        4766,
+        4767
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Trip hazard failed Reflex DC18 Prone; critical failure also Clumsy 1 until any healing."
+    ],
+    [
+      [
+        4768
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Pitfall allows Reflex DC18 Grab an Edge to avoid falling."
+    ],
+    [
+      [
+        4769
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Pit walls can be Climbed with Athletics DC25; not automatic movement."
+    ],
+    [
+      [
+        4800
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Onyx Panther activation uses Sneak +1 item and full Speed for all Sneak actions this turn."
+    ],
+    [
+      [
+        4856
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Jade Cat waives Off-Guard while Balancing one minute alongside falling and terrain adjustments."
+    ],
+    [
+      [
+        4886,
+        4935,
+        4956
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Linked consumable effect may represent implementation; compare exact trigger, owner and duration before claiming equivalence or activation."
+    ],
+    [
+      [
+        4955
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Greased Axle activation attempts Escape +1 item check, critical failure becomes failure."
+    ]
+  ]
+}

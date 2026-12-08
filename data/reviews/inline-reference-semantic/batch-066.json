@@ -1,0 +1,962 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        5001,
+        5003
+      ],
+      [
+        5022,
+        5024
+      ],
+      [
+        5032,
+        5033
+      ],
+      [
+        5062,
+        5066
+      ],
+      [
+        5079,
+        5080
+      ],
+      [
+        5106,
+        5107
+      ],
+      [
+        5128,
+        5129
+      ],
+      [
+        5149,
+        5150
+      ],
+      [
+        5162,
+        5164
+      ],
+      [
+        5187,
+        5189
+      ],
+      [
+        5198,
+        5200
+      ],
+      [
+        5206,
+        5207
+      ],
+      [
+        5224,
+        5225
+      ],
+      [
+        5230,
+        5234
+      ],
+      [
+        5246,
+        5247
+      ],
+      [
+        5270,
+        5271
+      ],
+      [
+        5285,
+        5287
+      ],
+      [
+        5303,
+        5304
+      ],
+      [
+        5331,
+        5336
+      ],
+      [
+        5349,
+        5350
+      ],
+      [
+        5368,
+        5369
+      ],
+      [
+        5398,
+        5399
+      ],
+      [
+        5404,
+        5405
+      ],
+      [
+        5439,
+        5440
+      ],
+      [
+        5464,
+        5465
+      ],
+      [
+        5560,
+        5561
+      ],
+      [
+        5589,
+        5593
+      ],
+      [
+        5598,
+        5601
+      ],
+      [
+        5603,
+        5604
+      ],
+      [
+        5617,
+        5618
+      ],
+      [
+        5656,
+        5657
+      ],
+      [
+        5662,
+        5663
+      ],
+      [
+        5677,
+        5679
+      ],
+      [
+        5686,
+        5687
+      ],
+      [
+        5757,
+        5758
+      ],
+      [
+        5781,
+        5783
+      ],
+      [
+        5793,
+        5795
+      ],
+      [
+        5827,
+        5828
+      ],
+      [
+        5851,
+        5852
+      ],
+      [
+        5855,
+        5856
+      ],
+      [
+        5873,
+        5874
+      ],
+      [
+        5883,
+        5884
+      ],
+      [
+        5888,
+        5890
+      ],
+      [
+        5903,
+        5904
+      ],
+      [
+        5978,
+        5982
+      ],
+      [
+        5996,
+        5999
+      ],
+      [
+        6009,
+        6010
+      ],
+      [
+        6043,
+        6044
+      ],
+      [
+        6054,
+        6056
+      ],
+      [
+        6057,
+        6058
+      ],
+      [
+        6062,
+        6065
+      ],
+      [
+        6085,
+        6088
+      ],
+      [
+        6090,
+        6093
+      ],
+      [
+        6100,
+        6101
+      ],
+      [
+        6104,
+        6106
+      ],
+      [
+        6117,
+        6118
+      ],
+      [
+        6146,
+        6147
+      ],
+      [
+        6161,
+        6162
+      ],
+      [
+        6169,
+        6170
+      ],
+      [
+        6172,
+        6175
+      ],
+      [
+        6178,
+        6180
+      ],
+      [
+        6229,
+        6232
+      ],
+      [
+        6259,
+        6260
+      ],
+      [
+        6263,
+        6268
+      ],
+      [
+        6282,
+        6283
+      ],
+      [
+        6325,
+        6326
+      ],
+      [
+        6328,
+        6329
+      ],
+      [
+        6344,
+        6351
+      ],
+      [
+        6358,
+        6359
+      ],
+      [
+        6366,
+        6367
+      ],
+      [
+        6373,
+        6375
+      ],
+      [
+        6390,
+        6391
+      ],
+      [
+        6418,
+        6419
+      ],
+      [
+        6436,
+        6438
+      ],
+      [
+        6459,
+        6460
+      ],
+      [
+        6472,
+        6473
+      ],
+      [
+        6489,
+        6490
+      ],
+      [
+        6507,
+        6508
+      ],
+      [
+        6651,
+        6652
+      ],
+      [
+        6792,
+        6796
+      ],
+      [
+        6921,
+        6922
+      ]
+    ],
+    "occurrences": 139,
+    "lowOccurrences": 139,
+    "definitions": 89,
+    "groupManifestSha256": "d7755cda98e2be252292d2e2bee85b01066b0fe41229df056efd7c1321b039c3"
+  },
+  "decisions": [
+    [
+      [
+        5001,
+        5002
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Animal Repellent taste/ingestion attack gates Fortitude DC15; failure Sickened 1, critical failure 2."
+    ],
+    [
+      [
+        5022,
+        5065,
+        5162,
+        5163,
+        5188,
+        5198,
+        5232,
+        5303,
+        5335,
+        5349,
+        5439,
+        5600,
+        5603,
+        5617,
+        5656,
+        5662,
+        5678,
+        5686,
+        5782,
+        5793,
+        5855,
+        5903,
+        5981,
+        5998,
+        6009,
+        6055,
+        6057,
+        6092,
+        6100,
+        6105,
+        6146,
+        6161,
+        6173,
+        6266,
+        6282,
+        6325,
+        6349,
+        6350,
+        6358,
+        6366,
+        6418,
+        6437,
+        6459,
+        6489
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Standalone effect link identifies possible implementation or tracking component but no explicit activation or recipient. Verify child coverage, parent trigger and expiry, including separate drawback or loaded-state effects, before treating as duplicate or applying."
+    ],
+    [
+      [
+        5023
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.predicate",
+      "Optional preactivation Conceal an Object check by placer or ally for deployed mine."
+    ],
+    [
+      [
+        5032
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical hit adds Sickened 1 to primary target."
+    ],
+    [
+      [
+        5062,
+        5063,
+        5064
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Bendy-Arm item bonus only specified Acrobatics Escape, Squeeze and Tumble Through; separate reach increase."
+    ],
+    [
+      [
+        5079
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Hit applies target Off-Guard until start of next turn."
+    ],
+    [
+      [
+        5106
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / condition.remove",
+      "Water bomb hit assists immediate flat check to end existing persistent acid/fire, DC10."
+    ],
+    [
+      [
+        5128
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Quick Disguise ownership exempts wearer from disguise penalty, no grant."
+    ],
+    [
+      [
+        5149
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Maintained armor +1 circumstance Make an Impression on martially minded targets, expires 24h or soiling."
+    ],
+    [
+      [
+        5187
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Shield analogy, salve supplies own AC and prevention mechanics, does not cast Shield."
+    ],
+    [
+      [
+        5199
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Atrophy bomb Enfeebled 1 until start of next turn."
+    ],
+    [
+      [
+        5206
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.predicate",
+      "Feral Linguist modifies Animal Form to retain speech, not casting."
+    ],
+    [
+      [
+        5224
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fulu failed Fortitude save Dazzled 1 round, critical failure 1 minute."
+    ],
+    [
+      [
+        5230
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.owner",
+      "Drakeheart duration grants Final Surge, not immediate execution."
+    ],
+    [
+      [
+        5231
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Drakeheart penalty to Recall Knowledge checks alongside Will/Reflex."
+    ],
+    [
+      [
+        5233
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Fulu making Strike miss grants concealment from attacker until start of next turn."
+    ],
+    [
+      [
+        5246
+      ],
+      "mechanical-constraint",
+      "composition.zone / spell.cast",
+      "Wolliped Fleece modifies Chilling Spray area with difficult terrain until next turn."
+    ],
+    [
+      [
+        5270
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Pressure bomb critical hit knocks target prone."
+    ],
+    [
+      [
+        5285
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Mud bomb crit Dazzled until next turn start."
+    ],
+    [
+      [
+        5286
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Redpitch crit Clumsy 1 until next turn start."
+    ],
+    [
+      [
+        5331,
+        5332,
+        5333,
+        6792,
+        6793,
+        6794
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Deadweight +1 item bonus scoped to Shove/Trip checks, associated defensive DCs and saves against forced movement or prone effects; no extra action or condition."
+    ],
+    [
+      [
+        5334,
+        6795
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Deadweight Encumbered for duration; prevents removal; parent and child same effect, not stacking."
+    ],
+    [
+      [
+        5368
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Tenderizer Off-Guard against mouth Strikes only; through end of next turn, 1 minute on crit."
+    ],
+    [
+      [
+        5398
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Ghost Charge primary target taking eligible vitality damage Enfeebled 1 until next turn start."
+    ],
+    [
+      [
+        5404
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.event-trigger",
+      "Thunderstrike catalyst adds 1-round touch or non-reach melee retaliation, not another cast."
+    ],
+    [
+      [
+        5464
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Crit living target taking persistent fire Sickened 1 with floor while damage lasts."
+    ],
+    [
+      [
+        5560
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Sticky algae Track DC19 for water-only trail, 1 hour."
+    ],
+    [
+      [
+        5589,
+        5590,
+        5591,
+        5592
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.choice",
+      "Choose one existing listed condition; reduce 1 for 8h without removal at zero, restore unless independently ended."
+    ],
+    [
+      [
+        5598
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.escape",
+      "Glue bomb permits Escape DC17; no automatic escape."
+    ],
+    [
+      [
+        5599
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit on solid surface Immobilized 1 round; separate winged flight and water exception."
+    ],
+    [
+      [
+        5677
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sanguine +2 saves vs disease/poison or effects causing Fatigued."
+    ],
+    [
+      [
+        5757
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Blasting Stone Fortitude failure Deafened until next turn end."
+    ],
+    [
+      [
+        5781
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Silvertongue Recall Knowledge failure becomes critical failure."
+    ],
+    [
+      [
+        5794,
+        6169,
+        6390
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Activation casts Cleanse Cuisine on food/drink, retain spoon volume 8 or 1 gallon, or oil first-rank poured target."
+    ],
+    [
+      [
+        5827
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Flare beacon adjacent failed Fortitude save Dazzled while adjacent."
+    ],
+    [
+      [
+        5851
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Stench example of olfactory effects, not invoked."
+    ],
+    [
+      [
+        5873
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Peshpine grenade target Stupefied 1."
+    ],
+    [
+      [
+        5883
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.target-eligibility",
+      "Alicorn Hair modifies Stabilize to permit one additional target."
+    ],
+    [
+      [
+        5888,
+        5889
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dread Ampoule hit Frightened 1, critical hit 2 instead."
+    ],
+    [
+      [
+        5978,
+        5979,
+        5980
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Gecko Potion +1 item Climb and Palm an Object checks, Reflex DC against Disarm."
+    ],
+    [
+      [
+        5996
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sparkler crit Dazzled 1 round."
+    ],
+    [
+      [
+        5997
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.item-mutation",
+      "Activated sparkler ignites objects as Matchstick does, no separate item grant."
+    ],
+    [
+      [
+        6043
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Smoke square mutual relative concealment 1d4 rounds or wind dispersion."
+    ],
+    [
+      [
+        6054
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Emergency Escape Fleeing known hostiles 1 minute, speed bonus while condition persists, separate immediate Stride."
+    ],
+    [
+      [
+        6062
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.predicate",
+      "Ogre Spider Filament modifies Spider Sting venom."
+    ],
+    [
+      [
+        6063
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Catalyst substitutes Clumsy for Enfeebled on venom target."
+    ],
+    [
+      [
+        6064
+      ],
+      "mechanical-constraint",
+      "composition.suppression / condition.apply",
+      "Enfeebled replaced, not applied in addition."
+    ],
+    [
+      [
+        6085
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-restriction",
+      "Glowing stripes prevent Undetected."
+    ],
+    [
+      [
+        6086,
+        6087
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Glowing stripes -4 item Hide/Sneak checks while glow."
+    ],
+    [
+      [
+        6090
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Perform satisfies round activity requirement, not forced execution."
+    ],
+    [
+      [
+        6091,
+        6921
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "No qualifying action that round makes owner Off-Guard until next turn start; same parent/child effect."
+    ],
+    [
+      [
+        6104
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Shrine food separate exploration Search +1 status for 1h without speed impact; fox reports success."
+    ],
+    [
+      [
+        6117
+      ],
+      "mechanical-constraint",
+      "composition.suppression / effect.check-modifier",
+      "Ignore Fatigued AC/save penalty for 1h, condition persists."
+    ],
+    [
+      [
+        6172
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sulfur crit Sickened 1 instead of ordinary hit penalty; 1 minute immunity."
+    ],
+    [
+      [
+        6174
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Rotten fruit Fortitude DC15 failure Sickened 1."
+    ],
+    [
+      [
+        6178,
+        6179
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Blast boots activation either jump without initial Stride."
+    ],
+    [
+      [
+        6229,
+        6230,
+        6231
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Aroma concealer Hide/Sneak vs smell and Track DC by scent for 1h."
+    ],
+    [
+      [
+        6259
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.requirement",
+      "Administer First Aid is oil activation action, not independent free action."
+    ],
+    [
+      [
+        6263
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "Ink invisible after exposure ends, object visibility not actor state."
+    ],
+    [
+      [
+        6264
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Glow Rod example of heatless light for formula variant."
+    ],
+    [
+      [
+        6265
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.predicate",
+      "Ink detection critical success permits Society Decipher Writing."
+    ],
+    [
+      [
+        6267
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.target-eligibility",
+      "Thoughtful Gift catalyst recipient container if no free hand, fails for poor fit or extradimensional container."
+    ],
+    [
+      [
+        6328
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Light example of common cantrip deck, not guaranteed."
+    ],
+    [
+      [
+        6344,
+        6345,
+        6346,
+        6347,
+        6348
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Listed bombs exemplify energy-damage eligibility; not a fixed required list or simultaneous grants."
+    ],
+    [
+      [
+        6373,
+        6374
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Leaper elixir either jump one action without Stride for 1 minute."
+    ],
+    [
+      [
+        6436
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Cognitive Mutagen Recall Knowledge bonus and critical failure becomes failure."
+    ],
+    [
+      [
+        6472
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Dwarven Daisy failed Fortitude Dazzled 1 round."
+    ],
+    [
+      [
+        6507
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Invested Ring of Sigils authorizes innate arcane Sigil, not immediate cast."
+    ],
+    [
+      [
+        6651
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Ephemeral effect identifies originating Warding Paste, reverse ownership pointer, not an extra application."
+    ]
+  ]
+}

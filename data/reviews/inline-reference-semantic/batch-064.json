@@ -1,0 +1,1108 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        3410,
+        3435
+      ],
+      [
+        3436,
+        3441
+      ],
+      [
+        3455,
+        3460
+      ],
+      [
+        3476,
+        3553
+      ],
+      [
+        3554,
+        3564
+      ],
+      [
+        3577,
+        3578
+      ],
+      [
+        3593,
+        3594
+      ],
+      [
+        3607,
+        3625
+      ],
+      [
+        3632,
+        3634
+      ],
+      [
+        3635,
+        3647
+      ],
+      [
+        3648,
+        3650
+      ],
+      [
+        3654,
+        3656
+      ],
+      [
+        3680,
+        3681
+      ],
+      [
+        3687,
+        3692
+      ],
+      [
+        3714,
+        3723
+      ],
+      [
+        3747,
+        3756
+      ],
+      [
+        3758,
+        3762
+      ],
+      [
+        3797,
+        3798
+      ],
+      [
+        3810,
+        3822
+      ],
+      [
+        3825,
+        3831
+      ],
+      [
+        3857,
+        3866
+      ],
+      [
+        3873,
+        3874
+      ],
+      [
+        3898,
+        3901
+      ],
+      [
+        3926,
+        3935
+      ],
+      [
+        3936,
+        3938
+      ],
+      [
+        3951,
+        3954
+      ],
+      [
+        3976,
+        3998
+      ]
+    ],
+    "occurrences": 256,
+    "lowOccurrences": 256,
+    "definitions": 61,
+    "groupManifestSha256": "d09fe19ece8b7adc17d6595580e559dd81286ac8e51614c6e0704a689fec8d8f"
+  },
+  "decisions": [
+    [
+      [
+        3410
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Self blood magic effect is the representation of the optional +2 status Fortitude bonus for one round; not the alternative target damage and not an automatic additional effect."
+    ],
+    [
+      [
+        3411,
+        3412,
+        3413
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Devotion spell choice: Shields of the Spirit or Lay on Hands if heal font is permitted or Touch of the Void if harm font is permitted; only the selected spell is acquired."
+    ],
+    [
+      [
+        3414
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Vindicator Dedication must consume the level 2 class feat slot; rule 11 GrantItem alone is insufficient to enforce that obligation."
+    ],
+    [
+      [
+        3415
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Rule 7 grants Deadly Simplicity; retain the small-die favored simple weapon/unarmed attack eligibility and avoid a duplicate grant."
+    ],
+    [
+      [
+        3416,
+        3417
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / spell-list",
+      "Domain spells gained through either feat count as warden spells for vindicator abilities and use divine Wisdom spellcasting; do not grant either feat here."
+    ],
+    [
+      [
+        3418
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Gain Vindicator’s Mark warden spell, not an immediate cast."
+    ],
+    [
+      [
+        3419,
+        3420
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.transform",
+      "Trackless Journey and Masterful Hunter headers identify the existing ranger progression features modified by the following clauses at levels 5 and 17, not additional grants."
+    ],
+    [
+      [
+        3421,
+        3422
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Sniper initial reload and deed have exact GrantItem rules 0 and 1 respectively; header is the same acquired action."
+    ],
+    [
+      [
+        3423,
+        3424
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Sniper advanced and greater deeds are granted only at their respective progression milestones."
+    ],
+    [
+      [
+        3425,
+        3426,
+        3427,
+        3428,
+        3429,
+        3430,
+        3431,
+        3432,
+        3433,
+        3434
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Each ranked spell belongs to the Lamentation of Sinister Deals apparition list; spell eligibility depends on apparition access and rank, not immediate casting."
+    ],
+    [
+      [
+        3436,
+        3437
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "First Doctrine grants the first benefit of the already chosen doctrine; dynamic GrantItem rule 0 requires the selected doctrine flag, not both linked alternatives."
+    ],
+    [
+      [
+        3438
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Precise Discipline rule 0 grants Calculate Threats; Psyche action label is the same grant."
+    ],
+    [
+      [
+        3439,
+        3440
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Pick a Lock or Steal permits optional Mythic Point expenditure for mythic proficiency; first daily critical success against a hostile creature refunds a point; not an automatic action."
+    ],
+    [
+      [
+        3455,
+        3456
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Cosmos rules 1 and 2 grant Oracular Warning and its mystery curse; preserve oracle predicate on the feat and curse ownership, not a separate execution."
+    ],
+    [
+      [
+        3457
+      ],
+      "mechanical-constraint",
+      "composition.predicate / composition.damage-adjustment",
+      "Cursebound value determines self persistent fire damage and fire immunity/resistance suppression; reference is a condition-valued trigger, not infliction of Cursebound."
+    ],
+    [
+      [
+        3458
+      ],
+      "mechanical-dependency",
+      "sense.illumination / composition.source-reference",
+      "Torch supplies the emitted light profile of the curse flames, not inventory equipment; nonburning environments change the manifestation."
+    ],
+    [
+      [
+        3459
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.event-trigger",
+      "Unconscious suspends flames until consciousness returns; Refocus has its own interruption/resume path; no unconscious application."
+    ],
+    [
+      [
+        3476,
+        3477,
+        3478,
+        3479,
+        3480,
+        3481,
+        3482,
+        3483,
+        3484,
+        3485,
+        3486,
+        3487,
+        3488,
+        3489,
+        3490,
+        3491,
+        3492,
+        3493,
+        3494,
+        3495,
+        3496,
+        3497,
+        3498,
+        3499
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Element-specific Sorcerous Gifts are selected by the chosen element and listed rank; retain the fire Tree of Seasons all-summer-pods restriction and do not give all elements’ spells."
+    ],
+    [
+      [
+        3500,
+        3501
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Patron lesson grants the witch Trade Death for Life hex cantrip and teaches the familiar Sleep; these are distinct recipient acquisitions."
+    ],
+    [
+      [
+        3502
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Cast or Sustain hex causes one chosen creature within 20 feet of familiar to become Stupefied 1 until start of next turn."
+    ],
+    [
+      [
+        3503,
+        3504,
+        3505
+      ],
+      "mechanical-constraint",
+      "composition.immunity",
+      "Swarm eidolon is immune to each named condition in both forms; do not apply those conditions."
+    ],
+    [
+      [
+        3506,
+        3507
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.transform",
+      "Haunting Visage is usable while condensed; Swarming Assault while dispersed; form also governs reach and Strikes."
+    ],
+    [
+      [
+        3508,
+        3509
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Redistribute reaction and Sickening Assault are the eidolon progression grants in their respective feature blocks; retain dispersed-form terrain and form-switch rules separately."
+    ],
+    [
+      [
+        3510
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.check-adjustment",
+      "Only successful creature identification using Recall Knowledge activates Mastermind benefit; critical success changes duration."
+    ],
+    [
+      [
+        3511
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Identified creature off-guard against this rogue’s attacks only until start of next turn or 1 minute on critical success."
+    ],
+    [
+      [
+        3512
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.suppression",
+      "Casting/learning spells and using spell-casting items violate anathema; loss of instinct abilities and qualifying feats until a day of recentering, not automatic spellcasting."
+    ],
+    [
+      [
+        3513
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "While raging, willingly accepting magic causes Frightened 1 with floor 1 while affected by that spell/effect."
+    ],
+    [
+      [
+        3514
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Rule 1 grants Familiar; additional familiar abilities and level milestones remain separate."
+    ],
+    [
+      [
+        3515
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.suppression",
+      "Drain Familiar replaces Drain Bonded Item, including compatibility with abilities that permit it; do not grant both actions."
+    ],
+    [
+      [
+        3516,
+        3517,
+        3518,
+        3523,
+        3524,
+        3525,
+        3526,
+        3527,
+        3528,
+        3529,
+        3530,
+        3531,
+        3532,
+        3533,
+        3534,
+        3535,
+        3536,
+        3537,
+        3538,
+        3539,
+        3540,
+        3541,
+        3542,
+        3543,
+        3544,
+        3545,
+        3546,
+        3547,
+        3548,
+        3549,
+        3550,
+        3551,
+        3552
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Each named witch lesson grants its hex to witch and teaches its linked spell to familiar when that lesson is selected; preserve recipient, lesson eligibility and progression rather than acquiring every lesson or casting spells."
+    ],
+    [
+      [
+        3519,
+        3520,
+        3521,
+        3522
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Lesson of Elements teaches the familiar exactly one of these four spells; separate from the mandatory Elemental Betrayal hex."
+    ],
+    [
+      [
+        3554
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / vitality.recovery",
+      "Refocus defines focus point recovery; link invokes recovery rules, not an automatic recovery event."
+    ],
+    [
+      [
+        3555,
+        3556,
+        3557,
+        3558
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / spell-list",
+      "Focus spell tradition is inherited from the granting spellcasting class; named links identify bard occult, cleric divine, druid primal, wizard arcane; no acquisition of these class features."
+    ],
+    [
+      [
+        3559
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Qi Spells is an example of a focus-only source, not a requirement for focus spells or an acquired feat."
+    ],
+    [
+      [
+        3560
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Focus-only source authorizes Cast a Spell for focus spells without qualifying as a spellcaster generally."
+    ],
+    [
+      [
+        3561,
+        3562
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Hungry Scavenger lesson grants witch Scrounger’s Glee and teaches familiar Enfeeble; no cast on acquisition."
+    ],
+    [
+      [
+        3563
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "On Cast or Sustain hex, one creature within 15 feet of familiar below half HP becomes Sickened 1 unless Fortitude save succeeds."
+    ],
+    [
+      [
+        3577
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Rage action gains divine/spirit traits only on the spirit-damage Rage choice; keep Ghost Touch weapon effect scoped to that choice."
+    ],
+    [
+      [
+        3593
+      ],
+      "mechanical-constraint",
+      "action.subordinate / composition.predicate",
+      "Allows simultaneous Pursue a Lead and Make an Impression only when question relates to interlocutor or conversation topic."
+    ],
+    [
+      [
+        3607
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Rule 0 grants Drink from the Chalice; holding requirement and effect remain on the action."
+    ],
+    [
+      [
+        3608
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Flexible Spellcaster Dedication must occupy the level 2 class feat slot; rule 0 grant alone does not prove slot consumption."
+    ],
+    [
+      [
+        3609,
+        3610
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Gentle Landing and Force Barrage illustrate flexible slot use; neither is a mandatory spell or granted here."
+    ],
+    [
+      [
+        3611
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Redemption rule 0 grants Glimpse of Redemption reaction; same owned action."
+    ],
+    [
+      [
+        3612,
+        3613,
+        3614,
+        3615,
+        3616,
+        3617,
+        3618,
+        3619,
+        3620,
+        3621
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "First Implement and Esoterica lists the ten alternatives for the first implement; choose one, not every implement."
+    ],
+    [
+      [
+        3622,
+        3623
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Baba Yaga lesson grants Spirit Object hex cantrip to witch and teaches familiar Chilling Spray; no immediate cast."
+    ],
+    [
+      [
+        3624
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Cast/Sustain hex creates 5-foot burst centered on familiar until next turn; enemies entering become Dazzled until start of next turn."
+    ],
+    [
+      [
+        3632,
+        3633
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Tempest rules 1 and 2 grant Foretell Harm and Curse of Inclement Headwinds respectively; preserve feat oracle predicate and curse ownership."
+    ],
+    [
+      [
+        3635
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Rage rule 0 grants the Rage action; not automatic activation."
+    ],
+    [
+      [
+        3636
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Leech classification rule 13 grants All-Consuming Hunger backlash feature; preserve individual backlash outcomes, no duplicate ownership."
+    ],
+    [
+      [
+        3637
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Mild backlash fascinates owner with one affected creature (GM chooses if multiple) for 1 minute or normal hostile-action termination."
+    ],
+    [
+      [
+        3638
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Severe backlash confuses owner but targets the affected creature while perceivable; preserve exception to ordinary Confused targeting."
+    ],
+    [
+      [
+        3639,
+        3640,
+        3641,
+        3642,
+        3643,
+        3644
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Leech classification lists classification-associated deviant feats, including awakened tiers; these are available choices subject to feat prerequisites, not simultaneous grants."
+    ],
+    [
+      [
+        3645
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Pelt rule 3 grants Survive the Wilds; Transcendence header identifies the same embedded action."
+    ],
+    [
+      [
+        3646
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Spore Order rule 1 grants Leshy Familiar; preserve acquisition predicate."
+    ],
+    [
+      [
+        3648
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / composition.predicate",
+      "Air Gate rule 13 grants Experienced Smuggler for the skill junction; retain the junction predicate, not unconditional gate grant."
+    ],
+    [
+      [
+        3649
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Runic Body is an example of unarmed rune effects; general transfer of rune effects to nonmagical improvised weapons remains mechanical, not a required spell."
+    ],
+    [
+      [
+        3654,
+        3655
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Cursebound-valued status penalty applies to saves against effects that would inflict Fatigued or Slowed, not all saves or application of either condition."
+    ],
+    [
+      [
+        3680
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Dutiful Retaliation is devotion phantom initial level 1 eidolon reaction; grant to eidolon only."
+    ],
+    [
+      [
+        3687
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Rascal rule 1 grants Dirty Trick; adding bravado to the action is a separate adjustment, not duplicate grant."
+    ],
+    [
+      [
+        3688
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Two starting formula book choices are in addition to formulas from Alchemical Crafting and research field; preserve separate entitlements, not a new feat grant."
+    ],
+    [
+      [
+        3689
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Inventor feat is an optional example of obtaining more formulas, not required by or granted from Formula Book; independent formula advancement remains."
+    ],
+    [
+      [
+        3690
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Cursebound value sets status penalties to Perception and Will; at 4 restricts communication; does not add Cursebound."
+    ],
+    [
+      [
+        3691
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / composition.predicate",
+      "Curse rule 1 grants Stupefied at cursebound 4; preserve exact value/predicate, no duplicate application."
+    ],
+    [
+      [
+        3714
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Flowing Engulf is the ooze eidolon level 17 transcendence activity, not available at initial acquisition; preserve embedded action behavior."
+    ],
+    [
+      [
+        3715,
+        3716
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Engulfed failed-save target is Grabbed and Slowed 1 while inside eidolon, moves with it and can Escape against spell DC; no independent permanent conditions."
+    ],
+    [
+      [
+        3717
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Surprising Anatomy is the aberrant eidolon initial reaction, scoped to eidolon."
+    ],
+    [
+      [
+        3718
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Level 7 symbiosis retaliatory Will failure inflicts Stupefied 1 on mental-effect source; no application on success."
+    ],
+    [
+      [
+        3719
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Same retaliation critical Will failure inflicts Stupefied 2 instead of 1; preserve mutually exclusive outcome."
+    ],
+    [
+      [
+        3720
+      ],
+      "mechanical-dependency",
+      "spell.cast / resource.spend",
+      "At level 17 aberrant eidolon can cast Unfathomable Song once/day as innate occult; free Sustain contingent on Striding toward a target."
+    ],
+    [
+      [
+        3721
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Maestro rule 0 grants Lingering Composition; do not grant twice."
+    ],
+    [
+      [
+        3722
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Soothe is the Maestro muse spell acquisition, not a cast."
+    ],
+    [
+      [
+        3747
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Wand initiate rule 0 grants Fling Magic; preserve chosen energy attunement, no duplicate action."
+    ],
+    [
+      [
+        3748
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Munitions Master Dedication must occupy 2nd-level class feat slot despite rule 1 GrantItem."
+    ],
+    [
+      [
+        3749,
+        3750,
+        3751,
+        3752,
+        3753,
+        3754,
+        3755
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.transform",
+      "Light Mortar Innovation headings bind following modifications to named existing inventor class features at normal or specified progression levels; not extra features or immediate execution."
+    ],
+    [
+      [
+        3758,
+        3759
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Triggerbrand rules 2 and 1 grant Touch and Go and Spring the Trap respectively; same owned actions."
+    ],
+    [
+      [
+        3760,
+        3761
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Triggerbrand advanced and greater deeds only at their respective progression milestones."
+    ],
+    [
+      [
+        3797
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Imperial Blood Magic effect link represents the preceding blood magic benefit; do not apply independently of its trigger."
+    ],
+    [
+      [
+        3810,
+        3811,
+        3812,
+        3813,
+        3814,
+        3815,
+        3816,
+        3817,
+        3818,
+        3819,
+        3820,
+        3821
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Draconic Sorcerous Gifts are specific to selected magical tradition and listed rank; not a grant of all traditions or immediate spellcasting."
+    ],
+    [
+      [
+        3825
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Cloistered Cleric first doctrine gains Domain Initiate at level 1; bind to doctrine progression, not a duplicate parent and child grant."
+    ],
+    [
+      [
+        3826
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Linked Desynchronized Motions effect may represent backlash bookkeeping; exact relationship to three different severity outcomes needs child effect review, not unconditional application."
+    ],
+    [
+      [
+        3827
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate backlash includes mild effects and immobilizes owner until Escape or one-minute extraction."
+    ],
+    [
+      [
+        3828
+      ],
+      "mechanical-dependency",
+      "composition.choice / action.escape",
+      "Moderate backlash allows Escape against deviation DC or unchecked extraction over 1 minute; do not automatically attempt Escape."
+    ],
+    [
+      [
+        3829
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Severe backlash applies Stupefied 3 for 10 minutes, then transitions to Stupefied 1."
+    ],
+    [
+      [
+        3830
+      ],
+      "mechanical-dependency",
+      "condition.adjust / effect.duration",
+      "After first 10 minutes of severe backlash, Stupefied becomes 1 until next daily preparation; not simultaneous additional condition."
+    ],
+    [
+      [
+        3857
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.check-adjustment",
+      "Scoundrel modifies successful Feint outcomes; not a grant or automatic invocation of Feint."
+    ],
+    [
+      [
+        3858
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Feint success makes target off-guard against own melee attacks through end of next turn; critical success extends to all melee attacks for same duration."
+    ],
+    [
+      [
+        3859
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Liturgist rule 0 grants Circle of Spirits at level 1; no second grant."
+    ],
+    [
+      [
+        3860,
+        3861
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / action.subordinate",
+      "At level 9 Leap, Step or Tumble Through also Sustains an apparition or vessel spell; movement is trigger, not extra granted action."
+    ],
+    [
+      [
+        3862,
+        3863
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Drifter rules 1 and 0 grant Reloading Strike and Into the Fray respectively; same owned actions."
+    ],
+    [
+      [
+        3864,
+        3865
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Drifter advanced and greater deeds only at corresponding progression milestones."
+    ],
+    [
+      [
+        3873
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Crashing Wave is rank 3 curriculum spell of School of Corentyn Armada; not an immediate cast."
+    ],
+    [
+      [
+        3898
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / target.range",
+      "Volatile Spark changes Spellstrike to ranged firearm Strike within first range increment; concussive resistance rule applies only to Strike target."
+    ],
+    [
+      [
+        3899
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.damage-adjustment",
+      "Expansive Spellstrike is an explicit example of secondary targets excluded from concussive resistance benefit; do not suppress feat or apply to area targets."
+    ],
+    [
+      [
+        3900
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Volatile Spark grants Reloading Cascade action; no automatic use."
+    ],
+    [
+      [
+        3926
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Personal Runewell is advanced school spell, acquired through relevant advanced-school progression rather than initial school choice."
+    ],
+    [
+      [
+        3927,
+        3928,
+        3929,
+        3930,
+        3931,
+        3932,
+        3933
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Runelord selects one sin; rule 0 ChoiceSet lists these candidates. Only selected sin adds curriculum and anathema, with sin-spell exception."
+    ],
+    [
+      [
+        3934
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Storm Order rule 1 grants Storm Born; same acquisition, retain order predicate."
+    ],
+    [
+      [
+        3936
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "First Doctrine (Cloistered Cleric) rule 0 grants Domain Initiate; no duplicate acquisition."
+    ],
+    [
+      [
+        3937
+      ],
+      "corroborating-rule-reference",
+      "composition.grant",
+      "Arcane Bond rule 0 grants Drain Bonded Item; daily bonded item selection remains separate."
+    ],
+    [
+      [
+        3951
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Harrow blood magic grants owner concealment for one round when triggered, subject to Hide exclusion."
+    ],
+    [
+      [
+        3952
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / detection.observer-state",
+      "Harrow concealment cannot qualify owner to Hide; no prohibition on all Hide actions from other valid sources."
+    ],
+    [
+      [
+        3953
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Druid spellcasting authorizes Cast a Spell for prepared primal spells with normal slot and cantrip rules; not immediate spell resolution."
+    ],
+    [
+      [
+        3976,
+        3977,
+        3978,
+        3979,
+        3980,
+        3981,
+        3982,
+        3983,
+        3984,
+        3985,
+        3986
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Tempest-Sun Mages additional curriculum spells at stated ranks; eligibility only, no casting or unconditional acquisition."
+    ],
+    [
+      [
+        3987,
+        3988,
+        3989,
+        3990,
+        3991,
+        3992,
+        3993,
+        3994,
+        3995,
+        3996,
+        3997
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Weapon Innovation rule 3 ChoiceSet selects one initial modification; each named candidate retains its weapon/category/trait requirements and own effect; do not apply all modification effects."
+    ]
+  ]
+}

@@ -1,0 +1,1036 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        11093,
+        11096
+      ],
+      [
+        11099,
+        11101
+      ],
+      [
+        11107,
+        11110
+      ],
+      [
+        11179,
+        11181
+      ],
+      [
+        11187,
+        11190
+      ],
+      [
+        11225,
+        11229
+      ],
+      [
+        11234,
+        11237
+      ],
+      [
+        11260,
+        11262
+      ],
+      [
+        11290,
+        11293
+      ],
+      [
+        11349,
+        11350
+      ],
+      [
+        11363,
+        11367
+      ],
+      [
+        11459,
+        11461
+      ],
+      [
+        11464,
+        11466
+      ],
+      [
+        11484,
+        11485
+      ],
+      [
+        11594,
+        11599
+      ],
+      [
+        11656,
+        11657
+      ],
+      [
+        11668,
+        11669
+      ],
+      [
+        11715,
+        11716
+      ],
+      [
+        11718,
+        11719
+      ],
+      [
+        11723,
+        11727
+      ],
+      [
+        11740,
+        11743
+      ],
+      [
+        11754,
+        11755
+      ],
+      [
+        11769,
+        11770
+      ],
+      [
+        11774,
+        11776
+      ],
+      [
+        11784,
+        11786
+      ],
+      [
+        11790,
+        11792
+      ],
+      [
+        11848,
+        11850
+      ],
+      [
+        11889,
+        11891
+      ],
+      [
+        11921,
+        11922
+      ],
+      [
+        11926,
+        11929
+      ],
+      [
+        11931,
+        11932
+      ],
+      [
+        11946,
+        11950
+      ],
+      [
+        11954,
+        11955
+      ],
+      [
+        11971,
+        11974
+      ],
+      [
+        11986,
+        11987
+      ],
+      [
+        12031,
+        12036
+      ],
+      [
+        12052,
+        12054
+      ],
+      [
+        12056,
+        12057
+      ],
+      [
+        12091,
+        12092
+      ],
+      [
+        12111,
+        12115
+      ],
+      [
+        12146,
+        12150
+      ],
+      [
+        12207,
+        12211
+      ],
+      [
+        12253,
+        12257
+      ],
+      [
+        12260,
+        12261
+      ],
+      [
+        12279,
+        12281
+      ],
+      [
+        12289,
+        12290
+      ],
+      [
+        12297,
+        12304
+      ],
+      [
+        12306,
+        12308
+      ],
+      [
+        12319,
+        12320
+      ],
+      [
+        12332,
+        12336
+      ]
+    ],
+    "occurrences": 120,
+    "lowOccurrences": 120,
+    "definitions": 78,
+    "groupManifestSha256": "5bad62c3f8e9ad126a93d556dedb236ff389150c8e39bcb71a4382f8b17b91b5"
+  },
+  "decisions": [
+    [
+      [
+        11093
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Toy Box failure Frightened2 floor1 while haunt active."
+    ],
+    [
+      [
+        11094
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Toy Box crit failure Frightened4, same floor as failure."
+    ],
+    [
+      [
+        11095
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Claw of Pain same-target flurry damaging hit failed Fort18 persistent mental; crit failure additionally Sickened1."
+    ],
+    [
+      [
+        11099
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Specified Hellknights start Fatigued; normal full night's rest ends."
+    ],
+    [
+      [
+        11100
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Bravery reduces newly gained Frightened by1; fear Will success upgraded separately."
+    ],
+    [
+      [
+        11107
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shrink and Expand success Off-Guard through target next turn end."
+    ],
+    [
+      [
+        11108,
+        11109
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shrink and Expand failure Slowed1, crit2, retain duration from source."
+    ],
+    [
+      [
+        11179,
+        11180
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Fangtooth school Blinded and Slowed1 while in bright light."
+    ],
+    [
+      [
+        11187
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moon Frenzy ends on moonset/sunrise, return humanoid and Fatigued2d4h."
+    ],
+    [
+      [
+        11188
+      ],
+      "corroborating-rule-reference",
+      "composition.transform / composition.source-reference",
+      "Moon Frenzy child size/reach and antler damage modifiers corroborate full moon benefit; shape lock, return and fatigue retained separately."
+    ],
+    [
+      [
+        11189
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Thundering Charge damaging antler Strike Medium or smaller target Fort17 failure Stunned1."
+    ],
+    [
+      [
+        11225
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Chameleon Hide permitted even without cover."
+    ],
+    [
+      [
+        11226
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.suppression",
+      "Cannot be Concealed from Ethereal Plane creatures."
+    ],
+    [
+      [
+        11227
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Escape or cut free from extradimensional gullet reappears adjacent in Universe; teleportation must cross planes."
+    ],
+    [
+      [
+        11228
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Tongue hit pulls adjacent, Off-Guard vs chameleon next Strike this round."
+    ],
+    [
+      [
+        11234
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Petrify Body Part face selection Dazzled."
+    ],
+    [
+      [
+        11235
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Sob failure Fascinated; compelled Seek or approach and stay still adjacent."
+    ],
+    [
+      [
+        11236
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Sob requires spending each action Seek or approaching, avoid obvious danger, no actions adjacent."
+    ],
+    [
+      [
+        11260,
+        11261
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Warm Brain chooses Seek or Swim."
+    ],
+    [
+      [
+        11290
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Felling Blow reach+5 Strike hit failed Fort19 prone."
+    ],
+    [
+      [
+        11291
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Felling Blow critical failed Fort19 additionally Stunned1."
+    ],
+    [
+      [
+        11292
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Overhand Smash hit extra8 damage, Fort17 failure prone."
+    ],
+    [
+      [
+        11349
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Chill Breath critical failed Reflex18 immobilized until Escape18; cooldown1d4."
+    ],
+    [
+      [
+        11363
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shameful Memories success Sickened1 round."
+    ],
+    [
+      [
+        11364
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure Sickened2."
+    ],
+    [
+      [
+        11365
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure additionally Stunned1, no temporary immunity."
+    ],
+    [
+      [
+        11366
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Rage ends unconscious, minute or no perceived enemies; loses temp HP, cooldown minute."
+    ],
+    [
+      [
+        11459
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Army Focused Devotion status Morale Rally +1/+2/+3 by level."
+    ],
+    [
+      [
+        11460
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Grant army tactical Taunt action, not ordinary creature Taunt."
+    ],
+    [
+      [
+        11464
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Army Defensive Tactics status Maneuver Guard +1/+2/+3 by level."
+    ],
+    [
+      [
+        11465
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Grant army tactical Defensive Stance action."
+    ],
+    [
+      [
+        11484
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Wine-Soaked swallowed creature end-turn Fort19 failure Sickened1."
+    ],
+    [
+      [
+        11594,
+        11595,
+        11596
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Kaseshi gestalt formed by >=2 in proximity8h grants Creation, Strange Geometry, Telekinetic Haul at ranks up to5; no ritual or instant casting."
+    ],
+    [
+      [
+        11597,
+        11598
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "This kaseshi adds One with Stone and Shape Stone to gestalt it joins."
+    ],
+    [
+      [
+        11656
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Tactical Gnaw jaws hit armor hardness<=10 becomes Broken, no further damage if already broken."
+    ],
+    [
+      [
+        11668
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Long Fall permits Grab an Edge if adjacent, otherwise fall damage."
+    ],
+    [
+      [
+        11715
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Unaware of disguise target off-guard against End the Charade Strike."
+    ],
+    [
+      [
+        11718
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Twin Feint two same-target melee Strikes, automatically off-guard to second, normal MAP."
+    ],
+    [
+      [
+        11723
+      ],
+      "mechanical-constraint",
+      "action.reaction / composition.requirement",
+      "Priestess Shield Block reaction requires shield raised since last turn."
+    ],
+    [
+      [
+        11724
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / condition.apply",
+      "Shield Block reduces damage5; remainder to priestess and shield, Broken/destroyed via HP threshold."
+    ],
+    [
+      [
+        11725
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Brine shark Grab immediately after successful jaws Strike attempts Grapple, no MAP or increment."
+    ],
+    [
+      [
+        11726
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Deep Plunge permitted while grabbing another creature; vertical Swim100ft."
+    ],
+    [
+      [
+        11740
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dread Gaze failure Frightened1 and Slowed1 round."
+    ],
+    [
+      [
+        11741
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure Frightened2 and Slowed1 minute."
+    ],
+    [
+      [
+        11742
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Sod hound Knockdown after successful jaws Strike attempts Trip without MAP or increment."
+    ],
+    [
+      [
+        11754
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Web Lurker Venom damaging fangs failed Fort19 poison1d12 and off-guard round."
+    ],
+    [
+      [
+        11769
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Tag Team line acid basic Reflex16 failure also prone."
+    ],
+    [
+      [
+        11774
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Fetid Fumes5ft smoke all occupants concealed including rat."
+    ],
+    [
+      [
+        11775
+      ],
+      "unresolved-intent",
+      "condition.apply / effect.check-modifier",
+      "Parent specifies -1 status all checks and DCs for round, instructs use Sickened1; condition recovery/ingestion restrictions may exceed exact intent; preserve stated penalty and review adapter."
+    ],
+    [
+      [
+        11784
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Drain Fat victim Drained1 until any healing."
+    ],
+    [
+      [
+        11785
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Attach hit larger creature both off-guard while attached; until death or Escape19."
+    ],
+    [
+      [
+        11790,
+        11791
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Cry Havoc living failed Will20 Frightened1 or crit2."
+    ],
+    [
+      [
+        11848,
+        11849
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Soporific Backlash failure Drained1 or crit2; circumstance penalty to reaction checks equal drained value while affected."
+    ],
+    [
+      [
+        11889
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Campaign Bestial parent claws1d6/jaws1d8, AC-1/Reflex-2 differs from generic child2 dice and no AC penalty plus Acrobatics/Stealth penalties; do not overwrite source."
+    ],
+    [
+      [
+        11890
+      ],
+      "corroborating-rule-reference",
+      "composition.source-reference / effect.owner",
+      "Active Mutagen child Darius strikes and modifiers corroborate active-state tracking; metabolize removes effect and heals2d6, not applying it again."
+    ],
+    [
+      [
+        11921
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Infused moderate Bottled Lightning hit off-guard until thrower next turn start."
+    ],
+    [
+      [
+        11926
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Quicksilver child scoped modifiers, land speed and unrecoverable level-times-two HP loss corroborate parent; preserve ten-minute expiry and exact speed scope."
+    ],
+    [
+      [
+        11927
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Infused Tanglefoot crit solid-surface target immobilized round; wings safe fall/no Fly, ineffective in water."
+    ],
+    [
+      [
+        11928
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Lesser infused Elixir child variant disease/poison +1 item save corroborates ten-minute benefit only; 3d6+6 healing separate."
+    ],
+    [
+      [
+        11931
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / spell.cast",
+      "Ring activation applies Ventriloquism spell effect DC19."
+    ],
+    [
+      [
+        11946
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Generous Distraction successful Feint within30ft off-guard to ranged and melee attacks, retain normal Feint durations."
+    ],
+    [
+      [
+        11947
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Stink Sap aura Fort16 failure Sickened1, recovery penalty and success immunity minute."
+    ],
+    [
+      [
+        11948
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure additionally Stunned1; exploration exception and sap cleanup separate."
+    ],
+    [
+      [
+        11949
+      ],
+      "corroborating-rule-reference",
+      "composition.zone / composition.source-reference",
+      "Child aura radius5 and prose match Stink Sap; saves, condition branches, exploration exception and cleanup not supplied by Aura alone."
+    ],
+    [
+      [
+        11954
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Greeting failed Will17 target off-guard to brewer next attack before next turn end; immunity day."
+    ],
+    [
+      [
+        11971
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Painful Whistle within30ft basic Fort20 Stunned1 except success, then hazard initiative."
+    ],
+    [
+      [
+        11972,
+        11973
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Belch Smoke success Sickened1 and1d6 poison; failure Sickened2 and2d6 poison."
+    ],
+    [
+      [
+        11986
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Exploding Jar Fort17 failure Deafened round; piercing save and dye separate."
+    ],
+    [
+      [
+        12031,
+        12032,
+        12033
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Roar within100ft Will21 success Frightened1, failure2, crit failure3, crit success unaffected."
+    ],
+    [
+      [
+        12034
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Cube engulf or hit Fort20 failure Paralyzed, repeat at each turn end."
+    ],
+    [
+      [
+        12035
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.requirement",
+      "Stationary transparent cube noticed by Searching creature Perception23."
+    ],
+    [
+      [
+        12052
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "First round creatures not acted off-guard to giant mantis."
+    ],
+    [
+      [
+        12053
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.target-eligibility",
+      "Spider Speak inherits Speak with Animals effects and limits for spiders only."
+    ],
+    [
+      [
+        12056
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Web hit Immobilized stuck to surface until Acrobatics Escape20."
+    ],
+    [
+      [
+        12091
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Shield Block with metal shield against antenna attack automatically breaks shield, no other rusted item."
+    ],
+    [
+      [
+        12111
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.branch",
+      "Sinister Bite good creature failed Will20 Frightened1 or increase existing by1; crit success immunity minute."
+    ],
+    [
+      [
+        12112,
+        12113,
+        12114
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Bay non-fiend audible within300ft failed Will20 Frightened1; crit failure within60ft Frightened3 and Fleeing1d4 rounds or until fear ends."
+    ],
+    [
+      [
+        12146
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Blood Siphon failure victim Drained1 and mist temp HP5."
+    ],
+    [
+      [
+        12147
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure victim Drained2, mist temp HP10 and separate enhancement."
+    ],
+    [
+      [
+        12148
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Crit failure mist Quickened extra Strike only to next turn end, +2 status AC/saves."
+    ],
+    [
+      [
+        12149
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Child +2 AC/saves and Quickened grant corroborate mist-only critical failure enhancement; extra Strike restriction and temp HP duration separate."
+    ],
+    [
+      [
+        12207
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Soul Harvest extra2d6 void vs existing off-guard targets."
+    ],
+    [
+      [
+        12208
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Call to Blood caligni within30ft gain +2 status attacks vs off-guard for minute."
+    ],
+    [
+      [
+        12209
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Child +2 status attack against off-guard matches Call to Blood, parent recipient/range/duration retained."
+    ],
+    [
+      [
+        12210
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Death Implosion failure full damage and Deafened minute."
+    ],
+    [
+      [
+        12253
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dance of Death success off-guard through necrophidius next turn end."
+    ],
+    [
+      [
+        12254,
+        12255
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure Stunned1 or crit3, after recovery off-guard through necrophidius next turn end."
+    ],
+    [
+      [
+        12256
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Living bitten Fort20 failure Paralyzed, repeat end-turn DC-1 cumulative, success immunity24h."
+    ],
+    [
+      [
+        12260
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Projectile Vomit failed basic Fort20 adds Sickened1."
+    ],
+    [
+      [
+        12279
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Impaling Charge damaging hit Grabbed until narwhal next turn start or Escape20."
+    ],
+    [
+      [
+        12280
+      ],
+      "mechanical-constraint",
+      "condition.remove / composition.check-adjustment",
+      "Escape20 ends Impaling Charge grab early."
+    ],
+    [
+      [
+        12289
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Lithe treats tight head-width or wider spaces as difficult terrain, no Squeeze required."
+    ],
+    [
+      [
+        12297
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Anguished Cry crit failure adds Stupefied2 until target next turn start."
+    ],
+    [
+      [
+        12298,
+        12299
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Appetizing Aroma failure Off-Guard and Fascinated by ghoran round."
+    ],
+    [
+      [
+        12300,
+        12301,
+        12302
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Delicious mouth grab/restrain of ghoran Escape DC+2; separate mouth Strike extra damage."
+    ],
+    [
+      [
+        12303
+      ],
+      "corroborating-rule-reference",
+      "vitality.healing / composition.source-reference",
+      "Goodberry child Cornucopia provenance and stored berry consumption healing1d6+4 match source, not additional spell cast; retain spell duration/heightened count."
+    ],
+    [
+      [
+        12306
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.owner",
+      "Bond with Ward establishes constant Share Life effect while worn, same-space movement, redirects attacks with higher defenses and area applies both."
+    ],
+    [
+      [
+        12307
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Interpose child +2 circumstance AC matches ward benefit, parent bonded/adjacent requirement and next guardian turn start."
+    ],
+    [
+      [
+        12319
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Cone of Chalk failed Reflex20 Blinded round or until Interact wipes eyes."
+    ],
+    [
+      [
+        12332,
+        12333,
+        12334,
+        12335
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Nature's Chosen grant elemental selected spell Wall of Wind/One with Stone/Wall of Thorns/Crashing Wave for air/earth/plant/water respectively, not all unconditional."
+    ]
+  ]
+}

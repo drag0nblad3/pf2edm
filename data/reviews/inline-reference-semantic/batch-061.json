@@ -1,0 +1,461 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        2750,
+        2755
+      ],
+      [
+        2777,
+        2782
+      ],
+      [
+        2787,
+        2788
+      ],
+      [
+        2792,
+        2801
+      ],
+      [
+        2814,
+        2816
+      ],
+      [
+        2823,
+        2826
+      ],
+      [
+        2827,
+        2838
+      ],
+      [
+        2847,
+        2852
+      ],
+      [
+        2863,
+        2869
+      ],
+      [
+        2873,
+        2875
+      ],
+      [
+        2886,
+        2908
+      ],
+      [
+        2926,
+        2941
+      ],
+      [
+        2966,
+        2968
+      ],
+      [
+        2969,
+        2970
+      ],
+      [
+        2977,
+        2979
+      ]
+    ],
+    "occurrences": 91,
+    "lowOccurrences": 91,
+    "definitions": 36,
+    "groupManifestSha256": "7f870936031c38b3d7b3c2754e96b1260efcc75b55e477d2bdeb1b80d2c10980"
+  },
+  "decisions": [
+    [
+      [
+        2750,
+        2751
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Oscillating Wave standard psi cantrip access for Frostbite or Ignition; bind actual acquired spell, modification and amp, not automatic casting. ItemAlteration alone does not grant a spell."
+    ],
+    [
+      [
+        2752,
+        2753,
+        2754
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Oscillating Wave unique psi cantrips Thermal Stasis, Entropic Wheel and Redistribute Potential are respectively surface, deeper and deepest progression grants, not all immediately available or automatically cast."
+    ],
+    [
+      [
+        2777,
+        2778
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact GrantItems for Pursue a Lead activity and Clue In reaction corroborate investigator action access; preserve respective costs and triggers rather than automatic invocation."
+    ],
+    [
+      [
+        2779,
+        2814
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Initiate Benefit grants Shield Block through its exact GrantItem, and Shield feature grants that initiate benefit. Preserve owner-specific grant deduplication and shield implement selection, no automatic reaction."
+    ],
+    [
+      [
+        2780
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.predicate",
+      "Shield implement reaching zero HP instead stops at one, loses one circumstance AC minimum zero and cannot Shield Block until Broken removed; still usable as implement. Do not remove Broken or grant immunity."
+    ],
+    [
+      [
+        2781,
+        2815
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "At fifth level actual Exploit Vulnerability permits optional free Raise a Shield; bind selected shield implement, not free action at arbitrary times."
+    ],
+    [
+      [
+        2787
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "While Arcane Cascade active, once per round changing grip on staff by Interact is free. Do not initiate stance or change grip automatically; track use ledger."
+    ],
+    [
+      [
+        2792,
+        2888,
+        2969
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / composition.predicate",
+      "Existing exact GrantItem for respective ikon transcendence action (Marathon Dash, No Scar but This, Captivating Charm). Bind actual selected ikon and divine spark availability, action cost and spark transfer separately, not invocation on acquisition."
+    ],
+    [
+      [
+        2793,
+        2794,
+        2795,
+        2796
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Subconscious mind listed Emotional Acceptance, Gathered Lore, Precise Discipline and Wandering Reverie are exclusive selection candidates; blocked tag-query and dynamic GrantItem need exact cohort and selected key ability; no grant of all minds."
+    ],
+    [
+      [
+        2797
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.choice",
+      "Bomber may replace acid with cold, electricity or fire for actual versatile vial Strike. Existing toggle and item mutations support payload but must bind attack-local selected type and appropriate trait replacement; no extra Strike or permanent all-vial mutation."
+    ],
+    [
+      [
+        2798,
+        2799,
+        2800
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Bomber flags refer to Field Discovery at level five, Advanced Vials at eleven and Greater Field Discovery at thirteen. Require progression-gated feature acquisition and their respective splash replacement, material choice and splash radius rules, not duplicate grants on initial field selection."
+    ],
+    [
+      [
+        2823
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Commander banner destroyed or stolen applies Frightened 1 only to allies benefiting from its aura immediately before loss; no fear on ordinary stow or other recipients."
+    ],
+    [
+      [
+        2824
+      ],
+      "mechanical-constraint",
+      "damage.iwr / composition.predicate",
+      "Cursebound 1 threshold activates Living Death vitality and void weakness, eligibility and suppression of resistance/immunity; not a new Cursebound application from heading."
+    ],
+    [
+      [
+        2825
+      ],
+      "descriptive-reference",
+      "composition.target-eligibility",
+      "Heal illustrates otherwise ineligible vitality damage to non-undead under curse. General vitality/void susceptibility applies, not automatic Heal cast or exclusive spell exception."
+    ],
+    [
+      [
+        2827,
+        2828,
+        2829,
+        2830,
+        2831,
+        2832,
+        2833
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Druidic order lists Animal, Flame, Leaf, Stone, Storm, Untamed and Wave as choice options. Preserve selected order, associated grants and anathema, not all seven grants or auto casts."
+    ],
+    [
+      [
+        2834
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Wood critical blast against target adjacent to surface applies Immobilized by roots unless incorporeal, liquid or otherwise effortlessly escapes. Interact Athletics DC10 frees target, not ordinary Escape or automatic check."
+    ],
+    [
+      [
+        2835
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing Terrain Expertise GrantItem preselects forest; bind actual Wood skill junction eligibility, not automatic feat for all wood gate owners or arbitrary terrain selection."
+    ],
+    [
+      [
+        2836,
+        2967
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact GrantItems for Selfish Shield or Destructive Vengeance conditioned on champion or Champions Reaction ownership match cause reaction access. Preserve chosen cause and actual reaction trigger."
+    ],
+    [
+      [
+        2837
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / effect.owner",
+      "Exalted Reaction child -1 status attack-roll modifier lacks opponent-relative predicate and aura membership. Parent applies to each enemy in champion aura on exalted reaction, only attacks against champion until champion next turn start; do not impose on all attacks or use recipient clock."
+    ],
+    [
+      [
+        2847,
+        2848
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Tangible Dream standard psi cantrip Figment and Shield access; structured item alterations tag and modify owned spells but do not establish acquisition. Preserve selected mind and amp semantics, no automatic cast."
+    ],
+    [
+      [
+        2849,
+        2850,
+        2851
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Tangible Dream grants Imaginary Weapon, Astral Rain and Hologram Cage at surface/deeper/deepest respectively; gate by actual progression and source mind, no all-at-level-one grant or automatic cast."
+    ],
+    [
+      [
+        2863
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Aloof Firmament GrantItem Cat Fall is present but benefit only without shield and in light or no armor. Bind equipment predicate to actual benefit; no unconditional protection or feat duplication."
+    ],
+    [
+      [
+        2864,
+        2865
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Arcane Cascade active grants Quick Jump benefits, not permanent feat acquisition or stance activation. Preserve stance exit and actual jump action requirements."
+    ],
+    [
+      [
+        2866,
+        2867,
+        2868
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "In Arcane Cascade, Leap/High Jump/Long Jump (and Fly) do not trigger movement reactions, and actual completed action qualifies next one-handed sword Strike before turn end for 4/6/8 cascade damage with entirely free other hand. Existing manual roll option does not enforce event and single-use consumption; no automatic movement or bonus on every Strike."
+    ],
+    [
+      [
+        2873,
+        2886,
+        2929,
+        2940
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Chosen witch patron or Seneschal adjustment grants respective hex cantrip (Evil Eye, Clinging Ice, Information Overload, Manifest Will); bind acquisition and replacement where specified, not automatic spell cast or all patron grants."
+    ],
+    [
+      [
+        2874,
+        2887,
+        2930
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Chosen patron teaches familiar respective spell Enfeeble, Gust of Wind or Deja Vu. Bind familiar's spell knowledge, not automatic familiar cast or prepared slot grant to witch."
+    ],
+    [
+      [
+        2889,
+        2890
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.choice",
+      "Hex Spells grants one chosen focus hex Patron's Puppet OR Phase Familiar, not both or automatic command/defense; subsequent lessons separate."
+    ],
+    [
+      [
+        2891,
+        2892
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Spend Mythic Point on actual Craft or Repair object check for mythic proficiency, including vehicle/structure; first critical Repair success each day restores point. Craft critical success does not recharge. No automatic action or unconditional proficiency."
+    ],
+    [
+      [
+        2893
+      ],
+      "descriptive-reference",
+      "composition.acquisition",
+      "Multifarious Muse is suggested optional later feat to represent additional inspiration, not granted or required by initial muse selection."
+    ],
+    [
+      [
+        2894,
+        2895,
+        2896,
+        2897,
+        2898
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Enigma, Maestro, Polymath, Warrior and Zoophonia are muse selection candidates. Existing blocked tag-query and dynamic grant need exact cohort parity and selected ownership, not all five grants."
+    ],
+    [
+      [
+        2899,
+        2900
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact GrantItem grants Amulet's Abeyance reaction or Mirror's Reflection action through selected implement initiate benefit. Preserve trigger, costs and actual held implement, not invocation upon acquisition."
+    ],
+    [
+      [
+        2901
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Lantern adept benefit prevents Concealed only for current Exploit Vulnerability target while within active aura; Hidden and Undetected by cover or other means remain possible. No global visibility override or removal of arbitrary conditions outside aura."
+    ],
+    [
+      [
+        2902,
+        2903,
+        2904,
+        2905
+      ],
+      "corroborating-rule-reference",
+      "composition.action-adjustment / composition.predicate",
+      "Existing ItemAlteration and skill-check RollOption add bravado specifically to Grapple, Reposition, Shove and Trip matching Gymnast. Bind actual action and panache rules, no automatic maneuvers or all Athletics checks."
+    ],
+    [
+      [
+        2906
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "Initial Creed grants Deadly Simplicity only for deity favored simple weapon or unarmed attack, no unconditional grant or duplication."
+    ],
+    [
+      [
+        2907
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Initial Creed upgrades light and medium armor to expert on gaining Divine Defense at level thirteen; not early feature grant or initial armor expertise."
+    ],
+    [
+      [
+        2926
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Greed school grants Precious Gleam initial school focus spell; preserve actual school selection and focus acquisition, not learned curriculum spell or automatic cast."
+    ],
+    [
+      [
+        2927,
+        2928
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Spend Mythic Point for actual Performance Perform or Earn Income check at mythic proficiency; first critical Perform success each day restores point, not Earn Income. No automatic action."
+    ],
+    [
+      [
+        2931,
+        2932,
+        2933,
+        2934,
+        2935,
+        2936,
+        2937
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Champion cause list Desecration, Grandeur, Iniquity, Justice, Liberation, Obedience and Redemption represents exclusive selection candidates with respective sanctification eligibility. Blocked query/grant needs exact cohort parity, not grant all causes or reactions."
+    ],
+    [
+      [
+        2938
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Eldritch Trickster reduces Magical Trickster prerequisite level to two rather than four; does not grant the feat. Separate chosen dedication bonus acquisition must meet all non-level prerequisites."
+    ],
+    [
+      [
+        2939
+      ],
+      "unresolved-intent",
+      "composition.acquisition / composition.requirement",
+      "Seneschal Witch Dedication mandatory second-level class feat; existing level>=2 GrantItem does not prove actual slot consumption. Preserve mandatory choice and no duplicate bonus feat."
+    ],
+    [
+      [
+        2966
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing GrantItem grants Fade Into Daydreams psyche action for Wandering Reverie; preserve psyche eligibility and actual action activation, not auto use."
+    ],
+    [
+      [
+        2977,
+        2978
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Time mystery exact GrantItems for Trance of Celerity and Curse of Turbulent Moments match selected mystery grants; separate feat prerequisites and cursebound progression, no automatic curse escalation."
+    ]
+  ]
+}

@@ -21,4 +21,14 @@ python3 scripts/validate-inline-reference-note.py /path/to/archive.zip data/revi
 
 The expanded-description option checks the paired decision against the original validator's output; the separate note validation does not imply full historical description replay.
 
-Current checkpoint: 15,025 exact description groups, 47,914 total reviewed occurrences (60.1%), including 47,913 description occurrences and one separately validated literal note; 14,956 low-priority occurrences. Unique cumulative definition union last verified through batch 011. Batches 056–059 add 250 description occurrences across 249 exact contexts, plus one validated note. Level -1 remains complete (414/414). Level 0 is fully classified (759 description occurrences + one Muscle Slicer presentation note, 760/760). Level 1 review began with batch 059: 58 level 1 references and one shared higher-level occurrence. Level 1 baseline has 6,158 description occurrences and 65 outside the original adapter; prior level 1 reviewed census not recomputed. Resume `source-level-queue-through-batch-059.json` and `summary-through-batch-059.json`, next level 1 candidate ordinal 2509, subtract all prior selections. Exact anchors, fingerprints, membership hashes and actual weights checked for new packets; committed selections read back and verified against prior queue and ordinal ranges. Supplemental note validator passed on pinned artifact and paired-expansion check on exact extracted fixture, with negative tests for stale fingerprint, anchor, text, missing pair and duplicate. Full historical description validator replay and exact-head CI remain unverified. No runtime changes or activation/completion promotions. Issue remains incomplete.
+## Level-1 alternate-path validation
+
+The separate packet binds 65 non-description occurrences (60 ItemAlteration description fragments, three presentation Notes, two GM description references) by exact occurrence and structured/GM evidence digest. It does not alter description ordinals or activate linked effects. Validate against the pinned artifact and raw archive shards checked out at the pinned archive content:
+
+```sh
+python3 scripts/validate-inline-reference-level-one-alternates.py /path/to/archive.zip data/reviews/inline-reference-semantic/level-one-alternate-paths-001.json --source-root data/pf2e-source
+```
+
+Local supplemental validation passed with exact GM strings retrieved from the pinned archive records; full CLI raw-shard replay, historical expansion and exact-head CI remain unverified. No activation promotions.
+
+Current checkpoint: 93 description batches and supplemental packets; 53693/79,739 reviewed. Levels -1, 0, 1, 2 and 3 complete in recorded queue. Level 3: 3,478/3,478 (3,448 description and 30 alternate paths). Local selected evidence and supplemental negative tests passed; full historical replay, raw-shard CLI validation and new-head CI unverified. No execution promotion. Next: level 4, reconstruct pinned pending membership. See summary-through-level-three.json and source-level-queue-through-level-three.json.

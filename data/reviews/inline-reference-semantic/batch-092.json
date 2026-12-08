@@ -1,0 +1,1064 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        16108,
+        16109
+      ],
+      [
+        16118,
+        16120
+      ],
+      [
+        16129,
+        16132
+      ],
+      [
+        16516,
+        16520
+      ],
+      [
+        16564,
+        16565
+      ],
+      [
+        16712,
+        16713
+      ],
+      [
+        16714,
+        16722
+      ],
+      [
+        16728,
+        16731
+      ],
+      [
+        16737,
+        16738
+      ],
+      [
+        16741,
+        16744
+      ],
+      [
+        16746,
+        16748
+      ],
+      [
+        16750,
+        16751
+      ],
+      [
+        16754,
+        16755
+      ],
+      [
+        16772,
+        16773
+      ],
+      [
+        16780,
+        16782
+      ],
+      [
+        16785,
+        16788
+      ],
+      [
+        16794,
+        16795
+      ],
+      [
+        16803,
+        16804
+      ],
+      [
+        16810,
+        16815
+      ],
+      [
+        16827,
+        16828
+      ],
+      [
+        16836,
+        16837
+      ],
+      [
+        16838,
+        16844
+      ],
+      [
+        16853,
+        16856
+      ],
+      [
+        16859,
+        16863
+      ],
+      [
+        16873,
+        16876
+      ],
+      [
+        16889,
+        16890
+      ],
+      [
+        16898,
+        16899
+      ],
+      [
+        16904,
+        16905
+      ],
+      [
+        16911,
+        16914
+      ],
+      [
+        16915,
+        16916
+      ],
+      [
+        16917,
+        16921
+      ],
+      [
+        16925,
+        16927
+      ],
+      [
+        16930,
+        16931
+      ],
+      [
+        16933,
+        16935
+      ],
+      [
+        16942,
+        16943
+      ],
+      [
+        16945,
+        16946
+      ],
+      [
+        16952,
+        16954
+      ],
+      [
+        16958,
+        16960
+      ],
+      [
+        16963,
+        16965
+      ],
+      [
+        16966,
+        16972
+      ],
+      [
+        16974,
+        16977
+      ],
+      [
+        16979,
+        16980
+      ],
+      [
+        16982,
+        16984
+      ],
+      [
+        16986,
+        16987
+      ],
+      [
+        17000,
+        17001
+      ],
+      [
+        17005,
+        17006
+      ],
+      [
+        17018,
+        17022
+      ],
+      [
+        17023,
+        17024
+      ],
+      [
+        17034,
+        17036
+      ],
+      [
+        17039,
+        17051
+      ],
+      [
+        17055,
+        17059
+      ],
+      [
+        17062,
+        17063
+      ],
+      [
+        17064,
+        17067
+      ],
+      [
+        17069,
+        17070
+      ],
+      [
+        17079,
+        17080
+      ],
+      [
+        17086,
+        17087
+      ],
+      [
+        17089,
+        17091
+      ],
+      [
+        17098,
+        17099
+      ],
+      [
+        17100,
+        17101
+      ],
+      [
+        17138,
+        17142
+      ],
+      [
+        17143,
+        17144
+      ],
+      [
+        17147,
+        17151
+      ],
+      [
+        17164,
+        17166
+      ],
+      [
+        17173,
+        17177
+      ],
+      [
+        17197,
+        17201
+      ],
+      [
+        17207,
+        17209
+      ],
+      [
+        17216,
+        17217
+      ],
+      [
+        17224,
+        17227
+      ]
+    ],
+    "occurrences": 160,
+    "lowOccurrences": 160,
+    "definitions": 92,
+    "groupManifestSha256": "c05857f9649b39f005200538843acce4ef345a3379dbe960736f2c2b09e5e517"
+  },
+  "decisions": [
+    [
+      [
+        16108
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Swarm damage Drained1 and bleed, successful Reflex20 negates both and halves piercing."
+    ],
+    [
+      [
+        16118
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Trip success follows with Strike fatal d10 until turn end, defer MAP increment."
+    ],
+    [
+      [
+        16119
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / target.range",
+      "Demoralize60ft no language penalty."
+    ],
+    [
+      [
+        16129,
+        16721,
+        16750,
+        16772,
+        16787,
+        16803,
+        16838,
+        16841,
+        16842,
+        16843,
+        16859,
+        16873,
+        16889,
+        16913,
+        16920,
+        16926,
+        16930,
+        16934,
+        16945,
+        16959,
+        16983,
+        17000,
+        17018,
+        17023,
+        17034,
+        17035,
+        17058,
+        17079,
+        17089,
+        17090,
+        17098,
+        17140,
+        17174,
+        17175,
+        17216,
+        17226
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Isolated linked effect needs exact parent and child scope, recipient, variant, trigger and duration comparison before binding; no separate activation."
+    ],
+    [
+      [
+        16130
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Rowdy Clamor aura20ft deafens occupants."
+    ],
+    [
+      [
+        16131
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Luminous Pattern dazzled minute unless Will16 negates."
+    ],
+    [
+      [
+        16516,
+        16517,
+        16717,
+        16718
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Cube form face strike Fort spell DC incapacitation failure Stunned1 crit Paralyzed round; child repeats form-specific mechanics, no duplicate save."
+    ],
+    [
+      [
+        16518,
+        16519,
+        16719,
+        16720
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Gray or ochre form pseudopod hit allows spend action Grab; child repeats same option, no duplicate action."
+    ],
+    [
+      [
+        16564,
+        16958
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Life Connection grants Defend Life reaction, use ends spell; child and parent must not double grant."
+    ],
+    [
+      [
+        16712
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.item-mutation",
+      "Palm Object may deposit directly in extradimensional storage if capacity; requires empty hand to draw, contents expelled on expiry."
+    ],
+    [
+      [
+        16714,
+        16716
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Steal Shadow failure Enfeebled1 or crit2 for duration."
+    ],
+    [
+      [
+        16715
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / damage.apply",
+      "First Sustain each round may throttle shadow 3d4 void basic Fort."
+    ],
+    [
+      [
+        16728,
+        16729,
+        16730
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Firework failure blinded/deafened round; crit blinded round dazzled/deafened minute."
+    ],
+    [
+      [
+        16737
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Leap10ft then exit unoccupied surface within40ft via water plane."
+    ],
+    [
+      [
+        16741
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.action-restriction",
+      "Confused in hum cannot attack even self, instead incoherent speech; not remove condition."
+    ],
+    [
+      [
+        16742,
+        16743
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Caster -2 Stealth Hide/Sneak during hum."
+    ],
+    [
+      [
+        16746,
+        16747
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fetters success Clumsy1 -10 status Speed round; crit failure additionally Slowed1 for duration."
+    ],
+    [
+      [
+        16754
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Tattoo Whispers ritual crit failure casters Stupefied1 day."
+    ],
+    [
+      [
+        16780
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Antlion trap crit failure immobilized in pit."
+    ],
+    [
+      [
+        16781
+      ],
+      "mechanical-constraint",
+      "condition.remove / composition.check-adjustment",
+      "Escape vs spell DC ends pit immobilization."
+    ],
+    [
+      [
+        16785
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Trance self off-guard, no attack/move actions."
+    ],
+    [
+      [
+        16786
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / target.range",
+      "Heightened6 trance enables auditory Command Animal via target, range100 miles."
+    ],
+    [
+      [
+        16794
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Widow Bite hit Enfeebled1 until persistent poison removed."
+    ],
+    [
+      [
+        16810,
+        16811,
+        16812,
+        16813,
+        16814
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Harrow bane selected suit: Hammers Enfeebled1, Keys Clumsy1, Shields Drained1, Books Stupefied1, Stars Confused; only selected bane, boons separate."
+    ],
+    [
+      [
+        16827
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Shadow Projectile success off-guard against triggering attack only."
+    ],
+    [
+      [
+        16836
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.predicate",
+      "Revelation spells such as See Unseen affect familiar sensor senses rather than caster; example not spell grant."
+    ],
+    [
+      [
+        16839
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Wings permit Shove without free hand and optional spell attack modifier."
+    ],
+    [
+      [
+        16840
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / movement.footprint",
+      "Flying at expiry descends as Gentle Landing, not extra casting."
+    ],
+    [
+      [
+        16853
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Contact Friends crit failure all casters Stupefied3 day."
+    ],
+    [
+      [
+        16854
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.choice",
+      "Descend command requires lower altitude by reasonable means including falling prone, not unconditional prone."
+    ],
+    [
+      [
+        16855
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Lure command off-guard while controlled."
+    ],
+    [
+      [
+        16860,
+        16861,
+        16862
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Eagle Cry success frightened1 fail2 crit2 plus fleeing round, damage branches."
+    ],
+    [
+      [
+        16874
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.suppression",
+      "Anathema ends Wild Allegiance, Atone required before reattempt."
+    ],
+    [
+      [
+        16875
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.event-trigger",
+      "Resolve conflicts nonviolently with three higher-level animals grants Animal Empathy."
+    ],
+    [
+      [
+        16898
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.check-adjustment",
+      "Treated hidden for triggering and later ranged attacks only, flat DC11, not global hidden state."
+    ],
+    [
+      [
+        16904
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Eyes Dead caster off-guard, cannot attack/move/cast."
+    ],
+    [
+      [
+        16911
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / detection.observer-state",
+      "Wall too thin to Hide inside; normal Hide from opposite-side creatures permitted."
+    ],
+    [
+      [
+        16912
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Heightened5 creatures with darkvision not greater treat across-wall targets concealed."
+    ],
+    [
+      [
+        16915
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Stone Lance crit grounded target immobilized until Escape or expiry, Escape bleed3."
+    ],
+    [
+      [
+        16917,
+        16918
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Disarm and Haste examples of known target abilities selectable, no special grant or cast."
+    ],
+    [
+      [
+        16919
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Untrained skill action such as Demoralize chosen instead causes3d4 mental."
+    ],
+    [
+      [
+        16925
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.choice",
+      "South hunter target concealed and +1 status Stealth round."
+    ],
+    [
+      [
+        16933
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.item-mutation",
+      "Unconscious or expiry expels stored contents nearest space."
+    ],
+    [
+      [
+        16942
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.transform",
+      "Deceiver Cloak inherits rank3 Illusory Disguise effect."
+    ],
+    [
+      [
+        16952,
+        16953
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fungal Exhalation failed save Sickened1 crit2, nonbreathers immune."
+    ],
+    [
+      [
+        16963
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Adjacent to radiance wall dazzled, crossing fire damage separate."
+    ],
+    [
+      [
+        16964
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Rank4 across-wall mutual concealment."
+    ],
+    [
+      [
+        16966,
+        16967,
+        16968,
+        16969
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Standing shifting sand -1 status Balance/Tumble Through/High/Long Jump."
+    ],
+    [
+      [
+        16970
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Sustain moving area carries creatures immobilized by spell if possible."
+    ],
+    [
+      [
+        16971
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crit failure already immobilized by sand additionally prone."
+    ],
+    [
+      [
+        16974
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Tracking Mayflies magical target off-guard to resulting ranged Strike only."
+    ],
+    [
+      [
+        16975
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.check-adjustment",
+      "Invisible target concealed to Strike instead; other concealment ignored for Strike."
+    ],
+    [
+      [
+        16976
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Mayflies hit dazzled round."
+    ],
+    [
+      [
+        16979
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Whirlwind appearance failed Reflex prone."
+    ],
+    [
+      [
+        16982
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Safe Passage doesn't remove precipitation concealment or difficult terrain."
+    ],
+    [
+      [
+        16986
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Soul Cutter adjacent hit Enfeebled1 round."
+    ],
+    [
+      [
+        17005
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Chatter target off-guard alongside auditory penalty and flat check constraints."
+    ],
+    [
+      [
+        17019,
+        17020,
+        17021
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sparkleskin +2 status Create Diversion/Feint and visual Perform."
+    ],
+    [
+      [
+        17039,
+        17040,
+        17041
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Annunciation success frightened1 fail2 crit3, fear doesn't decrease after damaging accepting creature if invitation understood."
+    ],
+    [
+      [
+        17042
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Interstellar Void fatigued while effect persists."
+    ],
+    [
+      [
+        17043
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Thunderburst failure Deafened minute."
+    ],
+    [
+      [
+        17044,
+        17045,
+        17046
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Selected romantic memory Fascinated, terrifying Frightened1, tragic Dazzled."
+    ],
+    [
+      [
+        17047,
+        17048
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Memory failure Stupefied2 crit3 for spell duration; chosen memory until next caster turn start."
+    ],
+    [
+      [
+        17049
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Song permits Hustle alongside exploration activities, caster Sustaining, immunity day."
+    ],
+    [
+      [
+        17050
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Time Skip Quickened next turn extra Step/Stride/Strike only."
+    ],
+    [
+      [
+        17055,
+        17056,
+        17057
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Day Weight success Fatigued and Enfeebled1 round; crit Enfeebled2 for duration, Fatigued persists after spell."
+    ],
+    [
+      [
+        17062
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Intervention prevents target 0HP at1, remaining damage caster; both Wounded1 or existing value+1."
+    ],
+    [
+      [
+        17064
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Age deception noticed only specific Seek or careful examination."
+    ],
+    [
+      [
+        17065,
+        17066
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Lasso failure immobilized until next caster turn end or Escape, Sustain damage/extend; crit also restrained."
+    ],
+    [
+      [
+        17069
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Bone Moth success Sickened1."
+    ],
+    [
+      [
+        17086
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Three-action wave lingers round with Gust of Wind effects, not additional cast."
+    ],
+    [
+      [
+        17100
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Heart Desire success Stupefied2 round and -2 status reaction checks."
+    ],
+    [
+      [
+        17138
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sustaining Sign self immobilized plus +1 status AC/saves, ends if moves or condition ends."
+    ],
+    [
+      [
+        17139
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Forced move including Shove DC higher spell or normal DC."
+    ],
+    [
+      [
+        17141
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Fire trail creatures concealed across opposite sides."
+    ],
+    [
+      [
+        17143
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Primal Chorus communicate simple commands with responding creature for exploration Coerce."
+    ],
+    [
+      [
+        17147
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Squall failure prone, flying failure upgrades to crit failure."
+    ],
+    [
+      [
+        17148,
+        17149
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fireworks Fort success dazzled through next turn end, fail blinded same duration, crit blinded minute."
+    ],
+    [
+      [
+        17150
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Smoke Fort failure Sickened1 crit cannot recover within cloud; immunity minute after save."
+    ],
+    [
+      [
+        17164,
+        17165
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.duration",
+      "Burglar Blind applies both Invisibility and Silence, both end after hostile action."
+    ],
+    [
+      [
+        17173
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.reaction",
+      "Bone Flense grants use Erupting Spurs reaction, additional bleed on Strike."
+    ],
+    [
+      [
+        17176
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Malady success Enfeebled2 round."
+    ],
+    [
+      [
+        17197,
+        17198
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.requirement",
+      "Unwilling target must be immobilized/unconscious or otherwise unable leave throughout ritual."
+    ],
+    [
+      [
+        17199
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ritual crit success target Stupefied2 while within."
+    ],
+    [
+      [
+        17200
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ritual crit failure all casters Stupefied4 week."
+    ],
+    [
+      [
+        17207,
+        17208
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Chains failure Clumsy1 tether10ft, crit2 tether5ft until broken/Escape."
+    ],
+    [
+      [
+        17224
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Insect Form attacks Strength-based for Enfeebled."
+    ],
+    [
+      [
+        17225
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Web ranged attack immobilizes round or Escape."
+    ]
+  ]
+}

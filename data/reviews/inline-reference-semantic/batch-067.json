@@ -1,0 +1,885 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        7041,
+        7042
+      ],
+      [
+        7056,
+        7057
+      ],
+      [
+        7066,
+        7070
+      ],
+      [
+        7104,
+        7105
+      ],
+      [
+        7276,
+        7278
+      ],
+      [
+        7311,
+        7312
+      ],
+      [
+        7320,
+        7321
+      ],
+      [
+        7363,
+        7364
+      ],
+      [
+        7370,
+        7371
+      ],
+      [
+        7374,
+        7375
+      ],
+      [
+        7376,
+        7377
+      ],
+      [
+        7386,
+        7387
+      ],
+      [
+        7393,
+        7394
+      ],
+      [
+        7408,
+        7410
+      ],
+      [
+        7417,
+        7419
+      ],
+      [
+        7428,
+        7429
+      ],
+      [
+        7432,
+        7433
+      ],
+      [
+        7436,
+        7437
+      ],
+      [
+        7454,
+        7456
+      ],
+      [
+        7465,
+        7466
+      ],
+      [
+        7483,
+        7484
+      ],
+      [
+        7485,
+        7487
+      ],
+      [
+        7495,
+        7496
+      ],
+      [
+        7505,
+        7506
+      ],
+      [
+        7508,
+        7510
+      ],
+      [
+        7529,
+        7530
+      ],
+      [
+        7536,
+        7537
+      ],
+      [
+        7552,
+        7553
+      ],
+      [
+        7567,
+        7568
+      ],
+      [
+        7590,
+        7591
+      ],
+      [
+        7606,
+        7607
+      ],
+      [
+        7610,
+        7612
+      ],
+      [
+        7621,
+        7624
+      ],
+      [
+        7629,
+        7630
+      ],
+      [
+        7649,
+        7650
+      ],
+      [
+        7655,
+        7657
+      ],
+      [
+        7659,
+        7661
+      ],
+      [
+        7681,
+        7682
+      ],
+      [
+        7683,
+        7684
+      ],
+      [
+        7709,
+        7710
+      ],
+      [
+        7733,
+        7734
+      ],
+      [
+        7737,
+        7741
+      ],
+      [
+        7751,
+        7752
+      ],
+      [
+        7758,
+        7760
+      ],
+      [
+        7762,
+        7763
+      ],
+      [
+        7767,
+        7768
+      ],
+      [
+        7776,
+        7778
+      ],
+      [
+        7786,
+        7788
+      ],
+      [
+        7797,
+        7798
+      ],
+      [
+        7805,
+        7808
+      ],
+      [
+        7810,
+        7815
+      ],
+      [
+        7836,
+        7837
+      ],
+      [
+        7839,
+        7840
+      ],
+      [
+        7850,
+        7851
+      ],
+      [
+        7855,
+        7859
+      ],
+      [
+        7862,
+        7863
+      ],
+      [
+        7892,
+        7896
+      ],
+      [
+        7898,
+        7899
+      ],
+      [
+        7900,
+        7908
+      ],
+      [
+        7910,
+        7911
+      ],
+      [
+        7915,
+        7916
+      ],
+      [
+        7917,
+        7923
+      ],
+      [
+        7954,
+        7963
+      ],
+      [
+        7964,
+        7965
+      ]
+    ],
+    "occurrences": 116,
+    "lowOccurrences": 116,
+    "definitions": 66,
+    "groupManifestSha256": "4cd25e65a426a20e8980180a81f0bc7fade8d8609b197d4a25973d959372ad6d"
+  },
+  "decisions": [
+    [
+      [
+        7041
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Charge state record points to owning helm, not a grant of another helm."
+    ],
+    [
+      [
+        7056
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Status bonus uses originating user's Cursebound value, not recipient's curse."
+    ],
+    [
+      [
+        7066,
+        7067,
+        7068,
+        7069,
+        7363,
+        7386,
+        7428,
+        7465,
+        7483,
+        7649,
+        7659,
+        7751,
+        7762,
+        7767,
+        7776,
+        7777,
+        7850,
+        7907,
+        7910,
+        7918,
+        7919,
+        7920,
+        7921,
+        7922
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Explicit Granted by/Applied when/Imposed by reference identifies origin of this child effect, not an invocation of parent; retain each named parent, stated trigger, trait or weapon predicate and variant duration. Temporary Panache includes listed producers and failed bravado, distinct from persistent Panache."
+    ],
+    [
+      [
+        7104
+      ],
+      "mechanical-dependency",
+      "composition.counteract / condition.remove",
+      "Curse persists until Cleanse Affliction or similar removal magic."
+    ],
+    [
+      [
+        7276
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Seek expressly allowed while drunken rage prohibits other non-rage concentrate actions."
+    ],
+    [
+      [
+        7277
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Unconsciousness ends drunken rage early, including cleanup and cooldown."
+    ],
+    [
+      [
+        7311
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Beestings failed Fortitude DC16 Clumsy 1 for minute with poison damage."
+    ],
+    [
+      [
+        7320
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Creatures taking falling debris damage become Immobilized under debris."
+    ],
+    [
+      [
+        7370,
+        7898
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / condition.remove",
+      "Tampered weapon penalty removed by Interact; success also expires start of inventor next turn, critical success persists until removed."
+    ],
+    [
+      [
+        7374
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Bristle +1 circumstance damage to owned Barbed Quills reaction or quills attack until next turn."
+    ],
+    [
+      [
+        7376
+      ],
+      "mechanical-dependency",
+      "effect.check-modifier / composition.source-reference",
+      "Ally receives investigator's Pursue a Lead bonus to specified attacks or skill checks."
+    ],
+    [
+      [
+        7393
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.predicate",
+      "Paragon's Guard maintains raised shield state as Raise a Shield while action requirements met; no repeated action expenditure."
+    ],
+    [
+      [
+        7408,
+        7409
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Living Death Drained 1 cumulative or Wounded 1; floor until Refocus despite normal condition removal."
+    ],
+    [
+      [
+        7417,
+        7418
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Twisting Petal Shove and Feint check bonuses and corresponding defense DCs."
+    ],
+    [
+      [
+        7432
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.transform",
+      "Oni Form Large and Clumsy 1, no unstated reach/speed changes."
+    ],
+    [
+      [
+        7436
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Piercing melee Strike crit Sickened 1, class DC removal, additional to specialization."
+    ],
+    [
+      [
+        7454
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Mild hunger backlash Fascinated with affected creature 1 minute or hostile action."
+    ],
+    [
+      [
+        7455
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Severe hunger backlash Confused with targeting exception for affected perceived creature."
+    ],
+    [
+      [
+        7485
+      ],
+      "mechanical-dependency",
+      "composition.transform / spell.cast",
+      "Legendary Monster heightens existing Enlarge effect to rank 4."
+    ],
+    [
+      [
+        7486
+      ],
+      "mechanical-dependency",
+      "composition.transform / spell.cast",
+      "Legendary Monster gains Fly spell effects, not separate cast."
+    ],
+    [
+      [
+        7495
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / spell.cast",
+      "Outpouring Life Heal with all living targets uses d12s instead of d8s."
+    ],
+    [
+      [
+        7505
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Taunted target hostile action not targeting origin makes target Off-Guard until start of next turn."
+    ],
+    [
+      [
+        7508
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Ash curse owner Dazzled."
+    ],
+    [
+      [
+        7509
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Ash curse 10-foot aura conceals owner and creatures within."
+    ],
+    [
+      [
+        7529,
+        7964
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Tampered armor target Off-Guard and speed penalty; retain success versus critical success expiry."
+    ],
+    [
+      [
+        7536
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Hasty Celebration owner Off-Guard to all enemies."
+    ],
+    [
+      [
+        7552
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Marshal or ally in aura critically hits enemy with Strike, enemy Frightened 1."
+    ],
+    [
+      [
+        7567
+      ],
+      "mechanical-constraint",
+      "composition.immunity-window",
+      "Treat Wounds action on recipient creates temporary immunity to repeated Treat Wounds for effect duration."
+    ],
+    [
+      [
+        7590
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Mobile Shot permits owned Reactive Strike with loaded ranged weapon if trigger within 5 feet."
+    ],
+    [
+      [
+        7606,
+        7917
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Bare link to source stance/feature establishes candidate provenance but not exact ownership/activation; verify parent and child."
+    ],
+    [
+      [
+        7610
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Debilitating Strike is source of this enduring child, no separate Strike."
+    ],
+    [
+      [
+        7611
+      ],
+      "mechanical-constraint",
+      "composition.predicate / effect.duration",
+      "Enduring Debilitation feat required for enduring variant."
+    ],
+    [
+      [
+        7621,
+        7622,
+        7623
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Reflective Ripple +1 Athletics Disarm/Swim/Trip and +2 Reflex DC vs Disarm/Trip."
+    ],
+    [
+      [
+        7629
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Anchored state +4 circumstance DC to Tumble Through owner's space."
+    ],
+    [
+      [
+        7655
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Torrential Knowledge curse owner always Off-Guard at this stage."
+    ],
+    [
+      [
+        7656
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Start of turn automatic free Recall Knowledge using chosen skill fixed result 10+proficiency only."
+    ],
+    [
+      [
+        7660
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.target-eligibility",
+      "Divine Castigation modifies Heal to damage fiends as undead, not separate cast."
+    ],
+    [
+      [
+        7681
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Greater Armament ownership expands allowed property runes, not grant of feat."
+    ],
+    [
+      [
+        7683
+      ],
+      "mechanical-dependency",
+      "effect.check-modifier / composition.source-reference",
+      "Educate Allies copies Well-Versed +1 circumstance to affected allies and self +2 until next turn start."
+    ],
+    [
+      [
+        7709
+      ],
+      "mechanical-constraint",
+      "composition.predicate / damage.iwr",
+      "Energy Fortification ownership plus Occultism changes elemental medicine resistance/weakness to vitality/void."
+    ],
+    [
+      [
+        7733
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Steam Knight Leap up to Speed, sustained airborne sequence and damage trigger when leaping over nearby creature."
+    ],
+    [
+      [
+        7737
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Mild Encroaching Presence Frightened 3."
+    ],
+    [
+      [
+        7738
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.branch",
+      "Moderate Encroaching Presence all creatures concealed to owner alone."
+    ],
+    [
+      [
+        7739,
+        7740
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Severe backlash Doomed 1 and Drained 2 until next daily preparations."
+    ],
+    [
+      [
+        7758,
+        7759
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Animate Net success Off-Guard and speed penalty, crit adds Immobilized; ends on Escape."
+    ],
+    [
+      [
+        7786,
+        7787
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Arcane Cascade damage and spell resistance scale with owned Weapon Specialization and Greater Weapon Specialization."
+    ],
+    [
+      [
+        7797
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Vitality-Manipulating success Enfeebled 2 for round plus manipulate disruption flat check DC5+value."
+    ],
+    [
+      [
+        7805,
+        7806
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Engulfing Flames staged observer-relative Concealed then Hidden beyond 30 feet, not indiscriminate target condition."
+    ],
+    [
+      [
+        7807
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.suppression",
+      "Unconsciousness suspends curse flames until wake/reset, Refocus also interrupts HP loss."
+    ],
+    [
+      [
+        7810
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Mild Life-Draining Drained 1 until three consecutive idle rest actions."
+    ],
+    [
+      [
+        7811,
+        7812
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate Drained 2 and Fatigued until 20-minute rest or 10 in sun."
+    ],
+    [
+      [
+        7813,
+        7814
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Severe Drained 3 until 2-hour nap or 1h sun; Unconscious during nap with specified wake action."
+    ],
+    [
+      [
+        7836
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Come and Get Me owner Off-Guard and damage rolls against owner +2."
+    ],
+    [
+      [
+        7839
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Powder Punch critical Shove in stance adds 5 feet push."
+    ],
+    [
+      [
+        7855,
+        7856
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Mild Strained Metabolism Enfeebled 1 and Clumsy 1 until bite of food."
+    ],
+    [
+      [
+        7857
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate additionally Fatigued until meal taking at least 10 minutes."
+    ],
+    [
+      [
+        7858
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Severe Sickened 2, other conditions persist until meal/rest; must remove sickened before meal."
+    ],
+    [
+      [
+        7862
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Creature on ice crit hit or crit fails water impulse save Slowed 1 through next turn end."
+    ],
+    [
+      [
+        7892
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate Desynchronized Motions Immobilized in addition to mild backlash."
+    ],
+    [
+      [
+        7893
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.escape",
+      "May Escape deviation DC or extract over minute without check."
+    ],
+    [
+      [
+        7894,
+        7895
+      ],
+      "mechanical-dependency",
+      "condition.adjust / effect.duration",
+      "Severe backlash Stupefied 3 ten minutes then 1 until daily preparation."
+    ],
+    [
+      [
+        7900,
+        7903
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.branch",
+      "Turbulent Moments curse stage Enfeebled 1 then 2; preserve distinct stages."
+    ],
+    [
+      [
+        7901,
+        7902
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Curse penalty against effects causing Fatigued or Slowed, not application."
+    ],
+    [
+      [
+        7904
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Major curse Slowed 1 and increases existing Enfeebled."
+    ],
+    [
+      [
+        7905
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Major curse concealment while moving and until start of next turn."
+    ],
+    [
+      [
+        7906
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / detection.observer-state",
+      "Obvious movement concealment cannot qualify Sneak (or Hide)."
+    ],
+    [
+      [
+        7915
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Hero's Burden stage imposes Stupefied 2 with separate healing/damage changes."
+    ],
+    [
+      [
+        7954,
+        7957,
+        7961
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.branch",
+      "Sky's Call stages Enfeebled 1, 2 and 4 respectively."
+    ],
+    [
+      [
+        7955,
+        7956
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sky curse penalty to saves/DCs against Grapple, Shove, other forced movement."
+    ],
+    [
+      [
+        7958
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sky curse +2 status against Trip attempts."
+    ],
+    [
+      [
+        7959,
+        7960,
+        7962
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.owner",
+      "Sky curse grants effects of Powerful Leap and Quick Jump at moderate stage, Cloud Jump at major; not permanent feat acquisition."
+    ]
+  ]
+}

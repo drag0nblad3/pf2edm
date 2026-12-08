@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        3014,
+        3032
+      ],
+      [
+        3041,
+        3049
+      ],
+      [
+        3067,
+        3068
+      ],
+      [
+        3073,
+        3074
+      ],
+      [
+        3092,
+        3093
+      ],
+      [
+        3101,
+        3104
+      ],
+      [
+        3115,
+        3117
+      ],
+      [
+        3124,
+        3128
+      ],
+      [
+        3130,
+        3133
+      ],
+      [
+        3135,
+        3138
+      ],
+      [
+        3156,
+        3159
+      ],
+      [
+        3171,
+        3192
+      ],
+      [
+        3194,
+        3195
+      ],
+      [
+        3196,
+        3200
+      ],
+      [
+        3211,
+        3216
+      ],
+      [
+        3218,
+        3221
+      ],
+      [
+        3243,
+        3250
+      ],
+      [
+        3252,
+        3261
+      ],
+      [
+        3272,
+        3281
+      ],
+      [
+        3299,
+        3300
+      ]
+    ],
+    "occurrences": 107,
+    "lowOccurrences": 107,
+    "definitions": 43,
+    "groupManifestSha256": "ac8a1f590c6b470048eff937917e5d64a3d8686ed4f52713df7c337ea22de7c6"
+  },
+  "decisions": [
+    [
+      [
+        3014
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact GrantItem grants Liberating Step for selected cause with champion or Champion's Reaction eligibility; actual reaction trigger and cost separate."
+    ],
+    [
+      [
+        3015,
+        3016,
+        3017,
+        3018
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.owner",
+      "Level-nine Relentless Reaction deals persistent spirit equal to Charisma modifier to triggering enemy only if that enemy was causing any of Grabbed, Restrained, Immobilized or Paralyzed on protected ally when Liberating Step used. Test source ownership and existing conditions; do not apply them or multiply damage per condition."
+    ],
+    [
+      [
+        3019,
+        3020
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Spellstrike and Arcane Cascade illustrate possible hybrid study abilities; no new action grant or activation from general overview. Actual selected study defines mechanics."
+    ],
+    [
+      [
+        3021
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Selected hybrid study's listed Studious Spells become available only on gaining that class feature at level seven, not initial spell grant or automatic cast."
+    ],
+    [
+      [
+        3022,
+        3023,
+        3024,
+        3025,
+        3026,
+        3027,
+        3028,
+        3029,
+        3030,
+        3031
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Ten listed hybrid studies are exclusive candidates for one choice. Existing tag-query ChoiceSet and dynamic GrantItem need exact candidate parity and selected owner lifecycle; no grant of every study."
+    ],
+    [
+      [
+        3041,
+        3043
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Unbound Step standard psi cantrip access for Phase Bolt and Warp Step; existing item alterations modify owned spells but do not grant acquisition. Bind selected mind and actual amp, not automatic cast."
+    ],
+    [
+      [
+        3042
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "Amped Phase Bolt target Off-Guard against only this attack; ignores piercing resistance or Hardness by half spell rank and critical hit blocks teleportation until caster next turn start. Not global Off-Guard."
+    ],
+    [
+      [
+        3044,
+        3045,
+        3046
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Distortion Lens, Ghostly Shift and Tesseract Tunnel granted at surface/deeper/deepest stages respectively; no all-at-level-one grant or automatic cast."
+    ],
+    [
+      [
+        3047
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Inscribed One patron grants Discern Secrets hex; bind chosen patron, not automatic cast."
+    ],
+    [
+      [
+        3048
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Inscribed One familiar learns Runic Weapon; bind familiar spell knowledge, not owner innate spell or free cast."
+    ],
+    [
+      [
+        3067,
+        3092,
+        3299
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Envy, Pride and Lust initial school spells are Cutting Eye, Crescent Scepter and Heart's Hook respectively; grant corresponding selected school's focus spell, not all three or automatic cast."
+    ],
+    [
+      [
+        3073
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Wave Order exact Shore Step GrantItem gated by druid or matching Order Explorer choice corroborates grant; no automatic action or duplicate feat."
+    ],
+    [
+      [
+        3101,
+        3102,
+        3156,
+        3157
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact mystery GrantItems for Foretell Harm, Curse of Engulfing Flames, Nudge the Scales and Curse of the Living Death corroborate chosen mystery grants with oracle-only feat gate. Do not activate feat or escalate curse from acquisition."
+    ],
+    [
+      [
+        3103
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Doomsayer mythic proficiency on Repair, Administer First Aid or Treat Wounds explicitly excludes Battle Medicine. Spend point only on actual qualifying check; first critical Repair or First Aid daily restores point, not Treat Wounds or automatic checks."
+    ],
+    [
+      [
+        3115
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing Shift Immanence GrantItem corroborates action access. Divine spark in actual ikon gates both immanence and transcendence; transfer only by actual action or stated effect, not automatic activation of all ikons."
+    ],
+    [
+      [
+        3116,
+        3130,
+        3194,
+        3243,
+        3255,
+        3280
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / composition.predicate",
+      "Existing exact GrantItems grant respective ikon transcendence actions Crash Against Me, Reap the Field, Arrow Splits Arrow, Giant-Felling Comet, Drink of my Foes and Feral Swing; bind actual selected ikon and divine spark, cost and transfer separately, not automatic use."
+    ],
+    [
+      [
+        3124
+      ],
+      "unresolved-intent",
+      "composition.acquisition / composition.requirement",
+      "Runelord Dedication must consume level-two class feat choice; structured level>=2 GrantItem alone does not prove slot consumption. Preserve mandatory selection, not bonus feat."
+    ],
+    [
+      [
+        3125
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Exact GrantItem corroborates required School of Thassilonian Rune Magic; preserve exclusive sin selection, no-spoken-incantation exception for its curriculum/school spells and sin-specific Refocus, not grant all schools."
+    ],
+    [
+      [
+        3126
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / composition.source-reference",
+      "Violation of chosen sin anathema suppresses personal rune benefits and imposes DC15 flat check or loss for school/curriculum casts until Atone ritual completed. Arcana allowed for both ritual checks, own curriculum never violates. Do not auto-cast ritual or impose on unrelated spells."
+    ],
+    [
+      [
+        3127
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "At level eight grant Advanced School Spell bonus feat and corresponding advanced Thassilonian school spell; no normal feat-slot consumption or automatic cast."
+    ],
+    [
+      [
+        3131
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Exact Iron Command GrantItem gated by champion or Champion's Reaction corroborates selected cause reaction access, not auto-use."
+    ],
+    [
+      [
+        3132
+      ],
+      "mechanical-dependency",
+      "composition.choice / condition.apply",
+      "Exalted reaction enemies in champion aura except triggering creature independently choose drop Prone or take minimum mental damage at actual level. Exclude Iron Command modifications from these secondary recipients; not both outcomes or global prone."
+    ],
+    [
+      [
+        3135
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Dreamer mythic proficiency for Arcana/Nature/Religion/Occultism Recall Knowledge or Craft art on spent point. First critical Craft or dream-related Recall Knowledge each day restores point. Not automatic check or all Recall Knowledge."
+    ],
+    [
+      [
+        3136
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact Diehard GrantItem corroborates bonus feat, not automatic use or elimination of cursed weakness."
+    ],
+    [
+      [
+        3137
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Actual damage from selected cursed weakness sets Doomed to at least 2, preserving higher value; no additive +2 or application on unrelated damage. Bind chosen weakness and resolved damage."
+    ],
+    [
+      [
+        3158
+      ],
+      "unresolved-intent",
+      "composition.acquisition / composition.predicate",
+      "Cultivation Order source grants Leshy Familiar; structured GrantItem gates druid or order-explorer:leaf-order. Confirm leaf-order alias/variant for Cultivation before granting to Order Explorer; direct druid grant matches."
+    ],
+    [
+      [
+        3171
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Anger Phantom eidolon initially gains Furious Strike; two-action melee Strike counts as two attacks for MAP, hit adds one weapon die and +1 circumstance damage. Grant to eidolon not summoner, execute only on use."
+    ],
+    [
+      [
+        3172
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.owner",
+      "At level seven eidolon gains Seething Frenzy; one-minute or manifestation-end lifetime, TempHP equal summoner level, -1 AC, cannot voluntarily end/restart, one-minute cooldown after expiry. Grant to eidolon, not automatic frenzy."
+    ],
+    [
+      [
+        3173
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / effect.owner",
+      "Seething Frenzy applies Boost Eidolon effects to eidolon for owning frenzy lifetime, not independent cast or ordinary cantrip duration. Preserve TempHP, AC penalty and cooldown separately."
+    ],
+    [
+      [
+        3174
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Echoes of Scrolls permits spending Mythic Point for Decipher Writing, Gather Information or Recall Knowledge at mythic proficiency; first daily critical success in any listed activity restores point. No automatic check."
+    ],
+    [
+      [
+        3175,
+        3176
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Fey eidolon gains Magical Understudy initially and Magical Adept at level seven, ignoring prerequisite level. Understudy cannot be retrained; qualifying fey gift spells expanded by actual feature; not grants to summoner or automatic casts."
+    ],
+    [
+      [
+        3177
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.choice",
+      "At level seventeen daily preparations eidolon may cast Contingency with fourth-rank spell from primal or fey gift list, common or accessible. Bind actual daily cast and choice, not automatic contingency or arbitrary spell."
+    ],
+    [
+      [
+        3178
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing Inventor exact GrantItem corroborates bonus skill feat despite unmet prerequisites, not automatic invention."
+    ],
+    [
+      [
+        3179,
+        3180,
+        3199
+      ],
+      "corroborating-rule-reference",
+      "composition.action-adjustment / composition.predicate",
+      "Existing action ItemAlteration and skill-check RollOption add bravado to Fencer Create a Diversion/Feint or Braggart Demoralize respectively; bind actual owning style and action, no automatic action or panache on acquisition."
+    ],
+    [
+      [
+        3181,
+        3182,
+        3183,
+        3184,
+        3185,
+        3186,
+        3187,
+        3188,
+        3189,
+        3190,
+        3191
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Emerald Boughs additional curriculum lists specific cantrip and rank one through nine options. Extend selected branch's curriculum eligibility at appropriate spell rank, not all learned spells or automatic casts."
+    ],
+    [
+      [
+        3196
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.choice",
+      "Dragon eidolon initial Dragon Breath chooses line60 or cone30 and eligible damage type by tradition at acquisition. Two-action basic Reflex vs summoner spell DC, ceil(level/2)d6, rolled 1d4-round recharge. No automatic breath or arbitrary damage choice each use."
+    ],
+    [
+      [
+        3197
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Level-seven Draconic Frenzy grants two-action sequence of one primary and two secondary unarmed Strikes in chosen order; any critical hit on enemy resets Dragon Breath cooldown. Bind actual eidolon and recharge, not auto attack."
+    ],
+    [
+      [
+        3198
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "While wielding oversized weapon in combat apply nonremovable Clumsy1, cannot ignore penalties. Existing Rage damage upgrades cover oversized Strike damage only, not condition lifecycle. Preserve starting weapon acquisition and actual wielded size, do not globally apply Clumsy."
+    ],
+    [
+      [
+        3211,
+        3212,
+        3213,
+        3214,
+        3215
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.choice",
+      "Explicit ChoiceSet contains all five listed Rooted Wisdom branches and dynamic GrantItem matches one selected branch. Preserve exclusive choice and exact ownership; actual additional curriculum eligibility separate, not grant all branches."
+    ],
+    [
+      [
+        3218
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Exact Spellstrike GrantItem corroborates activity access, not automatic Strike/cast or recharge."
+    ],
+    [
+      [
+        3219,
+        3220
+      ],
+      "descriptive-reference",
+      "composition.source-reference",
+      "Scatter Scree terrain and Tangle Vine ongoing penalty illustrate Spellstrike ancillary effects. General rule preserves non-targeted and ongoing spell effects after Strike damage, not automatic cast of either spell or target-only truncation."
+    ],
+    [
+      [
+        3244,
+        3245,
+        3246,
+        3247,
+        3248
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Five listed gunslinger ways are selection candidates; existing tag-query ChoiceSet needs exact cohort and selected grant ownership. Initial deed, reload and skill proficiency from chosen way, advanced/greater deeds at later levels; no all-way grants."
+    ],
+    [
+      [
+        3249
+      ],
+      "mechanical-constraint",
+      "composition.predicate / effect.owner",
+      "Cursebound condition is existing activation gate for elemental opposition effects; use actual cursebound value, do not grant Cursebound from heading or apply penalties when absent."
+    ],
+    [
+      [
+        3252,
+        3253,
+        3254
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Guardian may spend Mythic Point for Disarm, Reposition or Shove at mythic proficiency, bypassing relative size limit only for that check; first daily critical success in listed maneuvers restores point. No free maneuvers or size bypass outside paid mythic proficiency."
+    ],
+    [
+      [
+        3256
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Bookkeeper mythic proficiency on Recall Knowledge or Earn Income using trained Lore on point expenditure; first daily critical Recall Knowledge while researching in library or similar facility restores point. Not Earn Income recharge or all checks."
+    ],
+    [
+      [
+        3257
+      ],
+      "mechanical-dependency",
+      "composition.event-trigger / effect.owner",
+      "Panache child is state marker with prose only, not executable grant. Bind actual bravado check outcome and lifetime from governing trait, lose at encounter end or finisher use. Do not grant merely on owning feature or duplicate marker; parent Notes display outcome only."
+    ],
+    [
+      [
+        3258
+      ],
+      "corroborating-rule-reference",
+      "composition.action-adjustment / composition.predicate",
+      "Existing Tumble Through ItemAlteration and action:tumble-through skill-check RollOption add bravado; corroborates eligibility only, not automatic panache grant or movement."
+    ],
+    [
+      [
+        3259
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.resource-cost",
+      "Confident Finisher illustrates finishers requiring and consuming existing panache, not action grant from this clause. Enforce actual finisher use and governing restrictions."
+    ],
+    [
+      [
+        3260
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Exact Ring Bell GrantItem corroborates initiate benefit access; bind chosen held bell and actual choice of weakening effect, not automatic activation."
+    ],
+    [
+      [
+        3272,
+        3273,
+        3274,
+        3275,
+        3276
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Five arcane theses are exclusive candidates; existing tag-query ChoiceSet and dynamic GrantItem require exact cohort parity and selected ownership, not grant all five."
+    ],
+    [
+      [
+        3277
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Exact Bamboozling Performance GrantItem corroborates Trickster muse feat acquisition, not automatic performance."
+    ],
+    [
+      [
+        3278
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Trickster muse grants Biting Words spell via muse acquisition, not automatic cast or duplicate feat grant."
+    ],
+    [
+      [
+        3279
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Exact Implement's Interruption GrantItem corroborates selected weapon implement reaction access; actual trigger, target and selected weapon critical specialization separate."
+    ]
+  ]
+}

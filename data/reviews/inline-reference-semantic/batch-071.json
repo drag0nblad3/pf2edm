@@ -1,0 +1,898 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        11033,
+        11035
+      ],
+      [
+        11064,
+        11069
+      ],
+      [
+        11088,
+        11089
+      ],
+      [
+        11096,
+        11099
+      ],
+      [
+        11130,
+        11131
+      ],
+      [
+        11133,
+        11134
+      ],
+      [
+        11218,
+        11220
+      ],
+      [
+        11269,
+        11272
+      ],
+      [
+        11318,
+        11339
+      ],
+      [
+        11342,
+        11343
+      ],
+      [
+        11344,
+        11348
+      ],
+      [
+        11356,
+        11358
+      ],
+      [
+        11370,
+        11376
+      ],
+      [
+        11384,
+        11387
+      ],
+      [
+        11407,
+        11408
+      ],
+      [
+        11410,
+        11427
+      ],
+      [
+        11443,
+        11447
+      ],
+      [
+        11470,
+        11471
+      ],
+      [
+        11539,
+        11541
+      ],
+      [
+        11565,
+        11568
+      ],
+      [
+        11655,
+        11656
+      ],
+      [
+        11665,
+        11668
+      ],
+      [
+        11707,
+        11709
+      ],
+      [
+        11712,
+        11713
+      ],
+      [
+        11731,
+        11732
+      ],
+      [
+        11734,
+        11737
+      ],
+      [
+        11765,
+        11769
+      ],
+      [
+        11770,
+        11771
+      ],
+      [
+        11843,
+        11844
+      ],
+      [
+        11847,
+        11848
+      ],
+      [
+        11854,
+        11855
+      ],
+      [
+        11887,
+        11889
+      ],
+      [
+        11908,
+        11909
+      ],
+      [
+        11911,
+        11912
+      ],
+      [
+        11913,
+        11914
+      ],
+      [
+        11915,
+        11916
+      ],
+      [
+        11917,
+        11918
+      ],
+      [
+        11938,
+        11939
+      ],
+      [
+        12007,
+        12009
+      ],
+      [
+        12010,
+        12011
+      ],
+      [
+        12012,
+        12015
+      ],
+      [
+        12073,
+        12076
+      ],
+      [
+        12120,
+        12122
+      ],
+      [
+        12123,
+        12125
+      ],
+      [
+        12160,
+        12161
+      ],
+      [
+        12198,
+        12199
+      ],
+      [
+        12213,
+        12215
+      ],
+      [
+        12217,
+        12218
+      ],
+      [
+        12219,
+        12222
+      ],
+      [
+        12239,
+        12240
+      ],
+      [
+        12261,
+        12267
+      ],
+      [
+        12406,
+        12409
+      ],
+      [
+        12435,
+        12436
+      ],
+      [
+        12438,
+        12440
+      ],
+      [
+        12476,
+        12479
+      ],
+      [
+        12485,
+        12488
+      ],
+      [
+        12509,
+        12513
+      ],
+      [
+        12525,
+        12528
+      ],
+      [
+        12529,
+        12530
+      ],
+      [
+        12610,
+        12611
+      ],
+      [
+        12616,
+        12617
+      ],
+      [
+        12656,
+        12660
+      ],
+      [
+        12679,
+        12680
+      ],
+      [
+        12684,
+        12686
+      ],
+      [
+        12699,
+        12700
+      ],
+      [
+        12722,
+        12725
+      ],
+      [
+        12764,
+        12771
+      ],
+      [
+        12777,
+        12781
+      ],
+      [
+        12802,
+        12803
+      ],
+      [
+        12845,
+        12846
+      ],
+      [
+        12847,
+        12850
+      ],
+      [
+        12860,
+        12861
+      ],
+      [
+        12885,
+        12886
+      ],
+      [
+        12893,
+        12894
+      ],
+      [
+        12919,
+        12926
+      ],
+      [
+        12941,
+        12942
+      ],
+      [
+        12977,
+        12982
+      ]
+    ],
+    "occurrences": 203,
+    "lowOccurrences": 203,
+    "definitions": 121,
+    "groupManifestSha256": "7267ef7313bbe616b82ba2edb91401d55e3971175d94b39922f4b477954e3941"
+  },
+  "decisions": [
+    [
+      [
+        11033,
+        11219,
+        11847
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Explicit Escape to end web or grab or optional Escape on Bristle critical failure; retain DC and trigger."
+    ],
+    [
+      [
+        11034,
+        11067,
+        11068,
+        11096,
+        11097,
+        11130,
+        11218,
+        11323,
+        11356,
+        11357,
+        11384,
+        11385,
+        11386,
+        11407,
+        11444,
+        11539,
+        11540,
+        11565,
+        11667,
+        11707,
+        11712,
+        11767,
+        11770,
+        11854,
+        11913,
+        11915,
+        11917,
+        11938,
+        12073,
+        12074,
+        12120,
+        12121,
+        12160,
+        12198,
+        12213,
+        12214,
+        12219,
+        12220,
+        12261,
+        12262,
+        12263,
+        12265,
+        12266,
+        12406,
+        12407,
+        12435,
+        12438,
+        12439,
+        12476,
+        12478,
+        12487,
+        12511,
+        12529,
+        12616,
+        12657,
+        12658,
+        12659,
+        12679,
+        12685,
+        12699,
+        12722,
+        12723,
+        12724,
+        12767,
+        12768,
+        12770,
+        12777,
+        12848,
+        12860,
+        12885,
+        12922,
+        12923,
+        12979
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Source expressly imposes linked condition in stated outcome or state; retain value, save/attack degree, duration, removal, subject and observer qualifiers exactly as given; no separate duplicate application."
+    ],
+    [
+      [
+        11064
+      ],
+      "mechanical-dependency",
+      "composition.counteract",
+      "Bane can counteract Bless."
+    ],
+    [
+      [
+        11065,
+        11088,
+        11098,
+        11655,
+        11708,
+        11888,
+        12008,
+        12075,
+        12221,
+        12408,
+        12477,
+        12510,
+        12512,
+        12527,
+        12656,
+        12766,
+        12778,
+        12920,
+        12921,
+        12925,
+        12980
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Effect pointer accompanies source; inspect child for exact equivalence, recipient, degree and duration before treating as duplicate or applying."
+    ],
+    [
+      [
+        11066,
+        11665,
+        11666,
+        11765,
+        11766,
+        12485,
+        12486,
+        12684
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Hidden or undetected at start of turn against a specific observer gates off-guard benefit."
+    ],
+    [
+      [
+        11133,
+        11843
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Source directs Disarm or Reposition check with specified modifier and subsequent outcome."
+    ],
+    [
+      [
+        11269,
+        11270,
+        11271,
+        11372,
+        11373,
+        11374,
+        11375,
+        11421,
+        11422,
+        11424,
+        11425
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Linked class option menu is exclusive choice or corresponding selected doctrine feature, not unconditional grants."
+    ],
+    [
+      [
+        11318,
+        11319,
+        11320,
+        11321
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Self-loathing -4 Will DC against listed social actions."
+    ],
+    [
+      [
+        11322
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Not frightened gates bonus damage against previous tormentor."
+    ],
+    [
+      [
+        11324,
+        11335,
+        11342,
+        11370,
+        11371,
+        11412,
+        11413,
+        11415,
+        11423,
+        11426
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Explicit grant of named feat, action or repertoire spell; preserve prerequisite waiver, chosen skill and selected feature. Do not execute on acquisition."
+    ],
+    [
+      [
+        11325,
+        11326,
+        11327,
+        11330,
+        11336
+      ],
+      "mechanical-dependency",
+      "composition.resource-cost / composition.source-reference",
+      "Legacy alchemy uses infused reagent resource, Advanced Alchemy signature yield or Quick Alchemy with stated cost exemption; preserve legacy variant, not generic modern resource."
+    ],
+    [
+      [
+        11328,
+        11329,
+        11331,
+        11332,
+        11334,
+        11414,
+        11416,
+        11417,
+        11418,
+        11419,
+        11420
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Class progression heading links specific feature at stated level; gate by class option and level, not immediate grant."
+    ],
+    [
+      [
+        11333
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Expanded Splash ownership changes splash radius to 15 feet."
+    ],
+    [
+      [
+        11337
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Formula book explicitly adds formulas in addition to those already granted by Alchemical Crafting."
+    ],
+    [
+      [
+        11338
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Inventor feat is optional alternative means to invent further formulas, not a grant."
+    ],
+    [
+      [
+        11344
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Unconscious ends Rage."
+    ],
+    [
+      [
+        11345
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Seek exception to concentrate restriction while raging."
+    ],
+    [
+      [
+        11346
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Oversized wielded weapon imposes Clumsy 1 which cannot be removed or ignored while wielded."
+    ],
+    [
+      [
+        11347
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Instinct determines Rage damage progression and resistance."
+    ],
+    [
+      [
+        11410,
+        11411
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Martial Disciple chooses Acrobatics/Cat Fall or Athletics/Quick Jump; not both."
+    ],
+    [
+      [
+        11443
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Scoundrel modifies successful Feint degree outcomes, duration and observers."
+    ],
+    [
+      [
+        11445
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Irongut may subsist on spoiled food and waive activity in settlement with garbage."
+    ],
+    [
+      [
+        11446
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.action-restriction",
+      "Irongut can eat or drink while Sickened."
+    ],
+    [
+      [
+        11470
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Concealed army condition illustrates reduced accuracy representation; not new application."
+    ],
+    [
+      [
+        11566,
+        11567
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Choose two of listed actions in any order during Shuddering Skitter."
+    ],
+    [
+      [
+        11731
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.requirement",
+      "Raised shield since previous turn required for Shield Block reaction."
+    ],
+    [
+      [
+        11734,
+        11735
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Constrict target must be grabbed or restrained."
+    ],
+    [
+      [
+        11736
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Grab follows successful claw Strike as Grapple without MAP."
+    ],
+    [
+      [
+        11768
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Pick Lock attempt triggers spine attack."
+    ],
+    [
+      [
+        11887
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Worn Cloak of Elvenkind adds +5 status land Speed to boots activation."
+    ],
+    [
+      [
+        11908
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Disarm bonus explicitly granted by Disarm via ephemeral effect."
+    ],
+    [
+      [
+        11911
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Remaining Air linked to Aquatic Combat; verify specific breath resource behavior before binding."
+    ],
+    [
+      [
+        12007
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Lantern's +1 save bonus specifically against Wave of Despair for good allies in aura."
+    ],
+    [
+      [
+        12010
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Quasit Aid for Arcana or Religion upgrades success and downgrades failure."
+    ],
+    [
+      [
+        12012,
+        12013,
+        12217,
+        12525
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise / composition.transform",
+      "Explicit sense in named alternate form or cocoon, retain range and precision."
+    ],
+    [
+      [
+        12014,
+        12509,
+        12526
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Alternate form stat block explicitly associates Grab or Knockdown with named melee attack; use specific attack rider rules."
+    ],
+    [
+      [
+        12123
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Seed Spray bonus damage vs dazzled target."
+    ],
+    [
+      [
+        12124
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Pounce preserves starting Hidden until after Strike."
+    ],
+    [
+      [
+        12239
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Mostly uncovered body gives +2 Hide."
+    ],
+    [
+      [
+        12264
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Knocked Prone triggers flat check for upside-down state."
+    ],
+    [
+      [
+        12610,
+        12919
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Goblin Scuttle reaction directs Step."
+    ],
+    [
+      [
+        12764,
+        12765
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.event-trigger",
+      "Protean anatomy automatically recovers from Blinded or Deafened at end of next turn."
+    ],
+    [
+      [
+        12769
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.suppression",
+      "Veil of Privacy blocks entropy sense without counteract."
+    ],
+    [
+      [
+        12779,
+        12780
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.item-mutation",
+      "Keepsake stores item concealed as Veil of Privacy and benefits from Mending after 24 hours."
+    ],
+    [
+      [
+        12802
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Hidden treasure is ordinary example of secret knowledge, not application of creature condition."
+    ],
+    [
+      [
+        12845
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Uncanny Climber upgrades critical failure on Climb to failure."
+    ],
+    [
+      [
+        12847
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Failed Sense Motive or Recall Knowledge about rakshasa triggers vulnerability."
+    ],
+    [
+      [
+        12849
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Master's Eye linked in Designate Master; verify exact effect and target."
+    ],
+    [
+      [
+        12893
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Drag requires prone enemy."
+    ],
+    [
+      [
+        12924
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Light of Truth uses Revealing Light effects with custom DC, line area, ally bonuses and cooldown."
+    ],
+    [
+      [
+        12941
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Grapple attempt or touching goblin dog exposes creature to pox."
+    ],
+    [
+      [
+        12977,
+        12978
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / action.subordinate",
+      "Envelop maintains Grab and uses Engulf effects with listed damage, save, escape DC and rupture."
+    ],
+    [
+      [
+        12981
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Planar Incarnation lists Ferocity as additional ability of this incarnation."
+    ]
+  ]
+}
