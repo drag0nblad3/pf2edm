@@ -39,7 +39,10 @@ export function createCampaignSourceReview(archiveSources) {
     return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
   };
 }
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, integrability}) {
+import {noteCovered,foundryAction} from './campaign-census-enemy.mjs';
+export {noteCovered,foundryAction};
+
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyTurns, enemyArchive, integrability}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -53,6 +56,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const roots = new Map(enemyAudit.roots.map(r=>[r.id,r]));
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
   const strikeCapability = enemyStrikes ? new Map(enemyStrikes.map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues])) : undefined;
+  const turnCapability = enemyTurns ? new Map(enemyTurns.map(r=>[key(r.session,r.nodeId,r.enemyId),r])) : undefined;
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   // Integrability marks from the whole-archive scan. Strong tiers block
   // automation: the mechanic needs a redesigned alternative or removal.
@@ -179,17 +183,32 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const root=placement&&roots.get(placement.rootId);
         if (!root) throw Error('Enemy audit missing placement '+key(sn,nodeId,enemy.id));
         const scoped=root.requirements.some(q=>q.status==='scoped-native-evidence');
-        const unresolved=root.requirements.filter(q=>q.status!=='scoped-native-evidence');
-        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,scoped?'partial':'manual',
-          ['whole-enemy-verification-required',...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)],
+        // Whole-enemy greenlight by execution (enemyGreenlight.ts): statblock,
+        // tactical AI and checkpoint are resolved by a passing run, or become
+        // named execution blockers. Import notes are resolved when a more
+        // specific requirement of the same root carries the same concern.
+        const turn=turnCapability?.get(key(sn,nodeId,enemy.id));
+        if (turnCapability && !turn) throw Error('Missing enemy turn greenlight '+key(sn,nodeId,enemy.id));
+        const executed=turn?['statblock','ai','persistence']:[];
+        const domains=new Set(root.requirements.map(q=>q.domain));
+        const strikeGreen=q=>q.domain==='strike'&&(()=>{const i=Number(q.occurrence.split(':')[1]);return arr(enemy.weapons)[i]?.id===q.detail?.id&&strikeCapability?.get(key(sn,nodeId,enemy.id,i))?.length===0;})();
+        const unresolved=root.requirements.filter(q=>q.status!=='scoped-native-evidence'&&!executed.includes(q.domain)&&!strikeGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains)));
+        const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
+        const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
+        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
+          enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
           {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
         for (const [i,a] of arr(enemy.abilities).entries()) {
           // Exact occurrence and save-source match, not merely a shared root or name.
           const q=root.requirements.find(q=>q.occurrence==='ability:'+i&&q.name===a.name&&q.status==='scoped-native-evidence'&&q.detail?.saveSourceId===a.publishedSaveSourceId&&a.publishedSaveSourceId);
           const variation=root.requirements.some(q=>q.domain==='placement-variation'&&q.detail?.placement===placement.placement&&q.occurrence.endsWith(':ability:'+i));
+          // Link the authored ability to the action item of its pinned Foundry
+          // creature, and classify how machine-readable that item is.
+          const action=enemyArchive&&enemy.compendiumId?foundryAction(enemyArchive.get(enemy.compendiumId),a.name):undefined;
+          const route=action?'foundry-action:'+action.readable+'-not-run':enemyArchive&&enemy.compendiumId?'foundry-action:unmatched':null;
           add(where,'ability','ability:'+i,a.name,a.publishedSaveSourceId??a.spell?.publishedSpellSourceId,
-            q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(variation?['placement-variation']:[])],
-            {abilityType:a.type,ruleSlug:a.ruleSlug??null,integrabilityRoot:enemy.compendiumId??null});
+            q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(route?[route]:[]),...(variation?['placement-variation']:[])],
+            {abilityType:a.type,ruleSlug:a.ruleSlug??null,integrabilityRoot:enemy.compendiumId??null,...(action?{foundryAction:{id:action.id,name:action.name,readable:action.readable}}:{})});
         }
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
