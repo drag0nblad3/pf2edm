@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildCampaignCensus} from '../scripts/campaign-census.mjs';
+
+test('census preserves exact owners, placements, ranks, conditional hazards and conservative evidence',()=>{
+ const enemy={id:'wolf1',name:'Wolf',compendiumId:'npc:wolf',abilities:[{name:'Howl',type:'manual'}],weapons:[{name:'Jaws'}]};
+ const encounter={id:'fight',enemies:[enemy,{...enemy,id:'wolf2'}],terrainTiles:[{terrain:'hazard',x:1,y:2}],terrainModifications:[{flag:'flood',tiles:[{terrain:'hazard',hazardKind:'environmental',x:2,y:2}]}]};
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter}}}];
+ const characters=[{id:'pc1',name:'Hero',level:2,feats:[{name:'Feat',publishedFeatSourceId:'feats:good'},{name:'Feat',publishedFeatSourceId:'feats:wrong'}],specials:['Feat','Feature'],spellcasters:[{spells:[{name:'Spell',rank:1,publishedSpellSourceId:'spells:good'}]}],equipment:['Potion (×2)','Kit'],consumables:[{name:'Potion',equipmentSourceId:'equipment:potion'}]}];
+ const playerReport={sourceCommit:'rev',archiveRevision:'archive',rows:[{name:'Feat',kind:'feat',archiveSource:{id:'feats:good'},status:'engine',review:{test:'tests/feat.ts'}},{name:'Different',kind:'feat',archiveSource:{id:'feats:wrong'},status:'engine'},{name:'Spell',kind:'spell',archiveSource:{id:'spells:good'},status:'partial'}]};
+ const root={id:'root',requirements:[{domain:'ai',status:'review'}]};
+ const enemyAudit={roots:[root],placements:encounter.enemies.map(e=>({placement:JSON.stringify([1,'fight',e.id]),rootId:'root'})),findings:[]};
+ const inputs={sessions,parties:[{session:1,level:2,characters}],playerReport,enemyAudit,revision:'rev'};
+ const report=buildCampaignCensus(inputs);
+ assert.equal(report.counts.automated,0);
+ assert.equal(report.counts.partial,2);
+ assert.equal(report.byKind.feat.total,2);
+ assert.equal(report.byKind.feature.total,1);
+ assert.equal(report.byKind.item.total,2);
+ assert.equal(report.byKind.enemy.total,2);
+ assert.equal(report.byKind.ability.total,4);
+ assert.equal(report.byKind.hazard.total,2);
+ assert.equal(report.entries.find(e=>e.sourceId==='feats:wrong').status,'manual');
+ assert.equal(report.entries.find(e=>e.flag==='flood').kind,'hazard');
+ assert.equal(report.counts.total,report.counts.partial+report.counts.manual);
+ assert.deepEqual(buildCampaignCensus(inputs),report);
+ assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
+});

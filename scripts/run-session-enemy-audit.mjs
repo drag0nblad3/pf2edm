@@ -4,8 +4,11 @@ import {mkdtempSync,writeFileSync,rmSync,readdirSync,readFileSync} from 'node:fs
 import {auditSessionEnemies} from './session-enemy-inventory.mjs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {buildCampaignCensus} from './campaign-census.mjs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
+const censusMode=process.argv[2]==='--campaign-census';
 const temp=mkdtempSync(join(tmpdir(),'session-enemy-audit-'));
 try{
  const {outputFiles}=await build({
@@ -21,6 +24,17 @@ try{
     import saves from './src/data/compendium/runtime-monster-save-rules.json';
     export const sessions=[INITIAL_SESSION_ONE,INITIAL_SESSION_TWO,INITIAL_SESSION_THREE,INITIAL_SESSION_FOUR,INITIAL_SESSION_FIVE,INITIAL_SESSION_SIX];
     export {creatures,saves};
+    ${censusMode?`
+    import {createInitialCampaignState} from './src/data/campaigns/starstone/initialState';
+    import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
+    const campaign=createInitialCampaignState();
+    const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
+    export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
+      const level=s.levelRange.min+i;
+      const characters=defaultParty.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}return pc;});
+      return {session:s.sessionNumber,level,characters};
+    }));
+    `:''}
   `},
   define:{'import.meta.env':'{}','import.meta.glob':'__auditAssetGlob'},
   banner:{js:'const __auditAssetGlob=()=>({});'},
@@ -31,7 +45,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
- const {sessions,creatures,saves}=await import(pathToFileURL(output).href);
+ const {sessions,creatures,saves,parties}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -44,8 +58,20 @@ try{
   }
  }
  const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
+ if(censusMode){
+  if(!parties?.length||sessions.length!==6)throw Error('Incomplete campaign scope');
+  execFileSync('bun',['scripts/player-automation-report.ts',temp],{cwd:root,stdio:['ignore','ignore','inherit']});
+  const playerReport=JSON.parse(readFileSync(join(temp,'player-automation-report.json'),'utf8'));
+  const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision});
+  const dest=process.argv[3]??'campaign-census.json';
+  writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,findings:census.findings},null,2));
+  if(report.findings.length)process.exitCode=1;
+ }else{
  const dest=process.argv[2];
  if(dest)writeFileSync(dest,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify({counts:report.counts,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings},null,2));
  if(report.findings.length||report.counts.sessions!==6||!report.counts.encounters)process.exitCode=1;
+ }
 }finally{rmSync(temp,{recursive:true,force:true});}
