@@ -53,6 +53,10 @@ function claims(rule,source){
   if(k==='Resistance')return [/\bresistance\b/i];
   if(k==='Weakness')return [/\bweakness\b/i];
   if(k==='EphemeralEffect'||k==='ActiveEffectLike'&&String(rule.path).includes('offGuardable'))return [/\boff-guard\b/i,/\bflank\w*\b/i];
+  // Any-ally Gang Up, consumed by native flanking for the owner and for
+  // allies flanking with the owner.
+  if(k==='ActiveEffectLike'&&rule.path==='system.attributes.flanking.canGangUp'&&rule.mode==='add'&&rule.value===true&&rule.predicate===undefined)
+    return [/\bflank\w*\b/i,/\bopposite sides\b/i,/^this benefits your allies as well as you$/i,/\ballies harry an opponent in concert\b/i];
   if(k==='GrantItem'){const name=tail(rule.uuid);return name?[new RegExp('\\bgain\\w*\\b.*\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i')]:[];}
   return [];
 }

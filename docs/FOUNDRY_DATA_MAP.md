@@ -6,6 +6,7 @@ An earlier count looked only at `system.rules` on the owned item itself and badl
 
 ## 1. Rule elements on the item (`system.rules`)
 - Feats: 2,567 of 6,486 carry rule elements; 496 use only types the core `RuleRegistry` handles. Adding ItemAlteration, ActiveEffectLike, GrantItem or Note unlocks 514 / 256 / 254 / 178 more feats for which it is the only missing type.
+- ActiveEffectLike writes an actor data path. It runs by default through a table of paths that have a native consumer (`ACTOR_VALUE_BINDINGS` in `src/lib/rules/imports/ownedRuleAdmission.ts`, plus `translateVitalityRule`), never by evaluating the path. Bound today: `flanking.offGuardable` = `@actor.level` (Deny Advantage), `dying.recoveryDC` subtract (Toughness), `flanking.canGangUp` add `true` (Gang Up, both owner and ally sides). Of 782 inventory sources with ActiveEffectLike, 6 run; 211 more are blocked only by an unbound path. The largest families are `system.skills.*.rank` (62; sheet skill totals are imported, so a rank consumer must recompute totals rather than double-count), `familiarAbilities.value` (24) and class/archetype `flags.system.*` counters with no engine reader. Add a row only together with its consumer and an in-play test.
 - Creatures: action items embedded in each NPC's `items`. `scripts/build-runtime-creature-action-rules.mjs` projects every bestiary creature action item whose rule elements are all supported into `src/data/compendium/runtime-creature-action-rules.json` (default-on, no review list).
 
 ## 2. Effect items (linked, not owned)
