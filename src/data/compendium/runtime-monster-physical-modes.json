@@ -1857,6 +1857,632 @@
         ],
         "attackEffects": []
       }
+    },
+    {
+      "parentId": "pathfinder-monster-core:S1XgBHtXIOV3JjLy",
+      "itemId": "Oh2VyOc19r2sSWSr",
+      "quantity": 4,
+      "initialHands": 1,
+      "melee": {
+        "id": "3XNydMhIMm8EBfhy",
+        "name": "Dagger",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "V1nFWeg7OxNxkntU",
+        "name": "Dagger",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:VzkfSgbtsGV79WZH",
+      "itemId": "DGOL6xuFxNzVWmRn",
+      "quantity": 2,
+      "initialHands": 1,
+      "melee": {
+        "id": "foI1SiQ6qTsw7WVS",
+        "name": "Spear",
+        "attackBonus": 14,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 10,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [],
+        "damageComponents": [
+          {
+            "formula": "1d6+10",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "yXwtqMgkoPvJh7UW",
+        "name": "Spear",
+        "attackBonus": 11,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 10,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown-20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+10",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:YiGZxwT2xTVYQyTu",
+      "itemId": "XT6FcDXwz7Hc8dWG",
+      "quantity": 2,
+      "initialHands": 1,
+      "melee": {
+        "id": "s2SFLAZVqryeGl0O",
+        "name": "Trident",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 8,
+        "damageBonus": 2,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [],
+        "damageComponents": [
+          {
+            "formula": "1d8+2",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "ErhX9xAIKos8xjgd",
+        "name": "Trident",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 8,
+        "damageBonus": 2,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown-20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d8+2",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:9YU5IF7pIcuq9bNY",
+      "itemId": "TY1D2X0uf7P0lZ51",
+      "quantity": 5,
+      "initialHands": 0,
+      "melee": {
+        "id": "kzwDYGXsWl0wyTwN",
+        "name": "Light Hammer",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 3,
+        "damageType": "bludgeoning",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+3",
+            "type": "bludgeoning"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "f9gqhbFaPyj77i0e",
+        "name": "Light Hammer",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 3,
+        "damageType": "bludgeoning",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+3",
+            "type": "bludgeoning"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "Ud3Q3aZkvM12vGEu",
+          "hands": 1,
+          "initialHands": 0,
+          "profile": {
+            "id": "8IAg57ZRzV51urlh",
+            "name": "Warhammer",
+            "attackBonus": 9,
+            "damageDice": 1,
+            "damageDie": 8,
+            "damageBonus": 3,
+            "damageType": "bludgeoning",
+            "isRanged": false,
+            "reachFt": 5,
+            "reload": 0,
+            "traits": [
+              "shove"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d8+3",
+                "type": "bludgeoning"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:HBcKkBXyGaWXZxSs",
+      "itemId": "9JDZtzH3WW2tJtUE",
+      "quantity": 10,
+      "initialHands": 0,
+      "melee": {
+        "id": "DKvgSCXQLX4OaU29",
+        "name": "Dagger",
+        "attackBonus": 14,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 6,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+6",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "mQzWlMw7TaETe0se",
+        "name": "Dagger",
+        "attackBonus": 14,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 6,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+6",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "0FcM2GTCoqWqYUo9",
+          "hands": 1,
+          "initialHands": 1,
+          "profile": {
+            "id": "q9mV2TsKH1Z46vF5",
+            "name": "Shortsword",
+            "attackBonus": 14,
+            "damageDice": 1,
+            "damageDie": 6,
+            "damageBonus": 6,
+            "damageType": "piercing",
+            "isRanged": false,
+            "reachFt": 5,
+            "reload": 0,
+            "traits": [
+              "agile",
+              "finesse",
+              "versatile-s"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d6+6",
+                "type": "piercing"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:lX6pkCTREEzPzmuY",
+      "itemId": "28150wuQ4QbmXZGG",
+      "quantity": 2,
+      "initialHands": 0,
+      "melee": {
+        "id": "BCPry34uPy1y1k8i",
+        "name": "Hatchet",
+        "attackBonus": 14,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 10,
+        "damageType": "slashing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "sweep"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+10",
+            "type": "slashing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "h4wa8FxQNV5TUgGJ",
+        "name": "Hatchet",
+        "attackBonus": 13,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 10,
+        "damageType": "slashing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "sweep",
+          "thrown-10"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+10",
+            "type": "slashing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "bKHMZ77r6BcIdIWx",
+          "hands": 1,
+          "initialHands": 0,
+          "profile": {
+            "id": "UbS0E94ZYyyHUr9v",
+            "name": "Pick",
+            "attackBonus": 14,
+            "damageDice": 1,
+            "damageDie": 6,
+            "damageBonus": 10,
+            "damageType": "piercing",
+            "isRanged": false,
+            "reachFt": 5,
+            "reload": 0,
+            "traits": [
+              "fatal-d10"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d6+10",
+                "type": "piercing"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:oaqt9bociCp9e3Yr",
+      "itemId": "Z6BNfng94z1xdzn3",
+      "quantity": 3,
+      "initialHands": 0,
+      "melee": {
+        "id": "JbPgkPBw6I7dZFcQ",
+        "name": "Scalpel",
+        "attackBonus": 11,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 1,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+1",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "YgMj9CaUadOgAwPl",
+        "name": "Scalpel",
+        "attackBonus": 11,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 1,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+1",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "CjYVPKaqWE3kLeLO",
+          "hands": 1,
+          "initialHands": 0,
+          "profile": {
+            "id": "nRepGZZJ5FG8H7op",
+            "name": "Bonesaw",
+            "attackBonus": 9,
+            "damageDice": 1,
+            "damageDie": 8,
+            "damageBonus": 1,
+            "damageType": "slashing",
+            "isRanged": false,
+            "reachFt": 5,
+            "reload": 0,
+            "traits": [
+              "trip"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d8+1",
+                "type": "slashing"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:vGcspyaP2VOwurMk",
+      "itemId": "g41RTT4W4kIItABX",
+      "quantity": 2,
+      "initialHands": 0,
+      "melee": {
+        "id": "t7aKwycZ4ehsFtFB",
+        "name": "Hatchet",
+        "attackBonus": 12,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 7,
+        "damageType": "slashing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "sweep"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+7",
+            "type": "slashing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "SvCtowtaw8hmMZKz",
+        "name": "Hatchet",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 7,
+        "damageType": "slashing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "sweep",
+          "thrown-10"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+7",
+            "type": "slashing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:PvYl5kItb7xoE8Is",
+      "itemId": "hvU2pEs7IN7hGJkv",
+      "quantity": 3,
+      "initialHands": 0,
+      "melee": {
+        "id": "gRxrSsVY96KSKqtT",
+        "name": "Dagger",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "eV57jOK1dKxrsVkO",
+        "name": "Dagger",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "RfWECETnZA0eBjJU",
+          "hands": 2,
+          "initialHands": 2,
+          "profile": {
+            "id": "RnOot5zAIUVb7mhI",
+            "name": "Greataxe",
+            "attackBonus": 8,
+            "damageDice": 1,
+            "damageDie": 12,
+            "damageBonus": 3,
+            "damageType": "slashing",
+            "isRanged": false,
+            "reachFt": 5,
+            "reload": 0,
+            "traits": [
+              "sweep"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d12+3",
+                "type": "slashing"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
     }
   ]
 }

@@ -141,7 +141,7 @@ export function sharedPhysicalWeaponModes(root,item,matches,projected,{allowStac
  if(item.type!=='weapon'||!owned(root,item)||(!allowStack?v.quantity!==1:!qty(v.quantity))||v.range!==null||
   v.usage?.value!=='held-in-one-hand'||throws.length!==1||matches.length!==2||
   new Set(matches.map(s=>s.sourceId)).size!==2)return;
- if(v.quantity>1&&(v.containerId!==null||v.equipped?.carryType!=='worn'||v.equipped.handsHeld!==0||v.rules?.length!==0||v.runes?.potency!==0||v.runes?.striking!==0||v.runes?.property?.length||v.material?.type!=null))return;
+ if(v.quantity>1&&(v.containerId!==null||!((v.equipped?.carryType==='worn'&&v.equipped.handsHeld===0)||(v.equipped?.carryType==='held'&&v.equipped.handsHeld===1))||v.rules?.length!==0||v.runes?.potency!==0||v.runes?.striking!==0||v.runes?.property?.length||v.material?.type!=null))return;
  const thrownTrait=throws[0],range=Number(thrownTrait.split('-')[1]);
  const isThrown=s=>(s.system?.traits?.value??[]).includes(thrownTrait);
  const ranged=matches.filter(isThrown),melee=matches.filter(s=>!isThrown(s));
