@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDamageDefense, Predicate } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDamageDefense, RuleActorValue, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
 import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
@@ -46,6 +46,21 @@ const degreeImprovement: RuleElementHandler = {
       return invalid(element, 'Expected an exact scoped one-step degree improvement');
     return { degreeAdjustments: [{ id: element.id, source: element.source,
       from: from as RuleDegreeAdjustment['from'], shift: 1 }] };
+  },
+};
+
+/** Only explicitly connected actor-value domains are accepted. This
+ * translates a level reference without evaluating arbitrary expressions. */
+const actorValue: RuleElementHandler = {
+  type: 'ActiveEffectLike',
+  collect(element, context) {
+    const {selector,mode,valueFrom}=element.data;
+    const level=context.facts['actor-level'];
+    if(Object.keys(element.data).length!==3||selector!=='off-guard-protection-level'||mode!=='override'||
+       valueFrom!=='actor-level'||context.roll?.selector!==selector||context.roll.subjectId!==context.actorId||
+       typeof level!=='number'||!Number.isSafeInteger(level)||level<0||level>30)
+      return invalid(element,'Expected a bound actor-level protection projection');
+    return {actorValues:[{id:element.id,source:element.source,selector,mode,value:level}]};
   },
 };
 
@@ -119,6 +134,7 @@ export class RuleRegistry {
 
   constructor() {
     this.registerElement(flatModifier);
+    this.registerElement(actorValue);
     this.registerElement(ephemeralOffGuard);
     this.registerElement(degreeImprovement);
     this.registerElement(rollOption);
@@ -152,13 +168,14 @@ export class RuleRegistry {
     this.handlers.set(handler.type, handler);
   }
   collect(elements: readonly RuleElement[], context: RuleContext, knownDerivedOptions: readonly string[] = []): {
+    actorValues: readonly RuleActorValue[];
     damageDice: readonly RuleDamageDice[]; damageDefenses: readonly RuleDamageDefense[];
     rollOptions: readonly RuleRollOption[]; options: readonly string[];
     degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
-    const damageDefenses: RuleDamageDefense[] = [];
+    const damageDefenses: RuleDamageDefense[] = [], actorValues: RuleActorValue[] = [];
     const seen = new Set<string>(), valid: RuleElement[] = [];
     const signatures=new Map<string,string|undefined>(), conflicts=new Set<string>();
     const rollOptions: RuleRollOption[] = [];
@@ -233,6 +250,7 @@ export class RuleRegistry {
       }
       if (!matchesPredicate(element.predicate, effective)) continue;
       const result = this.handlers.get(element.type)!.collect(element, effective);
+      actorValues.push(...(result.actorValues ?? []));
       modifiers.push(...(result.modifiers ?? []));
       degreeAdjustments.push(...(result.degreeAdjustments ?? []));
       dice.push(...(result.damageDice ?? []));
@@ -241,6 +259,6 @@ export class RuleRegistry {
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, degreeAdjustments, damageDice: dice, damageDefenses, exceptions, requirements, issues, rollOptions, options: effective.options };
+    return { actorValues, modifiers, degreeAdjustments, damageDice: dice, damageDefenses, exceptions, requirements, issues, rollOptions, options: effective.options };
   }
 }

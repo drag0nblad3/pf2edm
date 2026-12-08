@@ -257,7 +257,17 @@ export interface RuleDamageDefense {
   readonly require: readonly string[];
   readonly value: number;
 }
+/** Read-only actor value projection. A native consumer owns interpretation;
+ * the registry never writes an arbitrary Foundry document path. */
+export interface RuleActorValue {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly selector: 'off-guard-protection-level';
+  readonly mode: 'override';
+  readonly value: number;
+}
 export interface RuleContributions {
+  readonly actorValues?: readonly RuleActorValue[];
   readonly damageDefenses?: readonly RuleDamageDefense[];
   readonly damageDice?: readonly RuleDamageDice[];
   readonly rollOptions?: readonly RuleRollOption[];

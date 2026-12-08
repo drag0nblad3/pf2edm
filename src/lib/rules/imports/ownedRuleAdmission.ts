@@ -13,6 +13,7 @@ const records=new Map(catalog.records.map(r=>[r.id,r]));
 const saveSelectors=['saving-throw','fortitude','reflex','will'];
 const saveOptions=effectTraitScope([],SAVE_EFFECT_TRAITS).options;
 const attackOptions=new Map(['strike','aid','escape'].map(a=>['action:'+a,'action:'+a]));
+export const OFF_GUARD_PROTECTION_OPTIONS=new Map(['stunned','unconscious','paralyzed'].map(name=>['self:condition:'+name,'self:condition:'+name]));
 const acOptions=new Map([['self:effect:rage','self:effect:rage']]);
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
@@ -37,6 +38,18 @@ export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:R
  return {from:Object.keys(adjustment),predicate:translated.predicate} as const;
 }
 
+/** The source path is translated to a native semantic selector; no raw
+ * path or dynamic expression is ever evaluated against actor state. */
+export function translateDefaultActorValue(rule:Record<string,unknown>,options:ReadonlyMap<string,string>){
+ if(Object.keys(rule).some(k=>!['key','mode','path','predicate','value','ignored'].includes(k))||
+    rule.path!=='system.attributes.flanking.offGuardable'||rule.mode!=='override'||rule.value!=='@actor.level'||
+    (rule.ignored!==undefined&&rule.ignored!==false))return {code:'unbound-actor-value'} as const;
+ const translated=translatePredicate(rule.predicate??[],new Map(options));
+ if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
+   return {code:translated.code??'unmapped-actor-value-predicate'} as const;
+ return {predicate:translated.predicate,data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}} as const;
+}
+
 /** Whole-root preflight. A registered handler alone does not establish
  * selector, predicate, acquisition or base-stat ownership. All occurrences
  * must have a complete currently native consumer before any is enabled.
@@ -53,6 +66,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(rule.ignored===true)continue;
   const kind=typeof rule.key==='string'?rule.key:'unknown';
   if(!registry.hasElementHandler(kind)){fail('unsupported-element',index,'No production handler for '+kind);continue;}
+  if(kind==='ActiveEffectLike'){
+   const translated=translateDefaultActorValue(rule,OFF_GUARD_PROTECTION_OPTIONS);
+   if('code' in translated)fail(translated.code??'unbound-actor-value',index,'No complete actor-value consumer for '+String(rule.path));
+   continue;
+  }
   if(kind==='AdjustDegreeOfSuccess'){
    const translated=translateDefaultSaveDegree(rule,saveOptions);
    if('code' in translated)fail(translated.code??'unsupported-degree',index,'Unbound save degree adjustment');

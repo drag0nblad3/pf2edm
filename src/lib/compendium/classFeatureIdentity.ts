@@ -24,3 +24,11 @@ export function linkAuthoredClassFeature(className:string,feat:ImportedFeat):Imp
 export function linkAuthoredClassFeatures(pc:CharacterSheet):CharacterSheet{
  return {...pc,feats:pc.feats.map(f=>linkAuthoredClassFeature(pc.className,f))};
 }
+
+/** Mandatory progression grants, not choices. The class name is the
+ * existing native class identity; a unique archived class must own each edge. */
+export function acquiredClassFeatureEdges(className:string,level:number){
+ const hits=edges.records.filter(e=>norm(e.className)===norm(className));
+ if(new Set(hits.map(e=>e.classId)).size!==1||!Number.isSafeInteger(level))return [];
+ return hits.filter(e=>e.level<=level);
+}
