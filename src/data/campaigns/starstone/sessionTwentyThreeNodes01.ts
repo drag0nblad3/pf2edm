@@ -95,6 +95,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 1: The Fractured Gate of Law',
     location: 'Planar Fold of Axis · Entry Causeway',
     encounter: S23_FRACTURED_GATE_ENCOUNTER,
+    victoryFlag: 's23_fractured_gate_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s23-equation-plaza-explore',
     victoryNarration:
@@ -231,6 +232,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 2: The Axiom Faultline Tribunal (6-Foe Blockade)',
     location: 'Planar Fold of Axis · Court of Equations',
     encounter: S23_AXIOM_TRIBUNAL_ENCOUNTER,
+    victoryFlag: 's23_axiom_tribunal_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s23-protean-rift-fight',
     victoryNarration:
@@ -244,6 +246,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 3: The Protean Rift-Spire',
     location: 'Planar Fold of Axis · Entropy Tear',
     encounter: S23_PROTEAN_RIFT_ENCOUNTER,
+    victoryFlag: 's23_protean_rift_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s23-axis-conjunction-climax',
     victoryNarration:

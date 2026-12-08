@@ -2,7 +2,7 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: 25db3f3f1cf58af633a347b3cc5efe782661d9b5
+Input revision: d2129c30347f075c9e99c63e967f90a9b9885f98
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|

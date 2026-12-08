@@ -58,28 +58,28 @@ const RAW_S22_THORN_GATE_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-npc-core:iOAX2QVvgaBdGc0B',
       id: 's22-echo-selmius',
       name: 'Echo of Selmius Foster (Grandmaster)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.selmiusFosterEcho,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.selmiusFosterEcho,
       spawnX: 11,
       spawnY: 8,
-      role: 'Elite Martial Echo · Swords School Trialist',
+      // Role: 'Elite Martial Echo · Swords School Trialist'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:SlabO2qbzHYS3kA6',
       id: 's22-echo-voth',
       name: 'Echo of Arch-Archivist Voth (Eldritch Emeritus)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.eldritchEmeritus,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.eldritchEmeritus,
       spawnX: 7,
       spawnY: 11,
-      role: 'Arcane Lore Echo · Spells & Scrolls Trialist',
+      // Role: 'Arcane Lore Echo · Spells & Scrolls Trialist'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:Vp2PPBttJl1h8iZe',
       id: 's22-echo-durvin',
       name: 'Echo of Durvin Gest (World Ender)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.worldEnderChampion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.worldEnderChampion,
       spawnX: 15,
       spawnY: 11,
-      role: 'Legendary Pathfinder Vanguard · Blade Echo',
+      // Role: 'Legendary Pathfinder Vanguard · Blade Echo'
     }),
   ],
   flagEffects: [
@@ -129,46 +129,46 @@ const RAW_S22_LOST_EXPEDITIONS_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core:z9jEyLrsoBMmh9qg',
       id: 's22-gallery-morrigna-1',
       name: 'Maze Psychopomp Arbiter (Morrigna)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
       spawnX: 11,
       spawnY: 11,
-      role: 'Monitor Arbiter · Left Flank',
+      // Role: 'Monitor Arbiter · Left Flank'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:z9jEyLrsoBMmh9qg',
       id: 's22-gallery-morrigna-2',
       name: 'Maze Psychopomp Warden (Morrigna)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
       spawnX: 17,
       spawnY: 11,
-      role: 'Monitor Arbiter · Right Flank',
+      // Role: 'Monitor Arbiter · Right Flank'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:NxLQHUMs57TktiZa',
       id: 's22-gallery-vilderavn',
       name: 'Thorn-Crown Trickster (Vilderavn)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.vilderavnFey,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vilderavnFey,
       spawnX: 14,
       spawnY: 8,
-      role: 'Fey Skirmisher · Center Mist',
+      // Role: 'Fey Skirmisher · Center Mist'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:15EHktvYa21dENni',
       id: 's22-gallery-lampad-1',
       name: 'Lantern Keeper of Lost Scouts (Lampad Queen)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.lampadQueen,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.lampadQueen,
       spawnX: 9,
       spawnY: 15,
-      role: 'Fey Light-Weaver · West Obelisk',
+      // Role: 'Fey Light-Weaver · West Obelisk'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:15EHktvYa21dENni',
       id: 's22-gallery-lampad-2',
       name: 'Lantern Keeper of Deep Vaults (Lampad Queen)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.lampadQueen,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.lampadQueen,
       spawnX: 19,
       spawnY: 15,
-      role: 'Fey Light-Weaver · East Obelisk',
+      // Role: 'Fey Light-Weaver · East Obelisk'
     }),
   ],
   flagEffects: [
@@ -218,28 +218,28 @@ const RAW_S22_THREE_SCHOOLS_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:44cDgnq0KY88X70E',
       id: 's22-bridge-clockwork-dragon',
       name: 'First-Age Chronicle Automaton (Clockwork Dragon)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.clockworkDragon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkDragon,
       spawnX: 13,
       spawnY: 8,
-      role: 'Huge Construct Guardian · Center Span',
+      // Role: 'Huge Construct Guardian · Center Span'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:TOysExbCm3LNzrDl',
       id: 's22-bridge-eseneth',
       name: 'Chronicle Adjudicator (Eseneth)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.esenethMonitor,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.esenethMonitor,
       spawnX: 8,
       spawnY: 13,
-      role: 'Monitor Tactician · Scrolls Flank',
+      // Role: 'Monitor Tactician · Scrolls Flank'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:jDJ5XzsSAMDasITG',
       id: 's22-bridge-kadamel',
       name: 'Dawn-Vow Sentinel (Kadamel)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.kadamelArchon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.kadamelArchon,
       spawnX: 20,
       spawnY: 13,
-      role: 'Celestial Archon · Swords Flank',
+      // Role: 'Celestial Archon · Swords Flank'
     }),
   ],
   flagEffects: [
@@ -289,28 +289,28 @@ const RAW_S22_HEART_OPEN_ROAD_CLIMAX: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:dA6UaeIi9wFgBAQO',
       id: 's22-climax-hesperid-queen',
       name: 'Sovereign of the Open Road (Hesperid Queen)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.hesperidQueen,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.hesperidQueen,
       spawnX: 17,
       spawnY: 9,
-      role: 'Maze Sovereign · Mythic Fey Boss',
+      // Role: 'Maze Sovereign · Mythic Fey Boss'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:uc61UL57ywxLy0q0',
       id: 's22-climax-mirage-dragon',
       name: 'Aureliax, Chronicle Wyrm (Ancient Mirage Dragon)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.mirageDragon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.mirageDragon,
       spawnX: 10,
       spawnY: 13,
-      role: 'Huge Arcane Dragon · Illusion Wing',
+      // Role: 'Huge Arcane Dragon · Illusion Wing'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:QBu0tRV8nNIFKbLS',
       id: 's22-climax-omen-dragon',
       name: 'Vesperon, Wyrm of Pathways (Ancient Omen Dragon)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.omenDragon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.omenDragon,
       spawnX: 23,
       spawnY: 13,
-      role: 'Huge Occult Dragon · Foresight Wing',
+      // Role: 'Huge Occult Dragon · Foresight Wing'
     }),
   ],
   flagEffects: [
