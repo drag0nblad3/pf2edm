@@ -203,8 +203,6 @@ assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:s
 console.log('Campaign Disable a Device preparation: exact tools, rank, access and critical-failure authority, no unsupported UI admission');
 
 import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
-// A miss is natively settled without changing the actor. The session adapter
-// publishes the spent checkpoint and receipt in the same payload, no reroll.
 const checkpointProgress={...progress,partyHp:{[victim.id]:40},partyConditions:{[victim.id]:[]}};
 const cleanSnap={...snap,state:{...snap.state,combatants:[{...victim,tempHp:0}]}};
 const cleanMiss=settleReservedHazardStrike(cleanSnap,bound,0,authority,{next:()=>0})!;
@@ -229,9 +227,6 @@ assert.equal(projectHazardCheckpoint(checkpointProgress,bound,cleanSnap,forged),
 const plainSnap={...snap,state:{...snap.state,combatants:[{...victim,tempHp:0}]}};
 const plainHit=settleReservedHazardStrike(plainSnap,bound,0,authority,{next:()=>0.5})!;
 assert.equal(plainHit.snapshot.state.combatants[0].currentHp,28);
-// Some native combatants have additional state changes even on a normal hit;
-// those must fail closed rather than lose data. The native receipt always
-// authorizes only the exact HP delta, never a forged one.
 const projectedHit=projectHazardCheckpoint(checkpointProgress,bound,plainSnap,plainHit);
 if(projectedHit)assert.equal(projectedHit.progress.partyHp[victim.id],28);
 assert.equal(projectHazardCheckpoint(checkpointProgress,bound,plainSnap,{...plainHit,snapshot:{...plainHit.snapshot,state:{...plainHit.snapshot.state,combatants:[{...plainHit.snapshot.state.combatants[0],currentHp:0}]}}}),undefined);

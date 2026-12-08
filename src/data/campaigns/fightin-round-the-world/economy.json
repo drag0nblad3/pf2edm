@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "status": "design-budget-not-live",
+  "source": "Pathfinder GM Core, Party Treasure by Level; cross-checked against Foundry PF2e remastered GM screen journal",
+  "sourceUrl": "https://github.com/foundryvtt/pf2e/blob/v14-dev/packs/pf2e/journals/gm-screen.json",
+  "unit": "cp",
+  "defaultPartySize": 4,
+  "partyTreasureByLevel": [
+    {
+      "level": 1,
+      "totalGp": 175,
+      "publishedCurrencyGp": 40
+    },
+    {
+      "level": 2,
+      "totalGp": 300,
+      "publishedCurrencyGp": 70
+    },
+    {
+      "level": 3,
+      "totalGp": 500,
+      "publishedCurrencyGp": 120
+    },
+    {
+      "level": 4,
+      "totalGp": 850,
+      "publishedCurrencyGp": 200
+    },
+    {
+      "level": 5,
+      "totalGp": 1350,
+      "publishedCurrencyGp": 320
+    },
+    {
+      "level": 6,
+      "totalGp": 2000,
+      "publishedCurrencyGp": 500
+    },
+    {
+      "level": 7,
+      "totalGp": 2900,
+      "publishedCurrencyGp": 720
+    },
+    {
+      "level": 8,
+      "totalGp": 4000,
+      "publishedCurrencyGp": 1000
+    },
+    {
+      "level": 9,
+      "totalGp": 5700,
+      "publishedCurrencyGp": 1400
+    },
+    {
+      "level": 10,
+      "totalGp": 8000,
+      "publishedCurrencyGp": 2000
+    },
+    {
+      "level": 11,
+      "totalGp": 11500,
+      "publishedCurrencyGp": 2800
+    },
+    {
+      "level": 12,
+      "totalGp": 16500,
+      "publishedCurrencyGp": 4000
+    },
+    {
+      "level": 13,
+      "totalGp": 25000,
+      "publishedCurrencyGp": 6000
+    },
+    {
+      "level": 14,
+      "totalGp": 36500,
+      "publishedCurrencyGp": 9000
+    },
+    {
+      "level": 15,
+      "totalGp": 54500,
+      "publishedCurrencyGp": 13000
+    },
+    {
+      "level": 16,
+      "totalGp": 82500,
+      "publishedCurrencyGp": 20000
+    },
+    {
+      "level": 17,
+      "totalGp": 128000,
+      "publishedCurrencyGp": 30000
+    },
+    {
+      "level": 18,
+      "totalGp": 208000,
+      "publishedCurrencyGp": 48000
+    },
+    {
+      "level": 19,
+      "totalGp": 355000,
+      "publishedCurrencyGp": 80000
+    },
+    {
+      "level": 20,
+      "totalGp": 490000,
+      "publishedCurrencyGp": 140000
+    }
+  ],
+  "shares": {
+    "appearanceFees": 45,
+    "completionPrize": 20,
+    "exhibitionContracts": 15,
+    "performancePool": 20
+  },
+  "appearanceSlotsPerLevel": 3,
+  "exhibitionSlotsPerLevel": 2,
+  "placementPerformancePercent": {
+    "champion": 100,
+    "runnerUp": 75,
+    "semifinalist": 50,
+    "quarterfinalist": 25,
+    "participant": 0,
+    "failedQualifier": 0
+  },
+  "sponsorPolicy": "At most one active contract per region. Benefits count at actual copper-equivalent value against exhibition or performance pool; not additional uncapped wealth. No repeat rewards. Provide same attainable baseline to independent entrants.",
+  "level20Policy": "Distribute only after actual level-20 appearances and final career settlement, not on reaching level 20. These funds do not finance the level-20 starting build.",
+  "notes": "Budget is earned treasure flow, not starting character wealth. Proposed cash-equivalent ceiling; do not pay both published permanent/consumable items and cash equivalent. Merchants must actually stock appropriate equipment; no auto rune progression. Level-appropriate item choice and consumable spending audit pending. No automatic equal cash/treasure compensation for starting gear. Default four PCs only; other party sizes require separate design."
+}

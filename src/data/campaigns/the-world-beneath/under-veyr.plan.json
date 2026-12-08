@@ -1,0 +1,846 @@
+{
+  "region": "under-veyr",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    7,
+    11
+  ],
+  "locations": [
+    {
+      "id": "under-veyr.water-gate",
+      "region": "under-veyr",
+      "name": "Water Gate",
+      "kind": "route",
+      "hook": "Drowned Halls road enters commercial district.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.iron-gate",
+      "region": "under-veyr",
+      "name": "Iron Gate",
+      "kind": "route",
+      "hook": "Freight entrance from Iron Roads; toll and manifest disputes.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.spore-gate",
+      "region": "under-veyr",
+      "name": "Spore Gate",
+      "kind": "route",
+      "hook": "Protected road from Sporewild.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.smuggler-gate",
+      "region": "under-veyr",
+      "name": "Smuggler Gate",
+      "kind": "secret",
+      "hook": "Hidden Rootworks stair terminus; cipher unlock from either side.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.market",
+      "region": "under-veyr",
+      "name": "Lantern Market",
+      "kind": "haven",
+      "hook": "Main settlement trade; independent merchants and ordinary recovery.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.council",
+      "region": "under-veyr",
+      "name": "Free Houses Council",
+      "kind": "social",
+      "hook": "Damas Venn mediates treaties; evidence and alternatives to combat.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.embassy-court",
+      "region": "under-veyr",
+      "name": "Court Embassy",
+      "kind": "social",
+      "hook": "Royal records and copied Silent Bells liturgy.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.embassy-compact",
+      "region": "under-veyr",
+      "name": "Compact Embassy",
+      "kind": "social",
+      "hook": "Freight terms, industrial claims and labor disputes.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.embassy-concord",
+      "region": "under-veyr",
+      "name": "Concord Embassy",
+      "kind": "social",
+      "hook": "Runoff negotiations and ecological corridor terms.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.archive",
+      "region": "under-veyr",
+      "name": "Civic Archive",
+      "kind": "discovery",
+      "hook": "Copies of contradictory historical records and Ninth Station maps.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.old-quarter",
+      "region": "under-veyr",
+      "name": "Old Quarter",
+      "kind": "combat",
+      "hook": "Abandoned streets beyond inhabited district.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.watch-house",
+      "region": "under-veyr",
+      "name": "Watch House",
+      "kind": "social",
+      "hook": "Watch handles disputes; hostile encounters only if conditions justify.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.canal",
+      "region": "under-veyr",
+      "name": "Black Canal",
+      "kind": "combat",
+      "hook": "Underground canal, smuggling operations and side bridges.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.guild-yard",
+      "region": "under-veyr",
+      "name": "Guild Yard",
+      "kind": "social",
+      "hook": "Trade arbitration and neutral repair services.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.under-market",
+      "region": "under-veyr",
+      "name": "Under-Market",
+      "kind": "combat",
+      "hook": "Criminal operations in disused vaults; no random civilian combat.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.sealed-court",
+      "region": "under-veyr",
+      "name": "Sealed Court",
+      "kind": "optional",
+      "hook": "Old civic tribunal; supernatural defenders.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.observatory",
+      "region": "under-veyr",
+      "name": "Broken Observatory",
+      "kind": "discovery",
+      "hook": "False Constellation fragment and reference map.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.glass-gate",
+      "region": "under-veyr",
+      "name": "Glass Gate",
+      "kind": "route",
+      "hook": "Route to Glass Wastes; warnings and equipment advice.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.keep-road",
+      "region": "under-veyr",
+      "name": "Keep Road",
+      "kind": "route",
+      "hook": "Future Inverted Keep road.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.sea-stairs",
+      "region": "under-veyr",
+      "name": "Sea Stairs",
+      "kind": "route",
+      "hook": "Future Blackwater route and ferry office.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.keeper-cell",
+      "region": "under-veyr",
+      "name": "Keeper Cell",
+      "kind": "social",
+      "hook": "Keeper intermediary; proof of ancient maintenance records.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "under-veyr.refuge",
+      "region": "under-veyr",
+      "name": "Common Refuge",
+      "kind": "haven",
+      "hook": "Basic independent shelter even if council relations deteriorate.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "under-veyr.link.water-gate--market",
+      "from": "under-veyr.water-gate",
+      "to": "under-veyr.market",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.iron-gate--guild-yard",
+      "from": "under-veyr.iron-gate",
+      "to": "under-veyr.guild-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.spore-gate--embassy-concord",
+      "from": "under-veyr.spore-gate",
+      "to": "under-veyr.embassy-concord",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.smuggler-gate--canal",
+      "from": "under-veyr.smuggler-gate",
+      "to": "under-veyr.canal",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.market--council",
+      "from": "under-veyr.market",
+      "to": "under-veyr.council",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.market--watch-house",
+      "from": "under-veyr.market",
+      "to": "under-veyr.watch-house",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.market--refuge",
+      "from": "under-veyr.market",
+      "to": "under-veyr.refuge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.council--embassy-court",
+      "from": "under-veyr.council",
+      "to": "under-veyr.embassy-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.council--embassy-compact",
+      "from": "under-veyr.council",
+      "to": "under-veyr.embassy-compact",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.council--embassy-concord",
+      "from": "under-veyr.council",
+      "to": "under-veyr.embassy-concord",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.council--archive",
+      "from": "under-veyr.council",
+      "to": "under-veyr.archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.embassy-court--archive",
+      "from": "under-veyr.embassy-court",
+      "to": "under-veyr.archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.embassy-compact--guild-yard",
+      "from": "under-veyr.embassy-compact",
+      "to": "under-veyr.guild-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.embassy-concord--refuge",
+      "from": "under-veyr.embassy-concord",
+      "to": "under-veyr.refuge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.archive--old-quarter",
+      "from": "under-veyr.archive",
+      "to": "under-veyr.old-quarter",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.old-quarter--sealed-court",
+      "from": "under-veyr.old-quarter",
+      "to": "under-veyr.sealed-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.old-quarter--observatory",
+      "from": "under-veyr.old-quarter",
+      "to": "under-veyr.observatory",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.watch-house--old-quarter",
+      "from": "under-veyr.watch-house",
+      "to": "under-veyr.old-quarter",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.watch-house--canal",
+      "from": "under-veyr.watch-house",
+      "to": "under-veyr.canal",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.canal--under-market",
+      "from": "under-veyr.canal",
+      "to": "under-veyr.under-market",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.under-market--guild-yard",
+      "from": "under-veyr.under-market",
+      "to": "under-veyr.guild-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.guild-yard--market",
+      "from": "under-veyr.guild-yard",
+      "to": "under-veyr.market",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.refuge--canal",
+      "from": "under-veyr.refuge",
+      "to": "under-veyr.canal",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.observatory--glass-gate",
+      "from": "under-veyr.observatory",
+      "to": "under-veyr.glass-gate",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.sealed-court--keeper-cell",
+      "from": "under-veyr.sealed-court",
+      "to": "under-veyr.keeper-cell",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.keeper-cell--archive",
+      "from": "under-veyr.keeper-cell",
+      "to": "under-veyr.archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.keeper-cell--keep-road",
+      "from": "under-veyr.keeper-cell",
+      "to": "under-veyr.keep-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.keep-road--glass-gate",
+      "from": "under-veyr.keep-road",
+      "to": "under-veyr.glass-gate",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.sea-stairs--canal",
+      "from": "under-veyr.sea-stairs",
+      "to": "under-veyr.canal",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.sea-stairs--guild-yard",
+      "from": "under-veyr.sea-stairs",
+      "to": "under-veyr.guild-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.spore-gate--old-quarter",
+      "from": "under-veyr.spore-gate",
+      "to": "under-veyr.old-quarter",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "under-veyr.link.iron-gate--glass-gate",
+      "from": "under-veyr.iron-gate",
+      "to": "under-veyr.glass-gate",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "under-veyr.enc.old-quarter-scavengers",
+      "locationId": "under-veyr.old-quarter",
+      "name": "Old quarter scavengers",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:sEbc0YrpxVZ9kn1W",
+          "name": "Bandit Gang",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:liMzj39g48s8ZtIf",
+          "name": "Sniper",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.canal-smugglers",
+      "locationId": "under-veyr.canal",
+      "name": "Canal smugglers",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:GPRL88DEmTVn0jkY",
+          "name": "Halfling Smuggler",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:WzBMIigC3lfvZyhJ",
+          "name": "Legbreaker",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.market-enforcers",
+      "locationId": "under-veyr.under-market",
+      "name": "Market enforcers",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:AdZ4EklEmpHViycl",
+          "name": "Gang Leader",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:WzBMIigC3lfvZyhJ",
+          "name": "Legbreaker",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.tribunal-guardians",
+      "locationId": "under-veyr.sealed-court",
+      "name": "Tribunal guardians",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:I00S3LWnDJfCn4zv",
+          "name": "Giant Animated Statue",
+          "level": 7,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.observatory-trespassers",
+      "locationId": "under-veyr.observatory",
+      "name": "Observatory trespassers",
+      "intendedLevel": 9,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:JfAyvn0mKWptD9xr",
+          "name": "Mirror Seer",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:P8Rd7OxbsyH9GmNM",
+          "name": "Mage Killer",
+          "level": 8,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.hostile-watch-response",
+      "locationId": "under-veyr.watch-house",
+      "name": "Hostile watch response",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:7AQj3Tbx5O2mlwgS",
+          "name": "Arrester Squadron",
+          "level": 8,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:vEdg4AXGWfet1Cgy",
+          "name": "Captain Of The Guard",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "conditional only: specific authored dispute escalates or raid occurs; no mandatory fight in inhabited settlement",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.freight-blockade",
+      "locationId": "under-veyr.iron-gate",
+      "name": "Freight blockade",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:xnHaTClGCleGFoLP",
+          "name": "Dwarf Battalion",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "activation": "conditional only: specific authored dispute escalates or raid occurs; no mandatory fight in inhabited settlement",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.gate-infiltrators",
+      "locationId": "under-veyr.glass-gate",
+      "name": "Gate infiltrators",
+      "intendedLevel": 9,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:jOASgCgSyk3enLfP",
+          "name": "Assassin",
+          "level": 8,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:G2AJ9Ya7QG7ebNPO",
+          "name": "Master of Disguise",
+          "level": 7,
+          "count": 2,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.cell-raiders",
+      "locationId": "under-veyr.keeper-cell",
+      "name": "Cell raiders",
+      "intendedLevel": 9,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+          "name": "Mercenary Band",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:AdZ4EklEmpHViycl",
+          "name": "Gang Leader",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "conditional only: specific authored dispute escalates or raid occurs; no mandatory fight in inhabited settlement",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.hidden-syndicate",
+      "locationId": "under-veyr.under-market",
+      "name": "Hidden syndicate",
+      "intendedLevel": 10,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:mu8X8nr1HvSfdARc",
+          "name": "Crime Kingpin",
+          "level": 12,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.inner-tribunal",
+      "locationId": "under-veyr.sealed-court",
+      "name": "Inner tribunal",
+      "intendedLevel": 10,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:4gz263pSwpuyZQ6O",
+          "name": "Watchmage Squadron",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:P8Rd7OxbsyH9GmNM",
+          "name": "Mage Killer",
+          "level": 8,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "under-veyr.enc.road-extortionists",
+      "locationId": "under-veyr.keep-road",
+      "name": "Road extortionists",
+      "intendedLevel": 9,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+          "name": "Mercenary Band",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:liMzj39g48s8ZtIf",
+          "name": "Sniper",
+          "level": 5,
+          "count": 2,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "under-veyr.haz.canal.insistent-privacy-fence",
+      "locationId": "under-veyr.canal",
+      "sourceId": "hazards:mWhmhYBHH9X1Ebb9",
+      "sourceFile": "hazards/insistent-privacy-fence.json",
+      "name": "Insistent Privacy Fence",
+      "level": 8,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "under-veyr.haz.under-market.poisoned-dart-gallery",
+      "locationId": "under-veyr.under-market",
+      "sourceId": "hazards:lVqVDjXnHboMif7F",
+      "sourceFile": "hazards/poisoned-dart-gallery.json",
+      "name": "Poisoned Dart Gallery",
+      "level": 8,
+      "complex": true,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "under-veyr.haz.sealed-court.confounding-betrayal",
+      "locationId": "under-veyr.sealed-court",
+      "sourceId": "hazards:sFaAWmy1szDRmFtk",
+      "sourceFile": "hazards/confounding-betrayal.json",
+      "name": "Confounding Betrayal",
+      "level": 8,
+      "complex": true,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "under-veyr.haz.observatory.spectral-reflection",
+      "locationId": "under-veyr.observatory",
+      "sourceId": "hazards:Uw2iVgbbeyn3mOjt",
+      "sourceFile": "hazards/spectral-reflection.json",
+      "name": "Spectral Reflection",
+      "level": 5,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "No level gates. Graph reachability is not safe traversal proof.",
+    "Conditional faction fights are not automatically triggered by entry; exact conditions pending.",
+    "Published hazards retain source mechanics; placement compatibility and combined budget require review."
+  ]
+}

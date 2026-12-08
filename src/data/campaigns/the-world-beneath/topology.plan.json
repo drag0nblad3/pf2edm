@@ -1,0 +1,536 @@
+{
+  "campaignDefinitionId": "the-world-beneath",
+  "status": "design-only",
+  "levelRange": [
+    1,
+    20
+  ],
+  "fixedEncounters": true,
+  "regions": [
+    {
+      "id": "gateworks",
+      "name": "Gateworks",
+      "typicalPartyLevels": [
+        1,
+        2
+      ],
+      "targetCombatEncounters": 10,
+      "targetHazardSites": 4,
+      "theme": "Abandoned expedition camps, defensive works and scavengers.",
+      "ecology": "humanoids, animals, undead"
+    },
+    {
+      "id": "waterways",
+      "name": "Buried Waterways",
+      "typicalPartyLevels": [
+        1,
+        4
+      ],
+      "targetCombatEncounters": 15,
+      "targetHazardSites": 9,
+      "theme": "Cisterns, aqueducts, currents and controllable flood levels.",
+      "ecology": "oozes, aquatic animals, elementals"
+    },
+    {
+      "id": "rootworks",
+      "name": "Rootworks",
+      "typicalPartyLevels": [
+        2,
+        5
+      ],
+      "targetCombatEncounters": 16,
+      "targetHazardSites": 7,
+      "theme": "Natural root caverns and resources sought by settlements.",
+      "ecology": "plants, animals, fey"
+    },
+    {
+      "id": "ossuary",
+      "name": "Ossuary Kingdom",
+      "typicalPartyLevels": [
+        3,
+        6
+      ],
+      "targetCombatEncounters": 15,
+      "targetHazardSites": 6,
+      "theme": "Burial halls and a living political society of undead.",
+      "ecology": "undead"
+    },
+    {
+      "id": "drowned-halls",
+      "name": "Drowned Halls",
+      "typicalPartyLevels": [
+        4,
+        7
+      ],
+      "targetCombatEncounters": 14,
+      "targetHazardSites": 9,
+      "theme": "Submerged residential districts and underwater ruins.",
+      "ecology": "aquatic creatures, undead"
+    },
+    {
+      "id": "iron-roads",
+      "name": "Iron Roads",
+      "typicalPartyLevels": [
+        4,
+        8
+      ],
+      "targetCombatEncounters": 16,
+      "targetHazardSites": 9,
+      "theme": "Mines, ancient railways and industrial restoration.",
+      "ecology": "humanoids, constructs, subterranean beasts"
+    },
+    {
+      "id": "sporewild",
+      "name": "Sporewild",
+      "typicalPartyLevels": [
+        6,
+        9
+      ],
+      "targetCombatEncounters": 18,
+      "targetHazardSites": 8,
+      "theme": "Living fungal labyrinth and disputed ecology.",
+      "ecology": "fungi, plants, animals"
+    },
+    {
+      "id": "under-veyr",
+      "name": "Under-Veyr",
+      "typicalPartyLevels": [
+        7,
+        11
+      ],
+      "targetCombatEncounters": 12,
+      "targetHazardSites": 4,
+      "theme": "Inhabited lower city, trade and faction politics.",
+      "ecology": "humanoids, urban creatures"
+    },
+    {
+      "id": "glass-wastes",
+      "name": "Glass Wastes",
+      "typicalPartyLevels": [
+        8,
+        12
+      ],
+      "targetCombatEncounters": 17,
+      "targetHazardSites": 10,
+      "theme": "Vitrified ruins and unstable magical energy.",
+      "ecology": "elementals, constructs"
+    },
+    {
+      "id": "inverted-keep",
+      "name": "Inverted Keep",
+      "typicalPartyLevels": [
+        10,
+        13
+      ],
+      "targetCombatEncounters": 13,
+      "targetHazardSites": 9,
+      "theme": "Gravity-shifted fortress and vertical battlefields.",
+      "ecology": "constructs, undead, flying creatures"
+    },
+    {
+      "id": "blackwater",
+      "name": "Blackwater Expanse",
+      "typicalPartyLevels": [
+        11,
+        15
+      ],
+      "targetCombatEncounters": 18,
+      "targetHazardSites": 6,
+      "theme": "Subterranean sea, ports, wrecks and islands.",
+      "ecology": "aquatic creatures, aberrations"
+    },
+    {
+      "id": "engineworks",
+      "name": "Engineworks",
+      "typicalPartyLevels": [
+        12,
+        16
+      ],
+      "targetCombatEncounters": 16,
+      "targetHazardSites": 12,
+      "theme": "Ancient energy distribution and mechanical infrastructure.",
+      "ecology": "constructs, elementals"
+    },
+    {
+      "id": "memory-vault",
+      "name": "Memory Vault",
+      "typicalPartyLevels": [
+        14,
+        18
+      ],
+      "targetCombatEncounters": 12,
+      "targetHazardSites": 8,
+      "theme": "Historical records, preserved memories and sealed experiments.",
+      "ecology": "spirits, undead, magical guardians"
+    },
+    {
+      "id": "hollow-sun",
+      "name": "Hollow Sun",
+      "typicalPartyLevels": [
+        16,
+        19
+      ],
+      "targetCombatEncounters": 13,
+      "targetHazardSites": 10,
+      "theme": "Artificial stellar chamber and failing containment.",
+      "ecology": "elementals, constructs, extraplanar beings"
+    },
+    {
+      "id": "roots-of-night",
+      "name": "Roots of Night",
+      "typicalPartyLevels": [
+        16,
+        20
+      ],
+      "targetCombatEncounters": 18,
+      "targetHazardSites": 8,
+      "theme": "Alien ecosystem consuming the deepest ruins.",
+      "ecology": "aberrations, fiends"
+    },
+    {
+      "id": "heart",
+      "name": "Heart of the World",
+      "typicalPartyLevels": [
+        19,
+        20
+      ],
+      "targetCombatEncounters": 8,
+      "targetHazardSites": 5,
+      "theme": "Central containment complex and divergent finales.",
+      "ecology": "ancient guardians, aberrations"
+    }
+  ],
+  "ordinaryConnections": [
+    {
+      "id": "gateworks--waterways",
+      "from": "gateworks",
+      "to": "waterways",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "gateworks--rootworks",
+      "from": "gateworks",
+      "to": "rootworks",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "waterways--rootworks",
+      "from": "waterways",
+      "to": "rootworks",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "waterways--ossuary",
+      "from": "waterways",
+      "to": "ossuary",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "waterways--drowned-halls",
+      "from": "waterways",
+      "to": "drowned-halls",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "rootworks--drowned-halls",
+      "from": "rootworks",
+      "to": "drowned-halls",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "rootworks--iron-roads",
+      "from": "rootworks",
+      "to": "iron-roads",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "ossuary--drowned-halls",
+      "from": "ossuary",
+      "to": "drowned-halls",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "drowned-halls--iron-roads",
+      "from": "drowned-halls",
+      "to": "iron-roads",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "ossuary--sporewild",
+      "from": "ossuary",
+      "to": "sporewild",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "drowned-halls--under-veyr",
+      "from": "drowned-halls",
+      "to": "under-veyr",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "iron-roads--glass-wastes",
+      "from": "iron-roads",
+      "to": "glass-wastes",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "iron-roads--under-veyr",
+      "from": "iron-roads",
+      "to": "under-veyr",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "sporewild--under-veyr",
+      "from": "sporewild",
+      "to": "under-veyr",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "under-veyr--glass-wastes",
+      "from": "under-veyr",
+      "to": "glass-wastes",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "sporewild--inverted-keep",
+      "from": "sporewild",
+      "to": "inverted-keep",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "under-veyr--inverted-keep",
+      "from": "under-veyr",
+      "to": "inverted-keep",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "under-veyr--blackwater",
+      "from": "under-veyr",
+      "to": "blackwater",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "glass-wastes--engineworks",
+      "from": "glass-wastes",
+      "to": "engineworks",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "inverted-keep--blackwater",
+      "from": "inverted-keep",
+      "to": "blackwater",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "blackwater--engineworks",
+      "from": "blackwater",
+      "to": "engineworks",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "inverted-keep--memory-vault",
+      "from": "inverted-keep",
+      "to": "memory-vault",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "blackwater--hollow-sun",
+      "from": "blackwater",
+      "to": "hollow-sun",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "engineworks--roots-of-night",
+      "from": "engineworks",
+      "to": "roots-of-night",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "memory-vault--hollow-sun",
+      "from": "memory-vault",
+      "to": "hollow-sun",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "hollow-sun--roots-of-night",
+      "from": "hollow-sun",
+      "to": "roots-of-night",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "memory-vault--heart",
+      "from": "memory-vault",
+      "to": "heart",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "hollow-sun--heart",
+      "from": "hollow-sun",
+      "to": "heart",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    },
+    {
+      "id": "roots-of-night--heart",
+      "from": "roots-of-night",
+      "to": "heart",
+      "bidirectional": true,
+      "status": "planned",
+      "access": "local route conditions to be authored; never party-level gated"
+    }
+  ],
+  "shortcuts": [
+    {
+      "id": "freight-lift",
+      "from": "gateworks",
+      "to": "iron-roads",
+      "unlock": "repair freight lift",
+      "bidirectional": true
+    },
+    {
+      "id": "drainage-tunnel",
+      "from": "waterways",
+      "to": "sporewild",
+      "unlock": "redirect drainage and clear maintenance access",
+      "bidirectional": true
+    },
+    {
+      "id": "ancestral-passage",
+      "from": "ossuary",
+      "to": "memory-vault",
+      "unlock": "court permission or discover alternate authorization",
+      "bidirectional": true
+    },
+    {
+      "id": "smugglers-road",
+      "from": "rootworks",
+      "to": "under-veyr",
+      "unlock": "recover smuggling route documents",
+      "bidirectional": true
+    },
+    {
+      "id": "blackwater-ferry",
+      "from": "under-veyr",
+      "to": "blackwater",
+      "unlock": "establish ferry service and dock access",
+      "bidirectional": true
+    },
+    {
+      "id": "gravity-shaft",
+      "from": "inverted-keep",
+      "to": "engineworks",
+      "unlock": "restore gravity controls",
+      "bidirectional": true
+    },
+    {
+      "id": "transit-network",
+      "from": "iron-roads",
+      "to": "engineworks",
+      "unlock": "restore power and repair transit segments",
+      "bidirectional": true
+    },
+    {
+      "id": "pilgrims-stair",
+      "from": "ossuary",
+      "to": "inverted-keep",
+      "unlock": "resolve religious mystery",
+      "bidirectional": true
+    },
+    {
+      "id": "spore-deep-bypass",
+      "from": "sporewild",
+      "to": "memory-vault",
+      "unlock": "discover protected ecological corridor",
+      "bidirectional": true
+    },
+    {
+      "id": "custodian-passage",
+      "from": "engineworks",
+      "to": "hollow-sun",
+      "unlock": "obtain ancient authorization",
+      "bidirectional": true
+    }
+  ],
+  "surfaceAccess": [
+    {
+      "id": "expedition-gate",
+      "region": "gateworks",
+      "unlock": "open at start"
+    },
+    {
+      "id": "root-shaft",
+      "region": "rootworks",
+      "unlock": "find and stabilize shaft"
+    },
+    {
+      "id": "mine-adit",
+      "region": "iron-roads",
+      "unlock": "clear collapsed adit"
+    },
+    {
+      "id": "emergency-ascent",
+      "region": "glass-wastes",
+      "unlock": "open from below"
+    },
+    {
+      "id": "sinkhole-port",
+      "region": "blackwater",
+      "unlock": "discover navigable sinkhole"
+    }
+  ]
+}

@@ -1,0 +1,1102 @@
+{
+  "region": "hollow-sun",
+  "status": "keyed-creature-source-linked-partial-hazards-design-only",
+  "typicalPartyLevels": [
+    16,
+    19
+  ],
+  "locations": [
+    {
+      "id": "hollow-sun.sea-entry",
+      "region": "hollow-sun",
+      "name": "Sea Road Vestibule",
+      "kind": "route",
+      "hook": "Dry approach from Blackwater; audible warnings about radiant chambers.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.archive-entry",
+      "region": "hollow-sun",
+      "name": "Archive Landing",
+      "kind": "route",
+      "hook": "Sheltered approach from Memory Vault.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.keeper-entry",
+      "region": "hollow-sun",
+      "name": "Custodian Passage",
+      "kind": "route",
+      "hook": "Engineworks authorization shortcut; return access from inside.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.radiant-court",
+      "region": "hollow-sun",
+      "name": "Radiant Court",
+      "kind": "combat",
+      "hook": "Outer guardians enforce ancient access protocol.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.shade-walk",
+      "region": "hollow-sun",
+      "name": "Shade Walk",
+      "kind": "route",
+      "hook": "Sheltered loop independent of direct irradiation.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.sanctuary",
+      "region": "hollow-sun",
+      "name": "Last Sanctuary",
+      "kind": "haven",
+      "hook": "Keepers provide high-level preparations if allied; separate independent refuge if not.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.custodian",
+      "region": "hollow-sun",
+      "name": "Custodian Observatory",
+      "kind": "social",
+      "hook": "Original seal testimony and safe shutdown diagrams; redundant records.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.mirror-hall",
+      "region": "hollow-sun",
+      "name": "Mirror Hall",
+      "kind": "combat",
+      "hook": "Redirected light makes alternating cover lanes.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.eclipse-console",
+      "region": "hollow-sun",
+      "name": "Eclipse Control",
+      "kind": "puzzle",
+      "hook": "Balance cooling, source isolation and service supply.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.condenser",
+      "region": "hollow-sun",
+      "name": "Condenser Bank",
+      "kind": "combat",
+      "hook": "Cooling elements inhabit disused side cells.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.plasma-gallery",
+      "region": "hollow-sun",
+      "name": "Radiant Gallery",
+      "kind": "combat",
+      "hook": "Guarded primary distribution; separate hazard alcove.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.old-prison",
+      "region": "hollow-sun",
+      "name": "Old Prison",
+      "kind": "combat",
+      "hook": "Optional imprisoned outsiders; no forced release.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.umbra",
+      "region": "hollow-sun",
+      "name": "Umbra Passage",
+      "kind": "exploration",
+      "hook": "Physical access to isolation relay via dark service route.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.relay",
+      "region": "hollow-sun",
+      "name": "Isolation Relay",
+      "kind": "exploration",
+      "hook": "Independent local isolation and mechanical inspection.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.lens-vault",
+      "region": "hollow-sun",
+      "name": "Lens Vault",
+      "kind": "secret",
+      "hook": "Optional optical relic and redundant shutdown record.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.roots-road",
+      "region": "hollow-sun",
+      "name": "Root Border Road",
+      "kind": "route",
+      "hook": "Protected path to Roots of Night.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "hollow-sun.heart-road",
+      "region": "hollow-sun",
+      "name": "Heart Heatshield Corridor",
+      "kind": "route",
+      "hook": "Ordinary access to Heart outer chamber.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "hollow-sun.link.sea-entry--radiant-court",
+      "from": "hollow-sun.sea-entry",
+      "to": "hollow-sun.radiant-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.sea-entry--shade-walk",
+      "from": "hollow-sun.sea-entry",
+      "to": "hollow-sun.shade-walk",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.archive-entry--shade-walk",
+      "from": "hollow-sun.archive-entry",
+      "to": "hollow-sun.shade-walk",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.keeper-entry--sanctuary",
+      "from": "hollow-sun.keeper-entry",
+      "to": "hollow-sun.sanctuary",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.radiant-court--mirror-hall",
+      "from": "hollow-sun.radiant-court",
+      "to": "hollow-sun.mirror-hall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.radiant-court--sanctuary",
+      "from": "hollow-sun.radiant-court",
+      "to": "hollow-sun.sanctuary",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.shade-walk--sanctuary",
+      "from": "hollow-sun.shade-walk",
+      "to": "hollow-sun.sanctuary",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.shade-walk--umbra",
+      "from": "hollow-sun.shade-walk",
+      "to": "hollow-sun.umbra",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.sanctuary--custodian",
+      "from": "hollow-sun.sanctuary",
+      "to": "hollow-sun.custodian",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.sanctuary--mirror-hall",
+      "from": "hollow-sun.sanctuary",
+      "to": "hollow-sun.mirror-hall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.custodian--eclipse-console",
+      "from": "hollow-sun.custodian",
+      "to": "hollow-sun.eclipse-console",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.mirror-hall--eclipse-console",
+      "from": "hollow-sun.mirror-hall",
+      "to": "hollow-sun.eclipse-console",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.mirror-hall--plasma-gallery",
+      "from": "hollow-sun.mirror-hall",
+      "to": "hollow-sun.plasma-gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.eclipse-console--condenser",
+      "from": "hollow-sun.eclipse-console",
+      "to": "hollow-sun.condenser",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.eclipse-console--relay",
+      "from": "hollow-sun.eclipse-console",
+      "to": "hollow-sun.relay",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.condenser--plasma-gallery",
+      "from": "hollow-sun.condenser",
+      "to": "hollow-sun.plasma-gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.condenser--umbra",
+      "from": "hollow-sun.condenser",
+      "to": "hollow-sun.umbra",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.plasma-gallery--old-prison",
+      "from": "hollow-sun.plasma-gallery",
+      "to": "hollow-sun.old-prison",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.old-prison--lens-vault",
+      "from": "hollow-sun.old-prison",
+      "to": "hollow-sun.lens-vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.umbra--relay",
+      "from": "hollow-sun.umbra",
+      "to": "hollow-sun.relay",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.relay--lens-vault",
+      "from": "hollow-sun.relay",
+      "to": "hollow-sun.lens-vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.relay--heart-road",
+      "from": "hollow-sun.relay",
+      "to": "hollow-sun.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.lens-vault--roots-road",
+      "from": "hollow-sun.lens-vault",
+      "to": "hollow-sun.roots-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.umbra--roots-road",
+      "from": "hollow-sun.umbra",
+      "to": "hollow-sun.roots-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "hollow-sun.link.shade-walk--heart-road",
+      "from": "hollow-sun.shade-walk",
+      "to": "hollow-sun.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "hollow-sun.enc.01",
+      "locationId": "hollow-sun.radiant-court",
+      "name": "Outer light guardians",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+          "name": "Clockwork Dragon",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.02",
+      "locationId": "hollow-sun.mirror-hall",
+      "name": "Mirror patrol",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
+          "name": "Radiant Warden",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 1,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.03",
+      "locationId": "hollow-sun.mirror-hall",
+      "name": "Radiant sentinels",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
+          "name": "Radiant Warden",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.04",
+      "locationId": "hollow-sun.condenser",
+      "name": "Cooling breach",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending; mixed elemental/construct/spirit ecology; revise encounter dressing without changing stats",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Wx3R6sU7c2v8x1mC",
+          "name": "Totum Font",
+          "level": 15,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "elemental"
+          ],
+          "automation": "not assessed",
+          "count": 3
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 3,
+            "ecology": "elemental",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.05",
+      "locationId": "hollow-sun.condenser",
+      "name": "Condensate predator",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending; mixed elemental/construct/spirit ecology; revise encounter dressing without changing stats",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5",
+          "name": "Aolaz",
+          "level": 18,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 1,
+            "ecology": "elemental",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.06",
+      "locationId": "hollow-sun.plasma-gallery",
+      "name": "Distribution guard",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+          "name": "Adamant Sentinel",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5",
+          "name": "Aolaz",
+          "level": 18,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 120,
+      "nominalThreat": "severe",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 120,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.07",
+      "locationId": "hollow-sun.plasma-gallery",
+      "name": "Radiance incarnate",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending; mixed elemental/construct/spirit ecology; revise encounter dressing without changing stats",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:D5bZbv6KOSyDqEmj",
+          "name": "Bikkhasura",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "spirit"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "elemental",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.08",
+      "locationId": "hollow-sun.old-prison",
+      "name": "Bound outsider",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR",
+          "name": "Nessari",
+          "level": 20,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "extraplanar",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.09",
+      "locationId": "hollow-sun.old-prison",
+      "name": "Second prison cell",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:z1TEwL0plpK4l2uf",
+          "name": "Keketar",
+          "level": 17,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "monitor"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "extraplanar",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 120,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.10",
+      "locationId": "hollow-sun.umbra",
+      "name": "Shadow-side intrusion",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.11",
+      "locationId": "hollow-sun.relay",
+      "name": "Isolation guard",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+          "name": "Guthallath",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 1,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.12",
+      "locationId": "hollow-sun.lens-vault",
+      "name": "Vault wardens",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+          "name": "Guthallath",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+          "name": "Adamant Sentinel",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "hollow-sun.enc.13",
+      "locationId": "hollow-sun.roots-road",
+      "name": "Border incursions",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    }
+  ],
+  "hazards": [
+    {
+      "id": "hollow-sun.haz.01",
+      "locationId": "hollow-sun.radiant-court",
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Threshold ward",
+        "targetLevel": 16,
+        "targetType": "simple"
+      },
+      "siteName": "Threshold ward",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "hollow-sun.haz.02",
+      "locationId": "hollow-sun.mirror-hall",
+      "name": "Telekinetic Swarm Trap",
+      "sourceId": "hazards:AM3YY2Zfe2ChJHd7",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Three decorations anchor rotating debris; retain suitable physical anchors. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Mirror mechanism",
+        "targetLevel": 17,
+        "targetType": "complex"
+      },
+      "siteName": "Mirror mechanism",
+      "sourceFile": "hazards/telekinetic-swarm-trap.json",
+      "level": 12,
+      "complex": true,
+      "traits": [
+        "magical",
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "hollow-sun.haz.03",
+      "locationId": "hollow-sun.plasma-gallery",
+      "name": "Primary aperture",
+      "targetLevel": 18,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "hollow-sun.haz.04",
+      "locationId": "hollow-sun.condenser",
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Cooling grate",
+        "targetLevel": 16,
+        "targetType": "simple"
+      },
+      "siteName": "Cooling grate",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "hollow-sun.haz.05",
+      "locationId": "hollow-sun.old-prison",
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "First cell seal",
+        "targetLevel": 18,
+        "targetType": "simple"
+      },
+      "siteName": "First cell seal",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "hollow-sun.haz.06",
+      "locationId": "hollow-sun.old-prison",
+      "name": "Second cell vestibule",
+      "targetLevel": 19,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "hollow-sun.haz.07",
+      "locationId": "hollow-sun.umbra",
+      "name": "Plummeting Doom",
+      "sourceId": "hazards:gB9WkJtH88jJQa5Z",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Requires actual 120-foot cliff; retain separate warned optional ledge with safe alternative. Elevation support pending. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Dark service pit",
+        "targetLevel": 17,
+        "targetType": "simple"
+      },
+      "siteName": "Dark service pit",
+      "sourceFile": "hazards/plummeting-doom.json",
+      "level": 15,
+      "complex": false,
+      "traits": [
+        "haunt"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "hollow-sun.haz.08",
+      "locationId": "hollow-sun.relay",
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Relay cabinet",
+        "targetLevel": 18,
+        "targetType": "simple"
+      },
+      "siteName": "Relay cabinet",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "hollow-sun.haz.09",
+      "locationId": "hollow-sun.lens-vault",
+      "name": "Lens cradle",
+      "targetLevel": 19,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "hollow-sun.haz.10",
+      "locationId": "hollow-sun.heart-road",
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Heatshield checkpoint",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Heatshield checkpoint",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
+    }
+  ],
+  "notes": [
+    "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review.",
+    "Hazard substitutions preserve actual source level and complexity; some lower-level hazards are intentional environmental obstacles, not intended severe encounters. Source binding is not verification of a usable tactical layout. Remaining null IDs explicitly block activation."
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
+}

@@ -1,0 +1,1545 @@
+{
+  "status": "draft",
+  "resourceKeys": [
+    "provisions",
+    "materials",
+    "industry",
+    "treasury"
+  ],
+  "initialStock": {
+    "provisions": 12,
+    "materials": 10,
+    "industry": 2,
+    "treasury": 8
+  },
+  "weeklyUpkeep": {
+    "provisions": 3,
+    "treasury": 1
+  },
+  "initialCrews": 1,
+  "initialPopulationBand": "founding",
+  "careerRanks": [
+    "established",
+    "experienced",
+    "master"
+  ],
+  "specialists": [
+    {
+      "id": "mara-flint",
+      "name": "Mara Flint",
+      "profession": "Carpenter",
+      "locationId": "fort-wayfarer",
+      "capabilities": [
+        "construction"
+      ],
+      "recruitment": "Rescue stranded expedition",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "forgotten-fort",
+      "personalGoal": "Safety for her crew",
+      "voluntaryTerms": "Finish safe cabins or pay for lodgings",
+      "alternativeOpportunityIds": [
+        "the-carpenters-debt"
+      ],
+      "externalFallback": "A builder's contract through Crosswater",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "osric-vale",
+      "name": "Osric Vale",
+      "profession": "Farmer",
+      "locationId": "millbrook-homestead",
+      "capabilities": [
+        "agriculture"
+      ],
+      "recruitment": "Reclaim homestead",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "seeds-of-survival",
+      "personalGoal": "Protect family land rights",
+      "voluntaryTerms": "Agree harvest share and access to seed",
+      "alternativeOpportunityIds": [
+        "orchard-at-dusk"
+      ],
+      "externalFallback": "Purchase provisions from neighboring farms",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "dagna-ironhand",
+      "name": "Dagna Ironhand",
+      "profession": "Blacksmith",
+      "locationId": "caravan-crossing",
+      "capabilities": [
+        "smithing"
+      ],
+      "recruitment": "Recover stolen tools",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "broken-road",
+      "personalGoal": "Recover tools without forced labor",
+      "voluntaryTerms": "Build a smithy and guarantee fair terms",
+      "alternativeOpportunityIds": [
+        "ironhold-smoke"
+      ],
+      "externalFallback": "Ironhold equipment service agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "nell-reed",
+      "name": "Nell Reed",
+      "profession": "Herbalist",
+      "locationId": "poisoned-spring",
+      "capabilities": [
+        "medicine"
+      ],
+      "recruitment": "Investigate spring",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "clean-water",
+      "personalGoal": "Restore safe water",
+      "voluntaryTerms": "Maintain free basic aid for residents",
+      "alternativeOpportunityIds": [
+        "the-lantern-hospital"
+      ],
+      "externalFallback": "Hire local physician services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "garran-holt",
+      "name": "Garran Holt",
+      "profession": "Guard captain",
+      "locationId": "briar-hideout",
+      "capabilities": [
+        "military"
+      ],
+      "recruitment": "Liberate captives",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "briar-parley",
+      "personalGoal": "Release captives and protect civilians",
+      "voluntaryTerms": "Agree limits on militia authority",
+      "alternativeOpportunityIds": [
+        "first-winter"
+      ],
+      "externalFallback": "Contract independent guards",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "tessa-quickwater",
+      "name": "Tessa Quickwater",
+      "profession": "Merchant",
+      "locationId": "caravan-crossing",
+      "capabilities": [
+        "commerce"
+      ],
+      "recruitment": "Reopen route",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "broken-road",
+      "personalGoal": "Safe commerce and fair tolls",
+      "voluntaryTerms": "Open trading post and guarantee access",
+      "alternativeOpportunityIds": [
+        "crosswater-compact"
+      ],
+      "externalFallback": "Crosswater merchant contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "fen-mosswalker",
+      "name": "Fen Mosswalker",
+      "profession": "Scout",
+      "locationId": "greenveil-logging",
+      "capabilities": [
+        "intelligence"
+      ],
+      "recruitment": "Explore Greenveil",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "forest-compact",
+      "personalGoal": "Protect surveyed habitats",
+      "voluntaryTerms": "Agree restricted scouting routes",
+      "alternativeOpportunityIds": [
+        "watch-on-the-hill"
+      ],
+      "externalFallback": "Hire local scouts",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "brother-aldren",
+      "name": "Brother Aldren",
+      "profession": "Priest",
+      "locationId": "desecrated-shrine",
+      "capabilities": [
+        "religion"
+      ],
+      "recruitment": "Restore shrine",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "shrine-of-the-lost",
+      "personalGoal": "Honor the burial rites",
+      "voluntaryTerms": "Provide shrine and refuge access",
+      "alternativeOpportunityIds": [
+        "drowned-bells"
+      ],
+      "externalFallback": "Contract temple services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "borin-deepdelve",
+      "name": "Borin Deepdelve",
+      "profession": "Mining engineer",
+      "locationId": "broken-pick-mine",
+      "capabilities": [
+        "mining"
+      ],
+      "recruitment": "Secure mine access",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "broken-pick-claims",
+      "personalGoal": "Lawful mine access and crew safety",
+      "voluntaryTerms": "Build safe workshop or accept external role",
+      "alternativeOpportunityIds": [
+        "deep-iron-survey"
+      ],
+      "externalFallback": "Buy ore from Ironhold or contract engineer",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "sable-venn",
+      "name": "Sable Venn",
+      "profession": "Alchemist",
+      "locationId": "witchreed-marsh",
+      "capabilities": [
+        "alchemy"
+      ],
+      "recruitment": "Recover reagents",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "witchreed-remedy",
+      "personalGoal": "Access to safe reagents",
+      "voluntaryTerms": "Maintain laboratory and avoid overharvest",
+      "alternativeOpportunityIds": [
+        "salt-of-the-fen"
+      ],
+      "externalFallback": "Import alchemical reagents",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "ilyra-dawnleaf",
+      "name": "Ilyra Dawnleaf",
+      "profession": "Druid",
+      "locationId": "rootwatch",
+      "capabilities": [
+        "sustainable-harvest"
+      ],
+      "recruitment": "Resolve dispute",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "greenveil-pact",
+      "personalGoal": "Respect local communities and habitats",
+      "voluntaryTerms": "Honor sustainable harvest limits",
+      "alternativeOpportunityIds": [
+        "forest-compact"
+      ],
+      "externalFallback": "Rootwatch stewardship agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "kestrel-marr",
+      "name": "Kestrel Marr",
+      "profession": "Ranger",
+      "locationId": "silverfin-lake",
+      "capabilities": [
+        "intelligence"
+      ],
+      "recruitment": "Hunt predator",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "silverfin-rescue",
+      "personalGoal": "Save fishers and wildlife",
+      "voluntaryTerms": "Agree safe hunting grounds",
+      "alternativeOpportunityIds": [
+        "fen-causeway"
+      ],
+      "externalFallback": "Scout lodge contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "veyra-sol",
+      "name": "Veyra Sol",
+      "profession": "Runewright",
+      "locationId": "ironhold",
+      "capabilities": [
+        "rune-services"
+      ],
+      "recruitment": "Recover forge techniques",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "ironhold-smoke",
+      "personalGoal": "Restore safe production",
+      "voluntaryTerms": "Provide legal forge access and smithy",
+      "alternativeOpportunityIds": [
+        "grand-forge-heart"
+      ],
+      "externalFallback": "Ironhold runewright service contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "corvin-ash",
+      "name": "Corvin Ash",
+      "profession": "Scholar",
+      "locationId": "imperial-aqueduct",
+      "capabilities": [
+        "research"
+      ],
+      "recruitment": "Recover archives",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "archive-of-water",
+      "personalGoal": "Preserve records and share discoveries",
+      "voluntaryTerms": "Provide archive access",
+      "alternativeOpportunityIds": [
+        "imperial-aqueduct"
+      ],
+      "externalFallback": "Independent archive contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "nym-silverglass",
+      "name": "Nym Silverglass",
+      "profession": "Arcanist",
+      "locationId": "imperial-aqueduct",
+      "capabilities": [
+        "arcane"
+      ],
+      "recruitment": "Investigate anomaly",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "the-brass-message",
+      "personalGoal": "Investigate without awakening dangerous systems",
+      "voluntaryTerms": "Provide safe arcane workspace",
+      "alternativeOpportunityIds": [
+        "the-lost-observatory"
+      ],
+      "externalFallback": "Contract arcane researchers",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "rusk-stonebreaker",
+      "name": "Rusk Stonebreaker",
+      "profession": "Siege engineer",
+      "locationId": "red-banner-camp",
+      "capabilities": [
+        "siege"
+      ],
+      "recruitment": "Negotiate contract",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "red-banner-truce",
+      "personalGoal": "Secure voluntary contract and protect workers",
+      "voluntaryTerms": "Provide engineering crew and workshop",
+      "alternativeOpportunityIds": [
+        "the-buried-bastion"
+      ],
+      "externalFallback": "Hire a siege engineer through Red Banner",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "elara-westwind",
+      "name": "Elara Westwind",
+      "profession": "Diplomat",
+      "locationId": "crosswater",
+      "capabilities": [
+        "diplomacy"
+      ],
+      "recruitment": "Resolve trade conflict",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "the-crosswater-ledger",
+      "personalGoal": "Establish transparent trade terms",
+      "voluntaryTerms": "Provide diplomatic meeting space",
+      "alternativeOpportunityIds": [
+        "the-river-council"
+      ],
+      "externalFallback": "Contract neutral mediator",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "thalia-starweaver",
+      "name": "Thalia Starweaver",
+      "profession": "Archmage",
+      "locationId": "starfall-crater",
+      "capabilities": [
+        "high-magic"
+      ],
+      "recruitment": "Recover observatory knowledge",
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "the-lost-observatory",
+      "personalGoal": "Protect research teams and records",
+      "voluntaryTerms": "Provide a safe observatory or laboratory",
+      "alternativeOpportunityIds": [
+        "the-worldwatch"
+      ],
+      "externalFallback": "Independent magical research agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "pella-reins",
+      "name": "Pella Reins",
+      "profession": "Animal handler",
+      "locationId": "horseshoe-hamlet",
+      "capabilities": [
+        "animal-care"
+      ],
+      "recruitment": "Resolve the-farrier and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-farrier",
+      "benefit": "Safe work animals and veterinary care",
+      "initialState": "unrecruited",
+      "personalGoal": "Rescue working animals and apprentice",
+      "voluntaryTerms": "Agree humane care terms",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract veterinary services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "jori-reedboat",
+      "name": "Jori Reedboat",
+      "profession": "Boatwright",
+      "locationId": "saltreed-hamlet",
+      "capabilities": [
+        "water-transport"
+      ],
+      "recruitment": "Resolve salt-of-the-fen and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "salt-of-the-fen",
+      "benefit": "Ferries, boat repairs and waterborne travel",
+      "initialState": "unrecruited",
+      "personalGoal": "Save boatwright family",
+      "voluntaryTerms": "Provide ferry contract",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire ferry services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "aster-moonbough",
+      "name": "Aster Moonbough",
+      "profession": "Mediator",
+      "locationId": "greenveil-court",
+      "capabilities": [
+        "diplomacy"
+      ],
+      "recruitment": "Resolve the-forest-witness and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-forest-witness",
+      "benefit": "Fey relations and dispute mediation",
+      "initialState": "unrecruited",
+      "personalGoal": "Respect fey testimony",
+      "voluntaryTerms": "Guarantee mediator independence",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract neutral mediator",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "edda-snowmantle",
+      "name": "Edda Snowmantle",
+      "profession": "Quartermaster",
+      "locationId": "high-meadow",
+      "capabilities": [
+        "logistics"
+      ],
+      "recruitment": "Resolve the-winter-store and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-winter-store",
+      "benefit": "Emergency supply and expedition outfitting",
+      "initialState": "unrecruited",
+      "personalGoal": "Rescue stranded suppliers",
+      "voluntaryTerms": "Provide storage and emergency reserve",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire logistics contractors",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "lys-copperleaf",
+      "name": "Lys Copperleaf",
+      "profession": "Accountant",
+      "locationId": "ledger-island",
+      "capabilities": [
+        "commerce"
+      ],
+      "recruitment": "Resolve letters-of-credit and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "letters-of-credit",
+      "benefit": "Credit, trade administration and fraud prevention",
+      "initialState": "unrecruited",
+      "personalGoal": "Expose fraud without seizing honest assets",
+      "voluntaryTerms": "Permit independent accounts",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Merchant accounting agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "oren-seedkeeper",
+      "name": "Oren Seedkeeper",
+      "profession": "Agronomist",
+      "locationId": "root-vault",
+      "capabilities": [
+        "agriculture"
+      ],
+      "recruitment": "Resolve the-root-vault and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-root-vault",
+      "benefit": "Improved farms and seed stock",
+      "initialState": "unrecruited",
+      "personalGoal": "Save viable seeds",
+      "voluntaryTerms": "Maintain seed exchange",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract agricultural steward",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "vaska-granite",
+      "name": "Vaska Granite",
+      "profession": "Structural engineer",
+      "locationId": "giantstone-bridge",
+      "capabilities": [
+        "construction"
+      ],
+      "recruitment": "Resolve the-stone-bridge and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-stone-bridge",
+      "benefit": "Bridges, stoneworks and engineering",
+      "initialState": "unrecruited",
+      "personalGoal": "Restore safe crossing",
+      "voluntaryTerms": "Provide engineering workshop",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire engineering guild",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "sera-lantern",
+      "name": "Sera Lantern",
+      "profession": "Physician",
+      "locationId": "lantern-refuge",
+      "capabilities": [
+        "medicine"
+      ],
+      "recruitment": "Resolve the-lantern-hospital and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-lantern-hospital",
+      "benefit": "Hospital and recovery services",
+      "initialState": "unrecruited",
+      "personalGoal": "Protect patients and medicine",
+      "voluntaryTerms": "Maintain a healing facility",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract physician",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "torren-iceward",
+      "name": "Torren Iceward",
+      "profession": "Watch commander",
+      "locationId": "snow-beacon",
+      "capabilities": [
+        "military"
+      ],
+      "recruitment": "Resolve the-snow-beacon and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-snow-beacon",
+      "benefit": "Warning network and defensive patrols",
+      "initialState": "unrecruited",
+      "personalGoal": "Restore warning station",
+      "voluntaryTerms": "Respect clan authority",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Clan patrol agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "mira-longstep",
+      "name": "Mira Longstep",
+      "profession": "Courier",
+      "locationId": "redoubt-archive",
+      "capabilities": [
+        "intelligence"
+      ],
+      "recruitment": "Resolve the-couriers-vow and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-couriers-vow",
+      "benefit": "Communications, scouts and couriers",
+      "initialState": "unrecruited",
+      "personalGoal": "Deliver message intact",
+      "voluntaryTerms": "Guarantee courier independence",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire couriers",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "irin-skyscript",
+      "name": "Irin Skyscript",
+      "profession": "Astronomer",
+      "locationId": "sky-library",
+      "capabilities": [
+        "research"
+      ],
+      "recruitment": "Resolve the-sky-library and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-sky-library",
+      "benefit": "Planar navigation and research",
+      "initialState": "unrecruited",
+      "personalGoal": "Preserve scholarship",
+      "voluntaryTerms": "Provide archive or observatory",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract scholars",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    },
+    {
+      "id": "kal-brasshand",
+      "name": "Kal Brasshand",
+      "profession": "Artificer",
+      "locationId": "silent-foundry",
+      "capabilities": [
+        "smithing"
+      ],
+      "recruitment": "Resolve the-silent-foundry and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-silent-foundry",
+      "benefit": "Forge maintenance and alternative craft services",
+      "initialState": "unrecruited",
+      "personalGoal": "Prevent dangerous operation",
+      "voluntaryTerms": "Agree safe forge policy",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Forge supervision contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
+    }
+  ],
+  "buildingFamilies": [
+    {
+      "id": "administration",
+      "requiredCapability": null,
+      "tiers": [
+        {
+          "id": "administration-1",
+          "name": "Command Post",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Founding charter and project board",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "administration-2",
+          "name": "Town Hall",
+          "tier": 2,
+          "previousTierId": "administration-1",
+          "provisionalCost": {
+            "materials": 10,
+            "industry": 3,
+            "treasury": 6
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "More building plots and charter agreements",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "administration-3",
+          "name": "Regional Citadel",
+          "tier": 3,
+          "previousTierId": "administration-2",
+          "provisionalCost": {
+            "materials": 18,
+            "industry": 10,
+            "treasury": 12
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Regional council and alliance coordination",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "housing",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "housing-1",
+          "name": "Cabins",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 1
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Founding residents",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "housing-2",
+          "name": "Residential District",
+          "tier": 2,
+          "previousTierId": "housing-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 1,
+            "treasury": 3
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Additional workforce band",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "housing-3",
+          "name": "Urban District",
+          "tier": 3,
+          "previousTierId": "housing-2",
+          "provisionalCost": {
+            "materials": 15,
+            "industry": 5,
+            "treasury": 6
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "City-scale population capacity",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "construction",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "construction-1",
+          "name": "Carpenter's Shop",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "One construction crew",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established",
+          "crewsAfterCompletion": 1
+        },
+        {
+          "id": "construction-2",
+          "name": "Builder's Yard",
+          "tier": 2,
+          "previousTierId": "construction-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Second crew and bridges",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced",
+          "crewsAfterCompletion": 2
+        },
+        {
+          "id": "construction-3",
+          "name": "Engineering Guild",
+          "tier": 3,
+          "previousTierId": "construction-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Advanced projects and reconstruction",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master",
+          "crewsAfterCompletion": 3
+        }
+      ]
+    },
+    {
+      "id": "smithing",
+      "requiredCapability": "smithing",
+      "tiers": [
+        {
+          "id": "smithing-1",
+          "name": "Smithy",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "industry": 2,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Basic repairs and common gear stock",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "smithing-2",
+          "name": "Foundry",
+          "tier": 2,
+          "previousTierId": "smithing-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 5,
+            "treasury": 4
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Advanced equipment services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "smithing-3",
+          "name": "Master Forge",
+          "tier": 3,
+          "previousTierId": "smithing-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 12,
+            "treasury": 8
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Master crafting and rune-service eligibility",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "agriculture",
+      "requiredCapability": "agriculture",
+      "tiers": [
+        {
+          "id": "agriculture-1",
+          "name": "Farmstead",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 1
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Basic farm operation",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "agriculture-2",
+          "name": "Agricultural Estate",
+          "tier": 2,
+          "previousTierId": "agriculture-1",
+          "provisionalCost": {
+            "materials": 6,
+            "industry": 2,
+            "treasury": 3
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Improved production contracts",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "agriculture-3",
+          "name": "Regional Granary",
+          "tier": 3,
+          "previousTierId": "agriculture-2",
+          "provisionalCost": {
+            "materials": 10,
+            "industry": 4,
+            "treasury": 6
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Regional food reserves",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "medicine",
+      "requiredCapability": "medicine",
+      "tiers": [
+        {
+          "id": "medicine-1",
+          "name": "Infirmary",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 3
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Medicine services",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "medicine-2",
+          "name": "Hospital",
+          "tier": 2,
+          "previousTierId": "medicine-1",
+          "provisionalCost": {
+            "materials": 6,
+            "industry": 2,
+            "treasury": 5
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Advanced medical services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "medicine-3",
+          "name": "Healing Sanctuary",
+          "tier": 3,
+          "previousTierId": "medicine-2",
+          "provisionalCost": {
+            "materials": 10,
+            "industry": 5,
+            "treasury": 9
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "High-level healing services when available",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "alchemy",
+      "requiredCapability": "alchemy",
+      "tiers": [
+        {
+          "id": "alchemy-1",
+          "name": "Laboratory",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "industry": 1,
+            "treasury": 3
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Common alchemical stock",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "alchemy-2",
+          "name": "Alchemist Guild",
+          "tier": 2,
+          "previousTierId": "alchemy-1",
+          "provisionalCost": {
+            "materials": 5,
+            "industry": 4,
+            "treasury": 6
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Advanced reagents and formulas",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "alchemy-3",
+          "name": "Grand Laboratory",
+          "tier": 3,
+          "previousTierId": "alchemy-2",
+          "provisionalCost": {
+            "materials": 9,
+            "industry": 9,
+            "treasury": 10
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Master alchemical services",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "commerce",
+      "requiredCapability": "commerce",
+      "tiers": [
+        {
+          "id": "commerce-1",
+          "name": "Trading Post",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "One trade route and imports",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "commerce-2",
+          "name": "Market District",
+          "tier": 2,
+          "previousTierId": "commerce-1",
+          "provisionalCost": {
+            "materials": 7,
+            "industry": 2,
+            "treasury": 5
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Additional trade agreements",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "commerce-3",
+          "name": "Merchant Exchange",
+          "tier": 3,
+          "previousTierId": "commerce-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 5,
+            "treasury": 10
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Regional merchant network",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "military",
+      "requiredCapability": "military",
+      "tiers": [
+        {
+          "id": "military-1",
+          "name": "Guardhouse",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "industry": 1,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Local guards and patrols",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "military-2",
+          "name": "Barracks",
+          "tier": 2,
+          "previousTierId": "military-1",
+          "provisionalCost": {
+            "materials": 9,
+            "industry": 4,
+            "treasury": 5
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Militia delegation and reinforced defense",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "military-3",
+          "name": "Military Academy",
+          "tier": 3,
+          "previousTierId": "military-2",
+          "provisionalCost": {
+            "materials": 15,
+            "industry": 8,
+            "treasury": 9
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Regional allied defense coordination",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "intelligence",
+      "requiredCapability": "intelligence",
+      "tiers": [
+        {
+          "id": "intelligence-1",
+          "name": "Scout Lodge",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 2,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Nearby rumors",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "intelligence-2",
+          "name": "Ranger Station",
+          "tier": 2,
+          "previousTierId": "intelligence-1",
+          "provisionalCost": {
+            "materials": 5,
+            "industry": 1,
+            "treasury": 4
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Route scouting and delegated recon",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "intelligence-3",
+          "name": "Intelligence Network",
+          "tier": 3,
+          "previousTierId": "intelligence-2",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 4,
+            "treasury": 7
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Regional threat intelligence",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "religion",
+      "requiredCapability": "religion",
+      "tiers": [
+        {
+          "id": "religion-1",
+          "name": "Shrine",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Shrine and basic religious services",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "religion-2",
+          "name": "Temple",
+          "tier": 2,
+          "previousTierId": "religion-1",
+          "provisionalCost": {
+            "materials": 7,
+            "industry": 2,
+            "treasury": 4
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Temple and expanded services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "religion-3",
+          "name": "Cathedral",
+          "tier": 3,
+          "previousTierId": "religion-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 6,
+            "treasury": 8
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "High-level ritual services when available",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "arcane",
+      "requiredCapability": "arcane",
+      "tiers": [
+        {
+          "id": "arcane-1",
+          "name": "Study",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "industry": 1,
+            "treasury": 3
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Identification and basic services",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "arcane-2",
+          "name": "Mage Tower",
+          "tier": 2,
+          "previousTierId": "arcane-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 5,
+            "treasury": 6
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Research, wards and advanced spell services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "arcane-3",
+          "name": "Arcane Academy",
+          "tier": 3,
+          "previousTierId": "arcane-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 12,
+            "treasury": 12
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "High-level magical services when available",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "requiredCapability": "research",
+      "tiers": [
+        {
+          "id": "research-1",
+          "name": "Library",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Research clues",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "research-2",
+          "name": "Archive",
+          "tier": 2,
+          "previousTierId": "research-1",
+          "provisionalCost": {
+            "materials": 6,
+            "industry": 2,
+            "treasury": 5
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Archive projects and lore access",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "research-3",
+          "name": "Grand University",
+          "tier": 3,
+          "previousTierId": "research-2",
+          "provisionalCost": {
+            "materials": 10,
+            "industry": 6,
+            "treasury": 9
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Advanced regional research",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "defenses",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "defenses-1",
+          "name": "Palisades",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 6,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Palisade and cover",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "defenses-2",
+          "name": "Stone Walls",
+          "tier": 2,
+          "previousTierId": "defenses-1",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 4,
+            "treasury": 5
+          },
+          "provisionalDays": 21,
+          "serviceDescription": "Walls, towers and gates",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "defenses-3",
+          "name": "Fortified Bastions",
+          "tier": 3,
+          "previousTierId": "defenses-2",
+          "provisionalCost": {
+            "materials": 20,
+            "industry": 10,
+            "treasury": 10
+          },
+          "provisionalDays": 42,
+          "serviceDescription": "Bastions and layered defense geometry",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "hospitality",
+      "requiredCapability": null,
+      "tiers": [
+        {
+          "id": "hospitality-1",
+          "name": "Inn",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 2
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Lodging and recruitment rumors",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
+        },
+        {
+          "id": "hospitality-2",
+          "name": "Adventurer's Lodge",
+          "tier": 2,
+          "previousTierId": "hospitality-1",
+          "provisionalCost": {
+            "materials": 7,
+            "industry": 1,
+            "treasury": 4
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Broader recruit network",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
+        },
+        {
+          "id": "hospitality-3",
+          "name": "Guild Headquarters",
+          "tier": 3,
+          "previousTierId": "hospitality-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 4,
+            "treasury": 7
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Expedition coordination",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
+        }
+      ]
+    },
+    {
+      "id": "logistics",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "logistics-1",
+          "name": "Warehouse",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 3,
+            "treasury": 1
+          },
+          "provisionalDays": 7,
+          "serviceDescription": "Storage expansion",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established",
+          "stockCapacityIncrease": 6
+        },
+        {
+          "id": "logistics-2",
+          "name": "Supply Depot",
+          "tier": 2,
+          "previousTierId": "logistics-1",
+          "provisionalCost": {
+            "materials": 6,
+            "industry": 2,
+            "treasury": 3
+          },
+          "provisionalDays": 14,
+          "serviceDescription": "Supply depots",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced",
+          "stockCapacityIncrease": 12
+        },
+        {
+          "id": "logistics-3",
+          "name": "Regional Distribution Center",
+          "tier": 3,
+          "previousTierId": "logistics-2",
+          "provisionalCost": {
+            "materials": 10,
+            "industry": 5,
+            "treasury": 6
+          },
+          "provisionalDays": 28,
+          "serviceDescription": "Regional logistics",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master",
+          "stockCapacityIncrease": 24
+        }
+      ]
+    }
+  ],
+  "fallbackPolicy": "Essential capabilities may be contracted externally or supplied by apprentices; exact terms TBD.",
+  "tradeRouteExamples": [
+    {
+      "id": "crosswater-trade",
+      "from": "fort-wayfarer",
+      "to": "crosswater",
+      "weeklyYield": {
+        "treasury": 5
+      },
+      "requiresAgreementWith": "crosswater-free-company"
+    }
+  ],
+  "initialStockCaps": {
+    "provisions": 24,
+    "materials": 24,
+    "industry": 18,
+    "treasury": 24
+  },
+  "economyPolicy": {
+    "draft": true,
+    "startingTier": "founding",
+    "basicNeeds": "Upkeep is provisions 3, treasury 1 per settlement week at founding size; higher population bands add +2/+1 and +4/+2 respectively.",
+    "crewPolicy": "One founding crew; tier II construction offers two, tier III three.",
+    "stockPolicy": "Per-resource initial caps; logistics capacity increases provisionally apply to all keys; no uncapped accumulation.",
+    "fallback": "At least one outside supplier, apprentice, or alternative agreement must exist for every essential capability; no automatic gear progression.",
+    "gearPolicy": "Personal gold separate; services grant access not free equipment or unearned spellcasting."
+  }
+}

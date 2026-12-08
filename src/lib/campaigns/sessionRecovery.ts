@@ -14,6 +14,7 @@ import { playSfx } from '../sfx';
 import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
 import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
+import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -210,7 +211,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if(!practitioner||!patient?.shield)return;
     const shield=patient.shield;
     const cur=partyShieldHp[patient.id]??shield.currentHp;
-    if(cur<=0||cur>=shield.maxHp||(practitioner.skills?.crafting?.profRank??0)<2)return;
+    if(cur<=0||cur>=shield.maxHp||!canAttemptSkillAction(practitioner,practitioner.skills?.crafting?.profRank,0))return;
     // ShieldProfile does not contain item level; retain the existing level-0 approximation.
     const dc=getLevelDC(0);
     const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20());

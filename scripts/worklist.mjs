@@ -33,6 +33,7 @@ export function classifyBlocker(b){
     'whole-enemy-verification-required':['enemy domain check','whole-enemy verification (pipeline C3)'],
     'hazard-campaign-route-verification-required':['hazard probe','hazard without an execution probe (pipeline C4)'],
     'campaign-route-verification-required':['probe missing','route exists but no execution probe'],
+    'no-matching-player-evidence':['feat probe or native registry','exact source has no player evidence row (pipeline B1/B2)'],
   }[b];
   if(known)return {slug:slug(b),type:known[0],detail:known[1]};
   return {slug:slug(b),type:'other',detail:b};

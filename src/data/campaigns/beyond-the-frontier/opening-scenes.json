@@ -1,0 +1,218 @@
+{
+  "status": "draft",
+  "scenes": [
+    {
+      "questId": "forgotten-fort",
+      "hook": "A deed and a small supply train bring the party to Fort Wayfarer. Mara's crew needs safe passage; neighboring communities do not recognize the deed as unlimited ownership.",
+      "sequence": [
+        {
+          "kind": "briefing",
+          "text": "Review supplies, claim, local rights, and escort responsibilities."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "old-road"
+        },
+        {
+          "kind": "skill",
+          "encounterId": "damaged-bridge",
+          "skills": [
+            "Crafting",
+            "Athletics",
+            "Survival"
+          ],
+          "success": "Secure bridge or find stable crossing.",
+          "failure": "Use alternate bank trail; spend additional game time; no automatic damage."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "fort-infestation"
+        },
+        {
+          "kind": "investigation",
+          "encounterId": "command-post",
+          "skills": [
+            "Society",
+            "Crafting",
+            "Perception"
+          ],
+          "success": "Find historic deed records, old plans and evidence of prior occupants.",
+          "failure": "Records remain recoverable through careful search; time cost rather than false clue."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "courtyard"
+        },
+        {
+          "kind": "decision",
+          "encounterId": "founding",
+          "choices": [
+            "Repair defenses first",
+            "Prioritize housing",
+            "Secure food production first"
+          ],
+          "outcome": "Fort recognized as party base; no automatic claim on neighboring occupied land."
+        }
+      ]
+    },
+    {
+      "questId": "seeds-of-survival",
+      "hook": "Osric asks for assistance with his family's homestead and offers food access in exchange for safe and fair terms.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "seeds-of-survival-1"
+        },
+        {
+          "kind": "skill",
+          "encounterId": "seeds-of-survival-2",
+          "skills": [
+            "Crafting",
+            "Athletics",
+            "Nature"
+          ],
+          "success": "Repair or bypass irrigation.",
+          "failure": "Alternative access or purchase of supplies remains available."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "seeds-of-survival-3"
+        },
+        {
+          "kind": "decision",
+          "encounterId": "seeds-of-survival-4",
+          "choices": [
+            "Recruit Osric voluntarily",
+            "Contract independent food supply",
+            "Help without claiming the farm"
+          ],
+          "outcome": "Establish provisions access only when terms, workers, route and farm infrastructure are satisfied."
+        }
+      ]
+    },
+    {
+      "questId": "watch-on-the-hill",
+      "hook": "A ruined signal tower might reveal roads and landmarks. Old survey records could establish competing claims.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "watch-on-the-hill-1"
+        },
+        {
+          "kind": "skill",
+          "encounterId": "watch-on-the-hill-2",
+          "skills": [
+            "Athletics",
+            "Crafting",
+            "Acrobatics"
+          ],
+          "success": "Find safe stair route.",
+          "failure": "Use exterior ridge path; time cost."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "watch-on-the-hill-3"
+        },
+        {
+          "kind": "investigation",
+          "encounterId": "watch-on-the-hill-4",
+          "skills": [
+            "Survival",
+            "Society",
+            "Perception"
+          ],
+          "success": "Recover survey markers and reveal quarry route."
+        },
+        {
+          "kind": "decision",
+          "encounterId": "watch-on-the-hill-5",
+          "choices": [
+            "Restore lookout",
+            "Share survey with local scouts",
+            "Leave tower unoccupied"
+          ],
+          "outcome": "Reveal local opportunities and routes; upkeep or ownership depends on negotiated agreement."
+        }
+      ]
+    },
+    {
+      "questId": "the-carpenters-debt",
+      "hook": "A supply cart has slipped toward the ravine, trapping members of Mara's crew. If she already joined, this is a personal follow-up, not a second recruitment.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-carpenters-debt-1"
+        },
+        {
+          "kind": "skill",
+          "encounterId": "the-carpenters-debt-2",
+          "skills": [
+            "Crafting",
+            "Athletics",
+            "Survival"
+          ],
+          "success": "Stabilize bank and recover cart.",
+          "failure": "Retrieve tools separately or hire assistance."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-carpenters-debt-3"
+        },
+        {
+          "kind": "investigation",
+          "encounterId": "the-carpenters-debt-4",
+          "skills": [
+            "Perception",
+            "Crafting"
+          ],
+          "success": "Recover tools and inspect damage."
+        },
+        {
+          "kind": "decision",
+          "encounterId": "the-carpenters-debt-5",
+          "choices": [
+            "Invite crew to settle",
+            "Arrange external work contract",
+            "Offer rescue without obligation"
+          ],
+          "outcome": "Construction capability access through voluntary agreement."
+        }
+      ]
+    },
+    {
+      "questId": "mill-race",
+      "hook": "A miller's apprentice is stranded beside a washed-out sluice; the owner asks for help, not a takeover.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "mill-race-1"
+        },
+        {
+          "kind": "combat",
+          "encounterId": "mill-race-2"
+        },
+        {
+          "kind": "skill",
+          "encounterId": "mill-race-3",
+          "skills": [
+            "Athletics",
+            "Crafting",
+            "Survival"
+          ],
+          "success": "Recover apprentice and sluice wheel from a stable approach.",
+          "failure": "Secure an alternate route or enlist local help; damage only from applicable source rules."
+        },
+        {
+          "kind": "decision",
+          "encounterId": "mill-race-4",
+          "choices": [
+            "Restore mill for its owner",
+            "Help rescue and leave restoration to local workers",
+            "Negotiate a grain-processing contract"
+          ],
+          "outcome": "Local goodwill or negotiated mill service; no new settlement-owned farm."
+        }
+      ]
+    }
+  ]
+}
