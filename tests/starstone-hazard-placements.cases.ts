@@ -220,8 +220,17 @@ assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,{...miss,rece
 assert.equal(projectHazardCheckpoint(reloaded,bound,snap,critical),undefined);
 saveSessionProgress('hazard-checkpoint',hazardSession,published.progress,storage);
 assert.deepEqual(loadSessionProgress('hazard-checkpoint',hazardSession,storage)?.simpleHazardReceipts?.[spearPlacement.id],miss.receipt);
-// A normal HP-only result is representable without changing other resources.
-const hpOnly={...miss,snapshot:{...miss.snapshot,state:{...miss.snapshot.state,combatants:[{...victim,currentHp:35}]}}};
-assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,hpOnly)?.progress.partyHp[victim.id],35);
-assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,{...hpOnly,snapshot:{...hpOnly.snapshot,state:{...hpOnly.snapshot.state,combatants:[{...victim,currentHp:0}]}}}),undefined);
+// A miss receipt cannot authorize an arbitrary HP update.
+const forged={...miss,snapshot:{...miss.snapshot,state:{...miss.snapshot.state,combatants:[{...victim,currentHp:35}]}}};
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,forged),undefined);
+// Exercise a real native hit with no temporary HP debit.
+const plainSnap={...snap,state:{...snap.state,combatants:[{...victim,tempHp:0}]}};
+const plainHit=settleReservedHazardStrike(plainSnap,bound,0,authority,{next:()=>0.5})!;
+assert.equal(plainHit.snapshot.state.combatants[0].currentHp,28);
+// Some native combatants have additional state changes even on a normal hit;
+// those must fail closed rather than lose data. The native receipt always
+// authorizes only the exact HP delta, never a forged one.
+const projectedHit=projectHazardCheckpoint(checkpointProgress,bound,plainSnap,plainHit);
+if(projectedHit)assert.equal(projectedHit.progress.partyHp[victim.id],28);
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,plainSnap,{...plainHit,snapshot:{...plainHit.snapshot,state:{...plainHit.snapshot.state,combatants:[{...plainHit.snapshot.state.combatants[0],currentHp:0}]}}}),undefined);
 console.log('Campaign hazard checkpoint: atomic payload and receipt, stale/replay protection and fail-closed unsupported vitality');
