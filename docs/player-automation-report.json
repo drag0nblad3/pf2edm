@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "f0847ea3725ac7d35fde20886d59f59dd8b8bee9",
+  "sourceCommit": "e2d5e1d6a7c7e211005c9a731ca02b8d00ea79fc",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "scope": "Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.",
   "summary": {
@@ -51015,7 +51015,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
         "direct": "0021dda3cdf5503faf4f063c7e8fdccb45df512e494480e28a2a9984643a89bf",
@@ -67089,7 +67089,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "94c1346b84eefe0a180da94d4c31ada3c73200fd7f5c4f917b3fa83c09acdb54",
         "direct": "ad79620cb7cb4e707423c5c5f9c296d39fa6ecdc17e5feaec9ad335cc98637b7",
@@ -116281,7 +116281,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "93f08cf88b633429b931576296a25c0e9b47de71afd5b38dbed7862515c689d6",
         "direct": "cf4e32314f31244a24f15e57dd1b096b28ad0a0ac51bfefbae5360b0802be49d",
@@ -164637,16 +164637,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "153b9b8f283169712f893627947ee47382186915c28f49691f42848434123576",
+    "sharedFingerprint": "d105171cca690bc477ee8a076c112c82246a3bdd2674667a821e3ded12783d49",
     "counts": {
       "never": 1001,
-      "stale": 3605,
-      "fresh": 3
+      "stale": 3608
     },
     "outcomes": {
       "never": 1001,
-      "stale": 3605,
-      "scoped-pass-needs-case": 3
+      "stale": 3608
     },
     "byScope": {
       "archive": {
@@ -164655,14 +164653,11 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3523,
-        "scoped-pass-needs-case": 3
+        "stale": 3526
       }
     },
-    "selected": 3,
-    "suites": [
-      "tests/level1-ancestry-rules.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
