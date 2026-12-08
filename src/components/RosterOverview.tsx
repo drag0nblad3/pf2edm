@@ -55,6 +55,14 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                               {w.group} · {w.isRanged ? `Range ${w.rangeIncrementFt == null ? "not recorded" : `${w.rangeIncrementFt} ft`}` : `Reach ${w.reachFt} ft`}
                               {w.reload > 0 ? ` · Reload ${w.reload}` : ''}
                             </span>
+                            {(w.potency !== undefined || w.striking !== undefined || w.propertyRunes?.length > 0) && <div className="text-[11px] text-[#9CA3AF] mt-0.5">Recorded runes: {[
+                              w.potency === undefined ? null : `Potency +${w.potency}`,
+                              w.striking === undefined ? null : `Striking tier ${w.striking}`,
+                              ...(w.propertyRunes ?? []).map(r => r.name)
+                            ].filter(Boolean).join(" · ")}</div>}
+                            {w.requiresStance && <div className="text-[11px] text-[#E5B85C]">Requires stance: {w.requiresStance}</div>}
+                            {w.requiresBeastkinHybrid && <div className="text-[11px] text-[#E5B85C]">Requires hybrid shape</div>}
+                            {w.bestialRageAttack && <div className="text-[11px] text-[#E5B85C]">Animal Instinct rage Strike</div>}
                             {w.traits.length > 0 && (
                               <div className="text-[11px] text-[#9CA3AF] mt-0.5">{w.traits.join(' · ')}</div>
                             )}
