@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {buildCampaignCensus} from './campaign-census.mjs';
+import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const censusMode=process.argv[2]==='--campaign-census';
@@ -64,10 +65,13 @@ try{
   execFileSync('bun',['scripts/player-automation-report.ts',temp],{cwd:root,stdio:['ignore','ignore','inherit']});
   const playerReport=JSON.parse(readFileSync(join(temp,'player-automation-report.json'),'utf8'));
   const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision});
+  const manifest=JSON.parse(readFileSync(join(archiveDir,'manifest.json'),'utf8'));
+  if(manifest.revision!==playerReport.archiveRevision)throw Error('Campaign census archive revision mismatch');
+  const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment']);
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,findings:census.findings},null,2));
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
  const dest=process.argv[2];
