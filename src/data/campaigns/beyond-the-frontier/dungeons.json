@@ -929,10 +929,9 @@
           "name": "Breach in curtain wall",
           "role": "entrance",
           "encounterIds": [
-            "the-buried-bastion-combat-1",
-            "the-buried-bastion-site-hazard"
+            "the-buried-bastion-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. Published entrance hazard in the sealed engineer archive."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "the-buried-bastion-area-2",
@@ -948,9 +947,10 @@
           "name": "Engineer archive",
           "role": "investigation",
           "encounterIds": [
-            "the-buried-bastion-discovery"
+            "the-buried-bastion-discovery",
+            "the-buried-bastion-site-hazard"
           ],
-          "description": "Investigation and recoverable information. Crafting, Warfare Lore and Society reveal command protocols; no arbitrary automatic bonus."
+          "description": "Investigation and recoverable information. Crafting, Warfare Lore and Society reveal command protocols; no arbitrary automatic bonus. Published entrance hazard in the sealed engineer archive."
         },
         {
           "id": "the-buried-bastion-area-4",
@@ -1225,19 +1225,19 @@
           "name": "Cliff stair",
           "role": "entrance",
           "encounterIds": [
-            "the-lost-observatory-combat-1",
-            "the-lost-observatory-site-hazard"
+            "the-lost-observatory-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. Vengeful spirits haunt an exposed 120-foot cliff near the broken telescope deck."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "the-lost-observatory-area-2",
           "name": "Broken telescope deck",
           "role": "combat-area",
           "encounterIds": [
-            "the-lost-observatory-combat-2"
+            "the-lost-observatory-combat-2",
+            "the-lost-observatory-site-hazard"
           ],
-          "description": "Primary obstacle and room-specific terrain. Preserve instruments, recover logs and rescue researchers."
+          "description": "Primary obstacle and room-specific terrain. Preserve instruments, recover logs and rescue researchers. Vengeful spirits haunt an exposed 120-foot cliff near the broken telescope deck."
         },
         {
           "id": "the-lost-observatory-area-3",
@@ -1325,10 +1325,9 @@
           "name": "Outer gate",
           "role": "entrance",
           "encounterIds": [
-            "the-regents-citadel-combat-1",
-            "the-regents-citadel-site-hazard"
+            "the-regents-citadel-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. Time ward guards the command archive; use the published hazard manually."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "the-regents-citadel-area-2",
@@ -1361,9 +1360,10 @@
           "role": "climax",
           "encounterIds": [
             "the-regents-citadel-combat-3",
-            "the-regents-citadel-resolution"
+            "the-regents-citadel-resolution",
+            "the-regents-citadel-site-hazard"
           ],
-          "description": "Final objective. Interrupt hostile order, establish legitimate authority or negotiate stand-down."
+          "description": "Final objective. Interrupt hostile order, establish legitimate authority or negotiate stand-down. Time ward guards the command archive; use the published hazard manually."
         }
       ],
       "edges": [
@@ -1521,10 +1521,9 @@
           "name": "Rim shelter",
           "role": "entrance",
           "encounterIds": [
-            "the-final-rift-combat-1",
-            "the-final-rift-site-hazard"
+            "the-final-rift-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. Condemned spirits haunt the ancient evacuation tunnel; use source behavior."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "the-final-rift-area-2",
@@ -1540,9 +1539,10 @@
           "name": "Evacuation tunnel",
           "role": "investigation",
           "encounterIds": [
-            "the-final-rift-discovery"
+            "the-final-rift-discovery",
+            "the-final-rift-site-hazard"
           ],
-          "description": "Investigation and recoverable information. Arcana/Occultism identify anchor links; Athletics/movement magic handles rescue and bridge traversal."
+          "description": "Investigation and recoverable information. Arcana/Occultism identify anchor links; Athletics/movement magic handles rescue and bridge traversal. Condemned spirits haunt the ancient evacuation tunnel; use source behavior."
         },
         {
           "id": "the-final-rift-area-4",
@@ -1621,10 +1621,9 @@
           "name": "Fracture entrance",
           "role": "entrance",
           "encounterIds": [
-            "the-hollow-star-combat-1",
-            "the-hollow-star-site-hazard"
+            "the-hollow-star-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. A powerful ward on the core approach; optional published hazard, no required aging effect in every ending."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "the-hollow-star-area-2",
@@ -1660,6 +1659,15 @@
             "the-hollow-star-resolution"
           ],
           "description": "Final objective. Resolve fracture using seal, containment or redirection; preserve safe exit."
+        },
+        {
+          "id": "the-hollow-star-area-6",
+          "name": "Sealed ward inspection alcove",
+          "role": "optional-hazard",
+          "encounterIds": [
+            "the-hollow-star-site-hazard"
+          ],
+          "description": "Optional inspection of the ward on the core approach. The protected observation pocket provides an alternate approach; entry into the alcove is not required. A powerful ward on the core approach; optional published hazard, no required aging effect in every ending."
         }
       ],
       "edges": [
@@ -1698,6 +1706,12 @@
           "to": "the-hollow-star-area-4",
           "bidirectional": true,
           "condition": null
+        },
+        {
+          "from": "the-hollow-star-area-2",
+          "to": "the-hollow-star-area-6",
+          "bidirectional": true,
+          "condition": "Optional inspection access; use published hazard rules."
         }
       ],
       "shortcut": "North and south anchors can be approached independently, with safe pocket as fallback; core can be reached after one anchor is secured.",
