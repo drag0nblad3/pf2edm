@@ -16,3 +16,24 @@ export function stowedOnlyReview(root,item,matches,hands,declared){
  const approved=valid&&declared?.stowedOnly?.filter(s=>same(s,source)).length===1&&declared?.physicalItems.filter(s=>s.itemId===item.sourceId&&s.strikeId===null&&s.hands===hands&&s.initialHands===0).length===1;
  return approved?source:undefined;
 }
+/** This census is a handoff, never a grant of a runtime action. */
+export function thrownInventoryReview(root,row,pairs,matchModes){
+ const items=root.items??[],strike=items.find(i=>i.id===row.strikeId);
+ if(!strike||!own(root,strike))throw Error('Missing recovered Strike source '+row.strikeId);
+ const x=strike.system??{},physical=items.filter(i=>i.type==='weapon'||i.type==='shield'||i.system?.equipped?.carryType==='held');
+ const matches=physical.filter(i=>i.type==='weapon'&&i.name===strike.name),item=matches[0],v=item?.system;
+ const peers=items.filter(i=>i.type==='melee'&&i.name===strike.name),pair=pairs.find(p=>p.parentId===root.id&&p.thrown.id===strike.sourceId);
+ const modes=item&&matchModes(root,item,peers,[]);
+ let reason;
+ if(pair&&modes&&pair.itemId===item.sourceId&&same(pair.thrown,row.strike))reason='declared-pair';
+ else if(x.rules?.length||x.attackEffects?.value?.length||x.attackEffects?.custom||x.description?.value!==''||Object.keys(x.damageRolls??{}).length!==1)reason='compound-strike';
+ else if(!matches.length)reason='no-exact-physical-item';
+ else if(matches.length!==1)reason='ambiguous-physical-item';
+ else if(v.quantity!==1)reason='stack';
+ else if(v.containerId!==null||v.usage?.value!=='held-in-one-hand'||!((v.equipped?.carryType==='worn'&&v.equipped.handsHeld===0)||(v.equipped?.carryType==='held'&&v.equipped.handsHeld===1)))reason='grip-or-container';
+ else if(peers.length===1)reason='single-thrown-mode';
+ else if(peers.length!==2)reason='multiple-modes';
+ else if(modes)reason='paired-single-item';
+ else reason='mode-mechanics-mismatch';
+ return {reason,itemIds:matches.map(i=>i.id),modeIds:peers.map(i=>i.id),physical:physical.map(i=>({itemId:i.id,name:i.name,type:i.type,quantity:i.system?.quantity,carryType:i.system?.equipped?.carryType,hands:i.system?.equipped?.handsHeld}))};
+}
