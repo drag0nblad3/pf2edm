@@ -1,4 +1,7 @@
-import type {EffectDefinition} from '../core/contracts';
+import type {WeaponAttack} from '../../../types/pf2e';
+import type {EffectDefinition,Predicate,RuleContext} from '../core/contracts';
+import {matchesPredicate} from '../core/predicates';
+import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
 /** Leaf declaration identities; do not depend on the gameplay module graph. */
 export const EVERSTAND_STANCE='feat:everstand-stance';
 export const AGILE_SHIELD_GRIP_SOURCE='feats:dFQj6gLrbQi7APiA';
@@ -7,4 +10,56 @@ export const EQUIPMENT_MODE_EFFECT='equipment.mode-toggle';
 export type EquipmentModeSelection='self'|'weapon';
 export function equipmentModeEffect(id:string,selection:EquipmentModeSelection):EffectDefinition{
  return {id,type:EQUIPMENT_MODE_EFFECT,data:{selection}};
+}
+
+/** Shared reviewed projection declarations. Base-mode changes precede
+ * grip/weapon-trait processing; contextual steps follow it at damage time.
+ * Only trusted adapters can authorize an acquired source or active stance. */
+export const TITAN_SLINGER_SOURCE='feats:50CRpoP5XS1MVbu8';
+export type WeaponAdjustment={
+ dieStep?:'upgrade'|'downgrade';
+ reachFloorFeet?:number;
+ baseDieStep?:'upgrade'|'downgrade';
+ baseDieFaces?:4|6|8|10|12;
+ addTraits?:readonly string[];
+};
+export type OwnedWeaponAdjustment=WeaponAdjustment&{sourceId:string};
+type Authority={kind:'ancestry';ancestry:string}|{kind:'equipment-mode'}|{kind:'stance'};
+type WeaponAdjustmentRule=OwnedWeaponAdjustment&{authority:Authority;predicate:Predicate};
+const rules:readonly WeaponAdjustmentRule[]=[
+ {sourceId:TITAN_SLINGER_SOURCE,authority:{kind:'ancestry',ancestry:'halfling'},dieStep:'upgrade',predicate:{all:[
+  {fact:'weapon.group',equals:'sling'},
+  {any:['Large','Huge','Gargantuan'].map(size=>({fact:'target.size',equals:size}))}
+ ]}},
+ {sourceId:GRASPING_REACH_SOURCE,authority:{kind:'ancestry',ancestry:'leshy'},dieStep:'downgrade',reachFloorFeet:10,
+  predicate:{option:'weapon:mode:'+GRASPING_REACH_SOURCE}},
+ {sourceId:AGILE_SHIELD_GRIP_SOURCE,authority:{kind:'equipment-mode'},baseDieFaces:4,addTraits:['agile'],
+  predicate:{all:[{fact:'weapon.shieldAttachment',equals:true},{option:'weapon:mode:'+AGILE_SHIELD_GRIP_SOURCE}]}},
+ // Preserve the existing stance authority; acquisition/stance admission is
+ // not changed by this projection migration.
+ {sourceId:EVERSTAND_STANCE,authority:{kind:'stance'},baseDieStep:'upgrade',
+  predicate:{all:[{fact:'weapon.shieldAttachment',equals:true},{option:'stance:'+EVERSTAND_STANCE}]}},
+];
+export function collectWeaponAdjustmentRows(context:RuleContext,authorize:(sourceId:string,authority:Authority)=>boolean):OwnedWeaponAdjustment[]{
+ return rules.filter(row=>authorize(row.sourceId,row.authority)&&matchesPredicate(row.predicate,context))
+  .map(({authority,predicate,...adjustment})=>adjustment);
+}
+/** Pure copy projection; neither equipment records nor their trait arrays
+ * are modified. Contextual die steps remain separate, so they cannot be
+ * applied once here and a second time during Strike damage. */
+export function projectWeaponBase(weapon:WeaponAttack,rows:readonly OwnedWeaponAdjustment[]):WeaponAttack{
+ const overrides:WeaponDiceOverride[]=rows.flatMap(row=>{
+  const changes:WeaponDiceOverride[]=[];
+  if(row.baseDieStep)changes.push({id:row.sourceId+'/base-step',priority:0,mode:row.baseDieStep});
+  if(row.baseDieFaces)changes.push({id:row.sourceId+'/base-faces',priority:0,mode:'faces',value:row.baseDieFaces});
+  return changes;
+ });
+ const traits=[...weapon.traits],seen=new Set(traits.map(t=>t.trim().toLowerCase()));
+ for(const row of rows)for(const trait of row.addTraits??[]){
+  const key=trait.trim().toLowerCase();
+  if(!seen.has(key)){seen.add(key);traits.push(trait);}
+ }
+ if(!overrides.length&&traits.length===weapon.traits.length)return weapon;
+ const damageDie=overrides.length?resolveWeaponDice({count:weapon.damageDice,faces:weapon.damageDie},false,overrides).faces:weapon.damageDie;
+ return {...weapon,damageDie,traits};
 }

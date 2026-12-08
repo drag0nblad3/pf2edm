@@ -171,6 +171,7 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  // shield without changing its imported base profile.
  import {fighterShieldGripRequest} from '../src/lib/rules/integration/basicCombatActions';
  import {effectiveShieldHardness,effectiveShieldWeapon,availableHands as shieldGripHands,weaponReady as shieldGripReady} from '../src/lib/playerRules';
+ import {collectShieldWeaponAdjustments} from '../src/lib/rules/integration/equipmentModeState';
  const shieldBoss={...sword,id:'boss',name:'Shield Boss',traits:[],damageDie:6};
  const fighterShieldHero={...hero,heldWeaponHands:{},shieldHeld:true,freeHands:1,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[shieldBoss],feats:[{...exactFeat,name:'Everstand Stance'},{...exactFeat,name:'Agile Shield Grip',publishedFeatSourceId:'feats:dFQj6gLrbQi7APiA'}]};
  const fighterShieldInit=initialCombatantSnapshot([fighterShieldHero,exactEnemy]);
@@ -180,6 +181,10 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  assert.equal(shieldGripHands(stanceGrip.snapshot.state[0]),0);
  assert.equal(effectiveShieldHardness(stanceGrip.snapshot.state[0]),7);
  assert.equal(effectiveShieldWeapon(stanceGrip.snapshot.state[0],shieldBoss).damageDie,8);
+ assert.deepEqual(collectShieldWeaponAdjustments(stanceGrip.snapshot.state[0],shieldBoss),[
+  {sourceId:'feat:everstand-stance',baseDieStep:'upgrade'}
+ ]);
+ assert.equal(effectiveShieldWeapon(stanceGrip.snapshot.state[0],{...shieldBoss,damageDie:12}).damageDie,12);
  assert.equal(stanceGrip.snapshot.state[0].weapons[0].damageDie,6);
  const brokenGrip=updateSnaggingFixture(stanceGrip.snapshot,s=>s.map(c=>c.id==='hero'?{...c,shield:{...fighterShieldHero.shield,currentHp:1}}:c));
  assert.equal(effectiveShieldHardness(brokenGrip.state[0]),5);
@@ -205,6 +210,13 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  const agileBoss=effectiveShieldWeapon(agileActor,shieldBoss);
  assert.equal(agileBoss.damageDie,4);
  assert.ok(agileBoss.traits.includes('agile'));
+ assert.deepEqual(collectShieldWeaponAdjustments(agileActor,shieldBoss),[
+  {sourceId:'feats:dFQj6gLrbQi7APiA',baseDieFaces:4,addTraits:['agile']}
+ ]);
+ assert.deepEqual(collectShieldWeaponAdjustments(agileActor,sword),[]);
+ assert.deepEqual(effectiveShieldWeapon(agileActor,{...shieldBoss,traits:['Agile']}).traits,['Agile']);
+ assert.deepEqual(shieldBoss.traits,[]);
+ assert.equal(shieldBoss.damageDie,6);
  const normalGrip=dispatchCombatAction(agileGrip.snapshot,fighterShieldGripRequest('normal','hero',false),agileGrip.snapshot.revision,geometry,{next:()=>0.5});
  assert.ok(normalGrip.route.route==='resolver'&&normalGrip.route.result.status==='completed');
  assert.equal(effectiveShieldWeapon(normalGrip.snapshot.state[0],shieldBoss).damageDie,6);
