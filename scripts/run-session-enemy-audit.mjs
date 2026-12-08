@@ -1,5 +1,5 @@
 // Bundle the real session graph (not a regex approximation), replacing artwork only.
-import {build} from 'esbuild';
+import {build} from './bundle.mjs';
 import {mkdtempSync,writeFileSync,rmSync,readdirSync,readFileSync} from 'node:fs';
 import {auditSessionEnemies} from './session-enemy-inventory.mjs';
 import {tmpdir} from 'node:os';
@@ -30,12 +30,34 @@ try{
     import {inspectCombatOwnedFeats} from './src/lib/rules/imports/runtimeModifiers';
     import {inspectImplicitClassFeatures} from './src/lib/rules/imports/ownedActorValues';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
+    import {initializeCombatants} from './src/lib/rules/combat/encounterInitialization';
+    import {probeCasterSpells} from './src/lib/rules/integration/spellGreenlight';
+    // Spell greenlight: project each party member onto a probe arena and
+    // execute every castable option through its native route.
+    const spellProbeArena={id:'spell-greenlight',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3},{x:0,y:4},{x:1,y:5}]};
+    const spellProbesFor=characters=>Object.fromEntries(initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId).map(c=>[c.sourceCharacterId,probeCasterSpells(c)]));
+    import {spawnEncounterEnemies} from './src/lib/rules/combat/encounterEnemies';
+    import {strikeGreenlightIssues} from './src/lib/rules/integration/strikeGreenlight';
+    // Automatic greenlight: each placed weapon from the real enemy spawn
+    // projection (both conditional-flag states) must pass the static native
+    // gates and settle real native Strikes through the resolver.
+    export const enemyStrikes=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
+      const enc=n.encounter,flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))],spawned=[];
+      for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),new Map(),'none',undefined,undefined,()=>10);
+      return enc.enemies.flatMap((e,idx)=>{
+        const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
+        return (e.weapons??[]).map((w,index)=>{
+          const owned=actor?.weapons.find(x=>x.id===w.id);
+          return {session:s.sessionNumber,nodeId,enemyId:e.id,index,issues:!actor?['Enemy not spawned']:!owned?['Weapon not projected']:strikeGreenlightIssues(actor,owned.id,enc)};
+        });
+      });
+    }));
     const campaign=createInitialCampaignState();
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
       const characters=defaultParty.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}return pc;});
-      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)]))};
+      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters)};
     }));
     `:''}
   `},
@@ -48,7 +70,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
- const {sessions,creatures,saves,parties}=await import(pathToFileURL(output).href);
+ const {sessions,creatures,saves,parties,enemyStrikes}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -68,11 +90,13 @@ try{
   const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   const manifest=JSON.parse(readFileSync(join(archiveDir,'manifest.json'),'utf8'));
   if(manifest.revision!==playerReport.archiveRevision)throw Error('Campaign census archive revision mismatch');
-  const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment']);
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources});
+  const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment','feats','class-features','ancestry-features']);
+  const integrability=JSON.parse(readFileSync(join(root,'src/data/compendium/integrability-scan.json'),'utf8'));
+  if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,integrability});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
  const dest=process.argv[2];
