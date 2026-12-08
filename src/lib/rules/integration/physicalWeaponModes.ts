@@ -63,7 +63,9 @@ export function spendPhysicalThrow(actor:Combatant,b:PhysicalThrowBinding,clock:
  if(!owned||!physicalModeReady(actor,b,owned.thrown)||physicalModeStockIssue(actor,b,clock))
   throw Error('No held source-owned physical weapon or stock');
  const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,physicalModeKey(b),policy(b),clock);
- const remaining=abilityResources.entries.find(e=>e.key===physicalModeKey(b))!.uses.length<b.quantity;
+ const entry=abilityResources?.entries.find(e=>e.key===physicalModeKey(b));
+ if(!entry)throw Error('Missing spent physical stock');
+ const remaining=entry.uses.length<b.quantity;
  // Explicit-grip stacks use loaded as remaining stock, not as a second hand.
  // Historical adapters still require their existing paid readiness action.
  const result={...actor,abilityResources,

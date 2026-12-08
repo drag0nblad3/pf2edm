@@ -23,8 +23,9 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
   const modes=sharedPhysicalWeaponModes(root,item,physicalStrikeCandidates(root,item),projected,{allowStack:pair.quantity>1});
   assert.ok(modes,parentId);
   const initialHands=pair.initialHands??0;
-  const extras=pair.extraItems??[],otherHeld=Object.fromEntries(extras.filter(i=>i.initialHands).map(i=>[i.profile.id,i.initialHands]));
-  const otherHands=Object.values(otherHeld).reduce((n,h)=>n+h,0);
+  const extras=pair.extraItems??[];
+  let otherHeld=Object.fromEntries(extras.filter(i=>i.initialHands).map(i=>[i.profile.id,i.initialHands]));
+  let otherHands=Object.values(otherHeld).reduce((n,h)=>n+h,0);
   if(standalone){
    const physical=root.items.filter(i=>i.type==='weapon'||i.type==='shield'||i.system?.equipped?.carryType==='held');
    assert.deepEqual(physical.map(i=>i.sourceId).sort(),[physicalId,...extras.map(i=>i.itemId)].sort());assert.equal(item.system.quantity,pair.quantity);
@@ -95,6 +96,14 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
   const draw=equipmentRequest('draw-mode:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:meleeId});
   assert.equal(allowed(meleeRequest),!!initialHands);assert.equal(allowed(thrownRequest),!!initialHands);
   assert.equal(allowed(equipmentRequest('alias-draw:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:thrownId})),false);
+  if(!initialHands&&otherHands===2){
+   assert.equal(allowed(draw),false);
+   const twoHand=extras.find(i=>i.initialHands===2);assert.ok(twoHand);
+   take(equipmentRequest('stow-before-stack:'+parentId,actor.id,'basic:stow',{kind:'weapon',weaponId:twoHand.profile.id}));
+   assert.equal(snapshot.state.find(a=>a.id===actor.id).actionsRemaining,2);
+   otherHeld={};otherHands=0;
+   snapshot={...snapshot,state:snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:3}:a)};
+  }
   if(!initialHands)take(draw);
   else assert.equal(allowed(draw),false);
   const owner=snapshot.state.find(a=>a.id===actor.id);assert.equal(owner.actionsRemaining,2+initialHands);assert.deepEqual(owner.heldWeaponHands,{...otherHeld,[meleeId]:1});
@@ -106,7 +115,8 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
   assert.equal(physicalModeReady(owner,binding,melee),true);assert.equal(physicalModeReady(owner,binding,thrown),true);
   for(const extra of extras){
    const id=extra.profile.id;
-   assert.equal(allowed(equipmentRequest('extra:'+parentId,actor.id,extra.initialHands?'basic:stow':'basic:draw',{kind:'weapon',weaponId:id})),true);
+   const held=!!owner.heldWeaponHands[id];
+   assert.equal(allowed(equipmentRequest('extra:'+parentId,actor.id,held?'basic:stow':'basic:draw',{kind:'weapon',weaponId:id})),held||owner.freeHands>=extra.hands);
    assert.equal(publishedPhysicalThrowBinding({...owner,weapons:owner.weapons.map(w=>w.id===id?{...w,attackBonus:w.attackBonus+1}:w)}),undefined);
   }
   assert.equal(physicalModeReady({...owner,heldWeaponHands:{}},binding,melee),false);
@@ -155,13 +165,13 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
     const next=snapshot.state.find(a=>a.id===actor.id);
     assert.equal(next.actionsRemaining,1);assert.equal(next.abilityResources.entries.find(e=>e.key===item.id).uses.length,n);
     assert.equal(next.weapons.find(w=>w.id===thrownId).loaded,n<pair.quantity);
-    assert.deepEqual(next.heldWeaponHands,{});assert.equal(publishedReloadHistoryIssue(snapshot,encounter,1),undefined);
+    assert.deepEqual(next.heldWeaponHands,otherHeld);assert.equal(publishedReloadHistoryIssue(snapshot,encounter,1),undefined);
     snapshot={...snapshot,state:snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:3,attacksThisTurn:0}:a)};
    }
    assert.equal(allowed({...draw,id:'exhausted:'+parentId}),false);
   }
   verified.push({parentId,physicalId,meleeId,thrownId});
  }
- assert.equal(verified.length,34);
+ assert.equal(verified.length,43);
  console.log('PUBLISHED_PHYSICAL_MODE_EXECUTION '+JSON.stringify(verified));
 }
