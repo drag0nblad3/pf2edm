@@ -51,7 +51,18 @@ const NOTE_COVERAGE=[
 ];
 export const noteCovered=(note,domains)=>typeof note==='string'&&NOTE_COVERAGE.some(([re,f])=>re.test(note)&&f(domains));
 
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyTurns, integrability}) {
+const abilityKey=name=>String(name??'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+/** Action item on the pinned Foundry creature with the same ability name. */
+export function foundryAction(root,name){
+  const key=abilityKey(name);
+  const item=arr(root?.items).find(x=>x.type==='action'&&abilityKey(x.name)===key)??arr(root?.items).find(x=>abilityKey(x.name)===key);
+  if(!item)return undefined;
+  const text=item.system?.description?.value??'';
+  const rules=arr(item.system?.rules).length>0,links=/@(Damage|Check|Template|UUID)\[/.test(text);
+  return {id:root.id+'/'+item.sourceId,name:item.name,readable:rules&&links?'rules-and-links':rules?'rules':links?'inline-links':'prose'};
+}
+
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyTurns, enemyArchive, integrability}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -211,9 +222,13 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           // Exact occurrence and save-source match, not merely a shared root or name.
           const q=root.requirements.find(q=>q.occurrence==='ability:'+i&&q.name===a.name&&q.status==='scoped-native-evidence'&&q.detail?.saveSourceId===a.publishedSaveSourceId&&a.publishedSaveSourceId);
           const variation=root.requirements.some(q=>q.domain==='placement-variation'&&q.detail?.placement===placement.placement&&q.occurrence.endsWith(':ability:'+i));
+          // Link the authored ability to the action item of its pinned Foundry
+          // creature, and classify how machine-readable that item is.
+          const action=enemyArchive&&enemy.compendiumId?foundryAction(enemyArchive.get(enemy.compendiumId),a.name):undefined;
+          const route=action?'foundry-action:'+action.readable+'-not-run':enemyArchive&&enemy.compendiumId?'foundry-action:unmatched':null;
           add(where,'ability','ability:'+i,a.name,a.publishedSaveSourceId??a.spell?.publishedSpellSourceId,
-            q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(variation?['placement-variation']:[])],
-            {abilityType:a.type,ruleSlug:a.ruleSlug??null,integrabilityRoot:enemy.compendiumId??null});
+            q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(route?[route]:[]),...(variation?['placement-variation']:[])],
+            {abilityType:a.type,ruleSlug:a.ruleSlug??null,integrabilityRoot:enemy.compendiumId??null,...(action?{foundryAction:{id:action.id,name:action.name,readable:action.readable}}:{})});
         }
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native

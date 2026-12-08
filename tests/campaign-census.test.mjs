@@ -151,6 +151,17 @@ test('whole enemies are greenlit by execution, not review flags',()=>{
  assert.throws(()=>buildCampaignCensus({...inputs,enemyTurns:enemyTurns.slice(0,1)}),/Missing enemy turn greenlight/);
 });
 
+test('enemy abilities link to the action item of their pinned Foundry creature',async()=>{
+ const {foundryAction}=await import('../scripts/campaign-census.mjs');
+ const root={id:'pack:dog',items:[{type:'action',sourceId:'a1',name:'Pack Attack',system:{rules:[{key:'FlatModifier'}],description:{value:'<p>extra damage</p>'}}},
+  {type:'action',sourceId:'a2',name:'Grab',system:{description:{value:'<p>@UUID[Compendium.pf2e.conditionitems.Item.Grabbed]</p>'}}},
+  {type:'action',sourceId:'a3',name:'Reactive Strike',system:{description:{value:'<p>prose</p>'}}}]};
+ assert.deepEqual(foundryAction(root,'Pack Attack'),{id:'pack:dog/a1',name:'Pack Attack',readable:'rules'});
+ assert.equal(foundryAction(root,'Grab').readable,'inline-links');
+ assert.equal(foundryAction(root,'Reactive Strike (Special)').readable,'prose');
+ assert.equal(foundryAction(root,'Howl'),undefined);
+});
+
 test('census delta lists turned-on occurrences and flags any automated occurrence turned off',async()=>{
  const {censusDelta}=await import('../scripts/campaign-census-delta.mjs');
  const entry=(id,status,blockers=[])=>({id,kind:'ability',name:'Jaws',session:1,status,blockers});
