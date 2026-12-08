@@ -1,0 +1,1769 @@
+{
+  "schemaVersion": 1,
+  "chapters": [
+    {
+      "regionId": "free-captains-cup",
+      "entryLevel": 3,
+      "climaxLevel": 4,
+      "status": "authored-planning-draft",
+      "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+      "arenaLayouts": [
+        {
+          "id": "tidewharf",
+          "width": 22,
+          "height": 14,
+          "feetPerSquare": 5,
+          "description": "Two long dock fingers flank a channel; freight provides cover and a shore route connects both.",
+          "terrainRects": [
+            {
+              "x1": 4,
+              "y1": 3,
+              "x2": 7,
+              "y2": 7,
+              "kind": "water"
+            },
+            {
+              "x1": 11,
+              "y1": 3,
+              "x2": 14,
+              "y2": 7,
+              "kind": "water"
+            },
+            {
+              "x1": 7,
+              "y1": 9,
+              "x2": 10,
+              "y2": 10,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              6,
+              5
+            ],
+            [
+              11,
+              10
+            ],
+            [
+              16,
+              5
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              19,
+              5
+            ],
+            [
+              19,
+              6
+            ],
+            [
+              19,
+              7
+            ],
+            [
+              19,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "dueling-decks",
+          "width": 24,
+          "height": 16,
+          "feetPerSquare": 5,
+          "description": "Two broad ship decks with a pair of gangplanks and a safe central raft; masts block line of sight.",
+          "terrainRects": [
+            {
+              "x1": 0,
+              "y1": 0,
+              "x2": 6,
+              "y2": 2,
+              "kind": "water"
+            },
+            {
+              "x1": 0,
+              "y1": 13,
+              "x2": 23,
+              "y2": 15,
+              "kind": "water"
+            },
+            {
+              "x1": 10,
+              "y1": 0,
+              "x2": 12,
+              "y2": 5,
+              "kind": "water"
+            },
+            {
+              "x1": 10,
+              "y1": 9,
+              "x2": 12,
+              "y2": 15,
+              "kind": "water"
+            },
+            {
+              "x1": 7,
+              "y1": 4,
+              "x2": 7,
+              "y2": 5,
+              "kind": "wall"
+            },
+            {
+              "x1": 16,
+              "y1": 10,
+              "x2": 16,
+              "y2": 11,
+              "kind": "wall"
+            }
+          ],
+          "markers": [
+            [
+              3,
+              7
+            ],
+            [
+              20,
+              7
+            ],
+            [
+              11,
+              7
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              21,
+              5
+            ],
+            [
+              21,
+              6
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              21,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "reef-ring",
+          "width": 24,
+          "height": 18,
+          "feetPerSquare": 5,
+          "description": "Shallow reef, dry perimeter and a central platform; water routes and shoreline must be distinguished.",
+          "terrainRects": [
+            {
+              "x1": 6,
+              "y1": 3,
+              "x2": 17,
+              "y2": 14,
+              "kind": "water"
+            },
+            {
+              "x1": 10,
+              "y1": 7,
+              "x2": 13,
+              "y2": 10,
+              "kind": "platform"
+            },
+            {
+              "x1": 3,
+              "y1": 6,
+              "x2": 4,
+              "y2": 8,
+              "kind": "cover"
+            },
+            {
+              "x1": 19,
+              "y1": 9,
+              "x2": 20,
+              "y2": 11,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              11,
+              8
+            ],
+            [
+              4,
+              13
+            ],
+            [
+              19,
+              4
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              21,
+              5
+            ],
+            [
+              21,
+              6
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              21,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        }
+      ],
+      "regionalTeams": [
+        {
+          "id": "brass-buccaneers",
+          "name": "The Brass Buccaneers",
+          "tactics": "boarding and disruption",
+          "introducedAt": 3,
+          "homeRegionId": "free-captains-cup",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "saltwatch-four",
+          "name": "The Saltwatch Four",
+          "tactics": "crossbow crossfire",
+          "introducedAt": 3,
+          "homeRegionId": "free-captains-cup",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "reef-runners",
+          "name": "The Reef Runners",
+          "tactics": "water mobility",
+          "introducedAt": 3,
+          "homeRegionId": "free-captains-cup",
+          "rosterStatus": "unbuilt"
+        }
+      ],
+      "matches": [
+        {
+          "id": "dockside-derby",
+          "partyLevel": 3,
+          "arenaId": "tidewharf",
+          "phase": "entry",
+          "format": "elimination",
+          "opponent": "published-creatures",
+          "brief": "Dockside sparring on dry planks; use existing nonlethal options.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-npc-core:55Hb1FTqRGtoGuJt",
+              "sourceName": "Pirate",
+              "level": 2,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-npc-core:Wv4jaiD6X8negvH2",
+              "sourceName": "Dockhand",
+              "level": 0,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 45,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "boarding-action",
+          "partyLevel": 3,
+          "arenaId": "dueling-decks",
+          "phase": "entry",
+          "format": "capture-flag",
+          "opponent": "local",
+          "brief": "Return enemy flag to own base; two gangplanks avoid a single forced-movement bottleneck.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "cargo-raid",
+          "partyLevel": 3,
+          "arenaId": "tidewharf",
+          "phase": "entry",
+          "format": "relic-scramble",
+          "opponent": "local",
+          "brief": "Five sealed cargo tokens, three needed; no bulk substitution for scoring.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 1,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 1,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "captains-challenge",
+          "partyLevel": 4,
+          "arenaId": "dueling-decks",
+          "phase": "group",
+          "format": "capture-flag",
+          "opponent": "gilded-corsairs",
+          "brief": "Flags at opposing deck ends; mobile objective runners challenge the party.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 2,
+              "rivalId": "maris-voss",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 2,
+              "rivalId": "ren-tide",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 2,
+              "rivalId": "nalu-wave",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 2,
+              "rivalId": "fenn-gold",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "something-in-water",
+          "partyLevel": 4,
+          "arenaId": "reef-ring",
+          "phase": "exhibition",
+          "format": "monster-hunt",
+          "opponent": "published-creatures",
+          "brief": "Independent creature exhibition, no competing team on the board; publish aquatic access requirements.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-monster-core:uNNOQFvuMq8ZsQkn",
+              "sourceName": "Great White Shark",
+              "level": 4,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-monster-core:uNNOQFvuMq8ZsQkn",
+              "sourceName": "Great White Shark",
+              "level": 4,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": true,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "high-ground",
+          "partyLevel": 4,
+          "arenaId": "tidewharf",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "long-hunt",
+          "brief": "Archer cover separated by side channels; dry flanking route remains open.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 2,
+              "rivalId": "elan-thorn",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 2,
+              "rivalId": "mira-reed",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 2,
+              "rivalId": "sable-fox",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 2,
+              "rivalId": "tavin-flint",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "admiralty-final",
+          "partyLevel": 4,
+          "arenaId": "dueling-decks",
+          "phase": "final",
+          "format": "elimination",
+          "opponent": "seeded",
+          "brief": "Standard elimination; no water-only required path.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 3,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 120,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        }
+      ],
+      "progression": {
+        "milestone": "Resolve three entry appearances regardless of outcomes; advance to climax level once",
+        "groupPolicy": "introductory eight-team event; two groups of four; top two advance",
+        "exit": "Complete scheduled knockout or placement route; award one placement, advance once to next region even on defeat",
+        "exhibitions": "Optional, no duplicate rewards; do not gate level advancement on success"
+      }
+    },
+    {
+      "regionId": "golden-gauntlet",
+      "entryLevel": 5,
+      "climaxLevel": 6,
+      "status": "authored-planning-draft",
+      "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+      "arenaLayouts": [
+        {
+          "id": "sun-market",
+          "width": 22,
+          "height": 16,
+          "feetPerSquare": 5,
+          "description": "Sandstone stalls around three broad lanes; shade columns and low market walls.",
+          "terrainRects": [
+            {
+              "x1": 6,
+              "y1": 2,
+              "x2": 6,
+              "y2": 5,
+              "kind": "wall"
+            },
+            {
+              "x1": 15,
+              "y1": 10,
+              "x2": 15,
+              "y2": 13,
+              "kind": "wall"
+            },
+            {
+              "x1": 8,
+              "y1": 7,
+              "x2": 10,
+              "y2": 7,
+              "kind": "cover"
+            },
+            {
+              "x1": 12,
+              "y1": 8,
+              "x2": 14,
+              "y2": 8,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              5,
+              8
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              11,
+              11
+            ],
+            [
+              17,
+              7
+            ],
+            [
+              11,
+              8
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              19,
+              5
+            ],
+            [
+              19,
+              6
+            ],
+            [
+              19,
+              7
+            ],
+            [
+              19,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "beast-court",
+          "width": 26,
+          "height": 18,
+          "feetPerSquare": 5,
+          "description": "Broad sand bowl with side refuges and porous columns; creature footprint clearance.",
+          "terrainRects": [
+            {
+              "x1": 5,
+              "y1": 4,
+              "x2": 6,
+              "y2": 5,
+              "kind": "wall"
+            },
+            {
+              "x1": 19,
+              "y1": 12,
+              "x2": 20,
+              "y2": 13,
+              "kind": "wall"
+            },
+            {
+              "x1": 9,
+              "y1": 3,
+              "x2": 11,
+              "y2": 4,
+              "kind": "difficult"
+            },
+            {
+              "x1": 14,
+              "y1": 13,
+              "x2": 16,
+              "y2": 14,
+              "kind": "difficult"
+            }
+          ],
+          "markers": [
+            [
+              13,
+              9
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              23,
+              5
+            ],
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              7
+            ],
+            [
+              23,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "golden-ring",
+          "width": 24,
+          "height": 18,
+          "feetPerSquare": 5,
+          "description": "Octagonal-feeling ring with two raised dais lanes, central open ground and corner cover.",
+          "terrainRects": [
+            {
+              "x1": 7,
+              "y1": 3,
+              "x2": 9,
+              "y2": 5,
+              "kind": "platform"
+            },
+            {
+              "x1": 14,
+              "y1": 12,
+              "x2": 16,
+              "y2": 14,
+              "kind": "platform"
+            },
+            {
+              "x1": 5,
+              "y1": 8,
+              "x2": 6,
+              "y2": 9,
+              "kind": "cover"
+            },
+            {
+              "x1": 17,
+              "y1": 8,
+              "x2": 18,
+              "y2": 9,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              12,
+              9
+            ],
+            [
+              8,
+              4
+            ],
+            [
+              15,
+              13
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              21,
+              5
+            ],
+            [
+              21,
+              6
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              21,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        }
+      ],
+      "regionalTeams": [
+        {
+          "id": "saffron-lances",
+          "name": "The Saffron Lances",
+          "tactics": "reach and flanking",
+          "introducedAt": 5,
+          "homeRegionId": "golden-gauntlet",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "coinbound-four",
+          "name": "The Coinbound Four",
+          "tactics": "equipment and endurance",
+          "introducedAt": 5,
+          "homeRegionId": "golden-gauntlet",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "glass-jackals",
+          "name": "The Glass Jackals",
+          "tactics": "mobility and deception",
+          "introducedAt": 5,
+          "homeRegionId": "golden-gauntlet",
+          "rosterStatus": "unbuilt"
+        }
+      ],
+      "matches": [
+        {
+          "id": "merchants-purse",
+          "partyLevel": 5,
+          "arenaId": "sun-market",
+          "phase": "entry",
+          "format": "relic-scramble",
+          "opponent": "local",
+          "brief": "Five relics behind stalls; adjacent pickup and own-base deposit.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 3,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 3,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "arena-of-beasts",
+          "partyLevel": 5,
+          "arenaId": "beast-court",
+          "phase": "entry",
+          "format": "monster-hunt",
+          "opponent": "published-creatures",
+          "brief": "Ranged tail pressure and a ground threat; adjudicate flight and poison.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-monster-core:k89Kw65a4Ip2ZSGA",
+              "sourceName": "Manticore (Scorpion Tail)",
+              "level": 6,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-monster-core:BWm17BRQYGMLqtNe",
+              "sourceName": "Giant Scorpion",
+              "level": 3,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "spellbreakers",
+          "partyLevel": 5,
+          "arenaId": "golden-ring",
+          "phase": "entry",
+          "format": "elimination",
+          "opponent": "arcane-assembly",
+          "brief": "Pillars break lines of effect and both side routes allow caster pressure.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 3,
+              "rivalId": "orren-quill",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 3,
+              "rivalId": "lysa-ink",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 3,
+              "rivalId": "soren-glass",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 3,
+              "rivalId": "vey-rune",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "patrons-challenge",
+          "partyLevel": 6,
+          "arenaId": "sun-market",
+          "phase": "exhibition",
+          "format": "elimination",
+          "opponent": "local",
+          "brief": "Sponsor low-threat appearance; no contract-required victory.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 4,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 4,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 60,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": true,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "long-afternoon",
+          "partyLevel": 6,
+          "arenaId": "golden-ring",
+          "phase": "group",
+          "format": "gauntlet",
+          "opponent": "seeded",
+          "brief": "Two sequential low-threat bouts with a 10-minute recovery window; separate resources and receipts.",
+          "slots": [],
+          "stages": [
+            {
+              "stageId": "stage-1",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-2",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            },
+            {
+              "stageId": "stage-2",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-2",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            }
+          ],
+          "xpBudget": 60,
+          "budgetMeaning": "maximum simultaneous stage XP; total not simultaneous",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "10 minutes between stages; no implicit restoration"
+        },
+        {
+          "id": "dawn-versus-dusk",
+          "partyLevel": 6,
+          "arenaId": "beast-court",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "dawn-company",
+          "brief": "Open ring with separated cover; avoid single choke-point stalemates.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 4,
+              "rivalId": "celia-dawn",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 4,
+              "rivalId": "aeron-lumen",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 4,
+              "rivalId": "jin-sun",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 4,
+              "rivalId": "tess-hymn",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "golden-final",
+          "partyLevel": 6,
+          "arenaId": "golden-ring",
+          "phase": "final",
+          "format": "elimination",
+          "opponent": "seeded",
+          "brief": "Severe final, ordinary elimination.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 5,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 5,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 120,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        }
+      ],
+      "progression": {
+        "milestone": "Resolve three entry appearances regardless of outcomes; advance to climax level once",
+        "groupPolicy": "16 teams, four groups of four; top two advance; use group-format fixtures as authored map/format templates for scheduled rivals; explicit variant selection, never replay for rewards",
+        "exit": "Complete scheduled knockout or placement route; award one placement, advance once to next region even on defeat",
+        "exhibitions": "Optional, no duplicate rewards; do not gate level advancement on success"
+      }
+    },
+    {
+      "regionId": "crowns-challenge",
+      "entryLevel": 7,
+      "climaxLevel": 8,
+      "status": "authored-planning-draft",
+      "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+      "arenaLayouts": [
+        {
+          "id": "royal-lists",
+          "width": 22,
+          "height": 16,
+          "feetPerSquare": 5,
+          "description": "Paired lanes with removable center divider; team phase opens both routes.",
+          "terrainRects": [
+            {
+              "x1": 10,
+              "y1": 1,
+              "x2": 11,
+              "y2": 5,
+              "kind": "wall"
+            },
+            {
+              "x1": 10,
+              "y1": 10,
+              "x2": 11,
+              "y2": 14,
+              "kind": "wall"
+            },
+            {
+              "x1": 5,
+              "y1": 7,
+              "x2": 6,
+              "y2": 8,
+              "kind": "cover"
+            },
+            {
+              "x1": 15,
+              "y1": 7,
+              "x2": 16,
+              "y2": 8,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              5,
+              4
+            ],
+            [
+              16,
+              11
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              19,
+              5
+            ],
+            [
+              19,
+              6
+            ],
+            [
+              19,
+              7
+            ],
+            [
+              19,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "crown-court",
+          "width": 24,
+          "height": 18,
+          "feetPerSquare": 5,
+          "description": "Three standards in a formal courtyard; low partitions flank the central avenue.",
+          "terrainRects": [
+            {
+              "x1": 7,
+              "y1": 2,
+              "x2": 7,
+              "y2": 6,
+              "kind": "wall"
+            },
+            {
+              "x1": 16,
+              "y1": 11,
+              "x2": 16,
+              "y2": 15,
+              "kind": "wall"
+            },
+            {
+              "x1": 8,
+              "y1": 8,
+              "x2": 9,
+              "y2": 9,
+              "kind": "cover"
+            },
+            {
+              "x1": 14,
+              "y1": 8,
+              "x2": 15,
+              "y2": 9,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              12,
+              3
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              12,
+              14
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              21,
+              5
+            ],
+            [
+              21,
+              6
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              21,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "hunting-park",
+          "width": 26,
+          "height": 20,
+          "feetPerSquare": 5,
+          "description": "Wooded enclosure and ruined gate; large movement corridors, wooded difficult terrain.",
+          "terrainRects": [
+            {
+              "x1": 5,
+              "y1": 3,
+              "x2": 8,
+              "y2": 5,
+              "kind": "difficult"
+            },
+            {
+              "x1": 18,
+              "y1": 14,
+              "x2": 21,
+              "y2": 16,
+              "kind": "difficult"
+            },
+            {
+              "x1": 10,
+              "y1": 8,
+              "x2": 10,
+              "y2": 11,
+              "kind": "wall"
+            },
+            {
+              "x1": 15,
+              "y1": 8,
+              "x2": 15,
+              "y2": 11,
+              "kind": "wall"
+            }
+          ],
+          "markers": [
+            [
+              4,
+              10
+            ],
+            [
+              13,
+              10
+            ],
+            [
+              22,
+              10
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              23,
+              5
+            ],
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              7
+            ],
+            [
+              23,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        }
+      ],
+      "regionalTeams": [
+        {
+          "id": "garnet-lancers",
+          "name": "The Garnet Lancers",
+          "tactics": "disciplined reach",
+          "introducedAt": 7,
+          "homeRegionId": "crowns-challenge",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "laurel-guard",
+          "name": "The Laurel Guard",
+          "tactics": "shield formations",
+          "introducedAt": 7,
+          "homeRegionId": "crowns-challenge",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "velvet-blades",
+          "name": "The Velvet Blades",
+          "tactics": "dueling and feints",
+          "introducedAt": 7,
+          "homeRegionId": "crowns-challenge",
+          "rosterStatus": "unbuilt"
+        }
+      ],
+      "matches": [
+        {
+          "id": "blades",
+          "partyLevel": 7,
+          "arenaId": "royal-lists",
+          "phase": "entry",
+          "format": "relay-duels",
+          "opponent": "local",
+          "brief": "Two paired relay bouts, then team elimination; each paired bout independently budgeted for two PCs.",
+          "slots": [],
+          "stages": [
+            {
+              "stageId": "pair-a",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-2",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "stageId": "pair-b",
+              "partySize": 2,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-2",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 40
+            },
+            {
+              "stageId": "team-finale",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-2",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-3",
+                  "level": 5,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-4",
+                  "level": 5,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 80
+            }
+          ],
+          "xpBudget": 80,
+          "budgetMeaning": "maximum simultaneous stage XP; total not simultaneous",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "10 minutes between stages; no implicit restoration"
+        },
+        {
+          "id": "break-formation",
+          "partyLevel": 7,
+          "arenaId": "crown-court",
+          "phase": "entry",
+          "format": "territory",
+          "opponent": "iron-wall",
+          "brief": "Three spread standards; separation is more valuable than attacking the shield line.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 5,
+              "rivalId": "borin-ironmantle",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 5,
+              "rivalId": "alessa-vane",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 5,
+              "rivalId": "hedra-stonevoice",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 5,
+              "rivalId": "korr-deepdelver",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "royal-hunt",
+          "partyLevel": 7,
+          "arenaId": "hunting-park",
+          "phase": "entry",
+          "format": "monster-hunt",
+          "opponent": "published-creatures",
+          "brief": "Royal hunt exhibition uses a released beast and training construct; no third competitive faction.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-monster-core:bVn0EUj4xrOWjtna",
+              "sourceName": "Chimera",
+              "level": 8,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
+              "sourceName": "Clockwork Soldier",
+              "level": 6,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 90,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "kings-escort",
+          "partyLevel": 8,
+          "arenaId": "hunting-park",
+          "phase": "group",
+          "format": "escort",
+          "opponent": "local",
+          "brief": "Mirrored escort: each side moves its own protected official to the far gate; first safe delivery wins.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 6,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 6,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "mechanical-marvels",
+          "partyLevel": 8,
+          "arenaId": "crown-court",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "clockwork-collective",
+          "brief": "Cover and open lanes; budget any separately acting constructs explicitly.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 6,
+              "rivalId": "otto-rivet",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 6,
+              "rivalId": "greta-lock",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 6,
+              "rivalId": "bex-spark",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 6,
+              "rivalId": "klem-gear",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "behind-banners",
+          "partyLevel": 8,
+          "arenaId": "royal-lists",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "unseen-hand",
+          "brief": "Moderate dim-light match; ordinary detection and line of sight.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 6,
+              "rivalId": "shade-merrow",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 6,
+              "rivalId": "ira-clue",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 6,
+              "rivalId": "moth-veil",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 6,
+              "rivalId": "nyra-dusk",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "crown-final",
+          "partyLevel": 8,
+          "arenaId": "crown-court",
+          "phase": "final",
+          "format": "elimination",
+          "opponent": "seeded",
+          "brief": "Formal final without extra hazards.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 7,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 120,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        }
+      ],
+      "progression": {
+        "milestone": "Resolve three entry appearances regardless of outcomes; advance to climax level once",
+        "groupPolicy": "16 teams, four groups of four; top two advance; use group-format fixtures as authored map/format templates for scheduled rivals; explicit variant selection, never replay for rewards",
+        "exit": "Complete scheduled knockout or placement route; award one placement, advance once to next region even on defeat",
+        "exhibitions": "Optional, no duplicate rewards; do not gate level advancement on success"
+      }
+    }
+  ]
+}
