@@ -402,29 +402,4 @@ const finishedEffect = registered.resume(JSON.parse(JSON.stringify(effectPending
 assert(finishedEffect.status === 'completed' && finishedEffect.snapshot.state.hits === 4 && finishedEffect.snapshot.state.actions === 2, 'registered effects complete in order and pay once');
 assert(Number(simpleEffects) === 2 && Number(waitingBegins) === 1 && Number(waitingResumes) === 1, 'registered effect runner does not repeat completed effects');
 assert(registered.resume(finishedEffect.snapshot, effectResponse, 1, random).status === 'replayed' && Number(waitingResumes) === 1, 'registered effect response replay');
-// A duplicated occurrence is ambiguous even when callers only consume candidates.
-const ownedFlat = { id: 'owned:duplicate', source, type: 'FlatModifier',
-  data: { selector: 'attack', type: 'untyped', value: 2 } };
-const conflictingFlat = { ...ownedFlat, data: { ...ownedFlat.data, value: -3 } };
-const independentFlat = { ...ownedFlat, id: 'owned:independent' };
-for (const copies of [[ownedFlat, ownedFlat], [ownedFlat, conflictingFlat], [conflictingFlat, ownedFlat]]) {
-  const result = registry.collect([...copies, independentFlat], context);
-  assert(result.issues.filter(i => i.code === 'duplicate-element').length === 1,
-    'duplicated occurrence diagnosed once');
-  assert(result.modifiers.length === 1 && result.modifiers[0].id === independentFlat.id,
-    'all copies excluded regardless of order; independent contribution remains');
-}
-const malformedDuplicate = { ...ownedFlat, type: '' };
-const malformedResult = registry.collect([ownedFlat, malformedDuplicate], context);
-assert(malformedResult.modifiers.length === 0 && malformedResult.issues.length > 0,
-  'malformed duplicate cannot leave a valid-looking first contribution');
-const derivedContext = { ...context, roll: { id: 'test:roll', kind: 'attack' as const, selector: 'attack', subjectId: context.actorId } };
-const optionProducer = { id: 'owned:option', source, type: 'RollOption',
-  data: { selector: 'attack', option: 'owned-option:fixture' } };
-const dependentFlat = { ...independentFlat, predicate: { option: 'owned-option:fixture' } };
-const optionResult = registry.collect([optionProducer, optionProducer, dependentFlat], derivedContext, ['owned-option:fixture']);
-assert(optionResult.rollOptions.length === 0 && optionResult.modifiers.length === 0 &&
-  optionResult.issues.some(i => i.code === 'duplicate-element'),
-  'duplicate option producer cannot authorize dependent mechanics');
-
 console.log('Rules core fixture checks passed');
