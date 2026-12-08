@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "1dfb206483d4b6ce28181030d0463a7b5e367ac8",
+  "sourceCommit": "f547b87a05d7966ddcf36230aadc4122d68a0adf",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "scope": "Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.",
   "summary": {
@@ -69961,7 +69961,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0be6f41d5dbc6e6c7c3a2949f8ab8f3ef518df4849edfe1366697414bf5a2a11",
         "direct": "65892972d9b95abaf4e37ff706ffa6e9563d87ddd6052390dc857c078dfa02be",
@@ -113381,7 +113381,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "37b4d4150fcfe9e4579564c793f5d5e8988e21c0448565d32a9937e3bc2fdafc",
         "direct": "e2dcfde134891c22da8baa529001c972bfb2f70b0d7e20a458083dc89a81b3d6",
@@ -164637,16 +164637,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
+    "sharedFingerprint": "3d7650ce000d6fc75ff85f43e33618bd9d6e3e235fa5a606601e37f29d1bac51",
     "counts": {
       "never": 1001,
-      "stale": 3606,
-      "fresh": 2
+      "stale": 3608
     },
     "outcomes": {
       "never": 1001,
-      "stale": 3606,
-      "scoped-pass-needs-case": 2
+      "stale": 3608
     },
     "byScope": {
       "archive": {
@@ -164655,15 +164653,11 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3524,
-        "scoped-pass-needs-case": 2
+        "stale": 3526
       }
     },
-    "selected": 2,
-    "suites": [
-      "tests/player-verification/grasping-reach.test.ts",
-      "tests/player-verification/titan-slinger.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
