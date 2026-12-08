@@ -5,7 +5,7 @@ import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {publishedManeuverWeapon} from '../src/lib/rules/integration/publishedManeuverSources.ts';
-import {monsterGrabRequest,improvedGrabRequest} from '../src/lib/rules/integration/monsterGrab.ts';
+import {monsterGrabRequest,improvedGrabRequest,holdModifiersCheckpointIssue} from '../src/lib/rules/integration/monsterGrab.ts';
 import {wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals.ts';
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions.ts';
 import {strikeFixtureTargetPosition} from '../scripts/primitive-strike-gameplay-sweep.ts';
@@ -64,6 +64,7 @@ for(const p of catalog.records){
  const condition=victim.conditions.find(c=>p.effect!=='knockdown'?c.name==='Grabbed'||c.name==='Restrained':c.name==='Prone');
  assert.ok(condition,JSON.stringify(victim.conditions));if(p.effect!=='knockdown'){assert.equal(condition.sourceId,actor.id);assert.equal(condition.durationRounds,2);}
  assert.equal(rider.snapshot.receipts.at(-1).changes.filter(c=>c.type===STRIKE_FOLLOWUP).length,1);
+ if(p.parentId==='pathfinder-monster-core:6EgJNAJss45TQqpa')assert.equal(condition.holdingWeaponId,p.weaponId);
  assert.deepEqual(dispatchCombatAction(rider.snapshot,request,hit.snapshot.revision,geometry,{next:()=>{throw Error('Unexpected replay RNG')}}).snapshot,rider.snapshot);
  if(p.effect==='improved-grab'){
   const fabricated={...hit.snapshot,receipts:[]};
@@ -92,4 +93,31 @@ for(const p of catalog.records){
 assert.ok(counts.grab>=5,JSON.stringify({counts,rejections}));
 assert.ok(counts.knockdown>=2,JSON.stringify({counts,rejections}));
 assert.equal(counts['improved-grab'],3,JSON.stringify({counts,rejections}));
+// Real distinct Fangs and Claw ownership; the fixture advances only the
+// action budget between turns, retaining both native hold receipts.
+{
+ const parentId='pathfinder-monster-core:6EgJNAJss45TQqpa',enemy=instantiateCreature({compendiumId:parentId,id:'dual-grab',spawnX:1,spawnY:1});
+ const encounter={id:'dual-grab',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:24,gridHeight:24,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
+ const actors=initializeCombatants([sheet],encounter,[]),raw=actors.find(a=>a.sourceEnemyId==='dual-grab'),pc=actors.find(a=>a.side==='pc');
+ const a={...raw,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const fangs=a.weapons.find(w=>w.id==='hook1XGZNlxXtjvJ'),claw=a.weapons.find(w=>w.id==='nbVDArIMsO5ljcOd');
+ const t={...pc,...strikeFixtureTargetPosition(a,fangs),zFt:0,reactionAvailable:false,currentHp:200,maxHp:200,saves:{...pc.saves,fortitude:0}};
+ const u={...t,id:'second-grab-target',x:t.x,y:t.y+1};
+ const tileMap=new Map(),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id}};
+ let s=initialCombatantSnapshot([a,t,u]);
+ const take=r=>{const result=dispatchCombatAction(s,r,s.revision,g,{next:()=>0.99});assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));s=result.snapshot;};
+ take(strikeRequest('fang-hit',a.id,t.id,fangs.id));take(monsterGrabRequest('fang-hold',a.id,t.id));
+ const blocked=previewBasicAction(s,strikeRequest('occupied-fang',a.id,u.id,fangs.id),g);
+ assert.equal(blocked.result.allowed,false);
+ s={...s,state:s.state.map(v=>v.id===a.id?{...v,actionsRemaining:3,attacksThisTurn:0}:v)};
+ g.strike.round=2;
+ take(strikeRequest('claw-hit',a.id,u.id,claw.id));take(monsterGrabRequest('claw-hold',a.id,u.id));
+ const heldBy=id=>s.state.find(v=>v.id===id).conditions.find(c=>c.sourceId===a.id&&['Grabbed','Restrained'].includes(c.name));
+ assert.equal(heldBy(t.id).holdingWeaponId,fangs.id);assert.equal(heldBy(u.id).holdingWeaponId,claw.id);
+ assert.equal(holdModifiersCheckpointIssue(s.state),undefined);
+ const forged=s.state.map(v=>v.id===u.id?{...v,conditions:v.conditions.map(c=>c===heldBy(u.id)?{...c,holdingWeaponId:fangs.id}:c)}:v);
+ assert.ok(holdModifiersCheckpointIssue(forged));
+ take(monsterGrabRequest('renew-claw',a.id,u.id));
+ assert.equal(heldBy(u.id).holdingWeaponId,claw.id);assert.equal(heldBy(t.id).holdingWeaponId,fangs.id);
+}
 console.log('PUBLISHED_MANEUVER_EXECUTION '+JSON.stringify({counts,expanded,tinyJourneys,rejections}));

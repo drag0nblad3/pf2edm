@@ -3,7 +3,7 @@ import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {MONSTER_GRAB,monsterGrabDefinition,improvedGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers} from './monsterGrab';
+import {MONSTER_GRAB,monsterGrabDefinition,improvedGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers,reviewedHoldWeapon,canAllocateReviewedHold,hasReviewedMultipleGrabLimbs} from './monsterGrab';
 import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
 import {STRIKE_FOLLOWUP,IMPROVED_GRAB,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
 import {publishedManeuverWeapon} from './publishedManeuverSources';
@@ -49,9 +49,9 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
     creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||!withinCreatureReach(a,t,meleeReachFt(a,w)))throw Error('Invalid strike followup receipt');
  if(b.definition.id===IMPROVED_GRAB&&d.renew||b.definition.id===MONSTER_GRAB&&!d.renew&&publishedManeuverWeapon(a,w,'improved-grab'))throw Error('Wrong initial or renewal followup cost');
  const p=b.policy,holds=t.conditions.filter(c=>c.name==='Grabbed'||c.name==='Restrained'),old=holds.find(c=>c.sourceId===a.id);
- if(d.renew?(!p.renewHold||!old||holds.length!==1||d.degree!=='success'||old.expiresOnId!==a.id||old.expiresAt!=='end'||![1,2].includes(old.durationRounds??0)):
+ if(d.renew?(!p.renewHold||!old||reviewedHoldWeapon(a,old)?.id!==w.id||holds.length!==1||d.degree!=='success'||old.expiresOnId!==a.id||old.expiresAt!=='end'||![1,2].includes(old.durationRounds??0)):
     a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit?.weaponId!==w.id||p.renewHold&&holds.length>0)throw Error('Stale strike followup');
- if(p.renewHold&&(state.some(c=>c.id!==t.id&&c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===a.id))||
+ if(p.renewHold&&(!canAllocateReviewedHold(state,a,t,w)||
     explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))||
     !p.renewHold&&explicitConditionImmunity(t,{name:'Prone'}))throw Error('Ineligible strike followup target');
  const damageRequired=d.degree==='criticalSuccess'&&p.criticalDamageDie>0;
@@ -65,7 +65,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
    if(name!=='Grabbed'&&name!=='Restrained')throw Error('Invalid hold outcome');
    const grants=old?validatedHoldModifiers(a,t,old):[];
    if(!grants)throw Error('Invalid renewed hold grants');
-   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
+   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),...(hasReviewedMultipleGrabLimbs(a)?{holdingWeaponId:w.id}:{}),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
    return {...c,conditions:[...c.conditions.filter(v=>v!==old),condition]};
   }
   return {...c,conditions:addOrUpdateCondition(c.conditions,{name:outcome})};
