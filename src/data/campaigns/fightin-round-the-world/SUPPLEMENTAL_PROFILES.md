@@ -1,0 +1,9 @@
+# Supplemental level 10–19 roster profiles
+
+324 new fixed-level original NPC baselines, including 216 limited spellcasters, with four variants per 81 role/level requirements. Combined with the previous 24 martial profiles, 348 reusable original baselines. Explicit campaign-local records, not runtime-generated scaling. Martial variants reuse prior tactical designs with independent level benchmarks. Guard, healer, support, control, arcane, nature and spellblade variants have authored priorities, different defenses, weapon traits and, where appropriate, bounded source-linked prepared spells. No automatic class features, spellstrike, focus spells, runes or extra loot. No damaging spells selected in the new lists; harmful control, walls and flight still require referee and native engine review. Tech/summoner and levels outside 10–19 deliberately excluded this pass. Defense and attack benchmarks cross-checked against the GM Core tables at https://www.pathfinder-gm.com/bestiary/level/14/ (and corresponding pages 10–19); spell DC/rank guidance https://pathfinder2.dragonlash.com/rules/gamemastery-guide/tools/building-creatures/spells/. Skill values provisional and not independently certified.
+
+## Synthetic audit
+
+600 careers, 20,440 ranked later encounters. 17,924 complete candidate sets, 21,689 custom seats (12,915 newly covered), 55,678 published NPC candidates preserved. 4,393 seats still lack a candidate. Candidate completeness is not verified full NPC mechanics or balance. The exact modules and content were evaluated in the isolated JS authoring runtime; the committed node:test wrapper has not been run in repository CI. The shared engine, selectors and main remain unchanged.
+
+Remaining weighted gaps in supplemental-profile-audit.json include tech/summon, lower-level gaps and NPC level 20. Prioritize real tech and summoning mechanics rather than pretend a generic caster has an eidolon or an alchemist has bombs.

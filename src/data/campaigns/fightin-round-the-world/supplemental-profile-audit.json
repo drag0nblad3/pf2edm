@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "status": "offline-proxy-coverage-only",
+  "seasons": 600,
+  "matches": 20440,
+  "publishedSeats": 55678,
+  "customSeats": 21689,
+  "fullCandidateMatches": 17924,
+  "byPartyLevel": {
+    "4": {
+      "matches": 2264,
+      "publishedSeats": 9056,
+      "customSeats": 0,
+      "fullCandidateMatches": 2264
+    },
+    "6": {
+      "matches": 2487,
+      "publishedSeats": 9807,
+      "customSeats": 0,
+      "fullCandidateMatches": 2348
+    },
+    "8": {
+      "matches": 2474,
+      "publishedSeats": 9729,
+      "customSeats": 0,
+      "fullCandidateMatches": 2343
+    },
+    "10": {
+      "matches": 2443,
+      "publishedSeats": 8964,
+      "customSeats": 0,
+      "fullCandidateMatches": 1833
+    },
+    "12": {
+      "matches": 2385,
+      "publishedSeats": 7431,
+      "customSeats": 1058,
+      "fullCandidateMatches": 1835
+    },
+    "14": {
+      "matches": 2410,
+      "publishedSeats": 6012,
+      "customSeats": 2950,
+      "fullCandidateMatches": 2096
+    },
+    "16": {
+      "matches": 2415,
+      "publishedSeats": 2077,
+      "customSeats": 7259,
+      "fullCandidateMatches": 2190
+    },
+    "18": {
+      "matches": 2372,
+      "publishedSeats": 1438,
+      "customSeats": 7379,
+      "fullCandidateMatches": 2071
+    },
+    "19": {
+      "matches": 630,
+      "publishedSeats": 764,
+      "customSeats": 1617,
+      "fullCandidateMatches": 562
+    },
+    "20": {
+      "matches": 560,
+      "publishedSeats": 400,
+      "customSeats": 1426,
+      "fullCandidateMatches": 382
+    }
+  },
+  "remainingGaps": {
+    "10/tech": 1016,
+    "16/tech": 540,
+    "8/arcane": 134,
+    "8/spellblade": 134,
+    "12/tech": 560,
+    "17/tech": 128,
+    "8/heal": 274,
+    "8/summon": 87,
+    "14/tech": 213,
+    "4/heal": 125,
+    "12/summon": 97,
+    "16/summon": 109,
+    "14/summon": 81,
+    "17/summon": 33,
+    "6/spellblade": 109,
+    "18/tech": 96,
+    "18/summon": 28,
+    "20/front": 62,
+    "20/guard": 27,
+    "9/front": 36,
+    "20/arcane": 25,
+    "20/mobile": 59,
+    "19/tech": 41,
+    "19/summon": 11,
+    "9/tech": 34,
+    "13/tech": 18,
+    "13/summon": 3,
+    "15/tech": 24,
+    "15/summon": 6,
+    "20/tech": 26,
+    "20/ranged": 16,
+    "9/guard": 43,
+    "20/heal": 11,
+    "7/tech": 44,
+    "7/summon": 14,
+    "11/tech": 35,
+    "9/arcane": 19,
+    "9/spellblade": 19,
+    "20/control": 9,
+    "9/summon": 8,
+    "5/tech": 12,
+    "9/ranged": 19,
+    "5/ranged": 4,
+    "20/nature": 3,
+    "9/mobile": 1
+  }
+}
