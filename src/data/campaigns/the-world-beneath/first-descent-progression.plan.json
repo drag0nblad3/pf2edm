@@ -1,0 +1,240 @@
+{
+  "status": "provisional-arithmetic-only",
+  "simulations": [
+    {
+      "label": "Broad exploration and combat",
+      "places": [
+        "camp",
+        "gatehouse",
+        "parapet",
+        "survey",
+        "bells",
+        "refuge",
+        "barracks",
+        "culvert",
+        "armory",
+        "mess",
+        "lamp-store",
+        "sally",
+        "toll",
+        "inner-stairs",
+        "lift",
+        "cistern",
+        "inlet",
+        "pump",
+        "sluice",
+        "valve",
+        "lock",
+        "stores",
+        "gallery",
+        "grate",
+        "dock",
+        "silt",
+        "sump",
+        "aqueduct",
+        "shrine",
+        "maintenance",
+        "root-cavern",
+        "prospectors",
+        "grove",
+        "burrows",
+        "nest",
+        "fen",
+        "hollow",
+        "shaft",
+        "spring",
+        "shelf",
+        "chasm",
+        "quarry",
+        "watch",
+        "smugglers-stair",
+        "deep-gate",
+        "lower",
+        "spillway"
+      ],
+      "skippedResolutionIds": [],
+      "totalXp": 4186,
+      "endLevel": 5,
+      "carryXp": 186,
+      "levelUps": [
+        {
+          "after": "first-descent.enc.stair-guard",
+          "level": 2,
+          "total": 1002
+        },
+        {
+          "after": "first-descent.accomplishment.service-dock-survey",
+          "level": 3,
+          "total": 2018
+        },
+        {
+          "after": "first-descent.enc.inner-nest",
+          "level": 4,
+          "total": 3013
+        },
+        {
+          "after": "first-descent.enc.reservoir-predators",
+          "level": 5,
+          "total": 4025
+        }
+      ],
+      "warnings": [],
+      "assumptions": "All listed eligible objectives fulfilled, all non-skipped encounters/hazards meaningfully resolved. Location order is a resolution itinerary, not consecutive direct edges; detours may be needed. No tactical survival, encounter overlap, treasure or time simulation."
+    },
+    {
+      "label": "Water-first and diplomatic",
+      "places": [
+        "camp",
+        "gatehouse",
+        "parapet",
+        "survey",
+        "refuge",
+        "barracks",
+        "bells",
+        "cistern",
+        "inlet",
+        "pump",
+        "sluice",
+        "valve",
+        "lock",
+        "stores",
+        "gallery",
+        "grate",
+        "dock",
+        "aqueduct",
+        "shrine",
+        "maintenance",
+        "root-cavern",
+        "grove",
+        "fen",
+        "nest",
+        "burrows",
+        "prospectors",
+        "watch",
+        "quarry",
+        "chasm",
+        "shelf",
+        "hollow",
+        "shaft",
+        "spring",
+        "smugglers-stair",
+        "deep-gate",
+        "lower",
+        "spillway"
+      ],
+      "skippedResolutionIds": [
+        "first-descent.enc.crypt-pool-guardians",
+        "first-descent.enc.inner-nest",
+        "first-descent.enc.reservoir-predators",
+        "first-descent.enc.spillway-sentinels",
+        "first-descent.enc.deep-gate-watch"
+      ],
+      "totalXp": 3461,
+      "endLevel": 4,
+      "carryXp": 461,
+      "levelUps": [
+        {
+          "after": "first-descent.accomplishment.lockkeeper-log",
+          "level": 2,
+          "total": 1012
+        },
+        {
+          "after": "first-descent.accomplishment.grove-passage",
+          "level": 3,
+          "total": 2062
+        },
+        {
+          "after": "first-descent.enc.trunk-squatters",
+          "level": 4,
+          "total": 3001
+        }
+      ],
+      "warnings": [],
+      "assumptions": "All listed eligible objectives fulfilled, all non-skipped encounters/hazards meaningfully resolved. Location order is a resolution itinerary, not consecutive direct edges; detours may be needed. No tactical survival, encounter overlap, treasure or time simulation."
+    },
+    {
+      "label": "Root-first with return to Waterways",
+      "places": [
+        "camp",
+        "gatehouse",
+        "parapet",
+        "survey",
+        "refuge",
+        "root-cavern",
+        "grove",
+        "burrows",
+        "nest",
+        "fen",
+        "hollow",
+        "shaft",
+        "spring",
+        "shelf",
+        "chasm",
+        "prospectors",
+        "watch",
+        "quarry",
+        "smugglers-stair",
+        "deep-gate",
+        "maintenance",
+        "sluice",
+        "pump",
+        "inlet",
+        "cistern",
+        "gallery",
+        "shrine",
+        "valve",
+        "lock",
+        "stores",
+        "grate",
+        "dock",
+        "silt",
+        "sump",
+        "aqueduct",
+        "barracks",
+        "armory",
+        "mess",
+        "lamp-store",
+        "sally",
+        "toll",
+        "inner-stairs",
+        "lift",
+        "bells"
+      ],
+      "skippedResolutionIds": [
+        "first-descent.enc.inner-nest",
+        "first-descent.enc.deep-gate-watch",
+        "first-descent.enc.crypt-pool-guardians"
+      ],
+      "totalXp": 3597,
+      "endLevel": 4,
+      "carryXp": 597,
+      "levelUps": [
+        {
+          "after": "first-descent.enc.fen-ambush",
+          "level": 2,
+          "total": 1160
+        },
+        {
+          "after": "first-descent.enc.prospector-raiders",
+          "level": 3,
+          "total": 2079
+        },
+        {
+          "after": "first-descent.enc.store-infestation",
+          "level": 4,
+          "total": 3034
+        }
+      ],
+      "warnings": [
+        "above severe first-descent.enc.grove-defenders at L1 (140 XP)",
+        "above severe first-descent.enc.fen-ambush at L1 (180 XP)"
+      ],
+      "assumptions": "All listed eligible objectives fulfilled, all non-skipped encounters/hazards meaningfully resolved. Location order is a resolution itinerary, not consecutive direct edges; detours may be needed. No tactical survival, encounter overlap, treasure or time simulation."
+    }
+  ],
+  "notes": [
+    "PF2e 1,000 XP per level; fixed creature stats; hazard simple XP one fifth of same-level creature, complex full equivalent; entries below -4 count zero in this conservative model.",
+    "Route scripts do not prove encounter survival or actual XP eligibility. Warnings are design review flags, not bugs silently solved by scaling.",
+    "Validate stealth/rapid-descent and treasure access separately after tactical placements and social outcomes are authored."
+  ]
+}

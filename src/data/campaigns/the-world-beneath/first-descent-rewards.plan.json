@@ -1,0 +1,827 @@
+{
+  "status": "source-linked-design-only",
+  "accomplishments": [
+    {
+      "id": "first-descent.accomplishment.first-expedition-log",
+      "locationId": "first-descent.survey",
+      "xp": 30,
+      "objective": "Recover and interpret the missing expedition's survey.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.survey-defenses",
+      "locationId": "first-descent.parapet",
+      "xp": 10,
+      "objective": "Identify defended and alternative approaches.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.silent-bells-clue",
+      "locationId": "first-descent.bells",
+      "xp": 10,
+      "objective": "Document the inscriptions and missing striker.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.lantern-refuge",
+      "locationId": "first-descent.refuge",
+      "xp": 80,
+      "objective": "Gain durable access to refuge by evidence or rescue; not merely entering.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.toll-truce",
+      "locationId": "first-descent.toll",
+      "xp": 30,
+      "objective": "Negotiate a stable nonaggression agreement; encounter XP is separate only if a distinct objective was achieved.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.freight-lift-survey",
+      "locationId": "first-descent.lift",
+      "xp": 30,
+      "objective": "Identify required repair parts and the destination.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.recover-guard-record",
+      "locationId": "first-descent.armory",
+      "xp": 30,
+      "objective": "Recover captain's records from the armory.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.cistern-survey",
+      "locationId": "first-descent.cistern",
+      "xp": 30,
+      "objective": "Map water levels, alternate ledges and marked dangers.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.three-cisterns",
+      "locationId": "first-descent.sluice",
+      "xp": 80,
+      "objective": "Latch the lower access door; exactly matches puzzle reward ID.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.maintenance-route",
+      "locationId": "first-descent.maintenance",
+      "xp": 30,
+      "objective": "Establish the safe walkable route or map the high bypass.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.lockkeeper-log",
+      "locationId": "first-descent.lock",
+      "xp": 30,
+      "objective": "Interpret the lockkeeper log and cross-reference survey notes.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.inspection-route",
+      "locationId": "first-descent.gallery",
+      "xp": 30,
+      "objective": "Identify a stable high path through the waterworks.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.shrine-inscription",
+      "locationId": "first-descent.shrine",
+      "xp": 30,
+      "objective": "Recover and identify an ancestral reference.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.pump-restoration",
+      "locationId": "first-descent.pump",
+      "xp": 80,
+      "objective": "Restore main pump functionality, not merely operate manual controls.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.service-dock-survey",
+      "locationId": "first-descent.dock",
+      "xp": 30,
+      "objective": "Map dock and alternative reservoir approach.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.recover-expedition-cache",
+      "locationId": "first-descent.lower",
+      "xp": 80,
+      "objective": "Recover missing expedition cache and identify the next lead.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.spillway-chart",
+      "locationId": "first-descent.spillway",
+      "xp": 30,
+      "objective": "Map downstream current and warning marks; no access to unfinished region.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.root-route",
+      "locationId": "first-descent.root-cavern",
+      "xp": 30,
+      "objective": "Establish a navigable route between cavern branches.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.joint-survey",
+      "locationId": "first-descent.prospectors",
+      "xp": 80,
+      "objective": "Establish a lasting shared-route agreement between rivals.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.grove-passage",
+      "locationId": "first-descent.grove",
+      "xp": 80,
+      "objective": "Obtain nonhostile passage and agree to preserve the grove.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.rescue-scout",
+      "locationId": "first-descent.nest",
+      "xp": 80,
+      "objective": "Free captive scout and return to refuge or prospectors alive.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.trade-marker",
+      "locationId": "first-descent.hollow",
+      "xp": 30,
+      "objective": "Decode the first trade cipher clue.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.secure-chasm",
+      "locationId": "first-descent.chasm",
+      "xp": 30,
+      "objective": "Establish safe crossing or map the shelf bypass.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.spring-haven",
+      "locationId": "first-descent.spring",
+      "xp": 80,
+      "objective": "Secure approaches and establish a persistent recovery location.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.surface-exit",
+      "locationId": "first-descent.shaft",
+      "xp": 80,
+      "objective": "Stabilize and chart the new surface exit.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.smugglers-clue",
+      "locationId": "first-descent.smugglers-stair",
+      "xp": 30,
+      "objective": "Identify the cipher and later shortcut destination.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.quarry-salvage",
+      "locationId": "first-descent.quarry",
+      "xp": 30,
+      "objective": "Recover useful lift or pump parts, distinct from defeating occupants.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.prospector-truce",
+      "locationId": "first-descent.watch",
+      "xp": 30,
+      "objective": "Resolve the territorial claim peacefully or broker surrender.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.original-seal-clue",
+      "locationId": "first-descent.bloom",
+      "xp": 80,
+      "objective": "Recover and identify the early seal clue.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.chart-deep-gate",
+      "locationId": "first-descent.deep-gate",
+      "xp": 30,
+      "objective": "Document danger signs and route information.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.deliver-supplies",
+      "locationId": "first-descent.stores",
+      "xp": 30,
+      "objective": "Deliver found supplies to Lantern Refuge or prospectors.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.map-fen-path",
+      "locationId": "first-descent.fen",
+      "xp": 30,
+      "objective": "Establish stepping-stone path that permits return travel.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.fungal-passage",
+      "locationId": "first-descent.shelf",
+      "xp": 30,
+      "objective": "Arrange passage without lasting ecological damage.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "first-descent.accomplishment.captains-history",
+      "locationId": "first-descent.vault",
+      "xp": 30,
+      "objective": "Interpret captain's sealed records as separate historical evidence.",
+      "once": true,
+      "provisional": true
+    }
+  ],
+  "caches": [
+    {
+      "id": "first-descent.reward.expedition-grant",
+      "locationId": "first-descent.camp",
+      "expectedPartyLevel": 1,
+      "currencyGp": 10,
+      "items": [
+        {
+          "compendiumId": "equipment:9UJbMaglf35GVzaZ",
+          "name": "Climbing Kit",
+          "level": 0,
+          "unitValueGp": 0.5,
+          "count": 1,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:2RuepCemJhrpKKao",
+          "name": "Healing Potion (Minor)",
+          "level": 1,
+          "unitValueGp": 4,
+          "count": 2,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 18.5,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.pay-chest",
+      "locationId": "first-descent.barracks",
+      "expectedPartyLevel": 1,
+      "currencyGp": 12,
+      "items": [
+        {
+          "compendiumId": "equipment:2RuepCemJhrpKKao",
+          "name": "Healing Potion (Minor)",
+          "level": 1,
+          "unitValueGp": 4,
+          "count": 2,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:ktjFOp3U0wQD9t0Z",
+          "name": "Antidote (Lesser)",
+          "level": 1,
+          "unitValueGp": 3,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 23,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.survey-supplies",
+      "locationId": "first-descent.survey",
+      "expectedPartyLevel": 1,
+      "currencyGp": 8,
+      "items": [
+        {
+          "compendiumId": "equipment:s1vB3HdXjMigYAnY",
+          "name": "Healer's Toolkit",
+          "level": 0,
+          "unitValueGp": 5,
+          "count": 1,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:88pGCHV0uKMskTVO",
+          "name": "Darkvision Elixir (Lesser)",
+          "level": 2,
+          "unitValueGp": 6,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 19,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.armory-stock",
+      "locationId": "first-descent.armory",
+      "expectedPartyLevel": 1,
+      "currencyGp": 10,
+      "items": [
+        {
+          "compendiumId": "equipment:DKWuJb2rSgiotOG7",
+          "name": "Weapon Potency (+1)",
+          "level": 2,
+          "unitValueGp": 35,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 45,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.refuge-reward",
+      "locationId": "first-descent.refuge",
+      "expectedPartyLevel": 1,
+      "currencyGp": 10,
+      "items": [
+        {
+          "compendiumId": "equipment:2RuepCemJhrpKKao",
+          "name": "Healing Potion (Minor)",
+          "level": 1,
+          "unitValueGp": 4,
+          "count": 2,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:hDLbR56Id2OtU318",
+          "name": "Elixir of Life (Minor)",
+          "level": 1,
+          "unitValueGp": 3,
+          "count": 2,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 24,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.captain-cache",
+      "locationId": "first-descent.vault",
+      "expectedPartyLevel": 2,
+      "currencyGp": 15,
+      "items": [
+        {
+          "compendiumId": "equipment:DKWuJb2rSgiotOG7",
+          "name": "Weapon Potency (+1)",
+          "level": 2,
+          "unitValueGp": 35,
+          "count": 1,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:j2CHumvbjmlLQX2i",
+          "name": "Oil of Potency",
+          "level": 2,
+          "unitValueGp": 7,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 57,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.toll-settlement",
+      "locationId": "first-descent.toll",
+      "expectedPartyLevel": 2,
+      "currencyGp": 12,
+      "items": [],
+      "totalValueGp": 12,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.cistern-lockbox",
+      "locationId": "first-descent.cistern",
+      "expectedPartyLevel": 2,
+      "currencyGp": 12,
+      "items": [
+        {
+          "compendiumId": "equipment:88pGCHV0uKMskTVO",
+          "name": "Darkvision Elixir (Lesser)",
+          "level": 2,
+          "unitValueGp": 6,
+          "count": 2,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:2RuepCemJhrpKKao",
+          "name": "Healing Potion (Minor)",
+          "level": 1,
+          "unitValueGp": 4,
+          "count": 2,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 32,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.lockkeeper-chest",
+      "locationId": "first-descent.lock",
+      "expectedPartyLevel": 2,
+      "currencyGp": 12,
+      "items": [
+        {
+          "compendiumId": "equipment:DKWuJb2rSgiotOG7",
+          "name": "Weapon Potency (+1)",
+          "level": 2,
+          "unitValueGp": 35,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 47,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.service-supplies",
+      "locationId": "first-descent.stores",
+      "expectedPartyLevel": 2,
+      "currencyGp": 10,
+      "items": [
+        {
+          "compendiumId": "equipment:ktjFOp3U0wQD9t0Z",
+          "name": "Antidote (Lesser)",
+          "level": 1,
+          "unitValueGp": 3,
+          "count": 2,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "unitValueGp": 12,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 28,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.shrine-cache",
+      "locationId": "first-descent.shrine",
+      "expectedPartyLevel": 2,
+      "currencyGp": 15,
+      "items": [
+        {
+          "compendiumId": "equipment:gbwr57aT9ou8yKWT",
+          "name": "Wayfinder",
+          "level": 2,
+          "unitValueGp": 28,
+          "count": 1,
+          "rarity": "uncommon"
+        },
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "unitValueGp": 12,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 55,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.pump-repair-contract",
+      "locationId": "first-descent.pump",
+      "expectedPartyLevel": 2,
+      "currencyGp": 25,
+      "items": [],
+      "totalValueGp": 25,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.expedition-cache",
+      "locationId": "first-descent.lower",
+      "expectedPartyLevel": 3,
+      "currencyGp": 25,
+      "items": [
+        {
+          "compendiumId": "equipment:DxCuJKynlnMQZHgp",
+          "name": "Striking",
+          "level": 4,
+          "unitValueGp": 65,
+          "count": 1,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "unitValueGp": 12,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 102,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.cargo-cache",
+      "locationId": "first-descent.dock",
+      "expectedPartyLevel": 3,
+      "currencyGp": 20,
+      "items": [
+        {
+          "compendiumId": "equipment:DKWuJb2rSgiotOG7",
+          "name": "Weapon Potency (+1)",
+          "level": 2,
+          "unitValueGp": 35,
+          "count": 1,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:97QyNEOAyYLdGaYc",
+          "name": "Bottled Lightning (Moderate)",
+          "level": 3,
+          "unitValueGp": 10,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 65,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.grove-gift",
+      "locationId": "first-descent.grove",
+      "expectedPartyLevel": 2,
+      "currencyGp": 8,
+      "items": [
+        {
+          "compendiumId": "equipment:hDLbR56Id2OtU318",
+          "name": "Elixir of Life (Minor)",
+          "level": 1,
+          "unitValueGp": 3,
+          "count": 3,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:UqinuuCWePTYGhVO",
+          "name": "Antiplague (Lesser)",
+          "level": 1,
+          "unitValueGp": 3,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 20,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.survey-contract",
+      "locationId": "first-descent.prospectors",
+      "expectedPartyLevel": 2,
+      "currencyGp": 20,
+      "items": [
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "unitValueGp": 12,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 32,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.rescued-scout-reward",
+      "locationId": "first-descent.nest",
+      "expectedPartyLevel": 2,
+      "currencyGp": 18,
+      "items": [
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "unitValueGp": 12,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 30,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.salvage-cache",
+      "locationId": "first-descent.quarry",
+      "expectedPartyLevel": 3,
+      "currencyGp": 20,
+      "items": [
+        {
+          "compendiumId": "equipment:DxCuJKynlnMQZHgp",
+          "name": "Striking",
+          "level": 4,
+          "unitValueGp": 65,
+          "count": 1,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:TWv2EeDJaCjtmGUN",
+          "name": "Climbing Kit (Extreme)",
+          "level": 3,
+          "unitValueGp": 40,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 125,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.watch-pay-chest",
+      "locationId": "first-descent.watch",
+      "expectedPartyLevel": 3,
+      "currencyGp": 15,
+      "items": [
+        {
+          "compendiumId": "equipment:DxCuJKynlnMQZHgp",
+          "name": "Striking",
+          "level": 4,
+          "unitValueGp": 65,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 80,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.spring-supplies",
+      "locationId": "first-descent.spring",
+      "expectedPartyLevel": 3,
+      "currencyGp": 12,
+      "items": [
+        {
+          "compendiumId": "equipment:SGkOHFyBbzWdBk8D",
+          "name": "Healer's Toolkit (Expanded)",
+          "level": 3,
+          "unitValueGp": 50,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 62,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.predator-cache",
+      "locationId": "first-descent.den",
+      "expectedPartyLevel": 3,
+      "currencyGp": 15,
+      "items": [
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "unitValueGp": 12,
+          "count": 2,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 39,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.seal-cache",
+      "locationId": "first-descent.bloom",
+      "expectedPartyLevel": 3,
+      "currencyGp": 20,
+      "items": [
+        {
+          "compendiumId": "equipment:DxCuJKynlnMQZHgp",
+          "name": "Striking",
+          "level": 4,
+          "unitValueGp": 65,
+          "count": 1,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:g2oaOGSpttfH1q6W",
+          "name": "Lifting Belt",
+          "level": 4,
+          "unitValueGp": 80,
+          "count": 1,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 165,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    },
+    {
+      "id": "first-descent.reward.advance-cache",
+      "locationId": "first-descent.deep-gate",
+      "expectedPartyLevel": 3,
+      "currencyGp": 25,
+      "items": [
+        {
+          "compendiumId": "equipment:Y8115p3cmQJBqk5d",
+          "name": "Darkvision Elixir (Moderate)",
+          "level": 4,
+          "unitValueGp": 11,
+          "count": 2,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 47,
+      "once": true,
+      "eligibility": "recover cache or complete the named contract/gift; exact conditions still to author; do not award automatically on entry"
+    }
+  ],
+  "totals": {
+    "accomplishmentXp": 1480,
+    "cacheValueGp": 1152.5,
+    "currencyGp": 349,
+    "byIntendedBand": [
+      {
+        "level": 1,
+        "valueGp": 129.5
+      },
+      {
+        "level": 2,
+        "valueGp": 338
+      },
+      {
+        "level": 3,
+        "valueGp": 685
+      }
+    ]
+  },
+  "notes": [
+    "Award encounter XP separately only where a distinct accomplishment is actually fulfilled, not merely defeating the same creature; no rewards on rediscovery.",
+    "Cache values are listed price estimates; special reward conditions, merchant availability, coin distribution and alternate access still require playtesting.",
+    "This is total authored supply including optional caches, not a guarantee per route. Transfer runes under ordinary PF2e rules; no automatic rune progression.",
+    "Uncommon items may be found as authored treasure; merchant access not assumed."
+  ]
+}
