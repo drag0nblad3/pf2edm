@@ -1,6 +1,6 @@
 {
   "region": "heart",
-  "status": "keyed-creature-source-linked-hazards-unbound-design-only",
+  "status": "keyed-creature-source-linked-partial-hazards-design-only",
   "typicalPartyLevels": [
     19,
     20
@@ -712,12 +712,24 @@
     {
       "id": "heart.haz.01",
       "locationId": "heart.seal-gallery",
-      "name": "Seal threshold",
-      "targetLevel": 19,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Seal threshold",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Seal threshold",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "heart.haz.02",
@@ -752,18 +764,31 @@
     {
       "id": "heart.haz.05",
       "locationId": "heart.evacuation",
-      "name": "Obstructed service gate",
-      "targetLevel": 19,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Obstructed service gate",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Obstructed service gate",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
     }
   ],
   "notes": [
     "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
     "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
-    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review."
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review.",
+    "Hazard substitutions preserve actual source level and complexity; some lower-level hazards are intentional environmental obstacles, not intended severe encounters. Source binding is not verification of a usable tactical layout. Remaining null IDs explicitly block activation."
   ],
   "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
 }
