@@ -85,6 +85,10 @@ export function checkNativePsiBurst(actor:Combatant,foe:Combatant,encounter:Comb
  const noRoll={next:()=>{throw Error('No randomness before native preflight');}};
  const blocked=initialCombatantSnapshot([actor,{...victim,reactionAvailable:true,conditions:[{name:'Magic Shield'}]}]);
  assert.equal(routePlayerSaveAbility(blocked,'shield-window',actor.id,choice,g,noRoll).kind,'unsupported');
+ const knownBarrier=initialCombatantSnapshot([actor,{...victim,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}]);
+ assert.equal(routePlayerSaveAbility(knownBarrier,'hostile-shield-window',actor.id,choice,{...g,defensiveWindows:true},noRoll).kind,'unsupported');
+ assert.deepEqual(knownBarrier.receipts,[]);
+
  assert.equal(routePlayerSaveAbility(initialCombatantSnapshot([{...actor,feats:[]},victim]),'unowned',actor.id,choice,g,noRoll).kind,'unsupported');
  const route=routePlayerSaveAbility(snapshot,'native-psi',actor.id,choice,g,{next:()=>0.5});
  assert.equal(route.kind,'native');
