@@ -6,7 +6,8 @@ import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
-import { titanSlingerApplies, graspingReachActive, burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
+import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
+import {collectOwnedWeaponSteps} from './weaponStepRules';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
@@ -59,9 +60,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // base damage remains authoritative when a legacy save has no grip data.
     const fatalDie=isCrit?profile.fatalDie:undefined;
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
-    const diceOverrides:WeaponDiceOverride[]=[...(options?.diceOverrides??[])];
-    if(titanSlingerApplies(attacker,target,weapon))diceOverrides.push({id:'ancestry:die-upgrade',priority:0,mode:'upgrade'});
-    if(graspingReachActive(attacker,weapon))diceOverrides.push({id:'ancestry:die-downgrade',priority:0,mode:'downgrade'});
+    const diceOverrides:WeaponDiceOverride[]=[...(options?.diceOverrides??[]),...collectOwnedWeaponSteps(attacker,target,weapon)];
     const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:profile.normalDie},isCrit,diceOverrides);
     const dieSides=fatalDie??baseProfile.faces;
     const totalDice = baseProfile.count + (options?.extraDice ?? 0);
