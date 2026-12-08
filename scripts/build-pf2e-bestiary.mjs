@@ -25,7 +25,20 @@ export function creatureMechanicalFacts(d){
     sourceDefenses:{weaknesses:structuredClone(list(a.weaknesses)),resistances:structuredClone(list(a.resistances)),immunities:structuredClone(list(a.immunities))}
   };
 }
-export function convert(d,pack,{includeRawRules=false}={}){
+/** Source-only recovery for an explicit trait range on an otherwise range-less
+ * thrown Strike. Do not infer range from the weapon's name or collapse two
+ * distinct published Strike occurrences into one. */
+export function traitOnlyThrownRange(system){
+  const traits=list(system?.traits?.value);
+  if(system?.range!==null||traits.some(t=>/^range(?:-increment)?-/.test(t)))return;
+  const thrown=traits.filter(t=>/^thrown-/.test(t));
+  if(thrown.length!==1||!/^thrown-[1-9][0-9]*$/.test(thrown[0]))return;
+  const range=Number(thrown[0].slice(7));
+  return Number.isSafeInteger(range)&&range>0?range:undefined;
+}
+// The review opt-in is intentionally not used by the committed runtime
+// importer until thrown attacks have a shared physical expenditure owner.
+export function convert(d,pack,{includeRawRules=false,reviewTraitOnlyThrown=false}={}){
   const s=d.system??{},a=s.attributes??{},p=s.details?.publication??{};
   if(d.type!=='npc'||p.license!=='ORC'||!d._id||!d.name)return null;
   const level=s.details?.level?.value,hp=a.hp?.max??a.hp?.value,ac=a.ac?.value,speed=a.speed?.value,perception=s.perception?.mod??a.perception?.value;
@@ -50,7 +63,7 @@ export function convert(d,pack,{includeRawRules=false}={}){
     if(item.type==='melee'){
       const damageComponents=Object.values(x.damageRolls??{}).map(v=>({formula:v.damage,type:v.damageType,category:v.category}));
       const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(damageComponents[0]?.formula??'').replace(/\s+/g,''));
-      const range=x.range?.increment??x.range?.max??Number(t.find(v=>/^range-increment-\d+$/.test(v))?.split('-').at(-1)??0);
+      const range=x.range?.increment??x.range?.max??(reviewTraitOnlyThrown?traitOnlyThrownRange(x):undefined)??Number(t.find(v=>/^range-increment-\d+$/.test(v))?.split('-').at(-1)??0);
       const isRanged=Boolean(x.range||range||t.some(v=>/^range-\d+$|^thrown-\d+$/.test(v)));
       const attackEffects=list(x.attackEffects?.value);
       if(!m||!finite(x.bonus?.value)||!damageComponents[0]?.type||damageComponents[0].category||(isRanged&&!(range>0))){notes.push('Unsupported strike: '+item.name);continue;}

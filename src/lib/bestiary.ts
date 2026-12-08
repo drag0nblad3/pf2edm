@@ -2,6 +2,8 @@ import {kroothRoot} from './rules/integration/krooth';
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
+import physicalModes from '../data/compendium/runtime-monster-physical-modes.json';
+import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
 import {creatureSourceFacts,type CreatureSourceFacts} from '../data/compendium/creature-facts';
 import {makeDockhandBottle,DOCKHAND_BOTTLE_ID,makeOrcJavelin,ORC_JAVELIN_ID,makeScavengerDagger,SCAVENGER_DAGGER_ID,SCAVENGER_ROOT} from './rules/integration/dockhandBottle';
 import {dockhandRootId} from './rules/integration/dockhandSwig';
@@ -17,7 +19,10 @@ export interface CreatureRecord extends Partial<CreatureSourceFacts> {
  resistances:NonNullable<EnemyStatblock['resistances']>;immunities:string[];strikes:Strike[];
  abilities:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[];spells:{name:string;rank?:number}[];notes:string[];
 }
-const creatures=(raw as unknown as CreatureRecord[]).map(c=>({...c,...creatureSourceFacts[c.id]}));
+const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
+ const reviewed=physicalModes.records.find(p=>p.parentId===c.id&&reloadCatalog.revision===physicalModes.revision&&(('initialHands' in p&&[0,1].includes(p.initialHands??-1))||reloadCatalog.records.some(r=>r.parentId===p.parentId)));
+ return {...c,...creatureSourceFacts[c.id],strikes:reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:c.strikes};
+});
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
 /** Authored overrides win; older linked statblocks can recover published size by source ID. */

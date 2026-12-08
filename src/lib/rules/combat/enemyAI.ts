@@ -23,6 +23,7 @@ import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadIssue,pu
 import {planEquipmentAction} from '../integration/equipmentActions';
 import {strikePilotIssues} from '../integration/atomicStrike';
 import {isReviewedThrownWeaponId,carriedMeleeReady,reviewedCarriedThrow,carriedThrowStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
+import {publishedPhysicalThrowBinding,physicalModeReady,physicalGripKey} from '../integration/physicalWeaponModes';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
 import {wispDarkState} from '../integration/wispVisibility';
@@ -56,6 +57,7 @@ export interface EnemyDecision {
   destX?: number;
   destY?: number;
   weapon?: WeaponAttack;
+  shield?:true;
   abilityIndex?: number;
   followupWeaponId?:string;
   commandMode?:BosunCommandMode;
@@ -269,6 +271,7 @@ export function decideEnemyAction(
         const other=enemy.weapons.find(w=>w.id!==finite.id&&(enemy.heldWeaponHands?.[w.id]??0)>0&&publishedPhysicalWeaponHands(enemy,w.id)!==undefined&&planEquipmentAction(allCombatants,enemy.id,'basic:stow',{kind:'weapon',weaponId:w.id},nativeGeometry).route==='resolver');
         if(other)return {type:'stow',weapon:other};
       }
+      if(enemy.shieldHeld&&enemy.heldWeaponHands&&(enemy.heldWeaponHands[finite.id]??0)===0&&enemy.actionsRemaining>=2&&planEquipmentAction(allCombatants,enemy.id,'basic:stow',{kind:'shield'},nativeGeometry).route==='resolver')return {type:'stow',shield:true};
       if(enemy.heldWeaponHands&&(enemy.heldWeaponHands[finite.id]??0)===0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:finite.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:finite};
     }
   }
@@ -286,8 +289,15 @@ export function decideEnemyAction(
     const clock={encounterId:encounter.id,round};
     const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=bottle.rangeIncrementFt!*2&&!checkCreatureLine(enemy,pc,tileMap).blocked);
     if(target&&!carriedThrowStockIssue(enemy,clock,bottle.id)){
-      if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
-      if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
+      const pair=publishedPhysicalThrowBinding(enemy,bottle.id);
+      if(pair){
+        if(nativeGeometry?.strike&&physicalModeReady(enemy,pair,bottle)&&!strikePilotIssues(allCombatants,enemy.id,target.id,bottle.id,nativeGeometry.strike,'ordinary',1).length)return {type:'strike',targetId:target.id,weapon:bottle};
+        const canonical=enemy.weapons.find(w=>w.id===physicalGripKey(pair));
+        if(canonical&&nativeGeometry&&(enemy.heldWeaponHands?.[canonical.id]??0)===0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:canonical.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:canonical};
+      }else{
+        if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
+        if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
+      }
     }
   }
 

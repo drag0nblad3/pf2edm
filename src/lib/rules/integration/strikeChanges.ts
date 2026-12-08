@@ -12,6 +12,7 @@ import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttack
 import {FORCED_STEP_EFFECT,applyPikeForcedStep} from './bosunPike';
 import {spendGuardBolt} from './guardWeapons';
 import {spendPublishedReloadRound} from './publishedReloadStock';
+import {publishedPhysicalThrowBinding,spendPhysicalThrow} from './physicalWeaponModes';
 import {spendCarriedThrow,SCAVENGER_DAGGER_ID,ORC_JAVELIN_ID,DOCKHAND_BOTTLE_ID} from './dockhandBottle';
 import {isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
@@ -80,6 +81,14 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor||change.source.id!=='basic:strike'||Object.keys(d).length!==3||typeof d.weaponId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid carried ammunition expenditure');
    const next=spendPublishedReloadRound(actor,d.weaponId,{encounterId:d.encounterId,round:d.round});
+   return state.map(c=>c.id===actor.id?next:c);
+ }
+ if(change.type==='strike.physical-throw'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor||change.source.id!=='basic:strike'||Object.keys(d).length!==3||typeof d.weaponId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid physical thrown expenditure');
+   const pair=publishedPhysicalThrowBinding(actor,d.weaponId);
+   if(!pair||pair.thrownId!==d.weaponId)throw Error('Unbound physical thrown expenditure');
+   const next=spendPhysicalThrow(actor,pair,{encounterId:d.encounterId,round:d.round});
    return state.map(c=>c.id===actor.id?next:c);
  }
  if(change.type==='strike.guard-bolt'){
