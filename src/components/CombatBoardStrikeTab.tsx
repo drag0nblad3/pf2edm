@@ -1,4 +1,5 @@
-import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
+import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeRangeIncrement} from '../lib/playerRules';
+import {weaponRangeLabel} from '../lib/rules/combat/weaponRange';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
 import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
@@ -147,7 +148,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {w.damageDice}d{effectiveShieldWeapon(activeCombatant,w).damageDie}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
-                                        {w.isRanged ? ` · ${w.rangeIncrementFt ?? 30}ft` : ''}
+                                        {w.isRanged ? ` · ${weaponRangeLabel(w,strikeRangeIncrement(activeCombatant,w))}` : ''}
                                       </div>
                                     </div>
                                     <span className="font-mono font-bold text-[#E5B85C] tabular-nums shrink-0">

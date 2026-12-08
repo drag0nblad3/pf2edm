@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { Eye, X } from 'lucide-react';
 import { CharacterSheet, Combatant, WeaponAttack } from '../types/pf2e';
 import { formatMod } from '../lib/pf2eRules';
+import {weaponRangeLabel as rangeLabel} from '../lib/rules/combat/weaponRange';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
 import {
   formatEnemyAcLabel,
@@ -557,7 +558,7 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
           (w) =>
             `• ${w.name}: ${formatMod(w.attackBonus)} (${w.damageDice}d${w.damageDie}${
               w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus
-            } ${w.damageType}${w.isRanged ? `, ${w.rangeIncrementFt ?? 30} ft` : `, ${w.reachFt} ft reach`})`
+            } ${w.damageType}${', '+rangeLabel(w)})`
         )
         .join('\n'),
     });
@@ -627,7 +628,7 @@ export function buildWeaponInspect(w: WeaponAttack, effectiveBonus: number, brea
     stats: [
       { label: 'Attack', value: formatMod(effectiveBonus) },
       { label: 'Damage', value: dmgText },
-      { label: w.isRanged ? 'Range Inc.' : 'Reach', value: w.isRanged && w.rangeIncrementFt == null ? 'Not recorded' : `${w.isRanged ? w.rangeIncrementFt : w.reachFt} ft` },
+      { label: w.isRanged?'Range':'Reach', value: rangeLabel(w) },
       ...(w.reload > 0 ? [{ label: 'Reload', value: `${w.reload}◆ (${w.loaded === false ? 'Unloaded' : 'Loaded'})` }] : []),
     ],
     sections: [

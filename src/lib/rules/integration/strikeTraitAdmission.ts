@@ -27,7 +27,8 @@ export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageCompon
 export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false,damageTypes?:readonly string[]):boolean{
  const set=normalizeTraits(raw,'weapon');
  if(set.conflicts.length)return false;
- return set.inputs.every(t=>t.status==='recognized'&&strikeDescriptorTraits.has(t.id)||
+ return set.inputs.every(t=>t.id==='range'?t.status==='recognized'&&t.parameter?.kind==='feet':
+  t.status==='recognized'&&strikeDescriptorTraits.has(t.id)||
   t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&damageTypes?.length===1&&damageTypes[0]===t.id||
   allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===0):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
