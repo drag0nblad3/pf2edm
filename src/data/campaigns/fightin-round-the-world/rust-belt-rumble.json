@@ -1294,18 +1294,37 @@
     "finalTie": "One non-paying replay by mutual agreement. If replay tied or either declines, higher completed group seed wins placement; double withdrawal awards neither competitor the title (no champion for that region). Disclose this tiebreak before tournament registration."
   },
   "rewards": {
-    "status": "proposal-revised",
-    "currency": "gp",
-    "level1AppearancePerQualifier": 35,
-    "level2AppearancePerGroupMatch": 60,
-    "level2AppearanceFinalOrPlacement": 60,
-    "optionalExhibitionAppearance": 20,
-    "placementBonus": {
-      "champion": 35,
-      "runnerUp": 20,
-      "participant": 5
+    "status": "budget-proposal",
+    "budgetFile": "economy.json",
+    "level1": {
+      "capGp": 175,
+      "appearanceGp": [
+        26.25,
+        26.25,
+        26.25
+      ],
+      "completionGp": 35,
+      "optionalContractsGp": [
+        13.13,
+        13.12
+      ],
+      "performanceCapGp": 35
     },
-    "notes": "Party totals, provisional, no separate equipment allowance. Level 1 baseline cash 105 gp before starting wealth or items; level 2 baseline 180 gp plus placement. Compare to pinned campaign treasure guidelines and projected actual gear/consumable expenditure, not only lump-sum starting wealth. Ensure level 2 fundamental rune access through actual purchases, not automatic progression. Add capped source-backed item awards only after economic audit. Do not activate."
+    "level2": {
+      "capGp": 300,
+      "appearanceGp": [
+        45,
+        45,
+        45
+      ],
+      "completionGp": 60,
+      "optionalContractsGp": [
+        22.5,
+        22.5
+      ],
+      "performanceCapGp": 60
+    },
+    "notes": "Generated from the shared four-PC budget. Entry three appearances; level 2 two group appearances and final/placement. Two optional contract slots per level are earning opportunities, not implemented matches: author nonrepeating sponsor appearances or exhibition variants. The beast exhibition is one level-2 opportunity. Performance pool at entry scales by wins/draws, at level 2 by placement. Sponsor in-kind awards replace earned cash. No extra equipment allowance, no automatic runes, no cash plus item double-count."
   },
   "finalVariants": [
     {
