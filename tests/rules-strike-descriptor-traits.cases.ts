@@ -10,7 +10,7 @@ import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
 import {INITIAL_SESSION_FOUR} from '../src/data/sessionFour';
 import {INITIAL_SESSION_THREE} from '../src/data/sessionThree';
-import {fixedStrikeRange} from '../src/lib/rules/combat/weaponRange';
+import {fixedStrikeRange,rangedStrikeLimitFt,weaponRangeLabel} from '../src/lib/rules/combat/weaponRange';
 import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
 
 // Unit: descriptor traits are admitted alone and alongside profile traits.
@@ -73,6 +73,9 @@ console.log('strike descriptor traits ok');
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_THREE as unknown as Session,'s3-ledger-arcanist','Force Bolt');
  assert.deepEqual(fixedStrikeRange(weapon),{limitFt:60});
+ assert.equal(weaponRangeLabel(weapon),'60 ft max');
+ assert.equal(rangedStrikeLimitFt(weapon,120),60,'fixed maximum ignores increment changes');
+ assert.equal(rangedStrikeLimitFt({...weapon,traits:['Range 0 ft.']},60),0);
  assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined);
  const attacker={...actor,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[]};
  const target={...actor,id:'range-probe',side:'pc' as const,x:12,y:0,zFt:0,conditions:[],weapons:[]};
@@ -82,6 +85,10 @@ console.log('strike descriptor traits ok');
  assert.ok(!outside.allowed&&outside.reason==='range','fixed range rejects first square outside boundary');
  const w2={...weapon,traits:['Range Increment 60']};
  assert.equal(fixedStrikeRange(w2),undefined,'increment retains its existing six-increment path');
+ assert.equal(weaponRangeLabel(w2),'60 ft increment');
+ assert.equal(weaponRangeLabel(w2,120),'120 ft increment');
+ assert.equal(weaponRangeLabel({...w2,rangeIncrementFt:undefined}),'Range not recorded');
+ assert.equal(weaponRangeLabel({...weapon,rangeIncrementFt:30}),'Invalid range');
  const second={...target,x:13};
  assert.equal(validateStrike(attacker,second,w2,[attacker,second],new Map(),1,true).allowed,true);
  assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],'real campaign Force Bolt settles natively');

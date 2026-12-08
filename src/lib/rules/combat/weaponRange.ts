@@ -29,3 +29,18 @@ export function rangedStrikeLimit(weapon:Pick<WeaponAttack,'traits'|'isRanged'|'
  if(fixed)return fixed;
  return {limitFt:(effectiveIncrement??60)*incrementCount};
 }
+
+/** AI callers need a numeric ceiling; invalid range profiles provide none. */
+export function rangedStrikeLimitFt(weapon:Pick<WeaponAttack,'traits'|'isRanged'|'rangeIncrementFt'>,increment:number|undefined,count=6):number{
+ const range=rangedStrikeLimit(weapon,increment,count);
+ return 'limitFt' in range?range.limitFt:0;
+}
+
+/** Distinguish recorded increments and fixed ranges. A missing recorded
+ * increment is not evidence for the legacy resolver's fallback distance. */
+export function weaponRangeLabel(w:Pick<WeaponAttack,'traits'|'isRanged'|'rangeIncrementFt'|'reachFt'>,increment=w.rangeIncrementFt):string{
+ const fixed=fixedStrikeRange(w);
+ if(fixed)return 'limitFt' in fixed?fixed.limitFt+' ft max':'Invalid range';
+ if(!w.isRanged)return w.reachFt+' ft reach';
+ return typeof increment==='number'&&Number.isFinite(increment)&&increment>0?increment+' ft increment':'Range not recorded';
+}

@@ -1,6 +1,6 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import { meleeReachFt } from './sizeEffects';
-import {rangedStrikeLimit} from './weaponRange';
+import {rangedStrikeLimitFt} from './weaponRange';
 import {strikeRangeIncrement} from '../../playerRules';
 import { creatureDistanceFt, withinCreatureReach, canStandInFootprint } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
@@ -196,12 +196,11 @@ export function decideEnemyAction(
 
   const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
   const meleeWeapon = meleeWeapons[0];
-  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&'limitFt' in rangedStrikeLimit(w,strikeRangeIncrement(enemy,w)));
+  const rangeFor=(w:WeaponAttack,n=6)=>rangedStrikeLimitFt(w,strikeRangeIncrement(enemy,w),n);
+  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
-  const maxRange = rangedWeapon?rangedStrikeLimit(rangedWeapon,strikeRangeIncrement(enemy,rangedWeapon)):undefined;
-  const preferredRange = rangedWeapon?rangedStrikeLimit(rangedWeapon,strikeRangeIncrement(enemy,rangedWeapon),2):undefined;
-  const rangedMaxRangeFt = maxRange&&'limitFt' in maxRange?maxRange.limitFt:0;
-  const rangedPreferredFt = preferredRange&&'limitFt' in preferredRange?Math.min(rangedMaxRangeFt,preferredRange.limitFt):0;
+  const rangedMaxRangeFt=rangedWeapon?rangeFor(rangedWeapon):0;
+  const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
 
   // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
