@@ -103,3 +103,17 @@ const healSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id==
 assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[{...healSource.system.rules[0],selector:'spell-damage'}]}}).some(i=>i.code==='unsupported-dice-override-shape'));
 assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[...healSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
 console.log('Default owned vitality dice size: published Heal/Harm rules, exact ownership, both domains, ranks, duplicates and legacy fallback passed');
+
+const blockedOwner:FeatOwner={...owner,feats:[...owner.feats!,{id:'toughness',name:'Toughness',level:1,actions:'passive',publishedFeatSourceId:'feats:AmP0qu7c5dlBSath'}]};
+const withManual=inheritedEffectSaveModifiers(blockedOwner,'will',['fire']);
+assert.equal(withManual.candidates.filter(m=>m.value===1).length,1);
+assert.deepEqual(withManual.issues,[]);
+assert.ok(withManual.admissionIssues.some(i=>i.ruleId?.startsWith('feats:AmP0qu7c5dlBSath')));
+const normalDegree=inheritedEffectSaveDegree(blockedOwner,'fortitude','success',['disease']);
+assert.deepEqual(normalDegree.issues,[]);
+assert.ok(normalDegree.admissionIssues.some(i=>i.ruleId?.startsWith('feats:AmP0qu7c5dlBSath')));
+assert.equal(normalDegree.degree,'success');
+const ordinaryInit=resolveInitiativeModifier(blockedOwner,8,[],'perception');
+assert.deepEqual(ordinaryInit.issues,[]);
+assert.ok(ordinaryInit.admissionIssues.some(i=>i.ruleId?.startsWith('feats:AmP0qu7c5dlBSath')));
+console.log('Manual owned source diagnostics no longer poison otherwise valid native checks');
