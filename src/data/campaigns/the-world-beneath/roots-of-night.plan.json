@@ -1,0 +1,920 @@
+{
+  "region": "roots-of-night",
+  "status": "keyed-budget-draft-source-binding-pending",
+  "typicalPartyLevels": [
+    16,
+    20
+  ],
+  "locations": [
+    {
+      "id": "roots-of-night.engine-entry",
+      "region": "roots-of-night",
+      "name": "Engine Border Gate",
+      "kind": "route",
+      "hook": "Disused conduit and warning murals; ordinary path.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.sun-entry",
+      "region": "roots-of-night",
+      "name": "Sun Border Gate",
+      "kind": "route",
+      "hook": "Dry route from Hollow Sun; marked evacuation trail.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.watch",
+      "region": "roots-of-night",
+      "name": "Keeper Watch",
+      "kind": "social",
+      "hook": "Scouts and a fallback refuge; Unbound emissary speaks under truce.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.blind-grove",
+      "region": "roots-of-night",
+      "name": "Blind Grove",
+      "kind": "combat",
+      "hook": "Predators hide among alien trunks.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.echo-basin",
+      "region": "roots-of-night",
+      "name": "Echo Basin",
+      "kind": "combat",
+      "hook": "Voices mimic missing explorers; multiple dry islands.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.truce-hall",
+      "region": "roots-of-night",
+      "name": "Truce Hall",
+      "kind": "social",
+      "hook": "Unbound dissidents bargain for controlled access, not destruction.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.nursery",
+      "region": "roots-of-night",
+      "name": "Alien Nursery",
+      "kind": "combat",
+      "hook": "Optional ecological survey; bypass around nest.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.root-crossing",
+      "region": "roots-of-night",
+      "name": "Root Crossing",
+      "kind": "route",
+      "hook": "Rope anchors and parallel ridge.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.ridge",
+      "region": "roots-of-night",
+      "name": "Obsidian Ridge",
+      "kind": "route",
+      "hook": "Dry route around nursery and basin.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.parasite",
+      "region": "roots-of-night",
+      "name": "Parasite Garden",
+      "kind": "combat",
+      "hook": "Optional infected root colonies.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.rift",
+      "region": "roots-of-night",
+      "name": "Fractured Rift",
+      "kind": "combat",
+      "hook": "Isolated extraplanar incursions; explicit retreat.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.spore-crypt",
+      "region": "roots-of-night",
+      "name": "Spore Crypt",
+      "kind": "exploration",
+      "hook": "Compare earlier Concord records and root growth samples.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.root-console",
+      "region": "roots-of-night",
+      "name": "Graft Junction",
+      "kind": "puzzle",
+      "hook": "Route flow around protected growth while isolating invasive channels.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.unbound-camp",
+      "region": "roots-of-night",
+      "name": "Unbound Encampment",
+      "kind": "social",
+      "hook": "Negotiation with dissenting members; conditional armed response.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.siege",
+      "region": "roots-of-night",
+      "name": "Siege Terrace",
+      "kind": "combat",
+      "hook": "Hostile splinter cell preparing an attack; no faction-wide mandatory hostility.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.shell-cavern",
+      "region": "roots-of-night",
+      "name": "Shell Cavern",
+      "kind": "combat",
+      "hook": "Optional giant aberrant remains and scavengers.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.deep-nest",
+      "region": "roots-of-night",
+      "name": "Deep Nest",
+      "kind": "combat",
+      "hook": "Very dangerous optional apex lair; visible remains warn entrants.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.sealed-mouth",
+      "region": "roots-of-night",
+      "name": "Sealed Mouth",
+      "kind": "combat",
+      "hook": "Intact seal fragment, hostile growth nearby.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.evac-cache",
+      "region": "roots-of-night",
+      "name": "Evacuation Cache",
+      "kind": "haven",
+      "hook": "Independent recovery and supplies once perimeter cleared.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.heart-road",
+      "region": "roots-of-night",
+      "name": "Heart Root Stair",
+      "kind": "route",
+      "hook": "Outer Heart access; no commitment implied.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.return-loop",
+      "region": "roots-of-night",
+      "name": "Return Cut",
+      "kind": "route",
+      "hook": "Local crosscut to watch without forced combat.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "roots-of-night.link.engine-entry--watch",
+      "from": "roots-of-night.engine-entry",
+      "to": "roots-of-night.watch",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.engine-entry--ridge",
+      "from": "roots-of-night.engine-entry",
+      "to": "roots-of-night.ridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.sun-entry--watch",
+      "from": "roots-of-night.sun-entry",
+      "to": "roots-of-night.watch",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.sun-entry--blind-grove",
+      "from": "roots-of-night.sun-entry",
+      "to": "roots-of-night.blind-grove",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.watch--truce-hall",
+      "from": "roots-of-night.watch",
+      "to": "roots-of-night.truce-hall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.watch--echo-basin",
+      "from": "roots-of-night.watch",
+      "to": "roots-of-night.echo-basin",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.watch--return-loop",
+      "from": "roots-of-night.watch",
+      "to": "roots-of-night.return-loop",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.blind-grove--echo-basin",
+      "from": "roots-of-night.blind-grove",
+      "to": "roots-of-night.echo-basin",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.blind-grove--nursery",
+      "from": "roots-of-night.blind-grove",
+      "to": "roots-of-night.nursery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.echo-basin--root-crossing",
+      "from": "roots-of-night.echo-basin",
+      "to": "roots-of-night.root-crossing",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.truce-hall--root-crossing",
+      "from": "roots-of-night.truce-hall",
+      "to": "roots-of-night.root-crossing",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.truce-hall--unbound-camp",
+      "from": "roots-of-night.truce-hall",
+      "to": "roots-of-night.unbound-camp",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.nursery--parasite",
+      "from": "roots-of-night.nursery",
+      "to": "roots-of-night.parasite",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.nursery--root-crossing",
+      "from": "roots-of-night.nursery",
+      "to": "roots-of-night.root-crossing",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.root-crossing--ridge",
+      "from": "roots-of-night.root-crossing",
+      "to": "roots-of-night.ridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.ridge--spore-crypt",
+      "from": "roots-of-night.ridge",
+      "to": "roots-of-night.spore-crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.ridge--evac-cache",
+      "from": "roots-of-night.ridge",
+      "to": "roots-of-night.evac-cache",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.parasite--rift",
+      "from": "roots-of-night.parasite",
+      "to": "roots-of-night.rift",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.rift--spore-crypt",
+      "from": "roots-of-night.rift",
+      "to": "roots-of-night.spore-crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.rift--shell-cavern",
+      "from": "roots-of-night.rift",
+      "to": "roots-of-night.shell-cavern",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.spore-crypt--root-console",
+      "from": "roots-of-night.spore-crypt",
+      "to": "roots-of-night.root-console",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.root-console--unbound-camp",
+      "from": "roots-of-night.root-console",
+      "to": "roots-of-night.unbound-camp",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.root-console--sealed-mouth",
+      "from": "roots-of-night.root-console",
+      "to": "roots-of-night.sealed-mouth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.unbound-camp--siege",
+      "from": "roots-of-night.unbound-camp",
+      "to": "roots-of-night.siege",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.siege--shell-cavern",
+      "from": "roots-of-night.siege",
+      "to": "roots-of-night.shell-cavern",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.siege--sealed-mouth",
+      "from": "roots-of-night.siege",
+      "to": "roots-of-night.sealed-mouth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.shell-cavern--deep-nest",
+      "from": "roots-of-night.shell-cavern",
+      "to": "roots-of-night.deep-nest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.deep-nest--sealed-mouth",
+      "from": "roots-of-night.deep-nest",
+      "to": "roots-of-night.sealed-mouth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.sealed-mouth--heart-road",
+      "from": "roots-of-night.sealed-mouth",
+      "to": "roots-of-night.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.evac-cache--heart-road",
+      "from": "roots-of-night.evac-cache",
+      "to": "roots-of-night.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.evac-cache--return-loop",
+      "from": "roots-of-night.evac-cache",
+      "to": "roots-of-night.return-loop",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.return-loop--spore-crypt",
+      "from": "roots-of-night.return-loop",
+      "to": "roots-of-night.spore-crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "roots-of-night.enc.01",
+      "locationId": "roots-of-night.blind-grove",
+      "name": "Grove stalkers",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 16,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.02",
+      "locationId": "roots-of-night.blind-grove",
+      "name": "Root ambusher",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 17,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.03",
+      "locationId": "roots-of-night.echo-basin",
+      "name": "Echo hunters",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 16,
+          "count": 3,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 90,
+      "nominalThreatTarget": "severe",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.04",
+      "locationId": "roots-of-night.echo-basin",
+      "name": "Basin predator",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 18,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.05",
+      "locationId": "roots-of-night.nursery",
+      "name": "Nursery defenders",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 17,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.06",
+      "locationId": "roots-of-night.nursery",
+      "name": "Brood sentinel",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.07",
+      "locationId": "roots-of-night.parasite",
+      "name": "Infected garden",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 18,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.08",
+      "locationId": "roots-of-night.parasite",
+      "name": "Deep parasite",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 20,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.09",
+      "locationId": "roots-of-night.rift",
+      "name": "Rift sentries",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 2,
+          "ecology": "fiend",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 120,
+      "nominalThreatTarget": "severe",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.10",
+      "locationId": "roots-of-night.rift",
+      "name": "Rift incursion",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 20,
+          "count": 1,
+          "ecology": "fiend",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.11",
+      "locationId": "roots-of-night.spore-crypt",
+      "name": "Crypt intruders",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 17,
+          "count": 3,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 90,
+      "nominalThreatTarget": "severe",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.12",
+      "locationId": "roots-of-night.unbound-camp",
+      "name": "Unbound hardliners",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 18,
+          "count": 2,
+          "ecology": "humanoid",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "conditional hostile splinter",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.13",
+      "locationId": "roots-of-night.siege",
+      "name": "Siege specialists",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 2,
+          "ecology": "humanoid",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.14",
+      "locationId": "roots-of-night.siege",
+      "name": "Breach escort",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 18,
+          "count": 3,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 90,
+      "nominalThreatTarget": "severe",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.15",
+      "locationId": "roots-of-night.shell-cavern",
+      "name": "Shell scavengers",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.16",
+      "locationId": "roots-of-night.deep-nest",
+      "name": "Apex nest",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 22,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.17",
+      "locationId": "roots-of-night.sealed-mouth",
+      "name": "Seal feeders",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 20,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "roots-of-night.enc.18",
+      "locationId": "roots-of-night.sealed-mouth",
+      "name": "Root sentinel",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 21,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "roots-of-night.haz.01",
+      "locationId": "roots-of-night.blind-grove",
+      "name": "Blind tendril",
+      "targetLevel": 16,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.02",
+      "locationId": "roots-of-night.echo-basin",
+      "name": "Echo field",
+      "targetLevel": 17,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.03",
+      "locationId": "roots-of-night.nursery",
+      "name": "Spore pocket",
+      "targetLevel": 17,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.04",
+      "locationId": "roots-of-night.parasite",
+      "name": "Infected bed",
+      "targetLevel": 18,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.05",
+      "locationId": "roots-of-night.rift",
+      "name": "Rift seam",
+      "targetLevel": 19,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.06",
+      "locationId": "roots-of-night.siege",
+      "name": "Siege ward",
+      "targetLevel": 19,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.07",
+      "locationId": "roots-of-night.deep-nest",
+      "name": "Nest threshold",
+      "targetLevel": 20,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.08",
+      "locationId": "roots-of-night.sealed-mouth",
+      "name": "Seal growth",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    }
+  ],
+  "notes": [
+    "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal."
+  ]
+}
