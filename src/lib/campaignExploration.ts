@@ -135,3 +135,23 @@ export function resolveDialogueAttempt(opt:DialogueOption,party:CharacterSheet[]
  const attempt=resolveExplorationAttempt(hotspot,check,roll);
  return attempt?.check?{actor:check.actor,...attempt,check:attempt.check}:undefined;
 }
+
+import {formatSecretRollText,degreeLabel} from './pf2eRules';
+export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){
+    let text = opt.outcomes.success;
+    let succeeded = true;
+    const secret = Boolean(opt.isSecret);
+    let gmDetail: string | undefined;
+
+    if (opt.skill || opt.isSecret || opt.dc!==undefined) {
+      const attempt=resolveDialogueAttempt(opt,party,selectedPcId,roll);
+      if(!attempt||attempt.actor.id!==actor.id)return;
+      const check=attempt.check;
+      succeeded=attempt.succeeded;
+      text=attempt.narrative;
+      if(secret)gmDetail=`${actor.name} · ${opt.skill}: ${formatSecretRollText(check)}${check.degree==='criticalFailure'?' (impression may be misleading)':''}`;
+      else text=`[${actor.name}: ${opt.skill} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
+    }
+
+ return {text,succeeded,secret,gmDetail};
+}

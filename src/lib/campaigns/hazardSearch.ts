@@ -54,3 +54,31 @@ export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,par
  return {placementId:area.placementId,state:outcome.state,flag:attemptFlag(area.placementId,pc.id),minutes:EXPLORATION_TIME.search,
   gmCheck:outcome.check,discovered:outcome.state.phase==='discovered'};
 }
+
+import type {SessionNode} from '../../types/pf2e';
+import type {SqueezeProgress} from '../rules/exploration/squeeze';
+import type {Dispatch,SetStateAction} from 'react';
+type SearchActionsInput={
+ currentNode:SessionNode|undefined;party:readonly CharacterSheet[];partyHp:Record<string,number>;partyConditions:Record<string,ConditionInstance[]>;
+ squeezeProgress:Record<string,SqueezeProgress>;simpleHazardStates:Record<string,SimpleHazardState>;
+ setSimpleHazardStates:Dispatch<SetStateAction<Record<string,SimpleHazardState>>>;sessionFlags:readonly string[];
+ hazardSearchRef:{current:Set<string>};addFlagsAndSeeds:(flags:string[],seeds:string[])=>void;advanceExplorationTime:(minutes:number,label:string)=>void;roll:DieRoller;
+};
+export function createHazardSearchActions(i:SearchActionsInput){
+ const {currentNode,party,partyHp,partyConditions,squeezeProgress,simpleHazardStates,setSimpleHazardStates,sessionFlags,hazardSearchRef,addFlagsAndSeeds,advanceExplorationTime,roll}=i;
+ const searchParty=party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp}));
+ const hazardSearch=currentNode?.type==='exploration'?hazardSearchChoices(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions):undefined;
+ const handleHazardSearch=(actorId:string)=>{
+  if(currentNode?.type!=='exploration'||currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
+  const key=currentNode.id+':'+actorId;
+  if(hazardSearchRef.current.has(key)||hazardSearchRef.current.has(currentNode.id+':found'))return;
+  const attempt=attemptHazardSearch(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions,actorId,roll);
+  if(!attempt)return;
+  hazardSearchRef.current.add(key);
+  if(attempt.discovered)hazardSearchRef.current.add(currentNode.id+':found');
+  setSimpleHazardStates(prev=>prev[attempt.placementId]&&prev[attempt.placementId].phase!=='hidden'?prev:{...prev,[attempt.placementId]:attempt.state});
+  addFlagsAndSeeds([attempt.flag],[]);
+  advanceExplorationTime(attempt.minutes,'Search side area');
+ };
+ return {hazardSearch,handleHazardSearch};
+}

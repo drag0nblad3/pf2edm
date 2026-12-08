@@ -85,8 +85,8 @@ import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
 import type {SimpleHazardState} from '../lib/rules/exploration/hazardState';
-import {hazardSearchChoices,attemptHazardSearch} from '../lib/campaigns/hazardSearch';
-import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueAttempt } from '../lib/campaignExploration';
+import {createHazardSearchActions} from '../lib/campaigns/hazardSearch';
+import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
@@ -759,20 +759,7 @@ function useSessionRunnerController({
     advanceExplorationTime(minutes,'Wait');
   };
 
-  const searchParty=party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp}));
-  const hazardSearch=currentNode?.type==='exploration'?hazardSearchChoices(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions):undefined;
-  const handleHazardSearch=(actorId:string)=>{
-    if(currentNode?.type!=='exploration'||currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
-    const key=currentNode.id+':'+actorId;
-    if(hazardSearchRef.current.has(key)||hazardSearchRef.current.has(currentNode.id+':found'))return;
-    const attempt=attemptHazardSearch(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions,actorId,rollD20);
-    if(!attempt)return;
-    hazardSearchRef.current.add(key);
-    if(attempt.discovered)hazardSearchRef.current.add(currentNode.id+':found');
-    setSimpleHazardStates(prev=>prev[attempt.placementId]&&prev[attempt.placementId].phase!=='hidden'?prev:{...prev,[attempt.placementId]:attempt.state});
-    addFlagsAndSeeds([attempt.flag],[]);
-    advanceExplorationTime(attempt.minutes,'Search side area');
-  };
+  const {hazardSearch,handleHazardSearch}=createHazardSearchActions({currentNode,party,partyHp,partyConditions,squeezeProgress,simpleHazardStates,setSimpleHazardStates,sessionFlags,hazardSearchRef,addFlagsAndSeeds,advanceExplorationTime,roll:rollD20});
 
   // ---------- Exploration Node Handlers ----------
   const grantHotspotLoot = (hs: ExplorationScene['hotspots'][number], pcId: string) => {
@@ -896,20 +883,9 @@ function useSessionRunnerController({
     if (!turn || !opt || !actor || convCompleted || currentNode?.id!==scene.id) return;
     if (askedOptionIds.includes(opt.id) || optionAvailability(opt,actor)!=='open') return;
 
-    let text = opt.outcomes.success;
-    let succeeded = true;
-    const secret = Boolean(opt.isSecret);
-    let gmDetail: string | undefined;
-
-    if (opt.skill || opt.isSecret || opt.dc!==undefined) {
-      const attempt=resolveDialogueAttempt(opt,party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp})),selectedPcId,rollD20);
-      if(!attempt||attempt.actor.id!==actor.id)return;
-      const check=attempt.check;
-      succeeded=attempt.succeeded;
-      text=attempt.narrative;
-      if(secret)gmDetail=`${actor.name} · ${opt.skill}: ${formatSecretRollText(check)}${check.degree==='criticalFailure'?' (impression may be misleading)':''}`;
-      else text=`[${actor.name}: ${opt.skill} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
-    }
+    const outcome=resolveDialogueNarration(opt,actor,party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp})),selectedPcId,rollD20);
+    if(!outcome)return;
+    const {text,succeeded,secret,gmDetail}=outcome;
 
     if (opt.choice) {
       // A party decision only gets a named speaker when the player picked one (or a skill picked one).
