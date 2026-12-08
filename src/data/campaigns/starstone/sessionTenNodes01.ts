@@ -236,7 +236,6 @@ export const nodes: Record<string, SessionNode> = {
           { from: 'armory_car', to: 'signal_gantry', cost: 2, closesAt: 7 },
           { from: 'signal_gantry', to: 'turntable', cost: 1, closesAt: 8 },
           { from: 'turntable', to: 'platform', cost: 2, closesAt: 8 },
-          { from: 'platform', to: 'turntable', cost: 2, closesAt: 8 },
           { from: 'turntable', to: 'armory_car', cost: 3, closesAt: 8 },
         ],
       },
@@ -245,8 +244,8 @@ export const nodes: Record<string, SessionNode> = {
       ],
       dials: [],
       bypassSkill: 'society',
-      bypassDc: 27,
-      failureHint: 'The Coal-Chute Spur closes earliest (after 4 units), so take it outbound to the Armory Flatcar, then return along the Signal Gantry and Brass Turntable!',
+      bypassDc: 31,
+      failureHint: 'Compare the arrival time at each gate to its closing time, not just the total round-trip cost. Which passage will still be open on the return?',
       setsFlagOnSolve: 's10_rail_route_solved',
       lootReward: {
         name: 'Armory Flatcar Flare-Kit & 240 gp in Foundry Stipend',
@@ -254,7 +253,7 @@ export const nodes: Record<string, SessionNode> = {
         description: 'Dwarven rail-warden flare launchers and emergency coin recovered before the shunting gates slammed shut (+2 Initiative in the High-Bridge Climax!).',
       },
       solveNarration:
-        'You dash out through the Coal-Chute Spur before its steam-gate drops, grab the Armory Flatcar’s flare-kit and foundry stipend, and sprint back across the Signal Gantry and Brass Turntable right as the locomotive bell clangs!',
+        'You reach the Armory Flatcar, grab the flare-kit and foundry stipend, and make it back through the still-open gates just as the locomotive bell clangs!',
       failNarration:
         'A hissing iron switch-gate slams down across the spur, forcing your squad to fall back to Flatcar Two empty-handed.',
     },

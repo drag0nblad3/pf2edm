@@ -362,7 +362,7 @@ export const nodes: Record<string, SessionNode> = {
       title: 'Quantium’s Emerald Chime-Lock',
       subtitle: '5-Note Acoustic Melody Puzzle',
       prompt:
-        'Four tuned crystal-and-brass chimes crown Envoy Vaelor’s concealed strongbox drawer! Tap the five-note Quantium harmonic sequence in exact order to spring the secret latch without sounding the gala bell.',
+        'Four tuned crystal-and-brass chimes crown Envoy Vaelor’s concealed strongbox drawer. A score etched beside them reads: begin at the lowest pitch; the second and last notes match; the third is one pitch above the first; the fourth is the highest. Use every chime at least once to spring the latch.',
       mechanic: {
         kind: 'melody',
         notes: [
@@ -380,8 +380,8 @@ export const nodes: Record<string, SessionNode> = {
       ],
       dials: [],
       bypassSkill: 'performance',
-      bypassDc: 28,
-      failureHint: 'Listen for an alternating rise-and-dip cadence starting on Jade and finishing on Lotus: Jade, Lotus, Brass, Star, Lotus.',
+      bypassDc: 32,
+      failureHint: 'Three distinct pitches are fixed by the score. Which of the four pitches is left for the repeated note?',
       setsFlagOnSolve: 's12_chime_drawer_opened',
       lootReward: {
         name: 'Quantium Secret Folio Ledger & 350 gp in Emerald Cut-Gems',
