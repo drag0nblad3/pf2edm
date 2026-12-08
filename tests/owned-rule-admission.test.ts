@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {defaultOwnedSourceIssues,defaultOwnedRules,defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
 import {inheritedEffectSaveModifiers,inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+import {ownedOffGuardProtectionLevel} from '../src/lib/rules/imports/ownedActorValues';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import type {RuleContext,RuleElement} from '../src/lib/rules/core/contracts';
+import type {Combatant} from '../src/types/pf2e';
 import type {FeatOwner,SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
 import inventory from '../src/data/compendium/owned-rule-inventory.json';
 
@@ -55,3 +59,32 @@ assert.equal(inheritedEffectSaveDegree({...degreeOwner,feats:[...degreeOwner.fea
 const blocked=(inventory.records as unknown as SourceRecord[]).find(r=>r.id==='feats:3SiZ4hrNi8aWjP8J')!;
 assert.ok(defaultOwnedSourceIssues(blocked).length>0);
 console.log('Default conditional save degree and mixed modifier/degree source tests passed');
+
+const deny='class-features:PNpmVmD21zViDtGC',clarity='feats:NN9sKez7Z9R8q1i9';
+assert.deepEqual(defaultOwnedRuleDisposition(deny),[]);
+assert.deepEqual(defaultOwnedRuleDisposition(clarity),[]);
+const rogue={id:'rogue',side:'pc',className:'Rogue',level:3,feats:[]} as unknown as Combatant;
+const protection=(owner:Combatant,conditions:string[]=[])=>ownedOffGuardProtectionLevel(owner,new Set(conditions)).level;
+assert.equal(protection(rogue),3);
+assert.equal(protection({...rogue,level:2}),undefined);
+assert.equal(protection({...rogue,side:'enemy'}),undefined);
+assert.equal(protection({...rogue,className:'Wizard'}),undefined);
+const vanara={...rogue,className:'Fighter',level:13,feats:[{id:'clarity',name:'Vanara Battle Clarity',level:13,actions:'passive',publishedFeatSourceId:clarity}]} as unknown as Combatant;
+assert.equal(protection(vanara),13);
+assert.equal(protection(vanara,['stunned']),undefined);
+assert.equal(protection(vanara,['unconscious']),undefined);
+assert.equal(protection(vanara,['paralyzed']),undefined);
+assert.equal(protection({...vanara,level:12}),undefined);
+assert.equal(protection({...vanara,feats:[]}),undefined);
+assert.equal(protection({...vanara,feats:[...vanara.feats!,vanara.feats![0]]}),13);
+const mixedActor=(inventory.records as unknown as SourceRecord[]).find(r=>r.id==='feats:vUQ3XwCT0i3ydX1U')!;
+assert.ok(defaultOwnedSourceIssues(mixedActor).length>0);
+const context:RuleContext={actorId:'a',targetIds:[],actionId:'actor-value',source:{id:'basic:actor-value',name:'Actor value',kind:'basic'},traits:{},facts:{'actor-level':4},options:[],roll:{id:'actor-value',kind:'other',selector:'off-guard-protection-level',subjectId:'a'}};
+const actorElement:RuleElement={id:'test-actor-value',type:'ActiveEffectLike',source:{id:deny,name:'Deny Advantage',kind:'feat'},data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}};
+const reg=new RuleRegistry();
+assert.equal(reg.collect([actorElement],context).actorValues[0]?.value,4);
+assert.equal(reg.collect([actorElement,actorElement],context).actorValues.length,1);
+assert.equal(reg.collect([actorElement],{...context,facts:{}}).actorValues.length,0);
+assert.equal(reg.collect([{...actorElement,data:{...actorElement.data,selector:'arbitrary-path'}}],context).actorValues.length,0);
+assert.equal(reg.collect([{...actorElement,data:{...actorElement.data,valueFrom:'@actor.level+1'}}],context).actorValues.length,0);
+console.log('Default actor value projections: published sources, mandatory progression, predicate misses, invalid paths and duplicate grants passed');
