@@ -433,7 +433,7 @@
     "source": "Pathfinder Player Core",
     "status": "partial",
     "path": "src/lib/rules/integration/ancestryActions.ts",
-    "marker": "equipmentModeEffect(GRASPING_REACH",
+    "marker": "equipmentModeAction(GRASPING_REACH_MODE",
     "note": "Grip toggle, reach and damage die, equipment invalidation; manipulate reaction and all alternate weapon routes need review.",
     "test": "tests/player-verification/grasping-reach.test.ts",
     "testMarker": "Grasping Reach",

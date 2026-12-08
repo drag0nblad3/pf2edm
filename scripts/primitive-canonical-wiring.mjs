@@ -5,6 +5,7 @@ import {once} from 'node:events';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import readline from 'node:readline';
 import {probeNormalizedPacket} from './primitive-damage-packet-wiring.mjs';
 import {createBindingProbe,inspectRow} from './primitive-catalog-wiring.mjs';
@@ -20,6 +21,11 @@ import {bindReviewedPrimitiveSaveProfile} from '../src/lib/rules/integration/rev
 import {lookupCompendiumSpell,spellFromCompendium,reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium.ts';
 import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {expandGrantGraph} from '../src/lib/rules/imports/grantGraph.ts';
+import {equipmentModeProfile,equipmentModeAction} from '../src/lib/rules/integration/equipmentModeDefinitions.ts';
+import {registry as combatRegistry} from '../src/lib/rules/integration/basicCombatRegistry.ts';
+import {lookupArchivedFeatMechanics} from '../src/data/compendium/feat-facts/index.ts';
+import {equalJson} from '../src/lib/rules/core/predicates.ts';
+import {readSourcePacks} from './audit-content-fidelity.mjs';
 const json=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const concepts=new Map(json('../src/lib/rules/diagnostics/mechanicalConcepts.json').map(x=>[x.id,x]));
 const grants=json('../src/data/compendium/runtime-class-grants.json');
@@ -105,6 +111,55 @@ export function probeStructured(row,rule,raw){
  }
  return null;
 }
+const pinnedModeRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+const modeDigest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+let reviewedModeSources;
+export function equipmentModeSourceWitness(id){
+ if(!equipmentModeProfile(id))return;
+ if(!reviewedModeSources){
+  const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),manifest=json('../data/pf2e-source/manifest.json');
+  if(manifest.revision!==pinnedModeRevision)throw Error('Equipment mode review revision changed');
+  reviewedModeSources=new Map(readSourcePacks(root,manifest,['feats']).filter(r=>equipmentModeProfile(r.id)).map(r=>[r.id,r]));
+ }
+ return reviewedModeSources.get(id);
+}
+/** Exact structured occurrences corroborate an already registered native
+ * action. Never infer selection, requirements, traits, or full source
+ * coverage from a toggleable RollOption alone. */
+export function probeEquipmentMode(row,lookup=id=>combatRegistry.action(id)){
+ const profile=equipmentModeProfile(row.id);
+ if(!profile)return null;
+ const owner='equipment.mode-toggle';
+ const fail=(code,message)=>({...no(owner,code,message),matchedRuleIds:[]});
+ const archive=equipmentModeSourceWitness(row.id),facts=lookupArchivedFeatMechanics(row.id);
+ if(!archive||!facts||row.type!=='feat'||row.parentId!==null||
+    row.sourceFingerprint!==modeDigest(archive))return fail('equipment-mode-source-mismatch','Exact reviewed standalone archive root required');
+ const rules=archive.system?.rules;
+ if(!Array.isArray(rules)||!rules.length||!equalJson(rules,facts.system.rules)||
+    archive.system?.actionType?.value!=='action'||archive.system?.actions?.value!==profile.actionCost)
+  return fail('equipment-mode-review-drift','Pinned structured mechanics or action cost changed');
+ const cost=(row.operations??[]).filter(o=>o.evidence==='system.actionType/actions/time');
+ const raw=(row.operations??[]).filter(o=>/^system\.rules\.\d+$/.test(o.evidence??''));
+ const reviewed=row.structuredRuleReview??[];
+ if(cost.length!==1||!equalJson(cost[0].input,{actionType:'action',cost:profile.actionCost})||
+    raw.length!==rules.length||reviewed.length!==rules.length)
+  return fail('equipment-mode-translation-incomplete','Complete translated cost and rule occurrence inventory required');
+ const matchedRuleIds=[];
+ for(const [index,expected] of rules.entries()){
+  const candidates=raw.filter(o=>o.evidence==='system.rules.'+index),matches=reviewed.filter(v=>v.index===index);
+  const occurrence=matches[0],value=candidates[0]?.input;
+  if(candidates.length!==1||matches.length!==1||!occurrence||occurrence.status==='disabled'||
+     occurrence.id!==row.id+'/rule:'+index||occurrence.key!==expected.key||occurrence.sourceFingerprint!==modeDigest(expected)||
+     !equalJson(value?.fields??value,expected))
+   return fail('equipment-mode-occurrence-mismatch','Translated occurrence differs from pinned structured rule '+index);
+  matchedRuleIds.push(occurrence.id);
+ }
+ const action=equipmentModeAction(profile),registered=lookup(action.id);
+ if(!registered||!equalJson(registered,action))return fail('equipment-mode-native-mismatch','Registered native action differs from reviewed profile');
+ return {stage:'existing-profile-match',owner,matchedRuleIds,evidence:{actionId:action.id,sourceId:row.id,sourceFingerprint:row.sourceFingerprint,
+  effectId:action.effects[0].id,selection:profile.selection,ruleIds:matchedRuleIds,scope:'structured rule bundle only'},
+  issues:[issue('instance-authority','Actual acquired source, selected equipment, cost, action execution and unresolved prose remain independently checked')]};
+}
 function probeStrike(s){
  if(!s||!Number.isSafeInteger(s.attack?.bonus)||!s.packets?.length||s.packets.some(p=>p.status!=='literal-candidate'||!bindReviewedFormula(p.formula)))return no('strikeRequest','strike-packet-shape','Source bonus or packet still requires binding');
  const request=strikeRequest('fixture','owner','recipient','source-weapon');
@@ -128,6 +183,7 @@ export function inspectCanonical(group,row,probe){
   }
   return probe(r,id,steps);
  });
+ const equipmentMode=probeEquipmentMode(row);
  const entries=result.entries.map(e=>{
   if(e.lane==='source-declaration'){
    const field=d.fields.find(f=>f.evidence===e.evidence&&e.id==='field:'+d.fields.indexOf(f));
@@ -135,6 +191,7 @@ export function inspectCanonical(group,row,probe){
    if(b)return {...e,...b};
   }
   if(e.lane==='structured-rule'){
+   if(equipmentMode?.matchedRuleIds.includes(e.id))return {...e,...equipmentMode};
    const rule=(row.structuredRuleReview??[]).find(r=>r.id===e.id);
    const raw=rule&&rawRules.find(o=>o.evidence==='system.rules.'+rule.index)?.input;
    const b=rule&&probeStructured(row,rule,raw?.fields??raw);
@@ -143,6 +200,7 @@ export function inspectCanonical(group,row,probe){
   if(e.lane==='native-strike')return {...e,...probeStrike(row.strikeSource)};
   return e;
  });
+ if(equipmentMode&&equipmentMode.stage!=='existing-profile-match')entries.push({id:'equipment-mode-review',lane:'equipment-mode-profile',...equipmentMode});
  if(d.basicPacket)entries.push({id:'canonical-basic-packet',lane:'save-profile',...probeBasicPacket(row,d.basicPacket)});
  const capabilityDemand=unique(d.requirements??[]).filter(id=>id!=='composition.prose-review'||d.unresolvedSpans||d.rank?.unresolved?.length).map(id=>{
   const c=concepts.get(id);return {id,stage:c?.stage??'unknown',implementation:c?.implementation??null};

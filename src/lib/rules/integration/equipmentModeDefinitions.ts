@@ -1,5 +1,5 @@
 import type {WeaponAttack} from '../../../types/pf2e';
-import type {EffectDefinition,Predicate,RuleContext} from '../core/contracts';
+import type {ActionDefinition,EffectDefinition,Predicate,RuleContext} from '../core/contracts';
 import {matchesPredicate} from '../core/predicates';
 import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
 /** Leaf declaration identities; do not depend on the gameplay module graph. */
@@ -10,12 +10,13 @@ export const EQUIPMENT_MODE_EFFECT='equipment.mode-toggle';
 export type EquipmentModeSelection='self'|'weapon';
 /** Reviewed admission and selection shape, not a feat-specific executor.
  * Option encoding is stable across activation, projection and reconciliation. */
-export type WeaponModeProfile={
+type EquipmentModeActionProfile={readonly actionId:string;readonly actionName:string;readonly effectSuffix:string;readonly actionTraits:readonly string[];readonly actionCost:1};
+export type WeaponModeProfile=EquipmentModeActionProfile&{
  readonly sourceId:string;readonly selection:'weapon';readonly optionPrefix:string;
  readonly ancestry:string;readonly requiredHands:1|2;readonly ranged:boolean;
  readonly minimumDie:number;readonly maximumReachFeet:number;readonly excludedTraits:readonly string[];
 };
-export type SelfModeProfile={
+export type SelfModeProfile=EquipmentModeActionProfile&{
  readonly sourceId:string;readonly selection:'self';readonly option:string;readonly value:string;
  readonly categories:readonly ('Class'|'Archetype')[];
  readonly blockedConditions:readonly string[];readonly incompatibleStances:readonly string[];
@@ -23,10 +24,12 @@ export type SelfModeProfile={
 };
 export type EquipmentModeProfile=WeaponModeProfile|SelfModeProfile;
 export const GRASPING_REACH_MODE:WeaponModeProfile={
+ actionId:'feat:grasping-reach',actionName:'Grasping Reach',effectSuffix:':effect',actionTraits:['manipulate'],actionCost:1,
  sourceId:GRASPING_REACH_SOURCE,selection:'weapon',optionPrefix:'equipment:weapon-mode:',
  ancestry:'leshy',requiredHands:2,ranged:false,minimumDie:6,maximumReachFeet:5,excludedTraits:['reach']
 };
 export const AGILE_SHIELD_MODE:SelfModeProfile={
+ actionId:'feat:agile-shield-grip',actionName:'Agile Shield Grip',effectSuffix:':activate',actionTraits:[],actionCost:1,
  sourceId:AGILE_SHIELD_GRIP_SOURCE,selection:'self',option:'equipment:shield-mode:agile',value:'agile',
  categories:['Class','Archetype'],blockedConditions:['Dying','Unconscious','Paralyzed','Petrified'],
  incompatibleStances:[EVERSTAND_STANCE],intactShield:true,shieldAttachment:true
@@ -37,6 +40,14 @@ export function equipmentModeProfile(sourceId:string):EquipmentModeProfile|undef
 }
 export function equipmentModeEffect(id:string,selection:EquipmentModeSelection):EffectDefinition{
  return {id,type:EQUIPMENT_MODE_EFFECT,data:{selection}};
+}
+/** Materialize the reviewed profile through the ordinary action registry.
+ * Action and effect IDs remain stable; this is not a second execution path. */
+export function equipmentModeAction(profile:EquipmentModeProfile):ActionDefinition{
+ const id=profile.actionId;
+ return {id,source:{id:profile.sourceId,kind:'feat',name:profile.actionName},automation:'automated',
+  traits:{action:profile.actionTraits.map(id=>({id}))},costs:[{id:id+':action',resource:'actions',amount:profile.actionCost}],
+  target:{kind:'self',min:0,max:0},effects:[equipmentModeEffect(id+profile.effectSuffix,profile.selection)]};
 }
 
 /** Shared reviewed projection declarations. Base-mode changes precede
