@@ -2,7 +2,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {RuleContext} from '../core/contracts';
 import {weaponAttachedToShield} from '../../weaponEquipmentFacts';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
-import {AGILE_SHIELD_GRIP_SOURCE,EVERSTAND_STANCE,collectWeaponAdjustmentRows,type OwnedWeaponAdjustment} from './equipmentModeDefinitions';
+import {AGILE_SHIELD_GRIP_SOURCE,AGILE_SHIELD_MODE,EVERSTAND_STANCE,collectWeaponAdjustmentRows,type OwnedWeaponAdjustment,type EquipmentModeProfile,type SelfModeProfile} from './equipmentModeDefinitions';
 const pinnedRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type ModeOwner=Partial<Pick<Combatant,'id'|'sourceScopedEffects'>>;
 type AcquiredFeat=NonNullable<Combatant['feats']>[number];
@@ -23,22 +23,40 @@ export function writeSelfMode(actor:Combatant,sourceId:string,option?:string):Co
  return {...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,sourceId,
    option===undefined?undefined:{targetId:actor.id,option,duration:{kind:'until-removed'}})};
 }
+/** The same exclusive ledger stores both fixed self options and selected
+ * weapon options; neither a malformed value nor a foreign source is live. */
+export function readEquipmentModeSelection(actor:ModeOwner,profile:EquipmentModeProfile):string|null{
+ const option=checkedSelfMode(actor,profile.sourceId);
+ if(option===undefined)return null;
+ if(profile.selection==='self'){
+  if(option!==profile.option)throw Error('Invalid self mode selection');
+  return profile.value;
+ }
+ const selected=option.startsWith(profile.optionPrefix)?option.slice(profile.optionPrefix.length):'';
+ if(!selected.trim())throw Error('Invalid weapon mode selection');
+ return selected;
+}
+export function writeEquipmentModeSelection(actor:Combatant,profile:EquipmentModeProfile,next:string|null):Combatant{
+ readEquipmentModeSelection(actor,profile);
+ if(next!==null&&(!next.trim()||profile.selection==='self'&&next!==profile.value))throw Error('Invalid equipment mode selection');
+ const option=next===null?undefined:profile.selection==='self'?profile.option:profile.optionPrefix+next;
+ return writeSelfMode(actor,profile.sourceId,option);
+}
 /** Held shield mode is a self-owned option, not a property of the weapon's
  * base statistics. Both damage and MAP read the same projected mode. */
-const agileMode='equipment:shield-mode:agile';
 type ShieldModeActor=ModeOwner&Partial<Pick<Combatant,'side'|'level'|'feats'|'defeated'|'conditions'|'heldWeaponHands'|'shieldHeld'|'shield'|'stanceState'|'weapons'>>;
+export function selfEquipmentModeEligible(actor:ShieldModeActor,profile:SelfModeProfile):boolean{
+ return actor.side==='pc'&&!actor.defeated&&!!actor.conditions&&!actor.conditions.some(c=>profile.blockedConditions.includes(c.name))&&
+  actor.shieldHeld===true&&!!actor.shield&&(!profile.intactShield||actor.shield.currentHp>(actor.shield.brokenThreshold??Math.floor(actor.shield.maxHp/2)))&&
+  !profile.incompatibleStances.includes(actor.stanceState?.active?.id??'')&&!!actor.heldWeaponHands&&
+  (!profile.shieldAttachment||!!actor.weapons?.some(weaponAttachedToShield))&&!!actor.feats?.some(f=>
+   profile.categories.some(category=>category===f.category)&&f.level<=(actor.level??0)&&matchesModeSource(f,profile.sourceId));
+}
 export function agileShieldModeEligible(actor:ShieldModeActor):boolean{
- return actor.side==='pc'&&!actor.defeated&&!!actor.conditions&&!actor.conditions.some(c=>['Dying','Unconscious','Paralyzed','Petrified'].includes(c.name))&&
-  actor.shieldHeld===true&&!!actor.shield&&actor.shield.currentHp>(actor.shield.brokenThreshold??Math.floor(actor.shield.maxHp/2))&&
-  actor.stanceState?.active?.id!==EVERSTAND_STANCE&&!!actor.heldWeaponHands&&
-  !!actor.weapons?.some(weaponAttachedToShield)&&!!actor.feats?.some(f=>(f.category==='Class'||f.category==='Archetype')&&
-   f.level<=(actor.level??0)&&matchesModeSource(f,AGILE_SHIELD_GRIP_SOURCE));
+ return selfEquipmentModeEligible(actor,AGILE_SHIELD_MODE);
 }
 export function readAgileShieldMode(actor:ModeOwner):boolean{
- const option=checkedSelfMode(actor,AGILE_SHIELD_GRIP_SOURCE);
- if(option===undefined)return false;
- if(option!==agileMode)throw Error('Invalid shield mode selection');
- return true;
+ return readEquipmentModeSelection(actor,AGILE_SHIELD_MODE)!==null;
 }
 export function agileShieldModeActive(actor:ShieldModeActor):boolean{
  try{return agileShieldModeEligible(actor)&&readAgileShieldMode(actor);}catch{return false;}
@@ -46,7 +64,7 @@ export function agileShieldModeActive(actor:ShieldModeActor):boolean{
 export function selectAgileShieldMode(actor:Combatant,active:boolean):Combatant{
  if(!agileShieldModeEligible(actor))throw Error('Agile Shield Grip unavailable');
  readAgileShieldMode(actor);
- return {...writeSelfMode(actor,AGILE_SHIELD_GRIP_SOURCE,active?agileMode:undefined),shieldAgileGrip:undefined};
+ return {...writeEquipmentModeSelection(actor,AGILE_SHIELD_MODE,active?AGILE_SHIELD_MODE.value:null),shieldAgileGrip:undefined};
 }
 export function clearAgileShieldMode(actor:Combatant):Combatant{
  const present=actor.sourceScopedEffects?.some(e=>e.ownerId===actor.id&&e.sourceId===AGILE_SHIELD_GRIP_SOURCE);

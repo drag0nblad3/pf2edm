@@ -1,3 +1,5 @@
+import {readReviewedVenomProfiles} from '../scripts/primitive-reviewed-venom.mjs';
+import {planAfflictionStageOperations,rollAfflictionStageDamage,afflictionBoundaryRequiresSave} from '../src/lib/rules/integration/afflictionComposition.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {readReviewedAfflictionProfiles,materializeReviewedAffliction} from '../scripts/primitive-reviewed-affliction-stages.mjs';
@@ -212,3 +214,32 @@ for(const p of profiles){
 }
 console.log('All reviewed affliction profiles reconstruct generic checkpoint components from independent exposure and boundary replay, including recovery and tamper rejection');
 
+
+const venoms=readReviewedVenomProfiles();
+assert.equal(venoms.length,7);
+assert.equal(venoms.reduce((n,p)=>n+p.weaponBindings.length,0),11);
+for(const p of venoms){
+ const review=p.review,command={kind:'expose',instanceId:'venom:'+p.sourceId,ownerId:'origin',recipientId:'target',nowSeconds:0};
+ assert.equal(planAfflictionStageOperations(review,command,[],'success').next,null);
+ const exposure=planAfflictionStageOperations(review,command,[],'failure');
+ assert.equal(exposure.next.lifecycle.stage,1);assert.equal(exposure.next.lifecycle.nextSaveAt,6);
+ assert.ok(rollAfflictionStageDamage(exposure.operations,()=>1)[0].amount>=1);
+ const group=(plan)=>plan.stageGroupId?[{id:plan.stageGroupId,ownerId:'origin',sourceId:p.sourceId,duration:{kind:'until-removed'},members:plan.operations.filter(o=>o.kind==='condition').map(o=>({kind:'condition',entityId:'target',occurrenceId:o.effectId}))}]:[];
+ const firstGroup=group(exposure);
+ const repeated=planAfflictionStageOperations(review,{kind:'repeat-poison',nowSeconds:2,occurrence:exposure.next},firstGroup,'failure');
+ assert.equal(repeated.next.lifecycle.startedAt,0);assert.equal(repeated.next.lifecycle.nextSaveAt,6);
+ assert.equal(repeated.next.lifecycle.stage,Math.min(2,review.definition.stages.length));
+ assert.ok(rollAfflictionStageDamage(repeated.operations,()=>1)[0].amount>=1);
+ let current=repeated,groups=group(repeated);
+ if(firstGroup.length)assert.equal(repeated.removeGroup.groupId,firstGroup[0].id);
+ for(let now=6;now<review.definition.maximumSeconds;now+=6){
+  current=planAfflictionStageOperations(review,{kind:'advance',nowSeconds:now,occurrence:current.next},groups,'failure');
+  groups=group(current);
+ }
+ const end={kind:'advance',nowSeconds:review.definition.maximumSeconds,occurrence:current.next};
+ assert.equal(afflictionBoundaryRequiresSave(review,end,groups),false);
+ const expiry=planAfflictionStageOperations(review,end,groups);
+ assert.equal(expiry.next,null);assert.equal(expiry.reason,'expired');assert.deepEqual(expiry.operations,[]);
+ assert.throws(()=>planAfflictionStageOperations({...review,operations:review.operations.slice(1)},command,[],'failure'),/Incomplete/);
+}
+console.log('Seven exact venom profiles and eleven Strike links exercise shared finite poison lifecycle, stage damage dice, repeated exposure and no-save expiration; production activation remains gated');

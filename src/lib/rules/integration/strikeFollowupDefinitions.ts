@@ -3,6 +3,8 @@ import type {EffectDefinition} from '../core/contracts';
 /** A subordinate Athletics check with the printed no-MAP exception.
  * The parent action owns the ordinary action cost. */
 export const STRIKE_FOLLOWUP='check.strike-followup';
+export const IMPROVED_GRAB='creature:reviewed-improved-grab';
+export const isFreeStrikeFollowup=(id:string)=>id===IMPROVED_GRAB;
 type Outcome='Grabbed'|'Restrained'|'Prone'|'none';
 export interface FollowupPolicy {
  save:'fortitude'|'reflex';

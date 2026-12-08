@@ -15,7 +15,7 @@ import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {MIST_CONSTRICT,WOLF_WORRY,mistConstrictRequest,wolfWorryRequest} from '../lib/rules/integration/monsterConstrict';
 import {MORAY_PHARYNGEAL_JAWS,morayJawsRequest} from '../lib/rules/integration/morayJaws';
-import {MONSTER_GRAB,monsterGrabRequest,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
+import {MONSTER_GRAB,monsterGrabRequest,improvedGrabRequest,chooseImprovedGrab,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
@@ -153,11 +153,16 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
+    const freeGeometry=boardStrikeGeometry();
+    const freeGrab=freeGeometry.strike&&chooseImprovedGrab(activeCombatant,combatants,freeGeometry.strike);
+    if(freeGrab){
+      if(!dispatchBoardTransaction(improvedGrabRequest('board:improved-grab:'+(++pilotSequence.current),activeCombatant.id,freeGrab),freeGeometry))handleEndTurn();return;
+    }
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
     if(ports.tryNativeMonsterAbility())return;
     const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw'].includes(decision.type)){handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw'].includes(decision.type)){handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
       return;
@@ -255,6 +260,9 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     }
     if(decision.type==='mist-constrict'&&decision.targetId){
       if(!dispatchBoardTransaction(mistConstrictRequest('board:mist-constrict:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+    }
+    if(decision.type==='improved-grab'&&decision.targetId){
+      if(!dispatchBoardTransaction(improvedGrabRequest('board:improved-grab:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
     }
     if(decision.type==='monster-grab'&&decision.targetId){
       if(!dispatchBoardTransaction(monsterGrabRequest('board:monster-grab:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
