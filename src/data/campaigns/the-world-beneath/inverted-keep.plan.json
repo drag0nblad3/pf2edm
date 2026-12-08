@@ -1,0 +1,836 @@
+{
+  "region": "inverted-keep",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    10,
+    13
+  ],
+  "locations": [
+    {
+      "id": "inverted-keep.ridge-gate",
+      "region": "inverted-keep",
+      "name": "Ridge Gate",
+      "kind": "route",
+      "hook": "Anchored stair from Sporewild; gravity warnings.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.veyr-gate",
+      "region": "inverted-keep",
+      "name": "Veyr Gate",
+      "kind": "route",
+      "hook": "Stable fortified road from Under-Veyr.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.pilgrim-gate",
+      "region": "inverted-keep",
+      "name": "Pilgrim Gate",
+      "kind": "secret",
+      "hook": "Concealed Ossuary stair revealed by liturgy.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.anchor-court",
+      "region": "inverted-keep",
+      "name": "Anchor Court",
+      "kind": "haven",
+      "hook": "Normal-gravity refuge and shelter.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.outer-wall",
+      "region": "inverted-keep",
+      "name": "Outer Wall",
+      "kind": "combat",
+      "hook": "Terraces and fixed retreat ladders.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.ceiling-barracks",
+      "region": "inverted-keep",
+      "name": "Ceiling Barracks",
+      "kind": "combat",
+      "hook": "Inverted rooms with secured walkways.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.counterweight",
+      "region": "inverted-keep",
+      "name": "Counterweight Hall",
+      "kind": "puzzle",
+      "hook": "Move ballast to align bridge and stabilize shaft.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.bridge",
+      "region": "inverted-keep",
+      "name": "Suspended Bridge",
+      "kind": "route",
+      "hook": "Aligned bridge or exterior parapet bypass.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.parapet",
+      "region": "inverted-keep",
+      "name": "Parapet Walk",
+      "kind": "combat",
+      "hook": "Exposed vertical terrain and intact guard rails.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.armory",
+      "region": "inverted-keep",
+      "name": "Armory of the Keep",
+      "kind": "combat",
+      "hook": "Weapon custodians and raised niches.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.command",
+      "region": "inverted-keep",
+      "name": "Command Gallery",
+      "kind": "discovery",
+      "hook": "Defense orders reveal betrayal; copies in tower.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.signal-tower",
+      "region": "inverted-keep",
+      "name": "Signal Tower",
+      "kind": "combat",
+      "hook": "Observe caverns and observatory alignment.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.observatory",
+      "region": "inverted-keep",
+      "name": "Ceiling Observatory",
+      "kind": "discovery",
+      "hook": "Compare earlier sky diagrams; recover reference coordinates.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.siege-yard",
+      "region": "inverted-keep",
+      "name": "Inverted Siege Yard",
+      "kind": "combat",
+      "hook": "Bridge controls offer optional tactical advantage.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.crypt",
+      "region": "inverted-keep",
+      "name": "Officer Crypt",
+      "kind": "optional",
+      "hook": "Hostile dead and military seals.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.gravity-shaft",
+      "region": "inverted-keep",
+      "name": "Gravity Shaft",
+      "kind": "route",
+      "hook": "Engineworks shortcut after stabilization.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.sea-stair",
+      "region": "inverted-keep",
+      "name": "Sea Stair",
+      "kind": "route",
+      "hook": "Stable emergency stair to Blackwater shore.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.vault-road",
+      "region": "inverted-keep",
+      "name": "Archive Road",
+      "kind": "route",
+      "hook": "Future Memory Vault road.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "inverted-keep.inner-bastion",
+      "region": "inverted-keep",
+      "name": "Inner Bastion",
+      "kind": "optional",
+      "hook": "Elite guardians protect defense charter.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "inverted-keep.link.ridge-gate--anchor-court",
+      "from": "inverted-keep.ridge-gate",
+      "to": "inverted-keep.anchor-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.veyr-gate--anchor-court",
+      "from": "inverted-keep.veyr-gate",
+      "to": "inverted-keep.anchor-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.pilgrim-gate--outer-wall",
+      "from": "inverted-keep.pilgrim-gate",
+      "to": "inverted-keep.outer-wall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.anchor-court--outer-wall",
+      "from": "inverted-keep.anchor-court",
+      "to": "inverted-keep.outer-wall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.anchor-court--ceiling-barracks",
+      "from": "inverted-keep.anchor-court",
+      "to": "inverted-keep.ceiling-barracks",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.outer-wall--parapet",
+      "from": "inverted-keep.outer-wall",
+      "to": "inverted-keep.parapet",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.ceiling-barracks--counterweight",
+      "from": "inverted-keep.ceiling-barracks",
+      "to": "inverted-keep.counterweight",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.counterweight--bridge",
+      "from": "inverted-keep.counterweight",
+      "to": "inverted-keep.bridge",
+      "bidirectional": true,
+      "condition": "aligned bridge or exterior bypass",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.parapet--bridge",
+      "from": "inverted-keep.parapet",
+      "to": "inverted-keep.bridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.bridge--armory",
+      "from": "inverted-keep.bridge",
+      "to": "inverted-keep.armory",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.armory--command",
+      "from": "inverted-keep.armory",
+      "to": "inverted-keep.command",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.command--signal-tower",
+      "from": "inverted-keep.command",
+      "to": "inverted-keep.signal-tower",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.signal-tower--observatory",
+      "from": "inverted-keep.signal-tower",
+      "to": "inverted-keep.observatory",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.observatory--siege-yard",
+      "from": "inverted-keep.observatory",
+      "to": "inverted-keep.siege-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.armory--siege-yard",
+      "from": "inverted-keep.armory",
+      "to": "inverted-keep.siege-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.siege-yard--crypt",
+      "from": "inverted-keep.siege-yard",
+      "to": "inverted-keep.crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.crypt--inner-bastion",
+      "from": "inverted-keep.crypt",
+      "to": "inverted-keep.inner-bastion",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.command--inner-bastion",
+      "from": "inverted-keep.command",
+      "to": "inverted-keep.inner-bastion",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.inner-bastion--gravity-shaft",
+      "from": "inverted-keep.inner-bastion",
+      "to": "inverted-keep.gravity-shaft",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.siege-yard--gravity-shaft",
+      "from": "inverted-keep.siege-yard",
+      "to": "inverted-keep.gravity-shaft",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.parapet--sea-stair",
+      "from": "inverted-keep.parapet",
+      "to": "inverted-keep.sea-stair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.sea-stair--anchor-court",
+      "from": "inverted-keep.sea-stair",
+      "to": "inverted-keep.anchor-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.command--vault-road",
+      "from": "inverted-keep.command",
+      "to": "inverted-keep.vault-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.vault-road--observatory",
+      "from": "inverted-keep.vault-road",
+      "to": "inverted-keep.observatory",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "inverted-keep.link.ceiling-barracks--armory",
+      "from": "inverted-keep.ceiling-barracks",
+      "to": "inverted-keep.armory",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "inverted-keep.enc.outer-wall-sentries",
+      "locationId": "inverted-keep.outer-wall",
+      "name": "Outer wall sentries",
+      "intendedLevel": 10,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:8bis5VcFFHugSfK0",
+          "name": "Champion Automaton",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:I00S3LWnDJfCn4zv",
+          "name": "Giant Animated Statue",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 55,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.barracks-dead",
+      "locationId": "inverted-keep.ceiling-barracks",
+      "name": "Barracks dead",
+      "intendedLevel": 10,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:MCgSMT680ic6kr5k",
+          "name": "Graveknight",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:LN7MXD38Zs2bDoW6",
+          "name": "Ghost Mage",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.parapet-guardians",
+      "locationId": "inverted-keep.parapet",
+      "name": "Parapet guardians",
+      "intendedLevel": 10,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:S67oZ1mvVNz9FTUE",
+          "name": "Roc",
+          "level": 9,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.armory-defenders",
+      "locationId": "inverted-keep.armory",
+      "name": "Armory defenders",
+      "intendedLevel": 11,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:L10I8M22nLRERxY8",
+          "name": "Swordkeeper",
+          "level": 10,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.bridge-sentinels",
+      "locationId": "inverted-keep.bridge",
+      "name": "Bridge sentinels",
+      "intendedLevel": 11,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "name": "Stone Bulwark",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+          "name": "Clockwork Mage",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.tower-spirits",
+      "locationId": "inverted-keep.signal-tower",
+      "name": "Tower spirits",
+      "intendedLevel": 11,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:LN7MXD38Zs2bDoW6",
+          "name": "Ghost Mage",
+          "level": 10,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.siege-custodians",
+      "locationId": "inverted-keep.siege-yard",
+      "name": "Siege custodians",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj",
+          "name": "Spiral Centurion",
+          "level": 11,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+          "name": "Clockwork Mage",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 75,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.officer-guard",
+      "locationId": "inverted-keep.crypt",
+      "name": "Officer guard",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:XvauwoJvFf4VdWiA",
+          "name": "Skeletal Titan",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:dwPrJjsIA0AEk3vl",
+          "name": "Skeleton Infantry",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.shaft-sentries",
+      "locationId": "inverted-keep.gravity-shaft",
+      "name": "Shaft sentries",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+          "name": "Iron Warden",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+          "name": "Clockwork Mage",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 75,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.archive-road-guard",
+      "locationId": "inverted-keep.vault-road",
+      "name": "Archive road guard",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:wfZoM7RfFzkmK7hI",
+          "name": "Paleohemoth",
+          "level": 12,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:L10I8M22nLRERxY8",
+          "name": "Swordkeeper",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.bastion-command",
+      "locationId": "inverted-keep.inner-bastion",
+      "name": "Bastion command",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:EH61wr2iEKooAzgQ",
+          "name": "Graveknight Warmaster",
+          "level": 14,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:LN7MXD38Zs2bDoW6",
+          "name": "Ghost Mage",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 75,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.inner-siege-emplacement",
+      "locationId": "inverted-keep.siege-yard",
+      "name": "Inner siege emplacement",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:jaKVhw83CPKpW9UJ",
+          "name": "Animated Trebuchet",
+          "level": 13,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "inverted-keep.enc.observatory-defenders",
+      "locationId": "inverted-keep.observatory",
+      "name": "Observatory defenders",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:mx2Xpra7bRJP0GuX",
+          "name": "Elemental Hurricane",
+          "level": 11,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "inverted-keep.haz.outer-wall.bottomless-pit",
+      "locationId": "inverted-keep.outer-wall",
+      "sourceId": "hazards:xkqjwu1ox0pQLOnb",
+      "sourceFile": "hazards/bottomless-pit.json",
+      "name": "Bottomless Pit",
+      "level": 9,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.ceiling-barracks.hammer-of-forbiddance",
+      "locationId": "inverted-keep.ceiling-barracks",
+      "sourceId": "hazards:tbwGr6FIr5WpvQ6l",
+      "sourceFile": "hazards/hammer-of-forbiddance.json",
+      "name": "Hammer Of Forbiddance",
+      "level": 11,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.counterweight.telekinetic-swarm-trap",
+      "locationId": "inverted-keep.counterweight",
+      "sourceId": "hazards:AM3YY2Zfe2ChJHd7",
+      "sourceFile": "hazards/telekinetic-swarm-trap.json",
+      "name": "Telekinetic Swarm Trap",
+      "level": 12,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.parapet.plummeting-doom",
+      "locationId": "inverted-keep.parapet",
+      "sourceId": "hazards:gB9WkJtH88jJQa5Z",
+      "sourceFile": "hazards/plummeting-doom.json",
+      "name": "Plummeting Doom",
+      "level": 15,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.armory.flensing-blades",
+      "locationId": "inverted-keep.armory",
+      "sourceId": "hazards:g9HovYB4pfHgIML9",
+      "sourceFile": "hazards/flensing-blades.json",
+      "name": "Flensing Blades",
+      "level": 12,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.signal-tower.jealous-abjurer",
+      "locationId": "inverted-keep.signal-tower",
+      "sourceId": "hazards:inUlZWE1isqnTRc5",
+      "sourceFile": "hazards/jealous-abjurer.json",
+      "name": "Jealous Abjurer",
+      "level": 11,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.crypt.ghostly-choir",
+      "locationId": "inverted-keep.crypt",
+      "sourceId": "hazards:d3YklujLpBFC5HfB",
+      "sourceFile": "hazards/ghostly-choir.json",
+      "name": "Ghostly Choir",
+      "level": 6,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.siege-yard.bloodthirsty-urge",
+      "locationId": "inverted-keep.siege-yard",
+      "sourceId": "hazards:su4TRBOoso4vjkoK",
+      "sourceFile": "hazards/bloodthirsty-urge.json",
+      "name": "Bloodthirsty Urge",
+      "level": 10,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "inverted-keep.haz.inner-bastion.malevolent-mannequins",
+      "locationId": "inverted-keep.inner-bastion",
+      "sourceId": "hazards:4jAJh3cTLIgkqtou",
+      "sourceFile": "hazards/malevolent-mannequins.json",
+      "name": "Malevolent Mannequins",
+      "level": 14,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "No level gates or scaling. Graph reachability is not safe traversal proof.",
+    "Aquatic encounters require explicit swimming, breathing, vessel and dry retreat geometry; gravity terrain uses existing PF2e mechanics where supported.",
+    "Published hazards retain source mechanics; separate sites pending combined budget review."
+  ]
+}

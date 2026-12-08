@@ -1,0 +1,618 @@
+[
+  {
+    "id": "rust-belt-rumble",
+    "title": "The Rust Belt Rumble",
+    "location": "Alkenstar",
+    "entryLevel": 1,
+    "climaxLevel": 2,
+    "featuredTeamIds": [
+      "iron-wall",
+      "scrapyard-saints",
+      "red-tide"
+    ],
+    "matchConcepts": [
+      {
+        "id": "opening-bell",
+        "format": "elimination",
+        "targetThreat": "Low",
+        "opposition": "local fighters",
+        "status": "concept"
+      },
+      {
+        "id": "scrap-scramble",
+        "format": "relic-scramble",
+        "targetThreat": "Moderate",
+        "opposition": "local scavengers",
+        "status": "concept"
+      },
+      {
+        "id": "furnace-floor",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "industrial hazards",
+        "status": "concept"
+      },
+      {
+        "id": "hold-the-line",
+        "format": "territory",
+        "targetThreat": "Moderate",
+        "opposition": "iron-wall",
+        "status": "concept"
+      },
+      {
+        "id": "saints-challenge",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "scrapyard-saints",
+        "status": "concept"
+      },
+      {
+        "id": "beast-exhibition",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "published low-level creatures",
+        "status": "concept"
+      },
+      {
+        "id": "pit-championship",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "red-tide",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "free-captains-cup",
+    "title": "The Free Captains' Cup",
+    "location": "The Shackles",
+    "entryLevel": 3,
+    "climaxLevel": 4,
+    "featuredTeamIds": [
+      "gilded-corsairs",
+      "long-hunt"
+    ],
+    "matchConcepts": [
+      {
+        "id": "dockside-derby",
+        "format": "elimination",
+        "targetThreat": "Low",
+        "opposition": "dockside locals",
+        "status": "concept"
+      },
+      {
+        "id": "boarding-action",
+        "format": "capture-flag",
+        "targetThreat": "Moderate",
+        "opposition": "shipboard rivals",
+        "status": "concept"
+      },
+      {
+        "id": "cargo-raid",
+        "format": "relic-scramble",
+        "targetThreat": "Moderate",
+        "opposition": "local crews",
+        "status": "concept"
+      },
+      {
+        "id": "captains-challenge",
+        "format": "capture-flag",
+        "targetThreat": "Moderate",
+        "opposition": "gilded-corsairs",
+        "status": "concept"
+      },
+      {
+        "id": "something-in-water",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "aquatic creatures",
+        "status": "concept"
+      },
+      {
+        "id": "high-ground",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "long-hunt",
+        "status": "concept"
+      },
+      {
+        "id": "admiralty-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "golden-gauntlet",
+    "title": "The Golden Gauntlet",
+    "location": "Katapesh",
+    "entryLevel": 5,
+    "climaxLevel": 6,
+    "featuredTeamIds": [
+      "arcane-assembly",
+      "dawn-company"
+    ],
+    "matchConcepts": [
+      {
+        "id": "merchants-purse",
+        "format": "relic-scramble",
+        "targetThreat": "Moderate",
+        "opposition": "local team",
+        "status": "concept"
+      },
+      {
+        "id": "arena-of-beasts",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "desert creatures",
+        "status": "concept"
+      },
+      {
+        "id": "spellbreakers",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "arcane-assembly",
+        "status": "concept"
+      },
+      {
+        "id": "patrons-challenge",
+        "format": "elimination",
+        "targetThreat": "Low",
+        "opposition": "sponsor exhibition",
+        "status": "concept"
+      },
+      {
+        "id": "long-afternoon",
+        "format": "gauntlet",
+        "targetThreat": "Moderate",
+        "opposition": "seeded opponents",
+        "status": "concept"
+      },
+      {
+        "id": "dawn-versus-dusk",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "dawn-company",
+        "status": "concept"
+      },
+      {
+        "id": "golden-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "crowns-challenge",
+    "title": "The Crown's Challenge",
+    "location": "Taldor",
+    "entryLevel": 7,
+    "climaxLevel": 8,
+    "featuredTeamIds": [
+      "iron-wall",
+      "clockwork-collective",
+      "unseen-hand"
+    ],
+    "matchConcepts": [
+      {
+        "id": "blades",
+        "format": "relay-duels",
+        "targetThreat": "Moderate",
+        "opposition": "local duelists",
+        "status": "concept"
+      },
+      {
+        "id": "break-formation",
+        "format": "territory",
+        "targetThreat": "Moderate",
+        "opposition": "iron-wall",
+        "status": "concept"
+      },
+      {
+        "id": "royal-hunt",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "published creatures",
+        "status": "concept"
+      },
+      {
+        "id": "kings-escort",
+        "format": "escort",
+        "targetThreat": "Moderate",
+        "opposition": "local team",
+        "status": "concept"
+      },
+      {
+        "id": "mechanical-marvels",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "clockwork-collective",
+        "status": "concept"
+      },
+      {
+        "id": "behind-banners",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "unseen-hand",
+        "status": "concept"
+      },
+      {
+        "id": "crown-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "trial-of-ancestors",
+    "title": "The Trial of the Ancestors",
+    "location": "Realm of the Mammoth Lords",
+    "entryLevel": 9,
+    "climaxLevel": 10,
+    "featuredTeamIds": [
+      "red-tide",
+      "long-hunt"
+    ],
+    "matchConcepts": [
+      {
+        "id": "across-ice",
+        "format": "hazard-course",
+        "targetThreat": "Moderate",
+        "opposition": "frozen terrain",
+        "status": "concept"
+      },
+      {
+        "id": "great-hunt",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "megafauna",
+        "status": "concept"
+      },
+      {
+        "id": "winter-endurance",
+        "format": "gauntlet",
+        "targetThreat": "Moderate",
+        "opposition": "seeded opponents",
+        "status": "concept"
+      },
+      {
+        "id": "broken-ground",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "red-tide",
+        "status": "concept"
+      },
+      {
+        "id": "ancestral-stones",
+        "format": "territory",
+        "targetThreat": "Moderate",
+        "opposition": "local team",
+        "status": "concept"
+      },
+      {
+        "id": "whiteout",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "long-hunt",
+        "status": "concept"
+      },
+      {
+        "id": "trial-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "five-winds",
+    "title": "The Five Winds Invitational",
+    "location": "Nex",
+    "entryLevel": 11,
+    "climaxLevel": 12,
+    "featuredTeamIds": [
+      "arcane-assembly",
+      "clockwork-collective",
+      "cataclysm"
+    ],
+    "matchConcepts": [
+      {
+        "id": "elemental-exhibition",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "elementals",
+        "status": "concept"
+      },
+      {
+        "id": "high-platforms",
+        "format": "territory",
+        "targetThreat": "Moderate",
+        "opposition": "local team",
+        "status": "concept"
+      },
+      {
+        "id": "rival-scholars",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "arcane-assembly",
+        "status": "concept"
+      },
+      {
+        "id": "engines-of-war",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "clockwork-collective",
+        "status": "concept"
+      },
+      {
+        "id": "elemental-mastery",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "cataclysm",
+        "status": "concept"
+      },
+      {
+        "id": "magical-gauntlet",
+        "format": "gauntlet",
+        "targetThreat": "Moderate",
+        "opposition": "published creatures",
+        "status": "concept"
+      },
+      {
+        "id": "invitational-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "emerald-crucible",
+    "title": "The Emerald Crucible",
+    "location": "Mwangi Expanse",
+    "entryLevel": 13,
+    "climaxLevel": 14,
+    "featuredTeamIds": [
+      "long-hunt",
+      "unseen-hand",
+      "fourfold-path"
+    ],
+    "matchConcepts": [
+      {
+        "id": "canopy-scramble",
+        "format": "relic-scramble",
+        "targetThreat": "Moderate",
+        "opposition": "local team",
+        "status": "concept"
+      },
+      {
+        "id": "temple-guardians",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "constructs or plants",
+        "status": "concept"
+      },
+      {
+        "id": "hunters-become-hunted",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "long-hunt",
+        "status": "concept"
+      },
+      {
+        "id": "hidden-contest",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "unseen-hand",
+        "status": "concept"
+      },
+      {
+        "id": "contested-shrine",
+        "format": "three-way",
+        "targetThreat": "Moderate",
+        "opposition": "seeded teams",
+        "status": "concept"
+      },
+      {
+        "id": "predator-trial",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "published creatures",
+        "status": "concept"
+      },
+      {
+        "id": "crucible-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "celestial-masters",
+    "title": "The Celestial Masters",
+    "location": "Tian Xia",
+    "entryLevel": 15,
+    "climaxLevel": 16,
+    "featuredTeamIds": [
+      "fourfold-path",
+      "dawn-company"
+    ],
+    "matchConcepts": [
+      {
+        "id": "opening-forms",
+        "format": "relay-duels",
+        "targetThreat": "Moderate",
+        "opposition": "local duelists",
+        "status": "concept"
+      },
+      {
+        "id": "thousand-steps",
+        "format": "territory",
+        "targetThreat": "Moderate",
+        "opposition": "local team",
+        "status": "concept"
+      },
+      {
+        "id": "fourfold-challenge",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "fourfold-path",
+        "status": "concept"
+      },
+      {
+        "id": "grandmasters-trial",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "published NPCs",
+        "status": "concept"
+      },
+      {
+        "id": "perfect-defense",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "dawn-company",
+        "status": "concept"
+      },
+      {
+        "id": "masters-bracket",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "seeded rival",
+        "status": "concept"
+      },
+      {
+        "id": "celestial-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "dragons-crown",
+    "title": "The Dragon's Crown",
+    "location": "Mendev",
+    "entryLevel": 17,
+    "climaxLevel": 18,
+    "featuredTeamIds": [
+      "sovereigns",
+      "red-tide"
+    ],
+    "matchConcepts": [
+      {
+        "id": "legendary-hunt",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "published dragon",
+        "status": "concept"
+      },
+      {
+        "id": "fortress-championship",
+        "format": "siege",
+        "targetThreat": "Moderate",
+        "opposition": "seeded rival",
+        "status": "concept"
+      },
+      {
+        "id": "strongest-four",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      },
+      {
+        "id": "impossible-odds",
+        "format": "survival",
+        "targetThreat": "Extreme",
+        "opposition": "optional published creatures",
+        "status": "concept"
+      },
+      {
+        "id": "titans-challenge",
+        "format": "monster-hunt",
+        "targetThreat": "Moderate",
+        "opposition": "published creatures",
+        "status": "concept"
+      },
+      {
+        "id": "champions-gauntlet",
+        "format": "gauntlet",
+        "targetThreat": "Moderate",
+        "opposition": "seeded opponents",
+        "status": "concept"
+      },
+      {
+        "id": "dragons-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  },
+  {
+    "id": "world-grand-championship",
+    "title": "The World Grand Championship",
+    "location": "Absalom",
+    "entryLevel": 19,
+    "climaxLevel": 20,
+    "featuredTeamIds": [
+      "sovereigns"
+    ],
+    "matchConcepts": [
+      {
+        "id": "last-chance",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "wildcard qualification if needed",
+        "status": "concept"
+      },
+      {
+        "id": "opening-round",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "seeded rival",
+        "status": "concept"
+      },
+      {
+        "id": "quarterfinal",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "seeded rival",
+        "status": "concept"
+      },
+      {
+        "id": "semifinal",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      },
+      {
+        "id": "placement-match",
+        "format": "elimination",
+        "targetThreat": "Moderate",
+        "opposition": "if eliminated",
+        "status": "concept"
+      },
+      {
+        "id": "grand-final",
+        "format": "elimination",
+        "targetThreat": "Severe",
+        "opposition": "seeded rival",
+        "status": "concept"
+      }
+    ]
+  }
+]

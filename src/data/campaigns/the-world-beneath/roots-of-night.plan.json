@@ -1,0 +1,1412 @@
+{
+  "region": "roots-of-night",
+  "status": "keyed-creature-source-linked-partial-hazards-design-only",
+  "typicalPartyLevels": [
+    16,
+    20
+  ],
+  "locations": [
+    {
+      "id": "roots-of-night.engine-entry",
+      "region": "roots-of-night",
+      "name": "Engine Border Gate",
+      "kind": "route",
+      "hook": "Disused conduit and warning murals; ordinary path.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.sun-entry",
+      "region": "roots-of-night",
+      "name": "Sun Border Gate",
+      "kind": "route",
+      "hook": "Dry route from Hollow Sun; marked evacuation trail.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.watch",
+      "region": "roots-of-night",
+      "name": "Keeper Watch",
+      "kind": "social",
+      "hook": "Scouts and a fallback refuge; Unbound emissary speaks under truce.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.blind-grove",
+      "region": "roots-of-night",
+      "name": "Blind Grove",
+      "kind": "combat",
+      "hook": "Predators hide among alien trunks.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.echo-basin",
+      "region": "roots-of-night",
+      "name": "Echo Basin",
+      "kind": "combat",
+      "hook": "Voices mimic missing explorers; multiple dry islands.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.truce-hall",
+      "region": "roots-of-night",
+      "name": "Truce Hall",
+      "kind": "social",
+      "hook": "Unbound dissidents bargain for controlled access, not destruction.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.nursery",
+      "region": "roots-of-night",
+      "name": "Alien Nursery",
+      "kind": "combat",
+      "hook": "Optional ecological survey; bypass around nest.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.root-crossing",
+      "region": "roots-of-night",
+      "name": "Root Crossing",
+      "kind": "route",
+      "hook": "Rope anchors and parallel ridge.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.ridge",
+      "region": "roots-of-night",
+      "name": "Obsidian Ridge",
+      "kind": "route",
+      "hook": "Dry route around nursery and basin.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.parasite",
+      "region": "roots-of-night",
+      "name": "Parasite Garden",
+      "kind": "combat",
+      "hook": "Optional infected root colonies.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.rift",
+      "region": "roots-of-night",
+      "name": "Fractured Rift",
+      "kind": "combat",
+      "hook": "Isolated extraplanar incursions; explicit retreat.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.spore-crypt",
+      "region": "roots-of-night",
+      "name": "Spore Crypt",
+      "kind": "exploration",
+      "hook": "Compare earlier Concord records and root growth samples.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.root-console",
+      "region": "roots-of-night",
+      "name": "Graft Junction",
+      "kind": "puzzle",
+      "hook": "Route flow around protected growth while isolating invasive channels.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.unbound-camp",
+      "region": "roots-of-night",
+      "name": "Unbound Encampment",
+      "kind": "social",
+      "hook": "Negotiation with dissenting members; conditional armed response.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.siege",
+      "region": "roots-of-night",
+      "name": "Siege Terrace",
+      "kind": "combat",
+      "hook": "Hostile splinter cell preparing an attack; no faction-wide mandatory hostility.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.shell-cavern",
+      "region": "roots-of-night",
+      "name": "Shell Cavern",
+      "kind": "combat",
+      "hook": "Optional giant aberrant remains and scavengers.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.deep-nest",
+      "region": "roots-of-night",
+      "name": "Deep Nest",
+      "kind": "combat",
+      "hook": "Very dangerous optional apex lair; visible remains warn entrants.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.sealed-mouth",
+      "region": "roots-of-night",
+      "name": "Sealed Mouth",
+      "kind": "combat",
+      "hook": "Intact seal fragment, hostile growth nearby.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.evac-cache",
+      "region": "roots-of-night",
+      "name": "Evacuation Cache",
+      "kind": "haven",
+      "hook": "Independent recovery and supplies once perimeter cleared.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.heart-road",
+      "region": "roots-of-night",
+      "name": "Heart Root Stair",
+      "kind": "route",
+      "hook": "Outer Heart access; no commitment implied.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "roots-of-night.return-loop",
+      "region": "roots-of-night",
+      "name": "Return Cut",
+      "kind": "route",
+      "hook": "Local crosscut to watch without forced combat.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "roots-of-night.link.engine-entry--watch",
+      "from": "roots-of-night.engine-entry",
+      "to": "roots-of-night.watch",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.engine-entry--ridge",
+      "from": "roots-of-night.engine-entry",
+      "to": "roots-of-night.ridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.sun-entry--watch",
+      "from": "roots-of-night.sun-entry",
+      "to": "roots-of-night.watch",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.sun-entry--blind-grove",
+      "from": "roots-of-night.sun-entry",
+      "to": "roots-of-night.blind-grove",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.watch--truce-hall",
+      "from": "roots-of-night.watch",
+      "to": "roots-of-night.truce-hall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.watch--echo-basin",
+      "from": "roots-of-night.watch",
+      "to": "roots-of-night.echo-basin",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.watch--return-loop",
+      "from": "roots-of-night.watch",
+      "to": "roots-of-night.return-loop",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.blind-grove--echo-basin",
+      "from": "roots-of-night.blind-grove",
+      "to": "roots-of-night.echo-basin",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.blind-grove--nursery",
+      "from": "roots-of-night.blind-grove",
+      "to": "roots-of-night.nursery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.echo-basin--root-crossing",
+      "from": "roots-of-night.echo-basin",
+      "to": "roots-of-night.root-crossing",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.truce-hall--root-crossing",
+      "from": "roots-of-night.truce-hall",
+      "to": "roots-of-night.root-crossing",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.truce-hall--unbound-camp",
+      "from": "roots-of-night.truce-hall",
+      "to": "roots-of-night.unbound-camp",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.nursery--parasite",
+      "from": "roots-of-night.nursery",
+      "to": "roots-of-night.parasite",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.nursery--root-crossing",
+      "from": "roots-of-night.nursery",
+      "to": "roots-of-night.root-crossing",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.root-crossing--ridge",
+      "from": "roots-of-night.root-crossing",
+      "to": "roots-of-night.ridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.ridge--spore-crypt",
+      "from": "roots-of-night.ridge",
+      "to": "roots-of-night.spore-crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.ridge--evac-cache",
+      "from": "roots-of-night.ridge",
+      "to": "roots-of-night.evac-cache",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.parasite--rift",
+      "from": "roots-of-night.parasite",
+      "to": "roots-of-night.rift",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.rift--spore-crypt",
+      "from": "roots-of-night.rift",
+      "to": "roots-of-night.spore-crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.rift--shell-cavern",
+      "from": "roots-of-night.rift",
+      "to": "roots-of-night.shell-cavern",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.spore-crypt--root-console",
+      "from": "roots-of-night.spore-crypt",
+      "to": "roots-of-night.root-console",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.root-console--unbound-camp",
+      "from": "roots-of-night.root-console",
+      "to": "roots-of-night.unbound-camp",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.root-console--sealed-mouth",
+      "from": "roots-of-night.root-console",
+      "to": "roots-of-night.sealed-mouth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.unbound-camp--siege",
+      "from": "roots-of-night.unbound-camp",
+      "to": "roots-of-night.siege",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.siege--shell-cavern",
+      "from": "roots-of-night.siege",
+      "to": "roots-of-night.shell-cavern",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.siege--sealed-mouth",
+      "from": "roots-of-night.siege",
+      "to": "roots-of-night.sealed-mouth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.shell-cavern--deep-nest",
+      "from": "roots-of-night.shell-cavern",
+      "to": "roots-of-night.deep-nest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.deep-nest--sealed-mouth",
+      "from": "roots-of-night.deep-nest",
+      "to": "roots-of-night.sealed-mouth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.sealed-mouth--heart-road",
+      "from": "roots-of-night.sealed-mouth",
+      "to": "roots-of-night.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.evac-cache--heart-road",
+      "from": "roots-of-night.evac-cache",
+      "to": "roots-of-night.heart-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.evac-cache--return-loop",
+      "from": "roots-of-night.evac-cache",
+      "to": "roots-of-night.return-loop",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "roots-of-night.link.return-loop--spore-crypt",
+      "from": "roots-of-night.return-loop",
+      "to": "roots-of-night.spore-crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "roots-of-night.enc.01",
+      "locationId": "roots-of-night.blind-grove",
+      "name": "Grove stalkers",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.02",
+      "locationId": "roots-of-night.blind-grove",
+      "name": "Root ambusher",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.03",
+      "locationId": "roots-of-night.echo-basin",
+      "name": "Echo hunters",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:y8bxt4vLmHHy1Xys",
+          "name": "Hyakume",
+          "level": 15,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:G5OY8UMEOrbycZZc",
+          "name": "Quelaunt",
+          "level": 15,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.04",
+      "locationId": "roots-of-night.echo-basin",
+      "name": "Basin predator",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.05",
+      "locationId": "roots-of-night.nursery",
+      "name": "Nursery defenders",
+      "intendedLevel": 17,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.06",
+      "locationId": "roots-of-night.nursery",
+      "name": "Brood sentinel",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:3IPLvfez8DzwwNqm",
+          "name": "Terotricus",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fungus"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.07",
+      "locationId": "roots-of-night.parasite",
+      "name": "Infected garden",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.08",
+      "locationId": "roots-of-night.parasite",
+      "name": "Deep parasite",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw",
+          "name": "Kimenhul",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.09",
+      "locationId": "roots-of-night.rift",
+      "name": "Rift sentries",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+          "name": "Obcisidaemon",
+          "level": 19,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "fiend",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 120,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.10",
+      "locationId": "roots-of-night.rift",
+      "name": "Rift incursion",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:iy5XBb2u4BOVxjtz",
+          "name": "Vrolikai",
+          "level": 20,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "fiend",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.11",
+      "locationId": "roots-of-night.spore-crypt",
+      "name": "Crypt intruders",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:y8bxt4vLmHHy1Xys",
+          "name": "Hyakume",
+          "level": 15,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 65,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.12",
+      "locationId": "roots-of-night.unbound-camp",
+      "name": "Unbound hardliners",
+      "intendedLevel": 18,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "conditional hostile splinter; fiend allies of hardliners, never automatically hostile neutral members",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "humanoid",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.13",
+      "locationId": "roots-of-night.siege",
+      "name": "Siege specialists' summoned allies",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+          "name": "Obcisidaemon",
+          "level": 19,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "humanoid",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.14",
+      "locationId": "roots-of-night.siege",
+      "name": "Breach escort",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.15",
+      "locationId": "roots-of-night.shell-cavern",
+      "name": "Shell scavengers",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:3IPLvfez8DzwwNqm",
+          "name": "Terotricus",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fungus"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.16",
+      "locationId": "roots-of-night.deep-nest",
+      "name": "Apex nest: imprisoned titan",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "optional",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Ww4WnWmMJcfqZlCX",
+          "name": "Thanatotic Titan",
+          "level": 22,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "humanoid",
+            "titan"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 22,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.17",
+      "locationId": "roots-of-night.sealed-mouth",
+      "name": "Seal feeders",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw",
+          "name": "Kimenhul",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:iy5XBb2u4BOVxjtz",
+          "name": "Vrolikai",
+          "level": 20,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "roots-of-night.enc.18",
+      "locationId": "roots-of-night.sealed-mouth",
+      "name": "Root sentinel",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T",
+          "name": "Eremite",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 21,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    }
+  ],
+  "hazards": [
+    {
+      "id": "roots-of-night.haz.01",
+      "locationId": "roots-of-night.blind-grove",
+      "name": "Blind tendril",
+      "targetLevel": 16,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.02",
+      "locationId": "roots-of-night.echo-basin",
+      "name": "Dance Of Death",
+      "sourceId": "hazards:ZUCGvc2dTJUlM9dC",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Eerie orchestra; place in an isolated memorial recital chamber, not generic damage field. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Echo field",
+        "targetLevel": 17,
+        "targetType": "complex"
+      },
+      "siteName": "Echo field",
+      "sourceFile": "hazards/dance-of-death.json",
+      "level": 16,
+      "complex": true,
+      "traits": [
+        "haunt"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "roots-of-night.haz.03",
+      "locationId": "roots-of-night.nursery",
+      "name": "Spore pocket",
+      "targetLevel": 17,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.04",
+      "locationId": "roots-of-night.parasite",
+      "name": "Infected bed",
+      "targetLevel": 18,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.05",
+      "locationId": "roots-of-night.rift",
+      "name": "Planar Rift",
+      "sourceId": "hazards:yM4G2LvMwvkIRx0G",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Specify destination plane and recoverable return separately; not executable until actual planar transfer supported. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Rift seam",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Rift seam",
+      "sourceFile": "hazards/planar-rift.json",
+      "level": 13,
+      "complex": false,
+      "traits": [
+        "magical",
+        "trap"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "roots-of-night.haz.06",
+      "locationId": "roots-of-night.siege",
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Siege ward",
+        "targetLevel": 19,
+        "targetType": "complex"
+      },
+      "siteName": "Siege ward",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "roots-of-night.haz.07",
+      "locationId": "roots-of-night.deep-nest",
+      "name": "Nest threshold",
+      "targetLevel": 20,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "roots-of-night.haz.08",
+      "locationId": "roots-of-night.sealed-mouth",
+      "name": "Seal growth",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    }
+  ],
+  "notes": [
+    "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review.",
+    "Hazard substitutions preserve actual source level and complexity; some lower-level hazards are intentional environmental obstacles, not intended severe encounters. Source binding is not verification of a usable tactical layout. Remaining null IDs explicitly block activation."
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
+}

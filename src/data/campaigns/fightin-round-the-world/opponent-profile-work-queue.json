@@ -1,0 +1,4032 @@
+{
+  "schemaVersion": 1,
+  "status": "custom-profile-work-queue-not-statblocks",
+  "priorityPolicy": "Sort by weighted missing seats in the 600-career synthetic audit; same role-level profile is a reusable design starting point, not a mandate to duplicate it within a team.",
+  "notes": "Affected teams are a conservative eligibility/primary-role filter, not counts from an individual match. Native action labels are planning vocabulary, not engine binding IDs or guaranteed NPC access. All requirements remain manual authoring work.",
+  "entries": [
+    {
+      "id": "npc-14-mobile",
+      "level": 14,
+      "role": "mobile",
+      "weightedMissingSeats": 2268,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-front",
+      "level": 14,
+      "role": "front",
+      "weightedMissingSeats": 1684,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions",
+        "jade-cranes",
+        "thunder-school",
+        "lotus-guard"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-mobile",
+      "level": 16,
+      "role": "mobile",
+      "weightedMissingSeats": 1583,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-front",
+      "level": 16,
+      "role": "front",
+      "weightedMissingSeats": 1500,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "sovereigns",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions",
+        "jade-cranes",
+        "thunder-school",
+        "lotus-guard",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-ranged",
+      "level": 16,
+      "role": "ranged",
+      "weightedMissingSeats": 1289,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "sovereigns",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo",
+        "jade-cranes",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-control",
+      "level": 12,
+      "role": "control",
+      "weightedMissingSeats": 1024,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-10-tech",
+      "level": 10,
+      "role": "tech",
+      "weightedMissingSeats": 1016,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-guard",
+      "level": 14,
+      "role": "guard",
+      "weightedMissingSeats": 855,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-guard",
+      "level": 16,
+      "role": "guard",
+      "weightedMissingSeats": 832,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-support",
+      "level": 16,
+      "role": "support",
+      "weightedMissingSeats": 661,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions",
+        "bastion-oath"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-heal",
+      "level": 16,
+      "role": "heal",
+      "weightedMissingSeats": 623,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "sovereigns",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens",
+        "lotus-guard",
+        "wyrmwardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-tech",
+      "level": 12,
+      "role": "tech",
+      "weightedMissingSeats": 560,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-support",
+      "level": 14,
+      "role": "support",
+      "weightedMissingSeats": 541,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-tech",
+      "level": 16,
+      "role": "tech",
+      "weightedMissingSeats": 540,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-heal",
+      "level": 14,
+      "role": "heal",
+      "weightedMissingSeats": 509,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens",
+        "lotus-guard"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-10-arcane",
+      "level": 10,
+      "role": "arcane",
+      "weightedMissingSeats": 460,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-ranged",
+      "level": 14,
+      "role": "ranged",
+      "weightedMissingSeats": 450,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo",
+        "jade-cranes"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-nature",
+      "level": 12,
+      "role": "nature",
+      "weightedMissingSeats": 435,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-ranged",
+      "level": 17,
+      "role": "ranged",
+      "weightedMissingSeats": 406,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "sovereigns",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo",
+        "jade-cranes",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-ranged",
+      "level": 12,
+      "role": "ranged",
+      "weightedMissingSeats": 338,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-guard",
+      "level": 17,
+      "role": "guard",
+      "weightedMissingSeats": 318,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-spellblade",
+      "level": 14,
+      "role": "spellblade",
+      "weightedMissingSeats": 298,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-arcane",
+      "level": 14,
+      "role": "arcane",
+      "weightedMissingSeats": 281,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-spellblade",
+      "level": 12,
+      "role": "spellblade",
+      "weightedMissingSeats": 275,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-8-heal",
+      "level": 8,
+      "role": "heal",
+      "weightedMissingSeats": 274,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-arcane",
+      "level": 12,
+      "role": "arcane",
+      "weightedMissingSeats": 253,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-mobile",
+      "level": 17,
+      "role": "mobile",
+      "weightedMissingSeats": 243,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-support",
+      "level": 12,
+      "role": "support",
+      "weightedMissingSeats": 223,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-front",
+      "level": 17,
+      "role": "front",
+      "weightedMissingSeats": 222,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "sovereigns",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions",
+        "jade-cranes",
+        "thunder-school",
+        "lotus-guard",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-mobile",
+      "level": 18,
+      "role": "mobile",
+      "weightedMissingSeats": 222,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-control",
+      "level": 16,
+      "role": "control",
+      "weightedMissingSeats": 219,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-tech",
+      "level": 14,
+      "role": "tech",
+      "weightedMissingSeats": 213,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-heal",
+      "level": 17,
+      "role": "heal",
+      "weightedMissingSeats": 211,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "sovereigns",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens",
+        "lotus-guard",
+        "wyrmwardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-mobile",
+      "level": 12,
+      "role": "mobile",
+      "weightedMissingSeats": 185,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-support",
+      "level": 17,
+      "role": "support",
+      "weightedMissingSeats": 172,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions",
+        "bastion-oath"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-front",
+      "level": 18,
+      "role": "front",
+      "weightedMissingSeats": 161,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "sovereigns",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions",
+        "jade-cranes",
+        "thunder-school",
+        "lotus-guard",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-10-spellblade",
+      "level": 10,
+      "role": "spellblade",
+      "weightedMissingSeats": 156,
+      "affectedTeamIds": [
+        "arcane-assembly"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-10-nature",
+      "level": 10,
+      "role": "nature",
+      "weightedMissingSeats": 147,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-nature",
+      "level": 16,
+      "role": "nature",
+      "weightedMissingSeats": 147,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo",
+        "wyrmwardens"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-spellblade",
+      "level": 16,
+      "role": "spellblade",
+      "weightedMissingSeats": 147,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-8-arcane",
+      "level": 8,
+      "role": "arcane",
+      "weightedMissingSeats": 134,
+      "affectedTeamIds": [
+        "arcane-assembly"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-8-spellblade",
+      "level": 8,
+      "role": "spellblade",
+      "weightedMissingSeats": 134,
+      "affectedTeamIds": [
+        "arcane-assembly"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-arcane",
+      "level": 16,
+      "role": "arcane",
+      "weightedMissingSeats": 134,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "sovereigns",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-tech",
+      "level": 17,
+      "role": "tech",
+      "weightedMissingSeats": 128,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-4-heal",
+      "level": 4,
+      "role": "heal",
+      "weightedMissingSeats": 125,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "coinbound-four"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-ranged",
+      "level": 18,
+      "role": "ranged",
+      "weightedMissingSeats": 123,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "sovereigns",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo",
+        "jade-cranes",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-mobile",
+      "level": 19,
+      "role": "mobile",
+      "weightedMissingSeats": 120,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-6-spellblade",
+      "level": 6,
+      "role": "spellblade",
+      "weightedMissingSeats": 109,
+      "affectedTeamIds": [
+        "arcane-assembly"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-16-summon",
+      "level": 16,
+      "role": "summon",
+      "weightedMissingSeats": 109,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-front",
+      "level": 19,
+      "role": "front",
+      "weightedMissingSeats": 105,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "sovereigns",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions",
+        "jade-cranes",
+        "thunder-school",
+        "lotus-guard",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-heal",
+      "level": 18,
+      "role": "heal",
+      "weightedMissingSeats": 104,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "sovereigns",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens",
+        "lotus-guard",
+        "wyrmwardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-mobile",
+      "level": 13,
+      "role": "mobile",
+      "weightedMissingSeats": 99,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-10-heal",
+      "level": 10,
+      "role": "heal",
+      "weightedMissingSeats": 98,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-summon",
+      "level": 12,
+      "role": "summon",
+      "weightedMissingSeats": 97,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-tech",
+      "level": 18,
+      "role": "tech",
+      "weightedMissingSeats": 96,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-control",
+      "level": 17,
+      "role": "control",
+      "weightedMissingSeats": 95,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-nature",
+      "level": 17,
+      "role": "nature",
+      "weightedMissingSeats": 94,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo",
+        "wyrmwardens"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-arcane",
+      "level": 18,
+      "role": "arcane",
+      "weightedMissingSeats": 89,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "sovereigns",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-8-summon",
+      "level": 8,
+      "role": "summon",
+      "weightedMissingSeats": 87,
+      "affectedTeamIds": [
+        "clockwork-collective"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-guard",
+      "level": 18,
+      "role": "guard",
+      "weightedMissingSeats": 85,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-summon",
+      "level": 14,
+      "role": "summon",
+      "weightedMissingSeats": 81,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-control",
+      "level": 15,
+      "role": "control",
+      "weightedMissingSeats": 81,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-control",
+      "level": 14,
+      "role": "control",
+      "weightedMissingSeats": 80,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-ranged",
+      "level": 19,
+      "role": "ranged",
+      "weightedMissingSeats": 76,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "sovereigns",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo",
+        "jade-cranes",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-spellblade",
+      "level": 18,
+      "role": "spellblade",
+      "weightedMissingSeats": 66,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-front",
+      "level": 20,
+      "role": "front",
+      "weightedMissingSeats": 62,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "sovereigns",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions",
+        "jade-cranes",
+        "thunder-school",
+        "lotus-guard",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-arcane",
+      "level": 17,
+      "role": "arcane",
+      "weightedMissingSeats": 59,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "sovereigns",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-mobile",
+      "level": 20,
+      "role": "mobile",
+      "weightedMissingSeats": 59,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-heal",
+      "level": 19,
+      "role": "heal",
+      "weightedMissingSeats": 56,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "sovereigns",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens",
+        "lotus-guard",
+        "wyrmwardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-ranged",
+      "level": 15,
+      "role": "ranged",
+      "weightedMissingSeats": 46,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "sovereigns",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo",
+        "jade-cranes",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-7-tech",
+      "level": 7,
+      "role": "tech",
+      "weightedMissingSeats": 44,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-guard",
+      "level": 9,
+      "role": "guard",
+      "weightedMissingSeats": 43,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-support",
+      "level": 19,
+      "role": "support",
+      "weightedMissingSeats": 43,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions",
+        "bastion-oath"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-spellblade",
+      "level": 17,
+      "role": "spellblade",
+      "weightedMissingSeats": 41,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-tech",
+      "level": 19,
+      "role": "tech",
+      "weightedMissingSeats": 41,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-guard",
+      "level": 11,
+      "role": "guard",
+      "weightedMissingSeats": 40,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-front",
+      "level": 9,
+      "role": "front",
+      "weightedMissingSeats": 36,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-tech",
+      "level": 11,
+      "role": "tech",
+      "weightedMissingSeats": 35,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-tech",
+      "level": 9,
+      "role": "tech",
+      "weightedMissingSeats": 34,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-ranged",
+      "level": 11,
+      "role": "ranged",
+      "weightedMissingSeats": 34,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-spellblade",
+      "level": 13,
+      "role": "spellblade",
+      "weightedMissingSeats": 34,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-mobile",
+      "level": 11,
+      "role": "mobile",
+      "weightedMissingSeats": 33,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-17-summon",
+      "level": 17,
+      "role": "summon",
+      "weightedMissingSeats": 33,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-control",
+      "level": 19,
+      "role": "control",
+      "weightedMissingSeats": 33,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-arcane",
+      "level": 11,
+      "role": "arcane",
+      "weightedMissingSeats": 32,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-arcane",
+      "level": 15,
+      "role": "arcane",
+      "weightedMissingSeats": 30,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "sovereigns",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-spellblade",
+      "level": 19,
+      "role": "spellblade",
+      "weightedMissingSeats": 29,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-guard",
+      "level": 15,
+      "role": "guard",
+      "weightedMissingSeats": 28,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-summon",
+      "level": 18,
+      "role": "summon",
+      "weightedMissingSeats": 28,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-spellblade",
+      "level": 15,
+      "role": "spellblade",
+      "weightedMissingSeats": 27,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-support",
+      "level": 18,
+      "role": "support",
+      "weightedMissingSeats": 27,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions",
+        "bastion-oath"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-arcane",
+      "level": 19,
+      "role": "arcane",
+      "weightedMissingSeats": 27,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "sovereigns",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-guard",
+      "level": 20,
+      "role": "guard",
+      "weightedMissingSeats": 27,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-heal",
+      "level": 12,
+      "role": "heal",
+      "weightedMissingSeats": 26,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-tech",
+      "level": 20,
+      "role": "tech",
+      "weightedMissingSeats": 26,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-arcane",
+      "level": 20,
+      "role": "arcane",
+      "weightedMissingSeats": 25,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "sovereigns",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-tech",
+      "level": 15,
+      "role": "tech",
+      "weightedMissingSeats": 24,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-guard",
+      "level": 19,
+      "role": "guard",
+      "weightedMissingSeats": 24,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-support",
+      "level": 13,
+      "role": "support",
+      "weightedMissingSeats": 23,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-control",
+      "level": 18,
+      "role": "control",
+      "weightedMissingSeats": 23,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-spellblade",
+      "level": 11,
+      "role": "spellblade",
+      "weightedMissingSeats": 20,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "fourfold-path"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-arcane",
+      "level": 9,
+      "role": "arcane",
+      "weightedMissingSeats": 19,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-ranged",
+      "level": 9,
+      "role": "ranged",
+      "weightedMissingSeats": 19,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-spellblade",
+      "level": 9,
+      "role": "spellblade",
+      "weightedMissingSeats": 19,
+      "affectedTeamIds": [
+        "arcane-assembly"
+      ],
+      "focus": "Weapon and magic hybrid with actual bounded spells.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Cast a Spell"
+      ],
+      "constraint": "Spellstrike is not assumed; if used, source and recharge required.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-front",
+      "level": 11,
+      "role": "front",
+      "weightedMissingSeats": 19,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-nature",
+      "level": 15,
+      "role": "nature",
+      "weightedMissingSeats": 19,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo",
+        "wyrmwardens"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-arcane",
+      "level": 13,
+      "role": "arcane",
+      "weightedMissingSeats": 18,
+      "affectedTeamIds": [
+        "arcane-assembly",
+        "cataclysm",
+        "prism-syndicate",
+        "aether-riders"
+      ],
+      "focus": "Arcane-themed ranged or area spellcasting.",
+      "native": [
+        "Stride",
+        "Step",
+        "Cast a Spell"
+      ],
+      "constraint": "Define actual tradition, prepared/known spells, ranks, slots, DC and attack; no at-will conversion.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-tech",
+      "level": 13,
+      "role": "tech",
+      "weightedMissingSeats": 18,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four",
+        "brass-orbit"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-front",
+      "level": 15,
+      "role": "front",
+      "weightedMissingSeats": 18,
+      "affectedTeamIds": [
+        "iron-wall",
+        "red-tide",
+        "fourfold-path",
+        "sovereigns",
+        "foundry-four",
+        "copper-rats",
+        "coal-yard-crew",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "bonebanner",
+        "white-wolves",
+        "tundra-wardens",
+        "root-and-spear",
+        "emerald-lions",
+        "jade-cranes",
+        "thunder-school",
+        "lotus-guard",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Melee pressure, one reliable weapon or unarmed attack, Athletics and repositioning.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No extra attacks, free movement or reaction unless sourced.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-mobile",
+      "level": 15,
+      "role": "mobile",
+      "weightedMissingSeats": 17,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "fourfold-path",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders",
+        "canopy-echo",
+        "jade-cranes",
+        "thunder-school"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-ranged",
+      "level": 20,
+      "role": "ranged",
+      "weightedMissingSeats": 16,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "sovereigns",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals",
+        "white-wolves",
+        "aether-riders",
+        "root-and-spear",
+        "canopy-echo",
+        "jade-cranes",
+        "wyrmwardens",
+        "argent-vanguard"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-7-summon",
+      "level": 7,
+      "role": "summon",
+      "weightedMissingSeats": 14,
+      "affectedTeamIds": [
+        "clockwork-collective"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-14-nature",
+      "level": 14,
+      "role": "nature",
+      "weightedMissingSeats": 14,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-support",
+      "level": 15,
+      "role": "support",
+      "weightedMissingSeats": 13,
+      "affectedTeamIds": [
+        "red-tide",
+        "gilded-corsairs",
+        "dawn-company",
+        "brass-buccaneers",
+        "garnet-lancers",
+        "laurel-guard",
+        "velvet-blades",
+        "prism-syndicate",
+        "emerald-lions",
+        "bastion-oath"
+      ],
+      "focus": "Team support and action-economy decisions.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Aid"
+      ],
+      "constraint": "No generic aura or bonus; choose source-backed buffs or skill actions.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-5-tech",
+      "level": 5,
+      "role": "tech",
+      "weightedMissingSeats": 12,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "clockwork-collective",
+        "foundry-four",
+        "coinbound-four"
+      ],
+      "focus": "Inventor or alchemist themed combat using existing equipment and abilities.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Interact"
+      ],
+      "constraint": "Track consumables, reload and splash; do not grant PC class features by narrative label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-nature",
+      "level": 11,
+      "role": "nature",
+      "weightedMissingSeats": 12,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-summon",
+      "level": 19,
+      "role": "summon",
+      "weightedMissingSeats": 11,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-heal",
+      "level": 20,
+      "role": "heal",
+      "weightedMissingSeats": 11,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "sovereigns",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens",
+        "lotus-guard",
+        "wyrmwardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-12-guard",
+      "level": 12,
+      "role": "guard",
+      "weightedMissingSeats": 10,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-control",
+      "level": 20,
+      "role": "control",
+      "weightedMissingSeats": 9,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school",
+        "bastion-oath",
+        "argent-vanguard"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-summon",
+      "level": 9,
+      "role": "summon",
+      "weightedMissingSeats": 8,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-11-heal",
+      "level": 11,
+      "role": "heal",
+      "weightedMissingSeats": 7,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "coinbound-four",
+        "bonebanner",
+        "tundra-wardens"
+      ],
+      "focus": "Support caster or medic with bounded recovery resources.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Treat Wounds"
+      ],
+      "constraint": "Treat Wounds is exploration activity, not in-match healing; use actual legal Heal or Battle Medicine only with resource and immunity tracking.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-19-nature",
+      "level": 19,
+      "role": "nature",
+      "weightedMissingSeats": 7,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo",
+        "wyrmwardens"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-15-summon",
+      "level": 15,
+      "role": "summon",
+      "weightedMissingSeats": 6,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-18-nature",
+      "level": 18,
+      "role": "nature",
+      "weightedMissingSeats": 6,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo",
+        "wyrmwardens"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-5-ranged",
+      "level": 5,
+      "role": "ranged",
+      "weightedMissingSeats": 4,
+      "affectedTeamIds": [
+        "long-hunt",
+        "clockwork-collective",
+        "copper-rats",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "reef-runners",
+        "glass-jackals"
+      ],
+      "focus": "Ranged attacker with defined range and actual reload economy.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Step",
+        "Reload",
+        "Seek"
+      ],
+      "constraint": "Ammunition, reload and line of sight remain native rules.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-control",
+      "level": 13,
+      "role": "control",
+      "weightedMissingSeats": 3,
+      "affectedTeamIds": [
+        "iron-wall",
+        "gilded-corsairs",
+        "arcane-assembly",
+        "unseen-hand",
+        "cataclysm",
+        "reef-runners",
+        "glass-jackals",
+        "prism-syndicate",
+        "aether-riders",
+        "root-and-spear",
+        "thunder-school"
+      ],
+      "focus": "Deny movement using legal skill actions or reviewed control effects.",
+      "native": [
+        "Stride",
+        "Trip",
+        "Grapple",
+        "Shove"
+      ],
+      "constraint": "No automatic immobilization, terrain effects or forced movement.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-nature",
+      "level": 13,
+      "role": "nature",
+      "weightedMissingSeats": 3,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-summon",
+      "level": 13,
+      "role": "summon",
+      "weightedMissingSeats": 3,
+      "affectedTeamIds": [
+        "clockwork-collective",
+        "brass-orbit"
+      ],
+      "focus": "Summoning or companion-themed opponent.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "No extra free actor turns; minion and eidolon ownership/action economy require verification.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-20-nature",
+      "level": 20,
+      "role": "nature",
+      "weightedMissingSeats": 3,
+      "affectedTeamIds": [
+        "long-hunt",
+        "cataclysm",
+        "white-wolves",
+        "root-and-spear",
+        "canopy-echo",
+        "wyrmwardens"
+      ],
+      "focus": "Primal or wilderness-themed combatant.",
+      "native": [
+        "Stride",
+        "Strike",
+        "Cast a Spell"
+      ],
+      "constraint": "Animal companions, polymorph and terrain effects require native support; not assumed.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-9-mobile",
+      "level": 9,
+      "role": "mobile",
+      "weightedMissingSeats": 1,
+      "affectedTeamIds": [
+        "scrapyard-saints",
+        "red-tide",
+        "long-hunt",
+        "gilded-corsairs",
+        "dawn-company",
+        "unseen-hand",
+        "foundry-four",
+        "copper-rats",
+        "brass-buccaneers",
+        "reef-runners",
+        "saffron-lances",
+        "glass-jackals",
+        "velvet-blades",
+        "white-wolves",
+        "aether-riders"
+      ],
+      "focus": "Agile combatant, flanking and objective running.",
+      "native": [
+        "Stride",
+        "Step",
+        "Tumble Through",
+        "Strike",
+        "Feint"
+      ],
+      "constraint": "Precision damage and special mobility only through reviewed abilities.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    },
+    {
+      "id": "npc-13-guard",
+      "level": 13,
+      "role": "guard",
+      "weightedMissingSeats": 1,
+      "affectedTeamIds": [
+        "iron-wall",
+        "dawn-company",
+        "foundry-four",
+        "coal-yard-crew",
+        "saltwatch-four",
+        "saffron-lances",
+        "coinbound-four",
+        "garnet-lancers",
+        "laurel-guard",
+        "bonebanner",
+        "tundra-wardens",
+        "brass-orbit",
+        "emerald-lions",
+        "lotus-guard"
+      ],
+      "focus": "Durable front line, protection by positioning and shield when actually equipped.",
+      "native": [
+        "Strike",
+        "Stride",
+        "Raise a Shield"
+      ],
+      "constraint": "Shield Block and reactions require explicit source and activation; never grant by label.",
+      "status": "design-specification-only",
+      "requirements": [
+        "Select published NPC if exact level and role become available; otherwise use PF2E creature-building guidelines.",
+        "Provide complete combat statistics and equipment, source-linked actions and explicit resource limits.",
+        "Review nonlethal tournament legality and native rule activation; test actual action economy and encounter budget."
+      ]
+    }
+  ]
+}

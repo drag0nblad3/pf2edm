@@ -1,0 +1,3184 @@
+{
+  "schemaVersion": 1,
+  "regionId": "rust-belt-rumble",
+  "status": "authored-npc-baselines-not-integrated",
+  "notes": "Original NPCs, not full player character builds. Named themes are not implied class grants. All explicit spells are imported rank-1 sources; slot counts are per daily preparation. Strike nonlethal requests require native enforcement; no silent trait grant. Source-only local and beast seats remain unchanged. No automatic rune progression, no generated treasure, no shared rules modifications.",
+  "profiles": [
+    {
+      "id": "rust-borin-ironmantle-l0",
+      "rivalId": "borin-ironmantle",
+      "teamId": "iron-wall",
+      "name": "Borin Ironmantle",
+      "level": 0,
+      "classTheme": "fighter",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 15,
+      "ac": 16,
+      "speed": 20,
+      "perception": 6,
+      "saves": {
+        "fortitude": 9,
+        "reflex": 6,
+        "will": 3
+      },
+      "skills": {
+        "athletics": 6,
+        "intimidation": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-borin-ironmantle-l0/strike-1",
+          "name": "Sap",
+          "attackBonus": 8,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-borin-ironmantle-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": {
+          "name": "Steel Shield",
+          "acBonus": 2,
+          "hardness": 5,
+          "hp": 20,
+          "brokenThreshold": 10,
+          "shieldBlockGranted": false
+        },
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Hold the central approach; Raise a Shield when exposed; Trip an advancing enemy or Strike a nearby threat.",
+      "missingClassMechanics": "Reactive Strike, Shield Block and fighter-specific actions require explicit native grant review.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-alessa-vane-lminus1",
+      "rivalId": "alessa-vane",
+      "teamId": "iron-wall",
+      "name": "Ser Alessa Vane",
+      "level": -1,
+      "classTheme": "champion",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 8,
+      "ac": 15,
+      "speed": 20,
+      "perception": 5,
+      "saves": {
+        "fortitude": 8,
+        "reflex": 2,
+        "will": 5
+      },
+      "skills": {
+        "athletics": 4,
+        "diplomacy": 5,
+        "religion": 4
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-alessa-vane-lminus1/strike-1",
+          "name": "Sap",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 0,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-alessa-vane-lminus1/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 0,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": {
+          "name": "Steel Shield",
+          "acBonus": 2,
+          "hardness": 5,
+          "hp": 20,
+          "brokenThreshold": 10,
+          "shieldBlockGranted": false
+        },
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Stand between enemies and Hedra; use Raise a Shield and threaten adjacent lanes; prioritize Aid when legal.",
+      "missingClassMechanics": "Champion reaction, cause, aura and Shield Block are not yet authored.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-hedra-stonevoice-l0",
+      "rivalId": "hedra-stonevoice",
+      "teamId": "iron-wall",
+      "name": "Hedra Stonevoice",
+      "level": 0,
+      "classTheme": "cleric",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 12,
+      "ac": 15,
+      "speed": 20,
+      "perception": 6,
+      "saves": {
+        "fortitude": 6,
+        "reflex": 3,
+        "will": 9
+      },
+      "skills": {
+        "medicine": 6,
+        "religion": 6,
+        "athletics": 3
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-hedra-stonevoice-l0/strike-1",
+          "name": "Sap",
+          "attackBonus": 4,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 0,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-hedra-stonevoice-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": {
+        "tradition": "divine",
+        "mode": "prepared-npc",
+        "dc": 16,
+        "attack": 8,
+        "entries": [
+          {
+            "name": "Heal",
+            "sourceId": "spells:rfZpqmj0AIIdkVIs",
+            "rank": 1,
+            "slots": 1
+          }
+        ],
+        "reset": "daily preparation, not each match"
+      },
+      "equipment": {
+        "shield": {
+          "name": "Steel Shield",
+          "acBonus": 2,
+          "hardness": 5,
+          "hp": 20,
+          "brokenThreshold": 10,
+          "shieldBlockGranted": false
+        },
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Use Heal on a seriously injured ally before incapacitation, Bless when allies can benefit, otherwise reposition behind protectors.",
+      "missingClassMechanics": "Warpriest doctrine, healing font and Battle Medicine remain ungranted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-korr-deepdelver-l0",
+      "rivalId": "korr-deepdelver",
+      "teamId": "iron-wall",
+      "name": "Korr Deepdelver",
+      "level": 0,
+      "classTheme": "kineticist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 18,
+      "ac": 15,
+      "speed": 20,
+      "perception": 6,
+      "saves": {
+        "fortitude": 9,
+        "reflex": 3,
+        "will": 6
+      },
+      "skills": {
+        "athletics": 6,
+        "crafting": 5,
+        "nature": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-korr-deepdelver-l0/strike-1",
+          "name": "Sap",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-korr-deepdelver-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Contest a choke with Grapple, Shove or Trip; avoid pushing allies off an objective.",
+      "missingClassMechanics": "Earth kinetic gate, impulses and aura not implemented in this baseline.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-nix-rattle-lminus1",
+      "rivalId": "nix-rattle",
+      "teamId": "scrapyard-saints",
+      "name": "Nix Rattle",
+      "level": -1,
+      "classTheme": "rogue",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 8,
+      "ac": 14,
+      "speed": 25,
+      "perception": 5,
+      "saves": {
+        "fortitude": 2,
+        "reflex": 8,
+        "will": 5
+      },
+      "skills": {
+        "stealth": 5,
+        "thievery": 5,
+        "acrobatics": 4,
+        "deception": 4
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-nix-rattle-lminus1/strike-1",
+          "name": "Sap",
+          "attackBonus": 8,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 0,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-nix-rattle-lminus1/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 0,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Seek flanking with a teammate, then Strike; disengage if isolated.",
+      "missingClassMechanics": "Sneak Attack, Nimble Dodge and rogue racket not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-pippa-cog-l0",
+      "rivalId": "pippa-cog",
+      "teamId": "scrapyard-saints",
+      "name": "Pippa Cog",
+      "level": 0,
+      "classTheme": "inventor",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 3,
+      "hp": 15,
+      "ac": 15,
+      "speed": 25,
+      "perception": 6,
+      "saves": {
+        "fortitude": 6,
+        "reflex": 9,
+        "will": 3
+      },
+      "skills": {
+        "crafting": 6,
+        "athletics": 5,
+        "thievery": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-pippa-cog-l0/strike-1",
+          "name": "Light Hammer",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "thrown-20"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "rust-pippa-cog-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Light Hammer"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Protect Brakka, use Aid with an appropriate declared action; use the hammer nonlethally or close with a fist.",
+      "missingClassMechanics": "Innovation, Overdrive, Explode and Tamper require full resource and effect review.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-brakka-fizz-l0",
+      "rivalId": "brakka-fizz",
+      "teamId": "scrapyard-saints",
+      "name": "Brakka Fizz",
+      "level": 0,
+      "classTheme": "alchemist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 3,
+      "hp": 15,
+      "ac": 13,
+      "speed": 25,
+      "perception": 6,
+      "saves": {
+        "fortitude": 6,
+        "reflex": 9,
+        "will": 3
+      },
+      "skills": {
+        "crafting": 6,
+        "medicine": 5,
+        "acrobatics": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-brakka-fizz-l0/strike-1",
+          "name": "Sling",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "rust-brakka-fizz-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sling"
+        ],
+        "ammunition": 20,
+        "lootEligible": false
+      },
+      "tactics": "Maintain clear ranged lanes, Reload and use nonlethal sling attacks; reposition instead of firing into an obstructed lane.",
+      "missingClassMechanics": "Alchemical items, versatile vials, Quick Bomber and actual bomb resources not yet authored; sling is temporary.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-joss-quickstep-l0",
+      "rivalId": "joss-quickstep",
+      "teamId": "scrapyard-saints",
+      "name": "Joss Quickstep",
+      "level": 0,
+      "classTheme": "swashbuckler",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 15,
+      "ac": 15,
+      "speed": 30,
+      "perception": 6,
+      "saves": {
+        "fortitude": 3,
+        "reflex": 9,
+        "will": 6
+      },
+      "skills": {
+        "acrobatics": 6,
+        "deception": 6,
+        "athletics": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-joss-quickstep-l0/strike-1",
+          "name": "Whip",
+          "attackBonus": 8,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-joss-quickstep-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Whip"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Use reach to Trip or Disarm where legal; Tumble Through or Feint to open a lane, then attack.",
+      "missingClassMechanics": "Panache, style and finisher are not granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-rakka-redhand-l1",
+      "rivalId": "rakka-redhand",
+      "teamId": "red-tide",
+      "name": "Rakka Redhand",
+      "level": 1,
+      "classTheme": "barbarian",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 25,
+      "ac": 13,
+      "speed": 25,
+      "perception": 7,
+      "saves": {
+        "fortitude": 10,
+        "reflex": 7,
+        "will": 4
+      },
+      "skills": {
+        "athletics": 7,
+        "intimidation": 7
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-rakka-redhand-l1/strike-1",
+          "name": "Sap",
+          "attackBonus": 9,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 3,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+3",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-rakka-redhand-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Close quickly, use Grapple or Shove to disrupt a defended line, then press the exposed enemy.",
+      "missingClassMechanics": "Rage, instinct and Sudden Charge not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-doran-ash-l1",
+      "rivalId": "doran-ash",
+      "teamId": "red-tide",
+      "name": "Doran Ash",
+      "level": 1,
+      "classTheme": "fighter",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 20,
+      "ac": 16,
+      "speed": 25,
+      "perception": 7,
+      "saves": {
+        "fortitude": 10,
+        "reflex": 7,
+        "will": 4
+      },
+      "skills": {
+        "athletics": 7,
+        "intimidation": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-doran-ash-l1/strike-1",
+          "name": "Whip",
+          "attackBonus": 9,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 3,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+3",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-doran-ash-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Whip"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Trip a target at reach; coordinate with Rakka; use a free hand for Grapple if available.",
+      "missingClassMechanics": "Fighter reaction and Snagging Strike not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-suri-stone-l1",
+      "rivalId": "suri-stone",
+      "teamId": "red-tide",
+      "name": "Suri Stone",
+      "level": 1,
+      "classTheme": "monk",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 20,
+      "ac": 16,
+      "speed": 30,
+      "perception": 7,
+      "saves": {
+        "fortitude": 7,
+        "reflex": 10,
+        "will": 4
+      },
+      "skills": {
+        "acrobatics": 7,
+        "athletics": 7
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-suri-stone-l1/strike-1",
+          "name": "Foot",
+          "attackBonus": 9,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 3,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+3",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-suri-stone-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Circle the enemy line, Strike or Trip, and contest a vulnerable objective.",
+      "missingClassMechanics": "Flurry of Blows, stance and qi options not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-veska-omen-l1",
+      "rivalId": "veska-omen",
+      "teamId": "red-tide",
+      "name": "Veska Omen",
+      "level": 1,
+      "classTheme": "oracle",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 20,
+      "ac": 13,
+      "speed": 25,
+      "perception": 7,
+      "saves": {
+        "fortitude": 4,
+        "reflex": 7,
+        "will": 10
+      },
+      "skills": {
+        "religion": 7,
+        "intimidation": 7,
+        "medicine": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-veska-omen-l1/strike-1",
+          "name": "Sap",
+          "attackBonus": 5,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-veska-omen-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": {
+        "tradition": "divine",
+        "mode": "prepared-npc",
+        "dc": 17,
+        "attack": 9,
+        "entries": [
+          {
+            "name": "Fear",
+            "sourceId": "spells:4koZzrnMXhhosn0D",
+            "rank": 1,
+            "slots": 1
+          },
+          {
+            "name": "Heal",
+            "sourceId": "spells:rfZpqmj0AIIdkVIs",
+            "rank": 1,
+            "slots": 1
+          }
+        ],
+        "reset": "daily preparation, not each match"
+      },
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Cast Fear against a threatening opponent or Heal an injured teammate; withdraw behind frontliners.",
+      "missingClassMechanics": "Oracle mystery, curse and focus resource mechanics are not granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-borin-ironmantle-l1",
+      "rivalId": "borin-ironmantle",
+      "teamId": "iron-wall",
+      "name": "Borin Ironmantle",
+      "level": 1,
+      "classTheme": "fighter",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 20,
+      "ac": 16,
+      "speed": 20,
+      "perception": 7,
+      "saves": {
+        "fortitude": 10,
+        "reflex": 7,
+        "will": 4
+      },
+      "skills": {
+        "athletics": 7,
+        "intimidation": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-borin-ironmantle-l1/strike-1",
+          "name": "Sap",
+          "attackBonus": 9,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-borin-ironmantle-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": {
+          "name": "Steel Shield",
+          "acBonus": 2,
+          "hardness": 5,
+          "hp": 20,
+          "brokenThreshold": 10,
+          "shieldBlockGranted": false
+        },
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Hold the central approach; Raise a Shield when exposed; Trip an advancing enemy or Strike a nearby threat.",
+      "missingClassMechanics": "Reactive Strike, Shield Block and fighter-specific actions require explicit native grant review.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-alessa-vane-l1",
+      "rivalId": "alessa-vane",
+      "teamId": "iron-wall",
+      "name": "Ser Alessa Vane",
+      "level": 1,
+      "classTheme": "champion",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 20,
+      "ac": 16,
+      "speed": 20,
+      "perception": 7,
+      "saves": {
+        "fortitude": 10,
+        "reflex": 4,
+        "will": 7
+      },
+      "skills": {
+        "athletics": 6,
+        "diplomacy": 7,
+        "religion": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-alessa-vane-l1/strike-1",
+          "name": "Sap",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-alessa-vane-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": {
+          "name": "Steel Shield",
+          "acBonus": 2,
+          "hardness": 5,
+          "hp": 20,
+          "brokenThreshold": 10,
+          "shieldBlockGranted": false
+        },
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Stand between enemies and Hedra; use Raise a Shield and threaten adjacent lanes; prioritize Aid when legal.",
+      "missingClassMechanics": "Champion reaction, cause, aura and Shield Block are not yet authored.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-hedra-stonevoice-l1",
+      "rivalId": "hedra-stonevoice",
+      "teamId": "iron-wall",
+      "name": "Hedra Stonevoice",
+      "level": 1,
+      "classTheme": "cleric",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 15,
+      "ac": 15,
+      "speed": 20,
+      "perception": 7,
+      "saves": {
+        "fortitude": 7,
+        "reflex": 4,
+        "will": 10
+      },
+      "skills": {
+        "medicine": 7,
+        "religion": 7,
+        "athletics": 4
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-hedra-stonevoice-l1/strike-1",
+          "name": "Sap",
+          "attackBonus": 5,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-hedra-stonevoice-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": {
+        "tradition": "divine",
+        "mode": "prepared-npc",
+        "dc": 17,
+        "attack": 9,
+        "entries": [
+          {
+            "name": "Heal",
+            "sourceId": "spells:rfZpqmj0AIIdkVIs",
+            "rank": 1,
+            "slots": 1
+          },
+          {
+            "name": "Bless",
+            "sourceId": "spells:XSujb7EsSwKl19Uu",
+            "rank": 1,
+            "slots": 1
+          }
+        ],
+        "reset": "daily preparation, not each match"
+      },
+      "equipment": {
+        "shield": {
+          "name": "Steel Shield",
+          "acBonus": 2,
+          "hardness": 5,
+          "hp": 20,
+          "brokenThreshold": 10,
+          "shieldBlockGranted": false
+        },
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Use Heal on a seriously injured ally before incapacitation, Bless when allies can benefit, otherwise reposition behind protectors.",
+      "missingClassMechanics": "Warpriest doctrine, healing font and Battle Medicine remain ungranted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-korr-deepdelver-l1",
+      "rivalId": "korr-deepdelver",
+      "teamId": "iron-wall",
+      "name": "Korr Deepdelver",
+      "level": 1,
+      "classTheme": "kineticist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 25,
+      "ac": 15,
+      "speed": 20,
+      "perception": 7,
+      "saves": {
+        "fortitude": 10,
+        "reflex": 4,
+        "will": 7
+      },
+      "skills": {
+        "athletics": 7,
+        "crafting": 6,
+        "nature": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-korr-deepdelver-l1/strike-1",
+          "name": "Sap",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-korr-deepdelver-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Contest a choke with Grapple, Shove or Trip; avoid pushing allies off an objective.",
+      "missingClassMechanics": "Earth kinetic gate, impulses and aura not implemented in this baseline.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-alessa-vane-l0",
+      "rivalId": "alessa-vane",
+      "teamId": "iron-wall",
+      "name": "Ser Alessa Vane",
+      "level": 0,
+      "classTheme": "champion",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 15,
+      "ac": 16,
+      "speed": 20,
+      "perception": 6,
+      "saves": {
+        "fortitude": 9,
+        "reflex": 3,
+        "will": 6
+      },
+      "skills": {
+        "athletics": 5,
+        "diplomacy": 6,
+        "religion": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-alessa-vane-l0/strike-1",
+          "name": "Sap",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-alessa-vane-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": {
+          "name": "Steel Shield",
+          "acBonus": 2,
+          "hardness": 5,
+          "hp": 20,
+          "brokenThreshold": 10,
+          "shieldBlockGranted": false
+        },
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Stand between enemies and Hedra; use Raise a Shield and threaten adjacent lanes; prioritize Aid when legal.",
+      "missingClassMechanics": "Champion reaction, cause, aura and Shield Block are not yet authored.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-nix-rattle-l1",
+      "rivalId": "nix-rattle",
+      "teamId": "scrapyard-saints",
+      "name": "Nix Rattle",
+      "level": 1,
+      "classTheme": "rogue",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 20,
+      "ac": 15,
+      "speed": 25,
+      "perception": 7,
+      "saves": {
+        "fortitude": 4,
+        "reflex": 10,
+        "will": 7
+      },
+      "skills": {
+        "stealth": 7,
+        "thievery": 7,
+        "acrobatics": 6,
+        "deception": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-nix-rattle-l1/strike-1",
+          "name": "Sap",
+          "attackBonus": 9,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-nix-rattle-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Seek flanking with a teammate, then Strike; disengage if isolated.",
+      "missingClassMechanics": "Sneak Attack, Nimble Dodge and rogue racket not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-pippa-cog-l1",
+      "rivalId": "pippa-cog",
+      "teamId": "scrapyard-saints",
+      "name": "Pippa Cog",
+      "level": 1,
+      "classTheme": "inventor",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 3,
+      "hp": 20,
+      "ac": 15,
+      "speed": 25,
+      "perception": 7,
+      "saves": {
+        "fortitude": 7,
+        "reflex": 10,
+        "will": 4
+      },
+      "skills": {
+        "crafting": 7,
+        "athletics": 6,
+        "thievery": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-pippa-cog-l1/strike-1",
+          "name": "Light Hammer",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "thrown-20"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "rust-pippa-cog-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Light Hammer"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Protect Brakka, use Aid with an appropriate declared action; use the hammer nonlethally or close with a fist.",
+      "missingClassMechanics": "Innovation, Overdrive, Explode and Tamper require full resource and effect review.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-brakka-fizz-l1",
+      "rivalId": "brakka-fizz",
+      "teamId": "scrapyard-saints",
+      "name": "Brakka Fizz",
+      "level": 1,
+      "classTheme": "alchemist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 3,
+      "hp": 20,
+      "ac": 13,
+      "speed": 25,
+      "perception": 7,
+      "saves": {
+        "fortitude": 7,
+        "reflex": 10,
+        "will": 4
+      },
+      "skills": {
+        "crafting": 7,
+        "medicine": 6,
+        "acrobatics": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-brakka-fizz-l1/strike-1",
+          "name": "Sling",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "1d6+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "rust-brakka-fizz-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sling"
+        ],
+        "ammunition": 20,
+        "lootEligible": false
+      },
+      "tactics": "Maintain clear ranged lanes, Reload and use nonlethal sling attacks; reposition instead of firing into an obstructed lane.",
+      "missingClassMechanics": "Alchemical items, versatile vials, Quick Bomber and actual bomb resources not yet authored; sling is temporary.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-joss-quickstep-l1",
+      "rivalId": "joss-quickstep",
+      "teamId": "scrapyard-saints",
+      "name": "Joss Quickstep",
+      "level": 1,
+      "classTheme": "swashbuckler",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 20,
+      "ac": 15,
+      "speed": 30,
+      "perception": 7,
+      "saves": {
+        "fortitude": 4,
+        "reflex": 10,
+        "will": 7
+      },
+      "skills": {
+        "acrobatics": 7,
+        "deception": 7,
+        "athletics": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-joss-quickstep-l1/strike-1",
+          "name": "Whip",
+          "attackBonus": 9,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 3,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+3",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-joss-quickstep-l1/strike-2",
+          "name": "Fist",
+          "attackBonus": 7,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Whip"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Use reach to Trip or Disarm where legal; Tumble Through or Feint to open a lane, then attack.",
+      "missingClassMechanics": "Panache, style and finisher are not granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-nix-rattle-l0",
+      "rivalId": "nix-rattle",
+      "teamId": "scrapyard-saints",
+      "name": "Nix Rattle",
+      "level": 0,
+      "classTheme": "rogue",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 15,
+      "ac": 15,
+      "speed": 25,
+      "perception": 6,
+      "saves": {
+        "fortitude": 3,
+        "reflex": 9,
+        "will": 6
+      },
+      "skills": {
+        "stealth": 6,
+        "thievery": 6,
+        "acrobatics": 5,
+        "deception": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-nix-rattle-l0/strike-1",
+          "name": "Sap",
+          "attackBonus": 8,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-nix-rattle-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Seek flanking with a teammate, then Strike; disengage if isolated.",
+      "missingClassMechanics": "Sneak Attack, Nimble Dodge and rogue racket not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-rakka-redhand-l0",
+      "rivalId": "rakka-redhand",
+      "teamId": "red-tide",
+      "name": "Rakka Redhand",
+      "level": 0,
+      "classTheme": "barbarian",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 18,
+      "ac": 13,
+      "speed": 25,
+      "perception": 6,
+      "saves": {
+        "fortitude": 9,
+        "reflex": 6,
+        "will": 3
+      },
+      "skills": {
+        "athletics": 6,
+        "intimidation": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-rakka-redhand-l0/strike-1",
+          "name": "Sap",
+          "attackBonus": 8,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-rakka-redhand-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Close quickly, use Grapple or Shove to disrupt a defended line, then press the exposed enemy.",
+      "missingClassMechanics": "Rage, instinct and Sudden Charge not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-doran-ash-l0",
+      "rivalId": "doran-ash",
+      "teamId": "red-tide",
+      "name": "Doran Ash",
+      "level": 0,
+      "classTheme": "fighter",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 15,
+      "ac": 16,
+      "speed": 25,
+      "perception": 6,
+      "saves": {
+        "fortitude": 9,
+        "reflex": 6,
+        "will": 3
+      },
+      "skills": {
+        "athletics": 6,
+        "intimidation": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-doran-ash-l0/strike-1",
+          "name": "Whip",
+          "attackBonus": 8,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-doran-ash-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Whip"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Trip a target at reach; coordinate with Rakka; use a free hand for Grapple if available.",
+      "missingClassMechanics": "Fighter reaction and Snagging Strike not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-suri-stone-l0",
+      "rivalId": "suri-stone",
+      "teamId": "red-tide",
+      "name": "Suri Stone",
+      "level": 0,
+      "classTheme": "monk",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 0,
+      "hp": 15,
+      "ac": 16,
+      "speed": 30,
+      "perception": 6,
+      "saves": {
+        "fortitude": 6,
+        "reflex": 9,
+        "will": 3
+      },
+      "skills": {
+        "acrobatics": 6,
+        "athletics": 6
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-suri-stone-l0/strike-1",
+          "name": "Foot",
+          "attackBonus": 8,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 2,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+2",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-suri-stone-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "equipment": {
+        "shield": null,
+        "weaponNames": [],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Circle the enemy line, Strike or Trip, and contest a vulnerable objective.",
+      "missingClassMechanics": "Flurry of Blows, stance and qi options not yet granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "rust-veska-omen-l0",
+      "rivalId": "veska-omen",
+      "teamId": "red-tide",
+      "name": "Veska Omen",
+      "level": 0,
+      "classTheme": "oracle",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 15,
+      "ac": 13,
+      "speed": 25,
+      "perception": 6,
+      "saves": {
+        "fortitude": 3,
+        "reflex": 6,
+        "will": 9
+      },
+      "skills": {
+        "religion": 6,
+        "intimidation": 6,
+        "medicine": 5
+      },
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "strikes": [
+        {
+          "id": "rust-veska-omen-l0/strike-1",
+          "name": "Sap",
+          "attackBonus": 4,
+          "damageDice": 1,
+          "damageDie": 6,
+          "damageBonus": 0,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "rust-veska-omen-l0/strike-2",
+          "name": "Fist",
+          "attackBonus": 6,
+          "damageDice": 1,
+          "damageDie": 4,
+          "damageBonus": 1,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "1d4+1",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": {
+        "tradition": "divine",
+        "mode": "prepared-npc",
+        "dc": 16,
+        "attack": 8,
+        "entries": [
+          {
+            "name": "Fear",
+            "sourceId": "spells:4koZzrnMXhhosn0D",
+            "rank": 1,
+            "slots": 1
+          }
+        ],
+        "reset": "daily preparation, not each match"
+      },
+      "equipment": {
+        "shield": null,
+        "weaponNames": [
+          "Sap"
+        ],
+        "ammunition": 0,
+        "lootEligible": false
+      },
+      "tactics": "Cast Fear against a threatening opponent or Heal an injured teammate; withdraw behind frontliners.",
+      "missingClassMechanics": "Oracle mystery, curse and focus resource mechanics are not granted.",
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    }
+  ],
+  "bindings": [
+    {
+      "matchId": "opening-bell",
+      "partyLevel": 1,
+      "xpBudget": 60,
+      "seats": [
+        {
+          "seatId": "local-one",
+          "level": 0,
+          "originalProfileId": "dockhand",
+          "publishedSourceId": "pathfinder-npc-core:Wv4jaiD6X8negvH2"
+        },
+        {
+          "seatId": "local-two",
+          "level": 0,
+          "originalProfileId": "miner",
+          "publishedSourceId": "pathfinder-npc-core:GKDMvepxkEsUnN5d"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "scrap-scramble",
+      "partyLevel": 1,
+      "xpBudget": 80,
+      "seats": [
+        {
+          "seatId": "local-one",
+          "level": 0,
+          "originalProfileId": "fisher",
+          "publishedSourceId": "pathfinder-npc-core:LbSA6uGVafcosT0X"
+        },
+        {
+          "seatId": "local-two",
+          "level": 0,
+          "originalProfileId": "drover",
+          "publishedSourceId": "pathfinder-npc-core:aq5spzk2UZrI0ZwK"
+        },
+        {
+          "seatId": "local-three",
+          "level": -1,
+          "originalProfileId": "apprentice",
+          "publishedSourceId": "pathfinder-npc-core:STds4rxF5ESFLLML"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "furnace-floor",
+      "partyLevel": 1,
+      "xpBudget": 88,
+      "seats": [
+        {
+          "seatId": "local-one",
+          "level": 0,
+          "originalProfileId": "smith",
+          "publishedSourceId": "pathfinder-npc-core:rY3uqGq5QyvNOU91"
+        },
+        {
+          "seatId": "local-two",
+          "level": 0,
+          "originalProfileId": "miner",
+          "publishedSourceId": "pathfinder-npc-core:GKDMvepxkEsUnN5d"
+        },
+        {
+          "seatId": "local-three",
+          "level": -1,
+          "originalProfileId": "servant",
+          "publishedSourceId": "pathfinder-npc-core:mgEMfxh0VUbBepc2"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "hold-the-line",
+      "partyLevel": 2,
+      "xpBudget": 75,
+      "seats": [
+        {
+          "seatId": "captain",
+          "rivalId": "borin-ironmantle",
+          "level": 0,
+          "originalProfileId": "smith",
+          "customProfileId": "rust-borin-ironmantle-l0"
+        },
+        {
+          "seatId": "protector",
+          "rivalId": "alessa-vane",
+          "level": -1,
+          "originalProfileId": "servant",
+          "customProfileId": "rust-alessa-vane-lminus1"
+        },
+        {
+          "seatId": "support",
+          "rivalId": "hedra-stonevoice",
+          "level": 0,
+          "originalProfileId": "fisher",
+          "customProfileId": "rust-hedra-stonevoice-l0"
+        },
+        {
+          "seatId": "controller",
+          "rivalId": "korr-deepdelver",
+          "level": 0,
+          "originalProfileId": "miner",
+          "customProfileId": "rust-korr-deepdelver-l0"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "saints-challenge",
+      "partyLevel": 2,
+      "xpBudget": 75,
+      "seats": [
+        {
+          "seatId": "scout",
+          "rivalId": "nix-rattle",
+          "level": -1,
+          "originalProfileId": "urchin",
+          "customProfileId": "rust-nix-rattle-lminus1"
+        },
+        {
+          "seatId": "builder",
+          "rivalId": "pippa-cog",
+          "level": 0,
+          "originalProfileId": "smith",
+          "customProfileId": "rust-pippa-cog-l0"
+        },
+        {
+          "seatId": "thrower",
+          "rivalId": "brakka-fizz",
+          "level": 0,
+          "originalProfileId": "drover",
+          "customProfileId": "rust-brakka-fizz-l0"
+        },
+        {
+          "seatId": "runner",
+          "rivalId": "joss-quickstep",
+          "level": 0,
+          "originalProfileId": "dockhand",
+          "customProfileId": "rust-joss-quickstep-l0"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "beast-exhibition",
+      "partyLevel": 2,
+      "xpBudget": 75,
+      "seats": [
+        {
+          "seatId": "wolf-one",
+          "level": 1,
+          "originalProfileId": "wolf",
+          "publishedSourceId": "pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL"
+        },
+        {
+          "seatId": "wolf-two",
+          "level": 1,
+          "originalProfileId": "wolf",
+          "publishedSourceId": "pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL"
+        },
+        {
+          "seatId": "rat-one",
+          "level": -1,
+          "originalProfileId": "giant-rat",
+          "publishedSourceId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "pit-championship",
+      "partyLevel": 2,
+      "xpBudget": 120,
+      "seats": [
+        {
+          "seatId": "captain",
+          "rivalId": "rakka-redhand",
+          "level": 1,
+          "originalProfileId": "bodyguard",
+          "customProfileId": "rust-rakka-redhand-l1"
+        },
+        {
+          "seatId": "fighter",
+          "rivalId": "doran-ash",
+          "level": 1,
+          "originalProfileId": "guard",
+          "customProfileId": "rust-doran-ash-l1"
+        },
+        {
+          "seatId": "monk",
+          "rivalId": "suri-stone",
+          "level": 1,
+          "originalProfileId": "dancer",
+          "customProfileId": "rust-suri-stone-l1"
+        },
+        {
+          "seatId": "support",
+          "rivalId": "veska-omen",
+          "level": 1,
+          "originalProfileId": "prisoner",
+          "customProfileId": "rust-veska-omen-l1"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "placement-bout",
+      "partyLevel": 2,
+      "xpBudget": 80,
+      "seats": [
+        {
+          "seatId": "local-one",
+          "level": 1,
+          "originalProfileId": "guard",
+          "publishedSourceId": "pathfinder-npc-core:Aktz95gNNzfAiTzk"
+        },
+        {
+          "seatId": "local-two",
+          "level": 1,
+          "originalProfileId": "bodyguard",
+          "publishedSourceId": "pathfinder-npc-core:3jkmJgV4zwygUqLy"
+        },
+        {
+          "seatId": "local-three",
+          "level": 0,
+          "originalProfileId": "miner",
+          "publishedSourceId": "pathfinder-npc-core:GKDMvepxkEsUnN5d"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "championship-iron-wall",
+      "partyLevel": 2,
+      "xpBudget": 120,
+      "seats": [
+        {
+          "seatId": "borin-ironmantle",
+          "rivalId": "borin-ironmantle",
+          "level": 1,
+          "originalProfileId": "guard",
+          "customProfileId": "rust-borin-ironmantle-l1"
+        },
+        {
+          "seatId": "alessa-vane",
+          "rivalId": "alessa-vane",
+          "level": 1,
+          "originalProfileId": "bodyguard",
+          "customProfileId": "rust-alessa-vane-l1"
+        },
+        {
+          "seatId": "hedra-stonevoice",
+          "rivalId": "hedra-stonevoice",
+          "level": 1,
+          "originalProfileId": "guard",
+          "customProfileId": "rust-hedra-stonevoice-l1"
+        },
+        {
+          "seatId": "korr-deepdelver",
+          "rivalId": "korr-deepdelver",
+          "level": 1,
+          "originalProfileId": "bodyguard",
+          "customProfileId": "rust-korr-deepdelver-l1"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "placement-iron-wall",
+      "partyLevel": 2,
+      "xpBudget": 80,
+      "seats": [
+        {
+          "seatId": "borin-ironmantle",
+          "rivalId": "borin-ironmantle",
+          "level": 0,
+          "originalProfileId": "smith",
+          "customProfileId": "rust-borin-ironmantle-l0"
+        },
+        {
+          "seatId": "alessa-vane",
+          "rivalId": "alessa-vane",
+          "level": 0,
+          "originalProfileId": "smith",
+          "customProfileId": "rust-alessa-vane-l0"
+        },
+        {
+          "seatId": "hedra-stonevoice",
+          "rivalId": "hedra-stonevoice",
+          "level": 0,
+          "originalProfileId": "fisher",
+          "customProfileId": "rust-hedra-stonevoice-l0"
+        },
+        {
+          "seatId": "korr-deepdelver",
+          "rivalId": "korr-deepdelver",
+          "level": 0,
+          "originalProfileId": "miner",
+          "customProfileId": "rust-korr-deepdelver-l0"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "championship-scrapyard-saints",
+      "partyLevel": 2,
+      "xpBudget": 120,
+      "seats": [
+        {
+          "seatId": "nix-rattle",
+          "rivalId": "nix-rattle",
+          "level": 1,
+          "originalProfileId": "prisoner",
+          "customProfileId": "rust-nix-rattle-l1"
+        },
+        {
+          "seatId": "pippa-cog",
+          "rivalId": "pippa-cog",
+          "level": 1,
+          "originalProfileId": "guard",
+          "customProfileId": "rust-pippa-cog-l1"
+        },
+        {
+          "seatId": "brakka-fizz",
+          "rivalId": "brakka-fizz",
+          "level": 1,
+          "originalProfileId": "dancer",
+          "customProfileId": "rust-brakka-fizz-l1"
+        },
+        {
+          "seatId": "joss-quickstep",
+          "rivalId": "joss-quickstep",
+          "level": 1,
+          "originalProfileId": "bodyguard",
+          "customProfileId": "rust-joss-quickstep-l1"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "placement-scrapyard-saints",
+      "partyLevel": 2,
+      "xpBudget": 80,
+      "seats": [
+        {
+          "seatId": "nix-rattle",
+          "rivalId": "nix-rattle",
+          "level": 0,
+          "originalProfileId": "dockhand",
+          "customProfileId": "rust-nix-rattle-l0"
+        },
+        {
+          "seatId": "pippa-cog",
+          "rivalId": "pippa-cog",
+          "level": 0,
+          "originalProfileId": "smith",
+          "customProfileId": "rust-pippa-cog-l0"
+        },
+        {
+          "seatId": "brakka-fizz",
+          "rivalId": "brakka-fizz",
+          "level": 0,
+          "originalProfileId": "drover",
+          "customProfileId": "rust-brakka-fizz-l0"
+        },
+        {
+          "seatId": "joss-quickstep",
+          "rivalId": "joss-quickstep",
+          "level": 0,
+          "originalProfileId": "dockhand",
+          "customProfileId": "rust-joss-quickstep-l0"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "championship-red-tide",
+      "partyLevel": 2,
+      "xpBudget": 120,
+      "seats": [
+        {
+          "seatId": "rakka-redhand",
+          "rivalId": "rakka-redhand",
+          "level": 1,
+          "originalProfileId": "bodyguard",
+          "customProfileId": "rust-rakka-redhand-l1"
+        },
+        {
+          "seatId": "doran-ash",
+          "rivalId": "doran-ash",
+          "level": 1,
+          "originalProfileId": "guard",
+          "customProfileId": "rust-doran-ash-l1"
+        },
+        {
+          "seatId": "suri-stone",
+          "rivalId": "suri-stone",
+          "level": 1,
+          "originalProfileId": "dancer",
+          "customProfileId": "rust-suri-stone-l1"
+        },
+        {
+          "seatId": "veska-omen",
+          "rivalId": "veska-omen",
+          "level": 1,
+          "originalProfileId": "prisoner",
+          "customProfileId": "rust-veska-omen-l1"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    },
+    {
+      "matchId": "placement-red-tide",
+      "partyLevel": 2,
+      "xpBudget": 80,
+      "seats": [
+        {
+          "seatId": "rakka-redhand",
+          "rivalId": "rakka-redhand",
+          "level": 0,
+          "originalProfileId": "miner",
+          "customProfileId": "rust-rakka-redhand-l0"
+        },
+        {
+          "seatId": "doran-ash",
+          "rivalId": "doran-ash",
+          "level": 0,
+          "originalProfileId": "smith",
+          "customProfileId": "rust-doran-ash-l0"
+        },
+        {
+          "seatId": "suri-stone",
+          "rivalId": "suri-stone",
+          "level": 0,
+          "originalProfileId": "dockhand",
+          "customProfileId": "rust-suri-stone-l0"
+        },
+        {
+          "seatId": "veska-omen",
+          "rivalId": "veska-omen",
+          "level": 0,
+          "originalProfileId": "drover",
+          "customProfileId": "rust-veska-omen-l0"
+        }
+      ],
+      "status": "draft-overlay-not-active"
+    }
+  ]
+}

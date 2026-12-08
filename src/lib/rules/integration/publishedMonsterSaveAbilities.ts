@@ -8,34 +8,41 @@ import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
-const slug=(s:{name:string;slug?:string})=>s.slug??s.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
+const slug=(s:{name:string;slug?:string|null})=>s.slug??s.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
 export const PUBLISHED_MONSTER_SAVE_PREFIX='monster-save:';
-const actionId=(r:typeof catalog.records[number])=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r.source);
-const byAction=new Map(catalog.records.map(r=>[actionId(r),r]));
+type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level:number;mechanics:Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>};
+const records=catalog.records as unknown as CatalogRecord[];
+const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
+const byAction=new Map(records.map(r=>[actionId(r),r]));
+/** Default-on IDs a placed creature root can bind (generated catalog). */
+export const publishedMonsterSaveIds=(parentId:string)=>records.filter(r=>r.parentId===parentId).map(actionId);
 
-/** Exact reviewed source occurrence + actual encounter placement + owned
- * ability. The receipt supplies an ID and aim, never a definition. Reject
- * templates and edited statblocks until their projections are reviewed. */
+/** Default-on (AGENTS.md plan step 3): every bestiary save ability the
+ * generic Foundry reader consumed in full (runtime-monster-save-abilities.json,
+ * built by scripts/build-runtime-monster-save-abilities.mjs). Binding is by
+ * the actual encounter placement's compendium root plus the authored
+ * ability's name, never by its prose: the mechanics come from the pinned
+ * item, and the receipt supplies only an ID and aim. Elite/weak templates
+ * and level edits change DCs and damage, so they stay unbound. */
 export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
  const row=byAction.get(id);
  if(!row||actor.side!=='enemy'||!actor.sourceEnemyId)return;
  const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  if(matches.length!==1)return;
  const placed=matches[0],root=lookupCreature(row.parentId);
- if(!root||placed.compendiumId!==row.parentId||placed.appliedTemplate||placed.level!==root.level||actor.level!==root.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
- const source=root.abilities.filter(a=>same(a,row.source));
- if(source.length!==1||root.abilities.filter(a=>slug(a)===slug(row.source)).length!==1)return;
- const a=source[0];
- const expected:EnemyAbility={name:a.name,ruleSlug:slug(a),traits:[...a.traits],actions:row.mechanics.actions as 2,type:'manual',description:'Published rule (manual unless separately automated): '+a.text};
- const exact=(list:EnemyAbility[]|undefined)=>list?.filter(x=>x.ruleSlug===expected.ruleSlug).length===1&&list.some(x=>same(x,expected));
- if(!exact(placed.abilities)||!exact(actor.abilities))return;
- const m=row.mechanics;
+ if(!root||placed.compendiumId!==row.parentId||placed.appliedTemplate||placed.level!==root.level||root.level!==row.level||actor.level!==root.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ const key=slug(row),m=row.mechanics;
+ const named=(list:EnemyAbility[]|undefined)=>list?.filter(x=>x.ruleSlug===key&&x.name===row.name)??[];
+ const authored=named(placed.abilities),owned=named(actor.abilities);
+ if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
+ const a=owned[0];
+ if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),[...m.traits].sort()))return;
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
  if(validateExplicitSaveOutcomes(m.outcomes))return;
- return {id,source:{id,kind:'creature',name:a.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify([row.parentId,row.source]),creatureId:placed.id,nativeAbility:expected,review:'complete',
-  actions:m.actions as 2,traits:[...a.traits],save:m.save as 'reflex',dc:m.dc,magical:m.magical,
-  target:m.target as ReviewedSaveAbility['target'],damage:structuredClone(m.damage),frequency:m.frequency as ReviewedSaveAbility['frequency'],outcomes:structuredClone(m.outcomes) as ReviewedSaveAbility['outcomes']};
+ return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify([row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
+  actions:m.actions,traits:[...m.traits],save:m.save,dc:m.dc,magical:m.magical,
+  target:structuredClone(m.target),damage:structuredClone(m.damage),frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes)};
 }
 
 /** Until shared save-outcome choice windows cover these, preserve their
@@ -72,9 +79,9 @@ export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,ac
  const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  for(const key of byAction.keys()){
   const d=bindPublishedMonsterSave(actor,key,g);
-  if(!d||d.target.kind!=='area')continue;
+  if(!d)continue;
   for(const target of targets){
-   const r=reviewedSaveAbilityRequest(id,actor.id,d.id,{kind:'area',aim:{x:target.x,y:target.y}});
+   const r=reviewedSaveAbilityRequest(id,actor.id,d.id,d.target.kind!=='area'?{kind:'direct',targetId:target.id}:d.target.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x:target.x,y:target.y}});
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
    if(!plan?.some(p=>p.id===target.id)||plan.some(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side))||planIssue(snapshot,d,r,g))continue;
    if(previewReviewedSaveAbility(snapshot,d,r,g).allowed)return r;

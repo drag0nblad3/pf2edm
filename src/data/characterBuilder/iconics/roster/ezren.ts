@@ -102,6 +102,7 @@ export function createEzren(): CharacterSheet {
       classifyImportedFeat('Quick Identification', 'Skill', 2),
     ],
     specials: ['Drain Bonded Item', 'School of Battle Magic Curriculum'],
+    specialSourceIds: {'Drain Bonded Item': 'actions:v82XtjAVN4ffgVVR', 'School of Battle Magic Curriculum': 'class-features:E4GZDMn4DYk6qSEV'},
     languages: ['Common', 'Draconic', 'Elven', 'Thassilonian'],
     equipment: ['Spellbook', 'Bonded Cane', 'Scroll of Force Barrage', 'Wayfinder'],
     equipmentSourceIds: {'Wayfinder': 'equipment:gbwr57aT9ou8yKWT'},

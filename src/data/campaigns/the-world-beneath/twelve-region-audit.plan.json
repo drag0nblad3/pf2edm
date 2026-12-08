@@ -1,0 +1,67 @@
+{
+  "status": "incremental-design-audit",
+  "basis": "Nine-region audit plus validated new region files; not full fresh cross-file reread.",
+  "counts": {
+    "regions": 12,
+    "locations": 239,
+    "localLinks": 335,
+    "bridgeLinks": 25,
+    "encounters": 180,
+    "hazards": 93,
+    "accomplishments": 124,
+    "caches": 101
+  },
+  "economy": {
+    "authoredCacheListGp": 196073.5,
+    "currencyGp": 52024,
+    "nominalCombatXp": 12530,
+    "authoredAccomplishmentXp": 6780
+  },
+  "graph": {
+    "newLocalIdsAndEndpointsValidated": true,
+    "missingNewOrdinaryRegionPairs": [],
+    "reconciledStubs": [
+      {
+        "from": "ossuary.lower-stair",
+        "destinationRegion": "inverted-keep",
+        "bridgeId": "bridge.ossuary--inverted-keep",
+        "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+      },
+      {
+        "from": "iron-roads.station-nine",
+        "destinationRegion": "engineworks",
+        "bridgeId": "bridge.iron-roads--engineworks",
+        "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+      },
+      {
+        "from": "sporewild.gravity-ridge",
+        "destinationRegion": "inverted-keep",
+        "bridgeId": "bridge.sporewild--inverted-keep",
+        "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+      },
+      {
+        "from": "under-veyr.keep-road",
+        "destinationRegion": "inverted-keep",
+        "bridgeId": "bridge.under-veyr--inverted-keep",
+        "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+      },
+      {
+        "from": "under-veyr.sea-stairs",
+        "destinationRegion": "blackwater",
+        "bridgeId": "bridge.under-veyr--blackwater",
+        "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+      },
+      {
+        "from": "glass-wastes.conduit",
+        "destinationRegion": "engineworks",
+        "bridgeId": "bridge.glass-wastes--engineworks",
+        "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+      }
+    ],
+    "staleFutureStubs": []
+  },
+  "limitations": [
+    "Source-backed rosters and local reachability checked at authoring commit. This incremental audit verifies new files and bridge inventory; earlier region-level links rely on nine-region audit.",
+    "Route-adjusted XP estimates beyond level 12 pending; nominal budgets not earned XP. No actual game tests, tactical geometry, hazard combinations or travel legality verified."
+  ]
+}

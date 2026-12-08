@@ -1,0 +1,807 @@
+{
+  "status": "source-linked-design-only",
+  "accomplishments": [
+    {
+      "id": "ossuary.accomplishment.funerary-route",
+      "locationId": "ossuary.procession-gate",
+      "xp": 30,
+      "objective": "Chart dry return stairs and boundary markings.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.sanctuary",
+      "locationId": "ossuary.lastlight",
+      "xp": 80,
+      "objective": "Establish durable sanctuary access under shrine law.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.succession-ledger",
+      "locationId": "ossuary.royal-archive",
+      "xp": 30,
+      "objective": "Recover and interpret portable ledger copy.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.procession",
+      "locationId": "ossuary.procession",
+      "xp": 80,
+      "objective": "Authenticate succession sequence.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.court-treaty",
+      "locationId": "ossuary.court",
+      "xp": 80,
+      "objective": "Negotiate a durable right of passage independent of combat resolution.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.dissent-testimony",
+      "locationId": "ossuary.dissent",
+      "xp": 30,
+      "objective": "Preserve independent historical testimony.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.silent-bells-liturgy",
+      "locationId": "ossuary.bell-vault",
+      "xp": 30,
+      "objective": "Identify and copy liturgy.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.royal-restoration",
+      "locationId": "ossuary.royal-tomb",
+      "xp": 80,
+      "objective": "Reconcile tomb claim or return relic under agreed terms.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.ancestor-authorization",
+      "locationId": "ossuary.ancestor-door",
+      "xp": 30,
+      "objective": "Identify authorization and alternate evidence; destination remains unfinished.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "ossuary.accomplishment.pilgrim-route",
+      "locationId": "ossuary.lower-stair",
+      "xp": 30,
+      "objective": "Chart both stair branches and their dangers.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.harbor-contract",
+      "locationId": "drowned-halls.harbor",
+      "xp": 80,
+      "objective": "Establish safe landing and boat services.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.trade-manifest",
+      "locationId": "drowned-halls.customs",
+      "xp": 30,
+      "objective": "Interpret trade manifest and route markings.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.pressure-lock",
+      "locationId": "drowned-halls.pressure-lock",
+      "xp": 80,
+      "objective": "Latch dry service shortcut.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.lost-equipment",
+      "locationId": "drowned-halls.bell-chamber",
+      "xp": 30,
+      "objective": "Recover expedition evidence.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.temple-accord",
+      "locationId": "drowned-halls.temple",
+      "xp": 80,
+      "objective": "Secure respectful access and protect sacred water.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.pressure-schematic",
+      "locationId": "drowned-halls.sluice-vault",
+      "xp": 30,
+      "objective": "Identify maintenance schematic and alternate route.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.freight-access",
+      "locationId": "drowned-halls.warehouse",
+      "xp": 30,
+      "objective": "Restore usable loading path.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.broken-crown",
+      "locationId": "drowned-halls.treasury",
+      "xp": 80,
+      "objective": "Recover heirloom and identify ownership evidence.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.iron-landing",
+      "locationId": "drowned-halls.iron-dock",
+      "xp": 30,
+      "objective": "Map safe bidirectional ramp.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "drowned-halls.accomplishment.undertow-bypass",
+      "locationId": "drowned-halls.undertow",
+      "xp": 30,
+      "objective": "Secure dry bypass and chart current.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.exchange-services",
+      "locationId": "iron-roads.exchange",
+      "xp": 80,
+      "objective": "Negotiate durable market and smith access.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.station-nine",
+      "locationId": "iron-roads.signal-box",
+      "xp": 30,
+      "objective": "Survey repaired station spur; no second award for entering station.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.freight-lift",
+      "locationId": "iron-roads.signal-box",
+      "xp": 80,
+      "objective": "Deliver equipment and repair lift, then test safe transit.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.mine-exit",
+      "locationId": "iron-roads.mine-adit",
+      "xp": 80,
+      "objective": "Secure bidirectional surface exit.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.shared-freight",
+      "locationId": "iron-roads.foreman",
+      "xp": 80,
+      "objective": "Negotiate durable nonexclusive access agreement.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.labor-accord",
+      "locationId": "iron-roads.labor-camp",
+      "xp": 80,
+      "objective": "Resolve dispute without leaving workers stranded.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.clean-runoff",
+      "locationId": "iron-roads.pump",
+      "xp": 80,
+      "objective": "Establish workable runoff safeguards.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.engine-schematic",
+      "locationId": "iron-roads.maintenance",
+      "xp": 30,
+      "objective": "Identify later power-distribution dependencies.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.veyr-route",
+      "locationId": "iron-roads.veyr-junction",
+      "xp": 30,
+      "objective": "Chart the future route without traversing unfinished content.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "iron-roads.accomplishment.glass-warning",
+      "locationId": "iron-roads.glass-rail",
+      "xp": 30,
+      "objective": "Document magical danger and alternative retreat route.",
+      "once": true,
+      "provisional": true
+    }
+  ],
+  "caches": [
+    {
+      "id": "ossuary.reward.burial-cache",
+      "locationId": "ossuary.catacomb",
+      "expectedPartyLevel": 3,
+      "currencyGp": 30,
+      "items": [
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "count": 3,
+          "unitValueGp": 12,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 66,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "ossuary.reward.restitution",
+      "locationId": "ossuary.bone-market",
+      "expectedPartyLevel": 3,
+      "currencyGp": 45,
+      "items": [
+        {
+          "compendiumId": "equipment:DxCuJKynlnMQZHgp",
+          "name": "Striking",
+          "level": 4,
+          "count": 1,
+          "unitValueGp": 65,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 110,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "ossuary.reward.archive-payment",
+      "locationId": "ossuary.royal-archive",
+      "expectedPartyLevel": 4,
+      "currencyGp": 35,
+      "items": [
+        {
+          "compendiumId": "equipment:3OkOKxCee9WruGU5",
+          "name": "Staff of Healing",
+          "level": 4,
+          "count": 1,
+          "unitValueGp": 90,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 125,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "ossuary.reward.authenticated-gift",
+      "locationId": "ossuary.procession",
+      "expectedPartyLevel": 4,
+      "currencyGp": 30,
+      "items": [
+        {
+          "compendiumId": "equipment:Ro3g2JpJXrKXVyEr",
+          "name": "Armor Potency (+1)",
+          "level": 5,
+          "count": 1,
+          "unitValueGp": 160,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 190,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "ossuary.reward.crypt-cache",
+      "locationId": "ossuary.sealed-crypt",
+      "expectedPartyLevel": 4,
+      "currencyGp": 55,
+      "items": [
+        {
+          "compendiumId": "equipment:Ro3g2JpJXrKXVyEr",
+          "name": "Armor Potency (+1)",
+          "level": 5,
+          "count": 1,
+          "unitValueGp": 160,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:TZUskLT7yvP7N2co",
+          "name": "Elixir of Life (Lesser)",
+          "level": 5,
+          "count": 2,
+          "unitValueGp": 30,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 275,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "ossuary.reward.royal-cache",
+      "locationId": "ossuary.royal-tomb",
+      "expectedPartyLevel": 5,
+      "currencyGp": 90,
+      "items": [
+        {
+          "compendiumId": "equipment:1uWytZ76MwVQYIO9",
+          "name": "Staff of the Dead",
+          "level": 6,
+          "count": 1,
+          "unitValueGp": 230,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 320,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "ossuary.reward.reliquary",
+      "locationId": "ossuary.mourner",
+      "expectedPartyLevel": 4,
+      "currencyGp": 40,
+      "items": [
+        {
+          "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+          "name": "Healing Potion (Lesser)",
+          "level": 3,
+          "count": 2,
+          "unitValueGp": 12,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 64,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "ossuary.reward.ancestral-gift",
+      "locationId": "ossuary.ancestor-door",
+      "expectedPartyLevel": 5,
+      "currencyGp": 60,
+      "items": [
+        {
+          "compendiumId": "equipment:Ro3g2JpJXrKXVyEr",
+          "name": "Armor Potency (+1)",
+          "level": 5,
+          "count": 1,
+          "unitValueGp": 160,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 220,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.charter-supplies",
+      "locationId": "drowned-halls.harbor",
+      "expectedPartyLevel": 4,
+      "currencyGp": 25,
+      "items": [
+        {
+          "compendiumId": "equipment:WQhnfj1LbrEzvh8z",
+          "name": "Potion of Water Breathing",
+          "level": 3,
+          "count": 4,
+          "unitValueGp": 11,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 69,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.market-cache",
+      "locationId": "drowned-halls.market",
+      "expectedPartyLevel": 4,
+      "currencyGp": 50,
+      "items": [
+        {
+          "compendiumId": "equipment:jaEEvuQ32GjAa8jy",
+          "name": "Spacious Pouch (Type I)",
+          "level": 4,
+          "count": 1,
+          "unitValueGp": 75,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 125,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.cargo-salvage",
+      "locationId": "drowned-halls.warehouse",
+      "expectedPartyLevel": 4,
+      "currencyGp": 60,
+      "items": [
+        {
+          "compendiumId": "equipment:DxCuJKynlnMQZHgp",
+          "name": "Striking",
+          "level": 4,
+          "count": 1,
+          "unitValueGp": 65,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:WQhnfj1LbrEzvh8z",
+          "name": "Potion of Water Breathing",
+          "level": 3,
+          "count": 2,
+          "unitValueGp": 11,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 147,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.service-cache",
+      "locationId": "drowned-halls.pressure-lock",
+      "expectedPartyLevel": 5,
+      "currencyGp": 65,
+      "items": [
+        {
+          "compendiumId": "equipment:Ro3g2JpJXrKXVyEr",
+          "name": "Armor Potency (+1)",
+          "level": 5,
+          "count": 1,
+          "unitValueGp": 160,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 225,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.temple-gift",
+      "locationId": "drowned-halls.temple",
+      "expectedPartyLevel": 5,
+      "currencyGp": 60,
+      "items": [
+        {
+          "compendiumId": "equipment:frCSW1zLFYiYpjdR",
+          "name": "Staff of Water",
+          "level": 3,
+          "count": 1,
+          "unitValueGp": 60,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:G7haQ5gDt30ftJLC",
+          "name": "Healing Potion (Moderate)",
+          "level": 6,
+          "count": 1,
+          "unitValueGp": 50,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 170,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.expedition-effects",
+      "locationId": "drowned-halls.bell-chamber",
+      "expectedPartyLevel": 5,
+      "currencyGp": 60,
+      "items": [
+        {
+          "compendiumId": "equipment:Eb4dEuV22QVlMumS",
+          "name": "Potion of Swimming",
+          "level": 6,
+          "count": 2,
+          "unitValueGp": 50,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 160,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.cistern-hoard",
+      "locationId": "drowned-halls.cistern",
+      "expectedPartyLevel": 6,
+      "currencyGp": 90,
+      "items": [
+        {
+          "compendiumId": "equipment:Ro3g2JpJXrKXVyEr",
+          "name": "Armor Potency (+1)",
+          "level": 5,
+          "count": 1,
+          "unitValueGp": 160,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:G7haQ5gDt30ftJLC",
+          "name": "Healing Potion (Moderate)",
+          "level": 6,
+          "count": 2,
+          "unitValueGp": 50,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 350,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "drowned-halls.reward.treasury-hoard",
+      "locationId": "drowned-halls.treasury",
+      "expectedPartyLevel": 6,
+      "currencyGp": 160,
+      "items": [
+        {
+          "compendiumId": "equipment:nDZX25OwoN0Imrq6",
+          "name": "Sturdy Shield (Lesser)",
+          "level": 7,
+          "count": 1,
+          "unitValueGp": 360,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:JBMBaN9dZLytfFLQ",
+          "name": "Spacious Pouch (Type II)",
+          "level": 7,
+          "count": 1,
+          "unitValueGp": 300,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 820,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.yard-pay",
+      "locationId": "iron-roads.track-yard",
+      "expectedPartyLevel": 4,
+      "currencyGp": 45,
+      "items": [
+        {
+          "compendiumId": "equipment:DxCuJKynlnMQZHgp",
+          "name": "Striking",
+          "level": 4,
+          "count": 1,
+          "unitValueGp": 65,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 110,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.foundry-salvage",
+      "locationId": "iron-roads.foundry",
+      "expectedPartyLevel": 5,
+      "currencyGp": 75,
+      "items": [
+        {
+          "compendiumId": "equipment:Ro3g2JpJXrKXVyEr",
+          "name": "Armor Potency (+1)",
+          "level": 5,
+          "count": 1,
+          "unitValueGp": 160,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 235,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.contract-pay",
+      "locationId": "iron-roads.labor-camp",
+      "expectedPartyLevel": 5,
+      "currencyGp": 80,
+      "items": [
+        {
+          "compendiumId": "equipment:TZUskLT7yvP7N2co",
+          "name": "Elixir of Life (Lesser)",
+          "level": 5,
+          "count": 2,
+          "unitValueGp": 30,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 140,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.lift-contract",
+      "locationId": "iron-roads.lift-head",
+      "expectedPartyLevel": 5,
+      "currencyGp": 100,
+      "items": [
+        {
+          "compendiumId": "equipment:Ro3g2JpJXrKXVyEr",
+          "name": "Armor Potency (+1)",
+          "level": 5,
+          "count": 1,
+          "unitValueGp": 160,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 260,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.runoff-contract",
+      "locationId": "iron-roads.pump",
+      "expectedPartyLevel": 6,
+      "currencyGp": 100,
+      "items": [
+        {
+          "compendiumId": "equipment:pX3rpVDBLqClcL9M",
+          "name": "Staff of Earth",
+          "level": 3,
+          "count": 1,
+          "unitValueGp": 60,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:G7haQ5gDt30ftJLC",
+          "name": "Healing Potion (Moderate)",
+          "level": 6,
+          "count": 1,
+          "unitValueGp": 50,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 210,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.payroll",
+      "locationId": "iron-roads.vault",
+      "expectedPartyLevel": 6,
+      "currencyGp": 180,
+      "items": [
+        {
+          "compendiumId": "equipment:eSjQgsl3pYkirOwk",
+          "name": "Resilient",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 520,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.station-cache",
+      "locationId": "iron-roads.station-nine",
+      "expectedPartyLevel": 6,
+      "currencyGp": 120,
+      "items": [
+        {
+          "compendiumId": "equipment:ecqz1iUGtyQEkZwy",
+          "name": "Boots of Bounding",
+          "level": 7,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 460,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.maintenance-cache",
+      "locationId": "iron-roads.maintenance",
+      "expectedPartyLevel": 7,
+      "currencyGp": 150,
+      "items": [
+        {
+          "compendiumId": "equipment:eSjQgsl3pYkirOwk",
+          "name": "Resilient",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:G7haQ5gDt30ftJLC",
+          "name": "Healing Potion (Moderate)",
+          "level": 6,
+          "count": 2,
+          "unitValueGp": 50,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 590,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    },
+    {
+      "id": "iron-roads.reward.junction-salvage",
+      "locationId": "iron-roads.veyr-junction",
+      "expectedPartyLevel": 7,
+      "currencyGp": 100,
+      "items": [
+        {
+          "compendiumId": "equipment:eSjQgsl3pYkirOwk",
+          "name": "Resilient",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 440,
+      "once": true,
+      "eligibility": "named objective or physically recoverable cache; exact conditions pending; no automatic award on entry"
+    }
+  ],
+  "totals": [
+    {
+      "region": "ossuary",
+      "accomplishments": 10,
+      "accomplishmentXp": 500,
+      "caches": 8,
+      "treasureGp": 1370
+    },
+    {
+      "region": "drowned-halls",
+      "accomplishments": 10,
+      "accomplishmentXp": 500,
+      "caches": 8,
+      "treasureGp": 2066
+    },
+    {
+      "region": "iron-roads",
+      "accomplishments": 10,
+      "accomplishmentXp": 600,
+      "caches": 9,
+      "treasureGp": 2965
+    }
+  ],
+  "notes": [
+    "Authored optional supply, not guaranteed route wealth. Prices from pinned equipment compendium; item level is not scaled.",
+    "Every accomplishment and cache pays once. A distinct accomplishment is not awarded merely for overcoming the same encounter. Puzzle IDs match their puzzle reward receipts.",
+    "No automatic rune progression. Water-breathing supplies and alternate dry routes are available before deep-water obstacles; verify duration, merchant stock and actual cache access.",
+    "XP and treasure route simulations for the six-region graph remain pending; do not claim level-8 viability from nominal totals."
+  ]
+}

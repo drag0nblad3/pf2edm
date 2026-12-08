@@ -1,0 +1,2425 @@
+{
+  "schemaVersion": 1,
+  "status": "authored-original-npc-baselines-not-runtime-bound",
+  "notes": "24 original profiles for the largest martial coverage gaps. Four distinct variants at each role/level. NPC combat statistics are final values, no automatic scaling or rune progression. Source candidate overlay remains separate; no profile is automatically activated.",
+  "profiles": [
+    {
+      "id": "arena-front-line-breaker-l14",
+      "level": 14,
+      "role": "front",
+      "name": "Line Breaker",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 319,
+      "ac": 35,
+      "speed": 25,
+      "perception": 25,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 25,
+        "will": 22
+      },
+      "skills": {
+        "athletics": 28,
+        "intimidation": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-front-line-breaker-l14/strike-1",
+          "name": "Greatclub",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 10,
+          "damageBonus": 12,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "backswing",
+            "shove"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d10+12",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-front-line-breaker-l14/strike-2",
+          "name": "Sling",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Greatclub",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Shove enemies out of objectives; commit to melee when safe.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-front-arena-grappler-l14",
+      "level": 14,
+      "role": "front",
+      "name": "Arena Grappler",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 319,
+      "ac": 35,
+      "speed": 25,
+      "perception": 25,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 22,
+        "will": 25
+      },
+      "skills": {
+        "athletics": 28,
+        "acrobatics": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-front-arena-grappler-l14/strike-1",
+          "name": "Fist",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 27,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+27",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-front-arena-grappler-l14/strike-2",
+          "name": "Sling",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Grapple with free hands; maintain pressure instead of making a low-probability third attack.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-front-reach-duelist-l14",
+      "level": 14,
+      "role": "front",
+      "name": "Reach Duelist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 36,
+      "speed": 25,
+      "perception": 25,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 28,
+        "will": 22
+      },
+      "skills": {
+        "athletics": 28,
+        "deception": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-front-reach-duelist-l14/strike-1",
+          "name": "Whip",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 21,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+21",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-front-reach-duelist-l14/strike-2",
+          "name": "Sling",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Whip",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Use reach and legal Trip or Disarm; keep space between competitors.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-front-vanguard-l14",
+      "level": 14,
+      "role": "front",
+      "name": "Vanguard",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 36,
+      "speed": 25,
+      "perception": 25,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 22,
+        "will": 25
+      },
+      "skills": {
+        "athletics": 28,
+        "intimidation": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-front-vanguard-l14/strike-1",
+          "name": "Sap",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 18,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+18",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-front-vanguard-l14/strike-2",
+          "name": "Sling",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sap",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Advance with an ally, block lanes and pressure isolated targets.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-flag-runner-l14",
+      "level": 14,
+      "role": "mobile",
+      "name": "Flag Runner",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 35,
+      "speed": 35,
+      "perception": 25,
+      "saves": {
+        "fortitude": 22,
+        "reflex": 28,
+        "will": 25
+      },
+      "skills": {
+        "acrobatics": 28,
+        "athletics": 28,
+        "stealth": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-flag-runner-l14/strike-1",
+          "name": "Fist",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 16,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+16",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-flag-runner-l14/strike-2",
+          "name": "Sling",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Prioritize carrying or intercepting objectives; Tumble Through if needed.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-feint-specialist-l14",
+      "level": 14,
+      "role": "mobile",
+      "name": "Feint Specialist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 35,
+      "speed": 30,
+      "perception": 25,
+      "saves": {
+        "fortitude": 22,
+        "reflex": 28,
+        "will": 25
+      },
+      "skills": {
+        "deception": 28,
+        "acrobatics": 28,
+        "stealth": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-feint-specialist-l14/strike-1",
+          "name": "Sap",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 18,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+18",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-feint-specialist-l14/strike-2",
+          "name": "Shortbow",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "deadly-d10"
+          ],
+          "rangeIncrementFt": 60,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sap",
+          "Shortbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Use Feint to create openings, then Strike and reposition.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-lane-skirmisher-l14",
+      "level": 14,
+      "role": "mobile",
+      "name": "Lane Skirmisher",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 191,
+      "ac": 36,
+      "speed": 35,
+      "perception": 25,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 28,
+        "will": 22
+      },
+      "skills": {
+        "acrobatics": 28,
+        "athletics": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-lane-skirmisher-l14/strike-1",
+          "name": "Whip",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 21,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+21",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-lane-skirmisher-l14/strike-2",
+          "name": "Sling",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Whip",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Trip at reach then move to a new lane; never assume free movement.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-counter-runner-l14",
+      "level": 14,
+      "role": "mobile",
+      "name": "Counter Runner",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 35,
+      "speed": 30,
+      "perception": 25,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 28,
+        "will": 22
+      },
+      "skills": {
+        "athletics": 28,
+        "acrobatics": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-counter-runner-l14/strike-1",
+          "name": "Fist",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 21,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+21",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-counter-runner-l14/strike-2",
+          "name": "Crossbow",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 8,
+          "damageBonus": 10,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "reload-1"
+          ],
+          "rangeIncrementFt": 120,
+          "damageComponents": [
+            {
+              "formula": "3d8+10",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Crossbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Intercept runners and choose flanking positions; use ranged attack only with a clear lane.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-crossbow-marksman-l14",
+      "level": 14,
+      "role": "ranged",
+      "name": "Crossbow Marksman",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 35,
+      "speed": 25,
+      "perception": 25,
+      "saves": {
+        "fortitude": 22,
+        "reflex": 28,
+        "will": 25
+      },
+      "skills": {
+        "stealth": 28,
+        "athletics": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-crossbow-marksman-l14/strike-1",
+          "name": "Crossbow",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 8,
+          "damageBonus": 15,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "reload-1"
+          ],
+          "rangeIncrementFt": 120,
+          "damageComponents": [
+            {
+              "formula": "3d8+15",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-crossbow-marksman-l14/strike-2",
+          "name": "Fist",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 16,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+16",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Crossbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Find cover, fire then Reload; avoid melee unless necessary.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-shortbow-skirmisher-l14",
+      "level": 14,
+      "role": "ranged",
+      "name": "Shortbow Skirmisher",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 35,
+      "speed": 30,
+      "perception": 25,
+      "saves": {
+        "fortitude": 22,
+        "reflex": 28,
+        "will": 25
+      },
+      "skills": {
+        "acrobatics": 28,
+        "stealth": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-shortbow-skirmisher-l14/strike-1",
+          "name": "Shortbow",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 18,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "deadly-d10"
+          ],
+          "rangeIncrementFt": 60,
+          "damageComponents": [
+            {
+              "formula": "3d6+18",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-shortbow-skirmisher-l14/strike-2",
+          "name": "Fist",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 16,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+16",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Shortbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Use mobile firing lanes and relocate when threatened.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-sling-harrier-l14",
+      "level": 14,
+      "role": "ranged",
+      "name": "Sling Harrier",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 191,
+      "ac": 36,
+      "speed": 30,
+      "perception": 25,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 28,
+        "will": 22
+      },
+      "skills": {
+        "acrobatics": 28,
+        "athletics": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-sling-harrier-l14/strike-1",
+          "name": "Sling",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 18,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+18",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-sling-harrier-l14/strike-2",
+          "name": "Sap",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sling",
+          "Sap"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Keep distance from melee opponents; use Reload and nonlethal attacks.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-support-archer-l14",
+      "level": 14,
+      "role": "ranged",
+      "name": "Support Archer",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 255,
+      "ac": 35,
+      "speed": 25,
+      "perception": 25,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 28,
+        "will": 22
+      },
+      "skills": {
+        "diplomacy": 28,
+        "stealth": 25,
+        "athletics": 25
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-support-archer-l14/strike-1",
+          "name": "Shortbow",
+          "attackBonus": 29,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "deadly-d10"
+          ],
+          "rangeIncrementFt": 60,
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-support-archer-l14/strike-2",
+          "name": "Sap",
+          "attackBonus": 27,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 13,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+13",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Shortbow",
+          "Sap"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Cover an ally's objective route; use legal Aid when appropriate.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-front-line-breaker-l16",
+      "level": 16,
+      "role": "front",
+      "name": "Line Breaker",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 369,
+      "ac": 38,
+      "speed": 25,
+      "perception": 28,
+      "saves": {
+        "fortitude": 30,
+        "reflex": 28,
+        "will": 25
+      },
+      "skills": {
+        "athletics": 32,
+        "intimidation": 32
+      },
+      "strikes": [
+        {
+          "id": "arena-front-line-breaker-l16/strike-1",
+          "name": "Greatclub",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 10,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "backswing",
+            "shove"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d10+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-front-line-breaker-l16/strike-2",
+          "name": "Sling",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Greatclub",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Shove enemies out of objectives; commit to melee when safe.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-front-arena-grappler-l16",
+      "level": 16,
+      "role": "front",
+      "name": "Arena Grappler",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 369,
+      "ac": 38,
+      "speed": 25,
+      "perception": 28,
+      "saves": {
+        "fortitude": 30,
+        "reflex": 25,
+        "will": 28
+      },
+      "skills": {
+        "athletics": 32,
+        "acrobatics": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-front-arena-grappler-l16/strike-1",
+          "name": "Fist",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 30,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+30",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-front-arena-grappler-l16/strike-2",
+          "name": "Sling",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Grapple with free hands; maintain pressure instead of making a low-probability third attack.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-front-reach-duelist-l16",
+      "level": 16,
+      "role": "front",
+      "name": "Reach Duelist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 39,
+      "speed": 25,
+      "perception": 28,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 30,
+        "will": 25
+      },
+      "skills": {
+        "athletics": 32,
+        "deception": 32
+      },
+      "strikes": [
+        {
+          "id": "arena-front-reach-duelist-l16/strike-1",
+          "name": "Whip",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 24,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+24",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-front-reach-duelist-l16/strike-2",
+          "name": "Sling",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Whip",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Use reach and legal Trip or Disarm; keep space between competitors.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-front-vanguard-l16",
+      "level": 16,
+      "role": "front",
+      "name": "Vanguard",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 39,
+      "speed": 25,
+      "perception": 28,
+      "saves": {
+        "fortitude": 30,
+        "reflex": 25,
+        "will": 28
+      },
+      "skills": {
+        "athletics": 32,
+        "intimidation": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-front-vanguard-l16/strike-1",
+          "name": "Sap",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 21,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+21",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-front-vanguard-l16/strike-2",
+          "name": "Sling",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sap",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Advance with an ally, block lanes and pressure isolated targets.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-flag-runner-l16",
+      "level": 16,
+      "role": "mobile",
+      "name": "Flag Runner",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 38,
+      "speed": 35,
+      "perception": 28,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 30,
+        "will": 28
+      },
+      "skills": {
+        "acrobatics": 32,
+        "athletics": 32,
+        "stealth": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-flag-runner-l16/strike-1",
+          "name": "Fist",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 18,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+18",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-flag-runner-l16/strike-2",
+          "name": "Sling",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Prioritize carrying or intercepting objectives; Tumble Through if needed.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-feint-specialist-l16",
+      "level": 16,
+      "role": "mobile",
+      "name": "Feint Specialist",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 38,
+      "speed": 30,
+      "perception": 28,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 30,
+        "will": 28
+      },
+      "skills": {
+        "deception": 32,
+        "acrobatics": 32,
+        "stealth": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-feint-specialist-l16/strike-1",
+          "name": "Sap",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 21,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+21",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-feint-specialist-l16/strike-2",
+          "name": "Shortbow",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "deadly-d10"
+          ],
+          "rangeIncrementFt": 60,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sap",
+          "Shortbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Use Feint to create openings, then Strike and reposition.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-lane-skirmisher-l16",
+      "level": 16,
+      "role": "mobile",
+      "name": "Lane Skirmisher",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 221,
+      "ac": 39,
+      "speed": 35,
+      "perception": 28,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 30,
+        "will": 25
+      },
+      "skills": {
+        "acrobatics": 32,
+        "athletics": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-lane-skirmisher-l16/strike-1",
+          "name": "Whip",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 24,
+          "damageType": "slashing",
+          "isRanged": false,
+          "reachFt": 10,
+          "reload": 0,
+          "traits": [
+            "disarm",
+            "finesse",
+            "nonlethal",
+            "reach",
+            "trip"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+24",
+              "type": "slashing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-lane-skirmisher-l16/strike-2",
+          "name": "Sling",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Whip",
+          "Sling"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Trip at reach then move to a new lane; never assume free movement.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-mobile-counter-runner-l16",
+      "level": 16,
+      "role": "mobile",
+      "name": "Counter Runner",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 38,
+      "speed": 30,
+      "perception": 28,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 30,
+        "will": 25
+      },
+      "skills": {
+        "athletics": 32,
+        "acrobatics": 32
+      },
+      "strikes": [
+        {
+          "id": "arena-mobile-counter-runner-l16/strike-1",
+          "name": "Fist",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 24,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+24",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        },
+        {
+          "id": "arena-mobile-counter-runner-l16/strike-2",
+          "name": "Crossbow",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 8,
+          "damageBonus": 12,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "reload-1"
+          ],
+          "rangeIncrementFt": 120,
+          "damageComponents": [
+            {
+              "formula": "3d8+12",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Crossbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Intercept runners and choose flanking positions; use ranged attack only with a clear lane.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-crossbow-marksman-l16",
+      "level": 16,
+      "role": "ranged",
+      "name": "Crossbow Marksman",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 38,
+      "speed": 25,
+      "perception": 28,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 30,
+        "will": 28
+      },
+      "skills": {
+        "stealth": 32,
+        "athletics": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-crossbow-marksman-l16/strike-1",
+          "name": "Crossbow",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 8,
+          "damageBonus": 18,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "reload-1"
+          ],
+          "rangeIncrementFt": 120,
+          "damageComponents": [
+            {
+              "formula": "3d8+18",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-crossbow-marksman-l16/strike-2",
+          "name": "Fist",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 18,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+18",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Crossbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Find cover, fire then Reload; avoid melee unless necessary.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-shortbow-skirmisher-l16",
+      "level": 16,
+      "role": "ranged",
+      "name": "Shortbow Skirmisher",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 38,
+      "speed": 30,
+      "perception": 28,
+      "saves": {
+        "fortitude": 25,
+        "reflex": 30,
+        "will": 28
+      },
+      "skills": {
+        "acrobatics": 32,
+        "stealth": 32
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-shortbow-skirmisher-l16/strike-1",
+          "name": "Shortbow",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 21,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "deadly-d10"
+          ],
+          "rangeIncrementFt": 60,
+          "damageComponents": [
+            {
+              "formula": "3d6+21",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-shortbow-skirmisher-l16/strike-2",
+          "name": "Fist",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 4,
+          "damageBonus": 18,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d4+18",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Shortbow"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Use mobile firing lanes and relocate when threatened.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-sling-harrier-l16",
+      "level": 16,
+      "role": "ranged",
+      "name": "Sling Harrier",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 221,
+      "ac": 39,
+      "speed": 30,
+      "perception": 28,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 30,
+        "will": 25
+      },
+      "skills": {
+        "acrobatics": 32,
+        "athletics": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-sling-harrier-l16/strike-1",
+          "name": "Sling",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 21,
+          "damageType": "bludgeoning",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 1,
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ],
+          "rangeIncrementFt": 50,
+          "damageComponents": [
+            {
+              "formula": "3d6+21",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-sling-harrier-l16/strike-2",
+          "name": "Sap",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Sling",
+          "Sap"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Keep distance from melee opponents; use Reload and nonlethal attacks.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    },
+    {
+      "id": "arena-ranged-support-archer-l16",
+      "level": 16,
+      "role": "ranged",
+      "name": "Support Archer",
+      "source": "campaign-original NPC; GM Core creature-building method",
+      "size": "med",
+      "traits": [
+        "humanoid"
+      ],
+      "intelligenceMod": 1,
+      "hp": 295,
+      "ac": 38,
+      "speed": 25,
+      "perception": 28,
+      "saves": {
+        "fortitude": 28,
+        "reflex": 30,
+        "will": 25
+      },
+      "skills": {
+        "diplomacy": 32,
+        "stealth": 28,
+        "athletics": 28
+      },
+      "strikes": [
+        {
+          "id": "arena-ranged-support-archer-l16/strike-1",
+          "name": "Shortbow",
+          "attackBonus": 32,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "piercing",
+          "isRanged": true,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "deadly-d10"
+          ],
+          "rangeIncrementFt": 60,
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "piercing"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": false
+        },
+        {
+          "id": "arena-ranged-support-archer-l16/strike-2",
+          "name": "Sap",
+          "attackBonus": 30,
+          "damageDice": 3,
+          "damageDie": 6,
+          "damageBonus": 15,
+          "damageType": "bludgeoning",
+          "isRanged": false,
+          "reachFt": 5,
+          "reload": 0,
+          "traits": [
+            "agile",
+            "nonlethal"
+          ],
+          "damageComponents": [
+            {
+              "formula": "3d6+15",
+              "type": "bludgeoning"
+            }
+          ],
+          "attackEffects": [],
+          "tournamentStrikeMode": "nonlethal",
+          "nativeNonlethal": true
+        }
+      ],
+      "abilities": [],
+      "spellcasting": null,
+      "senses": [],
+      "weaknesses": [],
+      "resistances": [],
+      "immunities": [],
+      "equipment": {
+        "weaponNames": [
+          "Shortbow",
+          "Sap"
+        ],
+        "ammunition": 30,
+        "lootEligible": false
+      },
+      "tactics": "Cover an ally's objective route; use legal Aid when appropriate.",
+      "limitations": [
+        "No class-specific actions, reactions, runes or automatic movement.",
+        "Attack and damage are final NPC statistics; do not add PC item bonuses again.",
+        "High-level flight counterplay, nonlethal penalty, weapon handling and encounter difficulty require playtest."
+      ],
+      "status": "authored-npc-baseline-not-runtime-bound",
+      "automationStatus": "unreviewed"
+    }
+  ]
+}

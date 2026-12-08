@@ -1,0 +1,858 @@
+{
+  "status": "source-linked-design-only; reward eligibility and economics pending",
+  "accomplishments": [
+    {
+      "id": "memory-vault.accomplishment.01",
+      "locationId": "memory-vault.vestibule",
+      "xp": 30,
+      "objective": "Recover unaltered index and identify independent evidence channels",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.02",
+      "locationId": "memory-vault.witness-court",
+      "xp": 80,
+      "objective": "Secure recorded testimony or recover duplicate tablets",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.03",
+      "locationId": "memory-vault.crown-room",
+      "xp": 80,
+      "objective": "Authenticate the crown without claiming property automatically",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.04",
+      "locationId": "memory-vault.expedition-room",
+      "xp": 80,
+      "objective": "Reconstruct expedition diversion from two records",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.05",
+      "locationId": "memory-vault.archive-console",
+      "xp": 80,
+      "objective": "Authenticate archive transcript through puzzle",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.06",
+      "locationId": "memory-vault.rest",
+      "xp": 30,
+      "objective": "Establish safe recovery access",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.07",
+      "locationId": "memory-vault.chronicle",
+      "xp": 80,
+      "objective": "Recover unaltered Sundering history",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.08",
+      "locationId": "memory-vault.ancestral-entry",
+      "xp": 30,
+      "objective": "Commission ancestral passage with authorization",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.09",
+      "locationId": "memory-vault.mycelium-entry",
+      "xp": 30,
+      "objective": "Inspect and secure protected corridor",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "memory-vault.accomplishment.10",
+      "locationId": "memory-vault.heart-road",
+      "xp": 30,
+      "objective": "Scout bidirectional Heart service stair",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.01",
+      "locationId": "hollow-sun.sanctuary",
+      "xp": 80,
+      "objective": "Secure Last Sanctuary or independent refuge",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.02",
+      "locationId": "hollow-sun.custodian",
+      "xp": 80,
+      "objective": "Recover original-seal operational knowledge",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.03",
+      "locationId": "hollow-sun.eclipse-console",
+      "xp": 80,
+      "objective": "Record isolation test receipt",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.04",
+      "locationId": "hollow-sun.eclipse-console",
+      "xp": 80,
+      "objective": "Record service test receipt",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.05",
+      "locationId": "hollow-sun.relay",
+      "xp": 80,
+      "objective": "Physically inspect isolation relay and warning systems",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.06",
+      "locationId": "hollow-sun.lens-vault",
+      "xp": 80,
+      "objective": "Recover optical reference and interpret earlier maps",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.07",
+      "locationId": "hollow-sun.old-prison",
+      "xp": 80,
+      "objective": "Resolve fate of first occupied cell safely",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.08",
+      "locationId": "hollow-sun.keeper-entry",
+      "xp": 30,
+      "objective": "Commission custodian passage",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.09",
+      "locationId": "hollow-sun.shade-walk",
+      "xp": 30,
+      "objective": "Verify safe independent walk",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "hollow-sun.accomplishment.10",
+      "locationId": "hollow-sun.heart-road",
+      "xp": 30,
+      "objective": "Inspect heatshield corridor and return access",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.01",
+      "locationId": "roots-of-night.watch",
+      "xp": 30,
+      "objective": "Establish refuge and warning map",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.02",
+      "locationId": "roots-of-night.truce-hall",
+      "xp": 80,
+      "objective": "Reach limited truce or verify nonhostile independent agreement",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.03",
+      "locationId": "roots-of-night.nursery",
+      "xp": 80,
+      "objective": "Survey habitat without releasing invasive growth",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.04",
+      "locationId": "roots-of-night.spore-crypt",
+      "xp": 80,
+      "objective": "Compare ecological records",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.05",
+      "locationId": "roots-of-night.root-console",
+      "xp": 80,
+      "objective": "Verify safe graft configuration",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.06",
+      "locationId": "roots-of-night.unbound-camp",
+      "xp": 80,
+      "objective": "Resolve hardliner threat without punishing neutral dissidents",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.07",
+      "locationId": "roots-of-night.siege",
+      "xp": 80,
+      "objective": "Prevent named attack on seal facilities",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.08",
+      "locationId": "roots-of-night.sealed-mouth",
+      "xp": 80,
+      "objective": "Recover or inspect seal fragment and warning",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.09",
+      "locationId": "roots-of-night.evac-cache",
+      "xp": 30,
+      "objective": "Establish evacuation recovery point",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "roots-of-night.accomplishment.10",
+      "locationId": "roots-of-night.heart-road",
+      "xp": 30,
+      "objective": "Survey safe return route",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.01",
+      "locationId": "heart.assembly",
+      "xp": 30,
+      "objective": "Convene residents or inspect independent notice board",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.02",
+      "locationId": "heart.diagnostic",
+      "xp": 80,
+      "objective": "Recover and interpret both safety instructions",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.03",
+      "locationId": "heart.bypass",
+      "xp": 30,
+      "objective": "Verify at least one retreat route",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.04",
+      "locationId": "heart.alignment",
+      "xp": 80,
+      "objective": "Complete restoration dry-run",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.05",
+      "locationId": "heart.alignment",
+      "xp": 80,
+      "objective": "Complete severance dry-run",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.06",
+      "locationId": "heart.repair",
+      "xp": 80,
+      "objective": "Inspect repairs and safely commission stable containment (restoration or dominion only)",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.07",
+      "locationId": "heart.shutdown",
+      "xp": 80,
+      "objective": "Safely isolate and disconnect distribution (severance only)",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.08",
+      "locationId": "heart.evacuation",
+      "xp": 80,
+      "objective": "Deliver at least one named resident group to a verified safe destination",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.09",
+      "locationId": "heart.record",
+      "xp": 80,
+      "objective": "Document actual structural outcome and verified consequences (one receipt)",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    },
+    {
+      "id": "heart.accomplishment.10",
+      "locationId": "heart.breach",
+      "xp": 80,
+      "objective": "Resolve breach vanguard and secure retreat, not reward for destruction alone",
+      "once": true,
+      "status": "provisional; exact eligibility pending"
+    }
+  ],
+  "totals": [
+    {
+      "region": "memory-vault",
+      "accomplishments": 10,
+      "xp": 550
+    },
+    {
+      "region": "hollow-sun",
+      "accomplishments": 10,
+      "xp": 650
+    },
+    {
+      "region": "roots-of-night",
+      "accomplishments": 10,
+      "xp": 650
+    },
+    {
+      "region": "heart",
+      "accomplishments": 10,
+      "xp": 700
+    }
+  ],
+  "treasurePolicy": "Fixed published equipment, finite merchants at listed prices, no automatic rune progression. Merchant inventory is purchase stock, not earned treasure. Quest components excluded from economic totals.",
+  "treasureSites": [
+    {
+      "id": "truth-beneath.reward-site.01",
+      "locationId": "memory-vault.crown-room",
+      "description": "optional relic or Court contract; no duplicate claim",
+      "items": [
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "unitValueGp": 8935,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:AmxSqEoFhRLMYd1W",
+          "name": "Elixir of Life (Major)",
+          "level": 15,
+          "unitValueGp": 1300,
+          "rarity": "common",
+          "count": 2
+        }
+      ],
+      "currencyGp": 12000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 16,
+      "totalValueGp": 23535,
+      "stockValueGp": 0,
+      "eligibility": "Authenticate crown and negotiate reward OR recover lawful salvage from optional repository; exclusive claim",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.02",
+      "locationId": "memory-vault.quarantine",
+      "description": "sealed experimental cache",
+      "items": [
+        {
+          "compendiumId": "equipment:6ELjUFY0sEJ7nZlZ",
+          "name": "Armor Potency (+3)",
+          "level": 18,
+          "unitValueGp": 20560,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:AmxSqEoFhRLMYd1W",
+          "name": "Elixir of Life (Major)",
+          "level": 15,
+          "unitValueGp": 1300,
+          "rarity": "common",
+          "count": 3
+        }
+      ],
+      "currencyGp": 18000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 17,
+      "totalValueGp": 42460,
+      "stockValueGp": 0,
+      "eligibility": "Resolve quarantine hazard and guardian; recover sealed intact stock",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.03",
+      "locationId": "memory-vault.chronicle",
+      "description": "historical recovery contract",
+      "items": [
+        {
+          "compendiumId": "equipment:WbcQqXrUytXkCMK3",
+          "name": "Staff of Healing (True)",
+          "level": 16,
+          "unitValueGp": 9200,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "unitValueGp": 8935,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 16000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 16,
+      "totalValueGp": 34135,
+      "stockValueGp": 0,
+      "eligibility": "Deliver authenticated chronicle to a willing patron; one contract receipt",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.04",
+      "locationId": "memory-vault.rest",
+      "description": "research supplies merchant",
+      "items": [
+        {
+          "compendiumId": "equipment:AmxSqEoFhRLMYd1W",
+          "name": "Elixir of Life (Major)",
+          "level": 15,
+          "unitValueGp": 1300,
+          "rarity": "common",
+          "count": 4
+        },
+        {
+          "compendiumId": "equipment:WbcQqXrUytXkCMK3",
+          "name": "Staff of Healing (True)",
+          "level": 16,
+          "unitValueGp": 9200,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "unitValueGp": 8935,
+          "rarity": "common",
+          "count": 2
+        }
+      ],
+      "currencyGp": 0,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "merchant",
+      "expectedPartyLevel": 16,
+      "totalValueGp": 0,
+      "stockValueGp": 32270,
+      "eligibility": "Still Scriptorium secured; finite stock, normal listed purchase prices; not loot",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.05",
+      "locationId": "hollow-sun.sanctuary",
+      "description": "high-level consumables and equipment merchant",
+      "items": [
+        {
+          "compendiumId": "equipment:p3ppzFSsZXFRe3H8",
+          "name": "Healing Potion (Major)",
+          "level": 18,
+          "unitValueGp": 5000,
+          "rarity": "common",
+          "count": 4
+        },
+        {
+          "compendiumId": "equipment:6ELjUFY0sEJ7nZlZ",
+          "name": "Armor Potency (+3)",
+          "level": 18,
+          "unitValueGp": 20560,
+          "rarity": "common",
+          "count": 2
+        },
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "unitValueGp": 8935,
+          "rarity": "common",
+          "count": 2
+        },
+        {
+          "compendiumId": "equipment:7Z8XXGiUiyyisKOD",
+          "name": "Sturdy Shield (Supreme)",
+          "level": 19,
+          "unitValueGp": 40000,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:woxl2FrrgAcJDu0t",
+          "name": "Striking (Major)",
+          "level": 19,
+          "unitValueGp": 31065,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 0,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "merchant",
+      "expectedPartyLevel": 18,
+      "totalValueGp": 0,
+      "stockValueGp": 150055,
+      "eligibility": "Last Sanctuary accessed and merchants willing; finite stock, no free item grant",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.06",
+      "locationId": "hollow-sun.lens-vault",
+      "description": "optical relic cache",
+      "items": [
+        {
+          "compendiumId": "equipment:woxl2FrrgAcJDu0t",
+          "name": "Striking (Major)",
+          "level": 19,
+          "unitValueGp": 31065,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:6ELjUFY0sEJ7nZlZ",
+          "name": "Armor Potency (+3)",
+          "level": 18,
+          "unitValueGp": 20560,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 30000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 19,
+      "totalValueGp": 81625,
+      "stockValueGp": 0,
+      "eligibility": "Locate and recover optional lens cache; no generic entry reward",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.07",
+      "locationId": "hollow-sun.old-prison",
+      "description": "optional sealed treasury",
+      "items": [
+        {
+          "compendiumId": "equipment:p3ppzFSsZXFRe3H8",
+          "name": "Healing Potion (Major)",
+          "level": 18,
+          "unitValueGp": 5000,
+          "rarity": "common",
+          "count": 2
+        },
+        {
+          "compendiumId": "equipment:6ELjUFY0sEJ7nZlZ",
+          "name": "Armor Potency (+3)",
+          "level": 18,
+          "unitValueGp": 20560,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 25000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 18,
+      "totalValueGp": 55560,
+      "stockValueGp": 0,
+      "eligibility": "Resolve prison occupants and gain lawful cache access; no reward merely for releasing them",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.08",
+      "locationId": "hollow-sun.relay",
+      "description": "maintenance contract",
+      "items": [
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "unitValueGp": 8935,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:6ELjUFY0sEJ7nZlZ",
+          "name": "Armor Potency (+3)",
+          "level": 18,
+          "unitValueGp": 20560,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:p3ppzFSsZXFRe3H8",
+          "name": "Healing Potion (Major)",
+          "level": 18,
+          "unitValueGp": 5000,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 28000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 18,
+      "totalValueGp": 62495,
+      "stockValueGp": 0,
+      "eligibility": "Complete isolation relay inspection and deliver maintenance report",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.09",
+      "locationId": "roots-of-night.nursery",
+      "description": "ecological survey contract",
+      "items": [
+        {
+          "compendiumId": "equipment:WbcQqXrUytXkCMK3",
+          "name": "Staff of Healing (True)",
+          "level": 16,
+          "unitValueGp": 9200,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:AmxSqEoFhRLMYd1W",
+          "name": "Elixir of Life (Major)",
+          "level": 15,
+          "unitValueGp": 1300,
+          "rarity": "common",
+          "count": 3
+        }
+      ],
+      "currencyGp": 18000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 17,
+      "totalValueGp": 31100,
+      "stockValueGp": 0,
+      "eligibility": "Complete non-destructive survey and deliver report to patron",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.10",
+      "locationId": "roots-of-night.shell-cavern",
+      "description": "optional salvage",
+      "items": [
+        {
+          "compendiumId": "equipment:woxl2FrrgAcJDu0t",
+          "name": "Striking (Major)",
+          "level": 19,
+          "unitValueGp": 31065,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:qK964kZz1ALcysOa",
+          "name": "Elixir of Life (True)",
+          "level": 19,
+          "unitValueGp": 8000,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 30000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 19,
+      "totalValueGp": 69065,
+      "stockValueGp": 0,
+      "eligibility": "Recover optional salvage after dealing with occupants",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.11",
+      "locationId": "roots-of-night.deep-nest",
+      "description": "optional apex hoard",
+      "items": [
+        {
+          "compendiumId": "equipment:WKcvvaZ0LxwYreb7",
+          "name": "Resilient (Major)",
+          "level": 20,
+          "unitValueGp": 49440,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:7Z8XXGiUiyyisKOD",
+          "name": "Sturdy Shield (Supreme)",
+          "level": 19,
+          "unitValueGp": 40000,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:qK964kZz1ALcysOa",
+          "name": "Elixir of Life (True)",
+          "level": 19,
+          "unitValueGp": 8000,
+          "rarity": "common",
+          "count": 2
+        }
+      ],
+      "currencyGp": 50000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 20,
+      "totalValueGp": 155440,
+      "stockValueGp": 0,
+      "eligibility": "Optional apex treasure; verify physical cache and recovery",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.12",
+      "locationId": "roots-of-night.evac-cache",
+      "description": "limited consumable cache",
+      "items": [
+        {
+          "compendiumId": "equipment:p3ppzFSsZXFRe3H8",
+          "name": "Healing Potion (Major)",
+          "level": 18,
+          "unitValueGp": 5000,
+          "rarity": "common",
+          "count": 2
+        },
+        {
+          "compendiumId": "equipment:qK964kZz1ALcysOa",
+          "name": "Elixir of Life (True)",
+          "level": 19,
+          "unitValueGp": 8000,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 0,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 19,
+      "totalValueGp": 18000,
+      "stockValueGp": 0,
+      "eligibility": "Establish safe recovery and open supply cache once",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.13",
+      "locationId": "heart.refuge",
+      "description": "finite emergency supplies",
+      "items": [
+        {
+          "compendiumId": "equipment:p3ppzFSsZXFRe3H8",
+          "name": "Healing Potion (Major)",
+          "level": 18,
+          "unitValueGp": 5000,
+          "rarity": "common",
+          "count": 3
+        },
+        {
+          "compendiumId": "equipment:qK964kZz1ALcysOa",
+          "name": "Elixir of Life (True)",
+          "level": 19,
+          "unitValueGp": 8000,
+          "rarity": "common",
+          "count": 2
+        }
+      ],
+      "currencyGp": 0,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 20,
+      "totalValueGp": 31000,
+      "stockValueGp": 0,
+      "eligibility": "Emergency recovery cache, finite supplies independent of faction alignment",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.14",
+      "locationId": "heart.repair",
+      "description": "maintenance spares; not sellable progression gate",
+      "items": [],
+      "currencyGp": 0,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "progression",
+      "expectedPartyLevel": 20,
+      "totalValueGp": 0,
+      "stockValueGp": 0,
+      "eligibility": "Emergency maintenance spares; non-sellable quest components; no treasure value",
+      "once": true
+    },
+    {
+      "id": "truth-beneath.reward-site.15",
+      "locationId": "heart.record",
+      "description": "settlement contract based on actual outcome",
+      "items": [
+        {
+          "compendiumId": "equipment:WKcvvaZ0LxwYreb7",
+          "name": "Resilient (Major)",
+          "level": 20,
+          "unitValueGp": 49440,
+          "rarity": "common",
+          "count": 1
+        },
+        {
+          "compendiumId": "equipment:woxl2FrrgAcJDu0t",
+          "name": "Striking (Major)",
+          "level": 19,
+          "unitValueGp": 31065,
+          "rarity": "common",
+          "count": 1
+        }
+      ],
+      "currencyGp": 60000,
+      "status": "source-linked design; eligibility and balance pending",
+      "kind": "cache",
+      "expectedPartyLevel": 20,
+      "totalValueGp": 140505,
+      "stockValueGp": 0,
+      "eligibility": "One surviving patron or settlement contract for documented outcome; no duplicate ending reward",
+      "once": true
+    }
+  ],
+  "notes": [
+    "The 40 accomplishment targets include mutually exclusive ending receipts. Do not sum them as attainable on a single route. No reward solely for entering rooms, switching state repeatedly, or choosing an ending. Nominal XP does not establish progression to level 20.",
+    "Currency amounts and cache compositions authored as provisional budget choices. Values are maximum listed opportunities, not a legal route's earned wealth. High-level item distribution and merchant availability must be reviewed for party sizes, weapon/rune compatibility and progression."
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "treasureTotals": {
+    "cacheSites": 12,
+    "merchantSites": 2,
+    "progressionSites": 1,
+    "listedCacheValueGp": 744920,
+    "listedMerchantStockValueGp": 182325
+  }
+}

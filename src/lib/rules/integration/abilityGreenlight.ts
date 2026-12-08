@@ -3,6 +3,9 @@ import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
+import {bindPublishedMonsterSave,choosePublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
+import {routeNativeDamageRequest} from './nativeDamageRequest';
+import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
  * native primitive rather than by creature. An ability is turned on only when
@@ -76,8 +79,58 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
  return [...issues];
 }
 
+/** Family 2 — save abilities read from the pinned Foundry item
+ * (runtime-monster-save-abilities.json). The spawned actor must bind the
+ * ability by its placement root and name, the tactical chooser must aim it at
+ * a probe, and one native execution per degree of success must settle that
+ * degree's damage multiplier and conditions from the item's own table. */
+const DEGREE_SHIFT:Record<DegreeOfSuccess,number>={criticalFailure:-21,failure:-12,success:-11,criticalSuccess:-1};
+const footprint=(a:Combatant)=>({large:2,huge:3,gargantuan:4} as Record<string,number>)[String(a.size).toLowerCase()]??1;
+const midRandom:RandomSource={next:()=>0.5};
+function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData,parentId:string):string[]{
+ const id=PUBLISHED_MONSTER_SAVE_PREFIX+parentId+'/'+ability.ruleSlug;
+ const g=arena({...encounter,gridWidth:Math.max(encounter.gridWidth??0,16),gridHeight:Math.max(encounter.gridHeight??0,16)}).strike;g.turnOwnerId=actor.id;
+ const origin={...actor,x:1,y:6,actionsRemaining:3,attacksThisTurn:0,conditions:[],reactionAvailable:false,abilityResources:undefined} as Combatant;
+ const d=bindPublishedMonsterSave(origin,id,g);
+ if(!d)return ['Save ability not bound to the spawned actor'];
+ const issues:string[]=[];
+ for(const degree of Object.keys(DEGREE_SHIFT) as DegreeOfSuccess[]){
+  // A natural 11 (midRandom) plus this modifier lands exactly on the degree.
+  const save=d.dc+DEGREE_SHIFT[degree];
+  // Adjacent first, then one square out, level with the footprint's middle.
+  const fp=footprint(origin),spots=[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  let target:Combatant|undefined,snapshot,request;
+  for(const [x,y] of spots){
+   target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
+   snapshot=initialCombatantSnapshot([origin,target]);
+   request=choosePublishedMonsterSave(snapshot,origin.id,'ability-greenlight:'+degree,g);
+   if(request?.actionId===id)break;
+  }
+  try{
+   if(!target||!snapshot||!request||request.actionId!==id){issues.push('Tactical chooser did not aim '+ability.name);break;}
+   const routed=routeNativeDamageRequest(snapshot,request,g,midRandom);
+   if(routed?.route.kind!=='native'||routed.route.result.status!=='completed'){issues.push('Native save ability '+(routed?.route.kind==='native'?routed.route.result.status:'unrouted'));break;}
+   const events=routed.route.result.receipt.events;
+   const rolled=events.find(e=>e.type==='check.degree'&&e.targetIds[0]===target.id)?.data.degree;
+   if(rolled!==degree){issues.push('Probe rolled '+String(rolled)+', expected '+degree);continue;}
+   const outcome=d.outcomes[degree];
+   const after=routed.route.result.snapshot.state.find(c=>c.id===target.id)!;
+   const lost=target.currentHp-after.currentHp;
+   if(outcome.damageMultiplier===0?lost!==0:lost<=0)issues.push(degree+' HP loss '+lost+' with multiplier '+outcome.damageMultiplier);
+   for(const c of outcome.conditions){
+    const got=after.conditions.find(x=>x.name===c.name);
+    if(!got||'value' in c&&got.value!==c.value)issues.push(degree+' did not apply '+c.name);
+   }
+  }catch(e){issues.push('Native save ability threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));break;}
+ }
+ return [...new Set(issues)];
+}
+
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const key=monsterAbilityRuleKey(ability);
  if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
+ const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
+ if(ability.type==='manual'&&placed?.compendiumId&&bindPublishedMonsterSave(actor,PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug,arena(encounter).strike))
+  return saveIssues(actor,ability,encounter,placed.compendiumId);
  return undefined;
 }

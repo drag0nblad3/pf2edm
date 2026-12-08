@@ -1,0 +1,920 @@
+{
+  "region": "ossuary",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    3,
+    6
+  ],
+  "locations": [
+    {
+      "id": "ossuary.procession-gate",
+      "region": "ossuary",
+      "name": "Procession Gate",
+      "kind": "route",
+      "hook": "Dry stair from Waterways; funerary banners warn of territorial boundaries.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.bone-market",
+      "region": "ossuary",
+      "name": "Bone Market",
+      "kind": "haven",
+      "hook": "Neutral trade in funerary goods; Lastlight Shrine adjacent.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.lastlight",
+      "region": "ossuary",
+      "name": "Lastlight Shrine",
+      "kind": "haven",
+      "hook": "Priest Edrin receives living visitors under sanctuary law.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.guard-post",
+      "region": "ossuary",
+      "name": "Ancestral Guard Post",
+      "kind": "social",
+      "hook": "Court guards request a sponsor, funeral token or neutral escort.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.catacomb",
+      "region": "ossuary",
+      "name": "Collapsed Catacomb",
+      "kind": "combat",
+      "hook": "Unclaimed dead behind broken retaining wall.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.ossuary-well",
+      "region": "ossuary",
+      "name": "Ossuary Well",
+      "kind": "combat",
+      "hook": "Dry vertical chamber, climbing ladders and side niche.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.royal-archive",
+      "region": "ossuary",
+      "name": "Royal Archive",
+      "kind": "discovery",
+      "hook": "Succession ledger with erasures; portable copies preserve clues.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.procession",
+      "region": "ossuary",
+      "name": "Hall of Procession",
+      "kind": "puzzle",
+      "hook": "Arrange four funerary emblems by chronology and rank; two clue sources outside court.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.court",
+      "region": "ossuary",
+      "name": "Sepulchral Court",
+      "kind": "social",
+      "hook": "Regent Istrava offers conditional access to burial districts; no forced allegiance.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.mourner",
+      "region": "ossuary",
+      "name": "Mourner's Gallery",
+      "kind": "combat",
+      "hook": "Unquiet spirits guard relics; avoid via archive.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.sealed-crypt",
+      "region": "ossuary",
+      "name": "Sealed Crypt",
+      "kind": "optional",
+      "hook": "Heavy guardian; cold stone and warning inscriptions.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.royal-tomb",
+      "region": "ossuary",
+      "name": "Royal Tomb",
+      "kind": "optional",
+      "hook": "Claimants defend royal history; evidence can resolve standoff.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.ash-niche",
+      "region": "ossuary",
+      "name": "Ash Niche",
+      "kind": "combat",
+      "hook": "Cremation chambers with undead and narrow exits.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.sarcophagi",
+      "region": "ossuary",
+      "name": "Sarcophagus Walk",
+      "kind": "combat",
+      "hook": "Old honor guard; separate from court living patrols.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.bone-bridge",
+      "region": "ossuary",
+      "name": "Bone Bridge",
+      "kind": "combat",
+      "hook": "Bridge above ossuary ravine; side stair bypass.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.lower-stair",
+      "region": "ossuary",
+      "name": "Lower Pilgrim Stair",
+      "kind": "route",
+      "hook": "Route to Sporewild; concealed branch to Inverted Keep remains locked.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.ancestor-door",
+      "region": "ossuary",
+      "name": "Ancestor Door",
+      "kind": "secret",
+      "hook": "Authorization route to Memory Vault; alternate evidence possible later.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.flood-stair",
+      "region": "ossuary",
+      "name": "Flood Stair",
+      "kind": "route",
+      "hook": "Connects to Drowned Halls via dry landing and flooded passage.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.dissent",
+      "region": "ossuary",
+      "name": "Dissenters' Chapel",
+      "kind": "social",
+      "hook": "Opposition archivist Nera; duplicate evidence of missing king.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "ossuary.bell-vault",
+      "region": "ossuary",
+      "name": "Bell Reliquary",
+      "kind": "discovery",
+      "hook": "Silent Bells liturgy fragment; copies remain if NPC dies.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "ossuary.link.procession-gate--bone-market",
+      "from": "ossuary.procession-gate",
+      "to": "ossuary.bone-market",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.procession-gate--guard-post",
+      "from": "ossuary.procession-gate",
+      "to": "ossuary.guard-post",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.bone-market--lastlight",
+      "from": "ossuary.bone-market",
+      "to": "ossuary.lastlight",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.lastlight--bell-vault",
+      "from": "ossuary.lastlight",
+      "to": "ossuary.bell-vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.bone-market--catacomb",
+      "from": "ossuary.bone-market",
+      "to": "ossuary.catacomb",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.guard-post--court",
+      "from": "ossuary.guard-post",
+      "to": "ossuary.court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.guard-post--royal-archive",
+      "from": "ossuary.guard-post",
+      "to": "ossuary.royal-archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.catacomb--ossuary-well",
+      "from": "ossuary.catacomb",
+      "to": "ossuary.ossuary-well",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.ossuary-well--ash-niche",
+      "from": "ossuary.ossuary-well",
+      "to": "ossuary.ash-niche",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.ash-niche--sarcophagi",
+      "from": "ossuary.ash-niche",
+      "to": "ossuary.sarcophagi",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.sarcophagi--bone-bridge",
+      "from": "ossuary.sarcophagi",
+      "to": "ossuary.bone-bridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.bone-bridge--lower-stair",
+      "from": "ossuary.bone-bridge",
+      "to": "ossuary.lower-stair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.court--procession",
+      "from": "ossuary.court",
+      "to": "ossuary.procession",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.royal-archive--procession",
+      "from": "ossuary.royal-archive",
+      "to": "ossuary.procession",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.royal-archive--dissent",
+      "from": "ossuary.royal-archive",
+      "to": "ossuary.dissent",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.dissent--lastlight",
+      "from": "ossuary.dissent",
+      "to": "ossuary.lastlight",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.procession--mourner",
+      "from": "ossuary.procession",
+      "to": "ossuary.mourner",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.mourner--sealed-crypt",
+      "from": "ossuary.mourner",
+      "to": "ossuary.sealed-crypt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.sealed-crypt--royal-tomb",
+      "from": "ossuary.sealed-crypt",
+      "to": "ossuary.royal-tomb",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.royal-tomb--ancestor-door",
+      "from": "ossuary.royal-tomb",
+      "to": "ossuary.ancestor-door",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.court--royal-tomb",
+      "from": "ossuary.court",
+      "to": "ossuary.royal-tomb",
+      "bidirectional": true,
+      "condition": "permission or discovered alternate crypt route",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.dissent--bone-bridge",
+      "from": "ossuary.dissent",
+      "to": "ossuary.bone-bridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.sarcophagi--flood-stair",
+      "from": "ossuary.sarcophagi",
+      "to": "ossuary.flood-stair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.flood-stair--bone-market",
+      "from": "ossuary.flood-stair",
+      "to": "ossuary.bone-market",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.bell-vault--mourner",
+      "from": "ossuary.bell-vault",
+      "to": "ossuary.mourner",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.lower-stair--ancestor-door",
+      "from": "ossuary.lower-stair",
+      "to": "ossuary.ancestor-door",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "ossuary.link.ash-niche--mourner",
+      "from": "ossuary.ash-niche",
+      "to": "ossuary.mourner",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "ossuary.enc.unclaimed-dead",
+      "locationId": "ossuary.catacomb",
+      "name": "Unclaimed dead",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+          "name": "Ghoul Soldier",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+          "name": "Skeleton Guard",
+          "level": -1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "separate subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.well-haunters",
+      "locationId": "ossuary.ossuary-well",
+      "name": "Well haunters",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:DBTbqI9QQRtlJwWh",
+          "name": "Wight",
+          "level": 3,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:iLkQt8A99nQWUI8k",
+          "name": "Ghoul Stalker",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.court-patrol",
+      "locationId": "ossuary.guard-post",
+      "name": "Court patrol",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:FH58AcRBZIfrHKvv",
+          "name": "Skeletal Champion",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+          "name": "Skeleton Guard",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.ash-attendants",
+      "locationId": "ossuary.ash-niche",
+      "name": "Ash attendants",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:UfiWHXnDg13Gqyyu",
+          "name": "Flaming Skull",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:aWiTcxAySoYjUP6T",
+          "name": "Plague Zombie",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.honor-guard",
+      "locationId": "ossuary.sarcophagi",
+      "name": "Honor guard",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:sEgjgitJmwYYa4mV",
+          "name": "Skeletal Giant",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.grieving-spirits",
+      "locationId": "ossuary.mourner",
+      "name": "Grieving spirits",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:N98ug9jQHqeFoK1N",
+          "name": "Ghost Commoner",
+          "level": 4,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:VotlWUsFKdOrHWF6",
+          "name": "Shadow",
+          "level": 4,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.bridge-dead",
+      "locationId": "ossuary.bone-bridge",
+      "name": "Bridge dead",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:DBTbqI9QQRtlJwWh",
+          "name": "Wight",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+          "name": "Ghoul Soldier",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.crypt-guardian",
+      "locationId": "ossuary.sealed-crypt",
+      "name": "Crypt guardian",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:XZWUQklzWF6YFPmG",
+          "name": "Mummy Guardian",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:FH58AcRBZIfrHKvv",
+          "name": "Skeletal Champion",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 75,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.royal-claimants",
+      "locationId": "ossuary.royal-tomb",
+      "name": "Royal claimants",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:Gu0cJHGwPd547OtC",
+          "name": "Wraith",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:DBTbqI9QQRtlJwWh",
+          "name": "Wight",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.unquiet-procession",
+      "locationId": "ossuary.procession",
+      "name": "Unquiet procession",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:sEgjgitJmwYYa4mV",
+          "name": "Skeletal Giant",
+          "level": 3,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:FH58AcRBZIfrHKvv",
+          "name": "Skeletal Champion",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.drowned-guard",
+      "locationId": "ossuary.flood-stair",
+      "name": "Drowned guard",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:lCDygpomjUnutb5b",
+          "name": "Draugr",
+          "level": 2,
+          "count": 3,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+          "name": "Ghoul Soldier",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.chapel-intruders",
+      "locationId": "ossuary.dissent",
+      "name": "Chapel intruders",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:oNR29GreK0AxLucN",
+          "name": "Herexen",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+          "name": "Ghoul Soldier",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.ancestor-wardens",
+      "locationId": "ossuary.ancestor-door",
+      "name": "Ancestor wardens",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Maj1QnVcPU84O55X",
+          "name": "Divine Warden of Pharasma",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:wuniRDzgL6STnyPa",
+          "name": "Spirit Priest",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.pilgrim-stair-haunt",
+      "locationId": "ossuary.lower-stair",
+      "name": "Pilgrim stair haunt",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:KLMu7hWQWnc0Plt0",
+          "name": "Hungry Ghost",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:N98ug9jQHqeFoK1N",
+          "name": "Ghost Commoner",
+          "level": 4,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "ossuary.enc.deep-burial-pit",
+      "locationId": "ossuary.catacomb",
+      "name": "Deep burial pit",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:EDYKUdYmilw3rgJg",
+          "name": "Zombie Hulk",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:WioQ6rOeMRuTOliY",
+          "name": "Zombie Brute",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "activation": "separate subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "ossuary.haz.catacomb.gravehall-trap",
+      "locationId": "ossuary.catacomb",
+      "sourceId": "hazards:wHUIZ5QhG37cRzSV",
+      "sourceFile": "hazards/gravehall-trap.json",
+      "name": "Gravehall Trap",
+      "level": 4,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "ossuary.haz.royal-archive.spectral-reflection",
+      "locationId": "ossuary.royal-archive",
+      "sourceId": "hazards:Uw2iVgbbeyn3mOjt",
+      "sourceFile": "hazards/spectral-reflection.json",
+      "name": "Spectral Reflection",
+      "level": 5,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "ossuary.haz.mourner.ghostly-choir",
+      "locationId": "ossuary.mourner",
+      "sourceId": "hazards:d3YklujLpBFC5HfB",
+      "sourceFile": "hazards/ghostly-choir.json",
+      "name": "Ghostly Choir",
+      "level": 6,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "ossuary.haz.sealed-crypt.pharaoh-s-ward",
+      "locationId": "ossuary.sealed-crypt",
+      "sourceId": "hazards:m4PRYxFq9ojcwesh",
+      "sourceFile": "hazards/pharaohs-ward.json",
+      "name": "Pharaoh's Ward",
+      "level": 7,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "ossuary.haz.bone-bridge.treacherous-scree",
+      "locationId": "ossuary.bone-bridge",
+      "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+      "sourceFile": "hazards/treacherous-scree.json",
+      "name": "Treacherous Scree",
+      "level": 3,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "ossuary.haz.ancestor-door.wheel-of-misery",
+      "locationId": "ossuary.ancestor-door",
+      "sourceId": "hazards:H2GX04CQXLPQHT8h",
+      "sourceFile": "hazards/wheel-of-misery.json",
+      "name": "Wheel Of Misery",
+      "level": 6,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "Local ordinary graph reachable without special link conditions; this is not safe-travel proof.",
+    "Fixed rosters; hazard placements are separate pending map and combined-budget review. No engine integration."
+  ]
+}

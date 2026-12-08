@@ -97,6 +97,7 @@ export function createKyra(): CharacterSheet {
       classifyImportedFeat('Domain Initiate', 'Class', 1, 'Fire'),
     ],
     specials: ['Remastered Divine Font (4× Heal)', 'Holy Sanctification'],
+    specialSourceIds: {'Remastered Divine Font (4× Heal)': 'class-features:gblTFUOgolqFS9v4'},
     languages: ['Common', 'Kelish'],
     equipment: ['Chain Mail', 'Steel Shield', 'Scimitar', 'Healer’s Toolkit', 'Scroll of Bless', 'Wayfinder'],
     equipmentSourceIds: {'Chain Mail': 'equipment:Kf4eJEXnFPuAsseP', 'Healer’s Toolkit': 'equipment:s1vB3HdXjMigYAnY', 'Wayfinder': 'equipment:gbwr57aT9ou8yKWT'},
