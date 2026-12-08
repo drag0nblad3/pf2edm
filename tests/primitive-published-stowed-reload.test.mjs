@@ -24,7 +24,7 @@ const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
 const cases=catalog.records.filter(r=>r.physicalItems.some(i=>i.strikeId===r.weaponId&&i.initialHands===0));
-assert.equal(cases.length,29);
+assert.equal(cases.length,30);
 // Exact alias with independently represented optional grip rule pair.
 const abbot=roots.find(r=>r.id==='pathfinder-npc-core:oAKCSQ9z2bLTO9sr');assert.ok(abbot);
 const cane=abbot.items.find(i=>i.sourceId==='i8T4igNA9npQP3pv');
@@ -74,7 +74,14 @@ for(const profile of cases){
  const physical=root.items.filter(i=>i.type==='weapon'||i.type==='shield'||i.system?.equipped?.carryType==='held');
  assert.deepEqual(profile.physicalItems.map(i=>i.itemId).sort(),physical.map(i=>i.sourceId).sort());
  for(const item of profile.physicalItems){
-  const v=physical.find(i=>i.sourceId===item.itemId);assert.equal(v.type,'weapon');
+  const v=physical.find(i=>i.sourceId===item.itemId);
+  if(v.type==='shield'){
+   assert.equal(profile.shield.itemId,v.sourceId);assert.equal(item.strikeId,null);assert.equal(item.hands,1);
+   assert.equal(profile.shield.acBonus,v.system.acBonus);assert.equal(profile.shield.hardness,v.system.hardness);
+   assert.equal(profile.shield.maxHp,v.system.hp.max);assert.equal(profile.shield.currentHp,v.system.hp.value);
+   assert.equal(item.initialHands,v.system.equipped.handsHeld);continue;
+  }
+  assert.equal(v.type,'weapon');
   assert.equal(v.system.quantity,1);
   assert.equal(v.system.equipped.handsHeld,item.initialHands);
   assert.equal(v.system.equipped.carryType,item.initialHands?'held':'worn');
@@ -99,15 +106,16 @@ for(const profile of cases){
  const enemy=instantiateCreature({compendiumId:parentId,id:'stowed',spawnX:1,spawnY:1});
  const encounter={id:'stowed:'+parentId,title:'Fixture',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:16,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
  const actors=initializeCombatants([sheet],encounter,[]),origin=actors.find(a=>a.sourceEnemyId==='stowed'),target={...actors.find(a=>a.side==='pc'),reactionAvailable:false,currentHp:1000,maxHp:1000};
- const expected=Object.fromEntries(profile.physicalItems.filter(i=>i.initialHands).map(i=>[i.strikeId,i.initialHands]));
+ const expected=Object.fromEntries(profile.physicalItems.filter(i=>i.initialHands&&i.strikeId).map(i=>[i.strikeId,i.initialHands]));
  assert.deepEqual(origin.heldWeaponHands,expected,parentId);
- assert.equal(origin.freeHands,2-Object.values(expected).reduce((n,h)=>n+h,0));assert.equal(origin.shieldHeld,false);
- for(const item of profile.physicalItems){const w=origin.weapons.find(w=>w.id===item.strikeId);assert.ok(w);assert.equal(weaponHands(w),item.hands,parentId);}
+ assert.equal(origin.freeHands,2-Object.values(expected).reduce((n,h)=>n+h,0)-(profile.shield?.initialHands??0));assert.equal(origin.shieldHeld,profile.shield?.initialHands===1);
+ for(const item of profile.physicalItems){if(!item.strikeId)continue;const w=origin.weapons.find(w=>w.id===item.strikeId);assert.ok(w);assert.equal(weaponHands(w),item.hands,parentId);}
  const actor={...origin,actionsRemaining:3,attacksThisTurn:0};
  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
  // Independently exercise the actual source optional-grip path, not a
  // synthetic weapon or a new creature-specific damage rule.
  for(const item of profile.physicalItems){
+  if(!item.strikeId)continue;
   const pinned=root.items.find(i=>i.sourceId===item.strikeId);
   if(!representedOptionalGrip(pinned))continue;
   const weapon=actor.weapons.find(w=>w.id===item.strikeId);
@@ -163,6 +171,7 @@ for(const profile of cases){
  const needsStow=origin.freeHands<hands;
  if(needsStow){
   assert.equal(allowed(draw),false);
+  if(origin.shieldHeld){take(equipmentRequest('stow-shield:'+parentId,actor.id,'basic:stow',{kind:'shield'}));assert.equal(current().shieldHeld,false);assert.equal(current().shield.currentHp,profile.shield.currentHp);}
   for(const sibling of Object.keys(expected))take(equipmentRequest('stow:'+sibling,actor.id,'basic:stow',{kind:'weapon',weaponId:sibling}));
  }
  take(draw);assert.equal(current().heldWeaponHands[weaponId],hands);
