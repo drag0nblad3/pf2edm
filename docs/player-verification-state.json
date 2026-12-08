@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+  "shared": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -8352,7 +8352,7 @@
     },
     "feat:grasping reach": {
       "source": "0be6f41d5dbc6e6c7c3a2949f8ab8f3ef518df4849edfe1366697414bf5a2a11",
-      "direct": "451454ac5710e3ac1eb05d51fa6cfa4a9732a74b02271d43ba390cb2fefbcedc"
+      "direct": "65892972d9b95abaf4e37ff706ffa6e9563d87ddd6052390dc857c078dfa02be"
     },
     "feat:grasping spirits spell": {
       "source": "261b6d8f7f0c1082da96baab238e3d6de1fd5f62de61109ac29a69aa8927909a",
@@ -13264,7 +13264,7 @@
     },
     "feat:titan slinger": {
       "source": "37b4d4150fcfe9e4579564c793f5d5e8988e21c0448565d32a9937e3bc2fdafc",
-      "direct": "a2f2d172fa243d084d5d48c969cb04c503d86ef924cffeeaa0bcc52f792f916d"
+      "direct": "e2dcfde134891c22da8baa529001c972bfb2f70b0d7e20a458083dc89a81b3d6"
     },
     "feat:titan swing": {
       "source": "a43efb7038cc3bc63f37347c700d56fd1ac278af204c0f84d7572cf0ee681f47",
@@ -31342,8 +31342,8 @@
     },
     "feat:grasping reach": {
       "source": "0be6f41d5dbc6e6c7c3a2949f8ab8f3ef518df4849edfe1366697414bf5a2a11",
-      "direct": "451454ac5710e3ac1eb05d51fa6cfa4a9732a74b02271d43ba390cb2fefbcedc",
-      "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+      "direct": "65892972d9b95abaf4e37ff706ffa6e9563d87ddd6052390dc857c078dfa02be",
+      "shared": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
       "day": "2026-12-08",
       "outcome": "scoped-pass-needs-case",
       "checks": [
@@ -46104,8 +46104,8 @@
     },
     "feat:titan slinger": {
       "source": "37b4d4150fcfe9e4579564c793f5d5e8988e21c0448565d32a9937e3bc2fdafc",
-      "direct": "a2f2d172fa243d084d5d48c969cb04c503d86ef924cffeeaa0bcc52f792f916d",
-      "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+      "direct": "e2dcfde134891c22da8baa529001c972bfb2f70b0d7e20a458083dc89a81b3d6",
+      "shared": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
       "day": "2026-12-08",
       "outcome": "scoped-pass-needs-case",
       "checks": [
