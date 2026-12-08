@@ -1,5 +1,6 @@
 import { RosterCharacterHeader, useRosterPortraitStudio } from './RosterCharacterHeader';
 import {RosterOverview} from './RosterOverview';
+import { RosterInventory } from './RosterCharacterFacts';
 import { RosterRulesInspector, useRosterRulesInspector } from './RosterRulesInspector';
 import { RosterCompanionsPanel, useRosterCompanions } from './RosterCompanionsPanel';
 import { useRosterPathbuilder } from './useRosterPathbuilder';
@@ -71,7 +72,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   choiceLog = [],
 }) => {
   const [selectedId, setSelectedId] = useState<string>(roster[0]?.id ?? '');
-  const [sheetTab, setSheetTab] = useState<'overview' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
+  const [sheetTab, setSheetTab] = useState<'overview' | 'inventory' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
   const { longPressProps } = useInspect();
 
   // New Character Builder, Iconic Recruiter & Import Drawers
@@ -525,7 +526,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Update-Merge from Pathbuilder Panel */}
             {showUpdateMerge && <PathbuilderUpdatePanel workflow={pathbuilder} selected={selected} />}
 
-            {/* Vital Strip */}
+            {/* Stored statistics, not context-sensitive encounter totals. */}
+            <p className="text-[11px] text-[#9CA3AF]">Stored statistics · situational modifiers and active encounter effects may change these values.</p>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
               {[
                 { label: 'HP', value: `${selected.currentHp}/${selected.maxHp}` },
@@ -548,8 +550,9 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             <div className="flex items-center gap-1 border-b border-white/10 overflow-x-auto">
               {[
                 { id: 'overview', label: 'Combat & Skills' },
+                { id: 'inventory', label: 'Inventory' },
                 { id: 'companions', label: `Companions (${selected.companions?.length ?? 0})` },
-                { id: 'spells', label: `All Spells (${allSpells.length})` },
+                { id: 'spells', label: `Spellcasting (${allSpells.length})` },
                 { id: 'feats', label: `All Feats (${selected.feats.length})` },
                 { id: 'bio', label: 'Story & Description' },
               ].map((t) => (
@@ -588,6 +591,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
             {/* Tab 1: Overview */}
             {sheetTab === 'overview' && <RosterOverview selected={selected} onUpdateCharacter={onUpdateCharacter} showStrikesSection={showStrikesSection} setShowStrikesSection={setShowStrikesSection} showSkillsSection={showSkillsSection} setShowSkillsSection={setShowSkillsSection} longPressProps={longPressProps}/>}
+
+            {sheetTab === 'inventory' && <RosterInventory character={selected} />}
 
             {/* Tab 1B: Companions, Eidolons & Familiars */}
             {sheetTab === 'companions' && <RosterCompanionsPanel selected={selected} workflow={companions} />}
