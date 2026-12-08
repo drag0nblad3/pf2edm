@@ -201,3 +201,27 @@ assert.equal(attemptCampaignHazardDisable(searchScene,foundState,disabler,{},rea
 const criticalDisable=attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-3',()=>1)!;
 assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:spearId,phase:'trigger-pending',targetId:disabler.id,transactionId:'check-3'});
 console.log('Campaign Disable a Device preparation: exact tools, rank, access and critical-failure authority, no unsupported UI admission');
+
+import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
+// A miss is natively settled without changing the actor. The session adapter
+// publishes the spent checkpoint and receipt in the same payload, no reroll.
+const checkpointProgress={...progress,partyHp:{[victim.id]:40},partyConditions:{[victim.id]:[]}};
+const published=projectHazardCheckpoint(checkpointProgress,bound,snap,miss)!;
+assert.equal(published.status,'applied');
+assert.equal(published.progress.simpleHazardStates?.[spearPlacement.id].phase,'spent');
+assert.deepEqual(published.progress.simpleHazardReceipts?.[spearPlacement.id],miss.receipt);
+assert.equal(published.progress.partyHp[victim.id],40);
+assert.equal(checkpointProgress.simpleHazardStates?.[spearPlacement.id].phase,'trigger-pending');
+const reloaded=JSON.parse(JSON.stringify(published.progress)) as SavedSessionProgress;
+assert.equal(projectHazardCheckpoint(reloaded,bound,snap,miss)?.status,'replayed');
+assert.equal(projectHazardCheckpoint({...checkpointProgress,partyHp:{[victim.id]:39}},bound,snap,miss),undefined);
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,settled),undefined); // temp HP debit cannot yet persist
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,{...miss,receipt:{...miss.receipt,request:{...miss.receipt.request,targetIds:['other']}}}),undefined);
+assert.equal(projectHazardCheckpoint(reloaded,bound,snap,critical),undefined);
+saveSessionProgress('hazard-checkpoint',hazardSession,published.progress,storage);
+assert.deepEqual(loadSessionProgress('hazard-checkpoint',hazardSession,storage)?.simpleHazardReceipts?.[spearPlacement.id],miss.receipt);
+// A normal HP-only result is representable without changing other resources.
+const hpOnly={...miss,snapshot:{...miss.snapshot,state:{...miss.snapshot.state,combatants:[{...victim,currentHp:35}]}}};
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,hpOnly)?.progress.partyHp[victim.id],35);
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,{...hpOnly,snapshot:{...hpOnly.snapshot,state:{...hpOnly.snapshot.state,combatants:[{...victim,currentHp:0}]}}}),undefined);
+console.log('Campaign hazard checkpoint: atomic payload and receipt, stale/replay protection and fail-closed unsupported vitality');
