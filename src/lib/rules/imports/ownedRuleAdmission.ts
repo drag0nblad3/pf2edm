@@ -110,3 +110,19 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
  }
  return {records:admitted,ruleIds,issues};
 }
+
+/** Read-only diagnostics from the same admission decision used at runtime.
+ * No name matching, no alternative eligibility policy. */
+export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number],overrides:ReadonlySet<string>,revision:string){
+ const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
+ if(!id)return {status:'missing-identity',blockers:[]};
+ const record=records.get(id);
+ if(!record)return {status:'no-rule-inventory',sourceId:id,blockers:[]};
+ if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[]};
+ const result=defaultOwnedRules({...owner,feats:[feat]},overrides,revision);
+ const blockers=result.issues.map(issue=>{
+  const index=Number(issue.ruleId?.split('/rule:')[1]);
+  return {code:issue.code,key:Number.isSafeInteger(index)&&index>=0?String(record.system.rules[index]?.key??'unknown'):'source',occurrence:issue.ruleId,message:issue.message};
+ });
+ return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers};
+}
