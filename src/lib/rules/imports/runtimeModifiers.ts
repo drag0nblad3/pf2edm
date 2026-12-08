@@ -9,6 +9,7 @@ import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
+import {defaultOwnedRules} from './ownedRuleAdmission';
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
@@ -167,6 +168,14 @@ export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBindin
 export const combatFeatCatalog:FeatRuleCatalog={...checkCatalog,records:[
  ...checkCatalog.records,...statisticCatalog.records
 ]};
+const reviewedOverrides=new Set([...catalog.records,...contextualCatalog.records,...checkCatalog.records,...statisticCatalog.records].map(r=>r.id));
+/** Shared default-on admission feeds the existing statistic collector, not a
+ * parallel executor. Explicit scoped/legacy override calls stay unchanged. */
+export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<string>){
+ const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
+ return {catalog:{...combatFeatCatalog,records:[...combatFeatCatalog.records,...automatic.records]},
+  ruleIds:new Set([...ruleIds,...automatic.ruleIds]),issues:automatic.issues};
+}
 export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.flatMap(r=>
  r.system.rules.flatMap((rule,index)=>rule.key==='FlatModifier'?[r.id+'/rule:'+index]:[]));
 
@@ -178,12 +187,14 @@ export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',
  const activeOptions:string[]=[];
  if(selector==='ac'&&context.raging!==undefined){options.set('self:effect:rage','self:effect:rage');if(context.raging)activeOptions.push('self:effect:rage');}
  if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);if(action==='strike')activeOptions.push(key);}
+ const overrideIds=new Set([...newCombatFlatRuleIds,...reviewedCheckRules]);
+ const automatic=selector==='ac'&&context.raging===undefined?{catalog:combatFeatCatalog,ruleIds:overrideIds,issues:[]}:collectDefaultCombatSources(owner,overrideIds);
  const result=resolveInheritedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
    options,activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
-   ruleIds:new Set([...newCombatFlatRuleIds,...reviewedCheckRules])
- },0,[],combatFeatCatalog);
- return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
+   ruleIds:automatic.ruleIds
+ },0,[],automatic.catalog);
+ return {candidates:result.trace.map(t=>t.modifier),issues:[...automatic.issues,...result.issues]};
 }
 
 /** Off-guard is resolved from the attacker's owned effects against exactly
