@@ -7,6 +7,7 @@ import type {Json} from '../rules/core/contracts';
 import type {RuleSnapshot,TransactionReceipt} from '../rules/core/transactions';
 import type {HazardSettlementState} from '../rules/exploration/hazardSettlement';
 import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/exploration/hazardState';
+import {projectSessionTemporaryHp} from '../rules/integration/sessionTemporaryHp';
 
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 type Settlement={snapshot:RuleSnapshot<HazardSettlementState>;receipt:TransactionReceipt};
@@ -15,7 +16,7 @@ type Projection={status:'applied'|'replayed';progress:SavedSessionProgress};
  * but not every combat response, temp HP debit or ongoing dying encounter.
  * Reject unrepresentable effects rather than dropping them. This projection
  * is a leaf of the native owner; it never generates rolls or a receipt. */
-export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement):Projection|undefined{
+export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number):Projection|undefined{
  const id=hazard.placementId;
  const saved=restoreSimpleHazardState(hazard,progress.simpleHazardStates?.[id]);
  const previous=restoreSimpleHazardState(hazard,before.state.hazard);
@@ -36,17 +37,26 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
  if(!equal(saved,previous))return;
  const from=before.state.combatants,to=settlement.snapshot.state.combatants;
  if(from.length!==to.length||new Set(from.map(c=>c.id)).size!==from.length||!from.some(c=>c.id===next.targetId))return;
- const hp={...progress.partyHp},conditions={...progress.partyConditions};
+ const hp={...progress.partyHp},conditions={...progress.partyConditions},temporaryHp={...progress.partyTemporaryHp};
  for(const old of from){
   const updated=to.find(c=>c.id===old.id);
   if(!updated||old.side!=='pc'||!Object.hasOwn(hp,old.id)||hp[old.id]!==old.currentHp||
    !equal(conditions[old.id]??[],old.conditions)||old.currentHp<=0||
    !Number.isSafeInteger(updated.currentHp)||updated.currentHp<=0||updated.currentHp>old.maxHp||
-   updated.defeated||old.tempHp!==updated.tempHp)return;
+   updated.defeated)return;
+  const damageEvent=receipt.events.find(e=>e.type==='damage.after');
+  const damage=old.id===next.targetId?damageEvent?.data.amount??0:0;
+  if(typeof damage!=='number')return;
+  if(old.tempHp!==0||updated.tempHp!==0||temporaryHp[old.id]!==undefined){
+   if(nowSeconds===undefined)return;
+   const projected=projectSessionTemporaryHp(temporaryHp[old.id],old,updated,damage,nowSeconds);
+   if(!projected)return;
+   if(projected.pool)temporaryHp[old.id]=projected.pool;else delete temporaryHp[old.id];
+  }
   // Only changes in the campaign-supported vitality fields are representable
   // here. Reject any extra effect on companions/resources/reactions/clocks.
-  const {currentHp:_oldHp,conditions:_oldConditions,...oldRest}=old;
-  const {currentHp:_newHp,conditions:_newConditions,...newRest}=updated;
+  const {currentHp:_oldHp,conditions:_oldConditions,tempHp:_oldTemp,temporaryHpSource:_oldSource,...oldRest}=old;
+  const {currentHp:_newHp,conditions:_newConditions,tempHp:_newTemp,temporaryHpSource:_newSource,...newRest}=updated;
   if(!equal(oldRest,newRest))return;
   if(old.id!==next.targetId&&!equal(old,updated))return;
   if(!equal(old.conditions,updated.conditions))return; // no condition timeline owner yet
@@ -60,21 +70,21 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
   hp[old.id]=updated.currentHp;
   conditions[old.id]=structuredClone(updated.conditions);
  }
- return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,
+ return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,...(progress.partyTemporaryHp?{partyTemporaryHp:temporaryHp}:{}),
   simpleHazardStates:{...progress.simpleHazardStates,[id]:next},
   simpleHazardReceipts:{...progress.simpleHazardReceipts,[id]:structuredClone(receipt)}}};
 }
 /** Use the existing durable storage draft transaction, not two independent
  * writes. The live owner must synchronize React state after acknowledgment
  * and prevent concurrent autosave while the transaction is pending. */
-export async function commitHazardCheckpoint(campaignId:string,session:SessionModule,expected:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement){
+export async function commitHazardCheckpoint(campaignId:string,session:SessionModule,expected:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number){
  let result:Projection|undefined;
  await replaceCampaignStorage(draft=>{
   const current=loadSessionProgress(campaignId,session,draft);
   if(!current||!equal(current,expected))throw Error('Stale hazard session checkpoint');
   const node=session.nodes[current.currentNodeId];
   if(node?.type!=='exploration'||!node.hazardPlacements?.some(h=>h.id===hazard.placementId&&h.sourceId===hazard.sourceId))throw Error('Hazard is not in the active scene');
-  result=projectHazardCheckpoint(current,hazard,before,settlement);
+  result=projectHazardCheckpoint(current,hazard,before,settlement,nowSeconds);
   if(!result)throw Error('Hazard result is not representable by the current session owner');
   if(result.status==='applied')saveSessionProgress(campaignId,session,result.progress,draft);
  });
