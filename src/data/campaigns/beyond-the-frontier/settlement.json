@@ -33,7 +33,19 @@
         "construction"
       ],
       "recruitment": "Rescue stranded expedition",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "forgotten-fort",
+      "personalGoal": "Safety for her crew",
+      "voluntaryTerms": "Finish safe cabins or pay for lodgings",
+      "alternativeOpportunityIds": [
+        "the-carpenters-debt"
+      ],
+      "externalFallback": "A builder's contract through Crosswater",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "osric-vale",
@@ -44,7 +56,19 @@
         "agriculture"
       ],
       "recruitment": "Reclaim homestead",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "seeds-of-survival",
+      "personalGoal": "Protect family land rights",
+      "voluntaryTerms": "Agree harvest share and access to seed",
+      "alternativeOpportunityIds": [
+        "orchard-at-dusk"
+      ],
+      "externalFallback": "Purchase provisions from neighboring farms",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "dagna-ironhand",
@@ -55,7 +79,19 @@
         "smithing"
       ],
       "recruitment": "Recover stolen tools",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "broken-road",
+      "personalGoal": "Recover tools without forced labor",
+      "voluntaryTerms": "Build a smithy and guarantee fair terms",
+      "alternativeOpportunityIds": [
+        "ironhold-smoke"
+      ],
+      "externalFallback": "Ironhold equipment service agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "nell-reed",
@@ -66,7 +102,19 @@
         "medicine"
       ],
       "recruitment": "Investigate spring",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "clean-water",
+      "personalGoal": "Restore safe water",
+      "voluntaryTerms": "Maintain free basic aid for residents",
+      "alternativeOpportunityIds": [
+        "the-lantern-hospital"
+      ],
+      "externalFallback": "Hire local physician services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "garran-holt",
@@ -77,7 +125,19 @@
         "military"
       ],
       "recruitment": "Liberate captives",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "briar-parley",
+      "personalGoal": "Release captives and protect civilians",
+      "voluntaryTerms": "Agree limits on militia authority",
+      "alternativeOpportunityIds": [
+        "first-winter"
+      ],
+      "externalFallback": "Contract independent guards",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "tessa-quickwater",
@@ -88,7 +148,19 @@
         "commerce"
       ],
       "recruitment": "Reopen route",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "broken-road",
+      "personalGoal": "Safe commerce and fair tolls",
+      "voluntaryTerms": "Open trading post and guarantee access",
+      "alternativeOpportunityIds": [
+        "crosswater-compact"
+      ],
+      "externalFallback": "Crosswater merchant contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "fen-mosswalker",
@@ -99,7 +171,19 @@
         "intelligence"
       ],
       "recruitment": "Explore Greenveil",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "forest-compact",
+      "personalGoal": "Protect surveyed habitats",
+      "voluntaryTerms": "Agree restricted scouting routes",
+      "alternativeOpportunityIds": [
+        "watch-on-the-hill"
+      ],
+      "externalFallback": "Hire local scouts",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "brother-aldren",
@@ -110,7 +194,19 @@
         "religion"
       ],
       "recruitment": "Restore shrine",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "shrine-of-the-lost",
+      "personalGoal": "Honor the burial rites",
+      "voluntaryTerms": "Provide shrine and refuge access",
+      "alternativeOpportunityIds": [
+        "drowned-bells"
+      ],
+      "externalFallback": "Contract temple services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "borin-deepdelve",
@@ -121,7 +217,19 @@
         "mining"
       ],
       "recruitment": "Secure mine access",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "broken-pick-claims",
+      "personalGoal": "Lawful mine access and crew safety",
+      "voluntaryTerms": "Build safe workshop or accept external role",
+      "alternativeOpportunityIds": [
+        "deep-iron-survey"
+      ],
+      "externalFallback": "Buy ore from Ironhold or contract engineer",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "sable-venn",
@@ -132,7 +240,19 @@
         "alchemy"
       ],
       "recruitment": "Recover reagents",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "witchreed-remedy",
+      "personalGoal": "Access to safe reagents",
+      "voluntaryTerms": "Maintain laboratory and avoid overharvest",
+      "alternativeOpportunityIds": [
+        "salt-of-the-fen"
+      ],
+      "externalFallback": "Import alchemical reagents",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "ilyra-dawnleaf",
@@ -143,7 +263,19 @@
         "sustainable-harvest"
       ],
       "recruitment": "Resolve dispute",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "greenveil-pact",
+      "personalGoal": "Respect local communities and habitats",
+      "voluntaryTerms": "Honor sustainable harvest limits",
+      "alternativeOpportunityIds": [
+        "forest-compact"
+      ],
+      "externalFallback": "Rootwatch stewardship agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "kestrel-marr",
@@ -154,7 +286,19 @@
         "intelligence"
       ],
       "recruitment": "Hunt predator",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "silverfin-rescue",
+      "personalGoal": "Save fishers and wildlife",
+      "voluntaryTerms": "Agree safe hunting grounds",
+      "alternativeOpportunityIds": [
+        "fen-causeway"
+      ],
+      "externalFallback": "Scout lodge contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "veyra-sol",
@@ -165,7 +309,19 @@
         "rune-services"
       ],
       "recruitment": "Recover forge techniques",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "ironhold-smoke",
+      "personalGoal": "Restore safe production",
+      "voluntaryTerms": "Provide legal forge access and smithy",
+      "alternativeOpportunityIds": [
+        "grand-forge-heart"
+      ],
+      "externalFallback": "Ironhold runewright service contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "corvin-ash",
@@ -176,7 +332,19 @@
         "research"
       ],
       "recruitment": "Recover archives",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "archive-of-water",
+      "personalGoal": "Preserve records and share discoveries",
+      "voluntaryTerms": "Provide archive access",
+      "alternativeOpportunityIds": [
+        "imperial-aqueduct"
+      ],
+      "externalFallback": "Independent archive contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "nym-silverglass",
@@ -187,7 +355,19 @@
         "arcane"
       ],
       "recruitment": "Investigate anomaly",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "the-brass-message",
+      "personalGoal": "Investigate without awakening dangerous systems",
+      "voluntaryTerms": "Provide safe arcane workspace",
+      "alternativeOpportunityIds": [
+        "the-lost-observatory"
+      ],
+      "externalFallback": "Contract arcane researchers",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "rusk-stonebreaker",
@@ -198,7 +378,19 @@
         "siege"
       ],
       "recruitment": "Negotiate contract",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "red-banner-truce",
+      "personalGoal": "Secure voluntary contract and protect workers",
+      "voluntaryTerms": "Provide engineering crew and workshop",
+      "alternativeOpportunityIds": [
+        "the-buried-bastion"
+      ],
+      "externalFallback": "Hire a siege engineer through Red Banner",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "elara-westwind",
@@ -209,7 +401,19 @@
         "diplomacy"
       ],
       "recruitment": "Resolve trade conflict",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "the-crosswater-ledger",
+      "personalGoal": "Establish transparent trade terms",
+      "voluntaryTerms": "Provide diplomatic meeting space",
+      "alternativeOpportunityIds": [
+        "the-river-council"
+      ],
+      "externalFallback": "Contract neutral mediator",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "thalia-starweaver",
@@ -220,7 +424,19 @@
         "high-magic"
       ],
       "recruitment": "Recover observatory knowledge",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "recruitmentOpportunityId": "the-lost-observatory",
+      "personalGoal": "Protect research teams and records",
+      "voluntaryTerms": "Provide a safe observatory or laboratory",
+      "alternativeOpportunityIds": [
+        "the-worldwatch"
+      ],
+      "externalFallback": "Independent magical research agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "pella-reins",
@@ -233,7 +449,16 @@
       "recruitment": "Resolve the-farrier and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-farrier",
       "benefit": "Safe work animals and veterinary care",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Rescue working animals and apprentice",
+      "voluntaryTerms": "Agree humane care terms",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract veterinary services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "jori-reedboat",
@@ -246,7 +471,16 @@
       "recruitment": "Resolve salt-of-the-fen and obtain voluntary agreement.",
       "recruitmentOpportunityId": "salt-of-the-fen",
       "benefit": "Ferries, boat repairs and waterborne travel",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Save boatwright family",
+      "voluntaryTerms": "Provide ferry contract",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire ferry services",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "aster-moonbough",
@@ -259,7 +493,16 @@
       "recruitment": "Resolve the-forest-witness and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-forest-witness",
       "benefit": "Fey relations and dispute mediation",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Respect fey testimony",
+      "voluntaryTerms": "Guarantee mediator independence",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract neutral mediator",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "edda-snowmantle",
@@ -272,7 +515,16 @@
       "recruitment": "Resolve the-winter-store and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-winter-store",
       "benefit": "Emergency supply and expedition outfitting",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Rescue stranded suppliers",
+      "voluntaryTerms": "Provide storage and emergency reserve",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire logistics contractors",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "lys-copperleaf",
@@ -285,7 +537,16 @@
       "recruitment": "Resolve letters-of-credit and obtain voluntary agreement.",
       "recruitmentOpportunityId": "letters-of-credit",
       "benefit": "Credit, trade administration and fraud prevention",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Expose fraud without seizing honest assets",
+      "voluntaryTerms": "Permit independent accounts",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Merchant accounting agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "oren-seedkeeper",
@@ -298,7 +559,16 @@
       "recruitment": "Resolve the-root-vault and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-root-vault",
       "benefit": "Improved farms and seed stock",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Save viable seeds",
+      "voluntaryTerms": "Maintain seed exchange",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract agricultural steward",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "vaska-granite",
@@ -311,7 +581,16 @@
       "recruitment": "Resolve the-stone-bridge and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-stone-bridge",
       "benefit": "Bridges, stoneworks and engineering",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Restore safe crossing",
+      "voluntaryTerms": "Provide engineering workshop",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire engineering guild",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "sera-lantern",
@@ -324,7 +603,16 @@
       "recruitment": "Resolve the-lantern-hospital and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-lantern-hospital",
       "benefit": "Hospital and recovery services",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Protect patients and medicine",
+      "voluntaryTerms": "Maintain a healing facility",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract physician",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "torren-iceward",
@@ -337,7 +625,16 @@
       "recruitment": "Resolve the-snow-beacon and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-snow-beacon",
       "benefit": "Warning network and defensive patrols",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Restore warning station",
+      "voluntaryTerms": "Respect clan authority",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Clan patrol agreement",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "mira-longstep",
@@ -350,7 +647,16 @@
       "recruitment": "Resolve the-couriers-vow and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-couriers-vow",
       "benefit": "Communications, scouts and couriers",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Deliver message intact",
+      "voluntaryTerms": "Guarantee courier independence",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Hire couriers",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "irin-skyscript",
@@ -363,7 +669,16 @@
       "recruitment": "Resolve the-sky-library and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-sky-library",
       "benefit": "Planar navigation and research",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Preserve scholarship",
+      "voluntaryTerms": "Provide archive or observatory",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Contract scholars",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     },
     {
       "id": "kal-brasshand",
@@ -376,7 +691,16 @@
       "recruitment": "Resolve the-silent-foundry and obtain voluntary agreement.",
       "recruitmentOpportunityId": "the-silent-foundry",
       "benefit": "Forge maintenance and alternative craft services",
-      "initialState": "unrecruited"
+      "initialState": "unrecruited",
+      "personalGoal": "Prevent dangerous operation",
+      "voluntaryTerms": "Agree safe forge policy",
+      "alternativeOpportunityIds": [],
+      "externalFallback": "Forge supervision contract",
+      "careerMilestones": {
+        "established": "Recruitment or initial service agreement",
+        "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
+        "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
+      }
     }
   ],
   "buildingFamilies": [
