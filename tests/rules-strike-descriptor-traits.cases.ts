@@ -8,6 +8,7 @@ import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponC
 import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
 import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
+import {INITIAL_SESSION_TWO} from '../src/data/sessionTwo';
 import {INITIAL_SESSION_FOUR} from '../src/data/sessionFour';
 import {INITIAL_SESSION_THREE} from '../src/data/sessionThree';
 import {fixedStrikeRange,rangedStrikeLimitFt,weaponRangeLabel} from '../src/lib/rules/combat/weaponRange';
