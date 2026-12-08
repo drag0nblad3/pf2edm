@@ -1,0 +1,38 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {RuleElement,RuleIssue} from '../core/contracts';
+import {RuleRegistry} from '../core/ruleRegistry';
+import {collectDefaultCombatSources,type FeatOwner} from './runtimeModifiers';
+import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
+
+type Owner=Partial<Pick<Combatant,'id'|'side'|'level'|'feats'>>;
+const registry=new RuleRegistry();
+const selector='damage-mitigation';
+/** Collect source-backed defenses into the existing damage owner. Nothing is
+ * persisted to the sheet and no independent damage settlement is performed. */
+export function ownedDamageDefenses(actor:Owner){
+ const empty={weaknesses:[] as {type:string;value:number}[],resistances:[] as {type:string;value:number}[],
+  issues:[] as RuleIssue[],admissionIssues:[] as readonly RuleIssue[]};
+ if(actor.side!=='pc'||!actor.id||!Number.isSafeInteger(actor.level)||actor.level!<1||actor.level!>20)return empty;
+ const owner:FeatOwner={id:actor.id,side:actor.side,level:actor.level,feats:actor.feats};
+ const resistance=collectDefaultCombatSources(owner,new Set(),'Resistance');
+ const weakness=collectDefaultCombatSources(owner,new Set(),'Weakness');
+ const ids=new Set([...resistance.ruleIds,...weakness.ruleIds]);
+ const records=new Map(resistance.catalog.records.map(r=>[r.id,r]));
+ const elements:RuleElement[]=[];
+ for(const r of records.values()){
+  for(const [i,raw] of r.system.rules.entries()){
+   if(!ids.has(r.id+'/rule:'+i))continue;
+   const t=translateOwnedDamageDefense(raw,actor.level!);
+   if('code' in t)continue;
+   elements.push({id:JSON.stringify([owner.id,r.id,i]),type:t.type,
+    source:{id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',
+      origin:'foundryvtt/pf2e@'+resistance.catalog.revision+':'+r.file},data:t.data});
+  }
+ }
+ const result=registry.collect(elements,{actorId:owner.id,targetIds:[],actionId:'damage:owned-defenses',
+  source:{id:'damage:owned-defenses',kind:'basic',name:'Damage mitigation'},traits:{},facts:{},options:[],
+  roll:{id:'damage:owned-defenses',kind:'damage',selector,subjectId:owner.id}});
+ return {weaknesses:result.damageDefenses.filter(d=>d.kind==='weakness').map(d=>({type:d.require[0],value:d.value})),
+  resistances:result.damageDefenses.filter(d=>d.kind==='resistance').map(d=>({type:d.require[0],value:d.value})),
+  issues:[...result.issues],admissionIssues:resistance.admissionIssues};
+}
