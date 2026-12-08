@@ -264,3 +264,5 @@ for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Ru
 }
 
 import './owned-ephemeral.cases';
+
+import './condition-acquisition-progression.cases';
