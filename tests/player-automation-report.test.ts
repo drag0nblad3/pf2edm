@@ -62,3 +62,24 @@ const unlinked={n:'Example',src:'Book'};
 const unlinkedRow:Row={...base,name:'Example',source:'Book',...exactPlayerSourceFingerprint(unlinked,'feats',raw,'rev1')};
 assert.ok(playerLookupEvidence(unlinkedRow,unlinked).includes('archive-identity-unverified'));
 assert.throws(()=>playerLookupEvidence(unlinkedRow,compact),/Unlinked catalog fingerprint mismatch/);
+
+import {summarizeOwnedRuleReadiness} from '../scripts/owned-rule-readiness';
+import type {SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
+const ruleSource=(id:string,rules:Record<string,unknown>[],type='feat',actions='passive'):SourceRecord=>({id,name:id,type,file:id+'.json',parentId:null,level:2,publication:{title:'Player Core',license:'ORC',remaster:true},system:{actionType:{value:actions},rules}});
+const initiativeRule={key:'FlatModifier',type:'circumstance',selector:'initiative',value:1};
+const roots=[ruleSource('feats:ok',[initiativeRule,{key:'IgnoredUnknown',ignored:true}]),
+ ruleSource('feats:mixed',[initiativeRule,{key:'GrantItem',uuid:'unknown'}]),
+ ruleSource('feats:two-blockers',[{key:'GrantItem'},{key:'ChoiceSet'}]),
+ ruleSource('equipment:unbound',[initiativeRule],'equipment')];
+const readiness=summarizeOwnedRuleReadiness(roots);
+assert.deepEqual(readiness.byStatus,{admissible:1,blocked:3});
+assert.equal(readiness.rootCount,4);
+assert.equal(readiness.activeRuleCount,6);
+assert.equal(readiness.ignoredRuleCount,1);
+assert.equal(readiness.byHandler.find(h=>h.key==='FlatModifier')?.admissibleRoots,1);
+assert.equal(readiness.byHandler.find(h=>h.key==='GrantItem')?.soleBlockingRoots,1);
+assert.equal(readiness.byHandler.find(h=>h.key==='GrantItem')?.registered,false);
+assert.equal(readiness.priorities.find(b=>b.code==='owned-source-lifecycle')?.key,'source');
+assert.deepEqual(summarizeOwnedRuleReadiness([...roots].reverse()),readiness);
+assert.throws(()=>summarizeOwnedRuleReadiness([...roots,roots[0]]),/Duplicate/);
+console.log('Catalog registry readiness uses actual whole-root preflight, deterministic counts and distinct sole blockers');

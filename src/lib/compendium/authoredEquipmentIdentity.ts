@@ -1,0 +1,65 @@
+import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
+import {resolveEquipmentReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
+import {baseWeaponName,weaponPotency,weaponStriking} from '../rules/imports/equipmentProvenance';
+
+const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
+const trait=(s:string)=>norm(s).replace(/ /g,'-');
+const sameTraits=(a:readonly string[],b:readonly string[])=>JSON.stringify([...new Set(a.map(trait))].sort())===JSON.stringify([...new Set(b.map(trait))].sort());
+const object=(v:unknown):Record<string,unknown>|undefined=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:undefined;
+
+/** This is an authored acquisition boundary, not a migration of arbitrary
+ * saved or user-created sheets. A base weapon name is insufficient by itself:
+ * the structured native weapon fields must agree with the pinned record. */
+export function linkAuthoredWeapon(w:WeaponAttack):WeaponAttack{
+ if(w.equipmentSourceId||w.weaponCategory==='unarmed'||w.requiresStance||w.requiresBeastkinHybrid||w.bestialRageAttack)return w;
+ const source=resolveEquipmentReference(undefined,[baseWeaponName(w)],'weapon');
+ if(!source||!['ORC','OGL'].includes(source.license)||source.category==='unarmed')return w;
+ const damage=object(source.stats.damage),runes=object(source.stats.runes),range=equipmentWeaponRange(source),reload=equipmentWeaponReload(source);
+ if(!damage||!runes||damage.dice!==1||runes.potency!==0||runes.striking!==0||
+    !Array.isArray(runes.property)||runes.property.length!==0||
+    damage.die!=='d'+w.damageDie||damage.damageType!==w.damageType||
+    w.damageDice!==1+weaponStriking(w)||w.group!==source.group||
+    w.weaponCategory!==undefined&&w.weaponCategory!==source.category||
+    w.isRanged!==(range!==undefined)||w.isRanged&&w.rangeIncrementFt!==range||
+    reload===undefined||w.reload!==reload||!sameTraits(w.traits,source.t))return w;
+ // The explicit prefix/metadata already represents owned runes. Record the
+ // base identity without granting, upgrading or recomputing their bonuses.
+ const namedPot=Number(w.name.trim().match(/^\+([1-3])\b/)?.[1]??0);
+ if(namedPot&&w.potency!==undefined&&w.potency!==namedPot)return w;
+ return {...w,equipmentSourceId:source.id,
+  ...(w.potency===undefined&&namedPot?{potency:weaponPotency(w)}:{}),
+  ...(w.striking===undefined&&weaponStriking(w)>0?{striking:weaponStriking(w)}:{})};
+}
+
+export function linkAuthoredShield(shield:ShieldProfile):ShieldProfile{
+ if(shield.equipmentSourceId)return shield;
+ const source=resolveEquipmentReference(undefined,[shield.name],'shield');
+ if(!source||!['ORC','OGL'].includes(source.license))return shield;
+ const hp=object(source.stats.hp),runes=object(source.stats.runes);
+ if(!hp||source.stats.acBonus!==shield.acBonus||source.stats.hardness!==shield.hardness||
+    hp.max!==shield.maxHp||runes?.reinforcing!==0||
+    !Number.isSafeInteger(shield.currentHp)||shield.currentHp<0||shield.currentHp>shield.maxHp||
+    (shield.brokenThreshold!==undefined&&shield.brokenThreshold!==Math.floor(shield.maxHp/2)))return shield;
+ return {...shield,equipmentSourceId:source.id};
+}
+/** A tier prefix is an authored spelling of a published consumable variant.
+ * Resolve only exact healing consumable names/categories with matching base
+ * formulas. Scroll payloads and custom effects still require explicit links. */
+export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
+ if(item.equipmentSourceId||!['potion','elixir'].includes(item.category)||!item.healFormula)return item;
+ const prefix=/^(Minor|Lesser|Moderate|Greater|Major|True) (.+)$/i.exec(item.name.trim());
+ const label=prefix?prefix[2]+' ('+prefix[1]+')':item.name;
+ const source=resolveEquipmentReference(undefined,[label],'consumable');
+ if(!source||!['ORC','OGL'].includes(source.license)||source.category!==item.category)return item;
+ const damage=object(source.stats.damage),uses=object(source.stats.uses);
+ if(!damage||damage.kind!=='healing'||typeof damage.formula!=='string'||
+    damage.formula.replace(/\s/g,'')!==item.healFormula.replace(/\s/g,'')||uses?.max!==1||
+    item.itemLevel!==undefined&&item.itemLevel!==source.l||
+    !Number.isSafeInteger(item.quantity)||item.quantity<0)return item;
+ return {...item,equipmentSourceId:source.id};
+}
+export function linkAuthoredEquipment(pc:CharacterSheet):CharacterSheet{
+ if(pc.source!=='iconic')return pc;
+ return {...pc,weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
+  ...(pc.shield?{shield:linkAuthoredShield(pc.shield)}:{})};
+}
