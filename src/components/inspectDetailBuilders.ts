@@ -1,73 +1,7 @@
-import type { CharacterSheet, ConditionInstance, ConsumableItem, ImportedFeat, SpellEntry, WeaponAttack } from '../types/pf2e';
-import { formatMod } from '../lib/pf2eRules';
-import {weaponRangeLabel as rangeLabel} from '../lib/rules/combat/weaponRange';
+import type { ConditionInstance, ConsumableItem, ImportedFeat, SpellEntry } from '../types/pf2e';
 import type { InspectDetail } from './InspectOverlay';
 
-export function buildCharacterInspect(pc: CharacterSheet): InspectDetail {
-  const topSkills = Object.entries(pc.skills ?? {})
-    .sort((a, b) => (b[1]?.modifier ?? 0) - (a[1]?.modifier ?? 0))
-    .slice(0, 6)
-    .map(([key, val]) => `${key.charAt(0).toUpperCase() + key.slice(1)} ${formatMod(val?.modifier ?? 0)}`)
-    .join(' · ');
-
-  const sections: Array<{ heading?: string; body: string }> = [
-    { heading: 'Top stored skills', body: topSkills || 'No skills recorded' },
-    { heading: 'Named Lore', body: pc.lores?.map(lore => `${lore.name} ${formatMod(lore.modifier)}`).join(' · ') || 'None recorded' },
-    { heading: 'Languages', body: pc.languages?.join(' · ') || 'None recorded' },
-    { heading: 'Exploration Activity', body: pc.explorationActivity },
-  ];
-  if (pc.backgroundSummary) {
-    sections.push({ heading: 'Background', body: pc.backgroundSummary });
-  }
-  if (pc.personalHooks) {
-    sections.push({ heading: 'Personal Hook', body: pc.personalHooks });
-  }
-
-  return {
-    title: pc.name,
-    subtitle: `${pc.ancestry} ${pc.className} · ${pc.faction}`,
-    badge: `Lvl ${pc.level}`,
-    accent: 'gold',
-    stats: [
-      { label: 'HP', value: `${pc.currentHp}/${pc.maxHp}` },
-      { label: 'AC', value: `${pc.ac}` },
-      { label: 'Perception', value: formatMod(pc.perception) },
-      {
-        label: 'Saves (F/R/W)',
-        value: `${formatMod(pc.saves.fortitude)} / ${formatMod(pc.saves.reflex)} / ${formatMod(pc.saves.will)}`,
-      },
-      { label: 'Speed', value: `${pc.speedFt} ft` },
-      { label: 'Temp HP', value: pc.tempHp == null ? 'Not recorded' : String(pc.tempHp) },
-      { label: 'Class DC', value: pc.classDC == null ? 'Not recorded' : String(pc.classDC) },
-      { label: 'Hero Pts', value: `${pc.heroPoints}` },
-    ],
-    sections,
-  };
-}
-
-export function buildWeaponInspect(w: WeaponAttack, effectiveBonus: number, breakdown: string[]): InspectDetail {
-  const dmgText = `${w.damageDice}d${w.damageDie}${w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} ${w.damageType}`;
-  return {
-    title: w.name,
-    subtitle: w.isRanged ? 'Ranged Weapon Strike (1◆)' : 'Melee Weapon Strike (1◆)',
-    badge: formatMod(effectiveBonus),
-    accent: 'gold',
-    traits: w.traits.length > 0 ? w.traits : [w.group],
-    stats: [
-      { label: 'Attack', value: formatMod(effectiveBonus) },
-      { label: 'Damage', value: dmgText },
-      { label: w.isRanged?'Range':'Reach', value: rangeLabel(w) },
-      ...(w.reload > 0 ? [{ label: 'Reload', value: `${w.reload}◆ (${w.loaded === false ? 'Unloaded' : 'Loaded'})` }] : []),
-    ],
-    sections: [
-      { heading: 'Attack Modifier Breakdown', body: breakdown.join(' · ') || `Base ${formatMod(w.attackBonus)}` },
-      {
-        heading: 'PF2e Strike Rules',
-        body: 'Critical Success (beat AC by 10+ or Nat 20 upgraded) doubles damage; applicable weapon traits and authorized critical specialization can also apply. Multiple Attack Penalty applies on subsequent attacks this turn.',
-      },
-    ],
-  };
-}
+// Inspect builders for spells, feats, consumables and conditions (split from InspectOverlay for the source-size budget).
 
 export function buildSpellInspect(sp: SpellEntry): InspectDetail {
   const stats: Array<{ label: string; value: string }> = [

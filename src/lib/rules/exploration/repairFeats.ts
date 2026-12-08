@@ -1,7 +1,9 @@
 import type {CharacterSheet,DegreeOfSuccess} from '../../../types/pf2e';
 import {assuranceResult,ownsMedicineFeat} from './medicineFeats';
 import {evaluateCheckDegree} from '../resolution/checks';
-type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>;
+import {canAttemptSkillAction} from './skillActionAccess';
+import {untrainedCheckBonus} from './untrainedImprovisation';
+type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>&Partial<Pick<CharacterSheet,'id'|'attributes'>>;
 export function repairMinutes(crafter:Crafter):1|10{
  return (crafter.skills?.crafting?.profRank??0)>=2&&ownsMedicineFeat(crafter,'quick repair')?1:10;
 }
@@ -9,9 +11,10 @@ export function repairAssurance(crafter:Crafter){
  return assuranceResult(crafter,'crafting',crafter.level,crafter.skills?.crafting?.profRank??0);
 }
 export function repairCheck(crafter:Crafter,dc:number,fixed:boolean,natural?:number){
- const rank=crafter.skills?.crafting?.profRank??0;
- if(![2,4,6,8].includes(rank)||!Number.isSafeInteger(dc))return;
- const total=fixed?repairAssurance(crafter):Number.isSafeInteger(natural)&&natural!>=1&&natural!<=20?natural!+(crafter.skills?.crafting?.modifier??0):undefined;
+ const stat=crafter.skills?.crafting,rank=stat?.profRank;
+ if(!stat||rank===undefined||!canAttemptSkillAction(crafter,rank,0)||!Number.isSafeInteger(dc))return;
+ const modifier=stat.modifier+untrainedCheckBonus(crafter,'crafting',rank,stat.modifier,crafter.attributes);
+ const total=fixed?repairAssurance(crafter):Number.isSafeInteger(natural)&&natural!>=1&&natural!<=20?natural!+modifier:undefined;
  if(total===undefined)return;
  return {total,degree:evaluateCheckDegree(fixed?10:natural!,total,dc),rank};
 }

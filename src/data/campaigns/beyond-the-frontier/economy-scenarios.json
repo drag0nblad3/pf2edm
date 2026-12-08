@@ -1,0 +1,610 @@
+{
+  "status": "design-only",
+  "units": "Abstract settlement units per in-world week; not GP or character items.",
+  "assumptions": {
+    "farm": "Millbrook access agreed, workforce assigned, Osric or contract, agriculture-1 completed.",
+    "quarry": "Old King's Quarry access agreed; workers and safe route, independent of advanced facilities. Construction crew and extraction labor are separate pools.",
+    "trade": "Crosswater agreement, safe route, Tessa or contract, commerce-1 completed.",
+    "crew": "One founding construction crew; first-tier projects take one week. Recruit or secure outside service contracts before projects.",
+    "testLimit": "The scenario schedule assumes all listed exploration outcomes are achieved by their indicated weeks. It is not a complete playable progression or proof against every route."
+  },
+  "resourceSources": {
+    "farm": "millbrook-homestead",
+    "quarry": "old-kings-quarry",
+    "trade": "crosswater-trade"
+  },
+  "scenarios": [
+    {
+      "id": "food-first",
+      "openingChoice": "Prioritize food production",
+      "projectsByWeek": {
+        "1": "agriculture-1",
+        "2": "construction-1",
+        "3": "commerce-1",
+        "5": "housing-1",
+        "7": "logistics-1"
+      },
+      "farmReadyWeek": 2,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 4
+    },
+    {
+      "id": "housing-first",
+      "openingChoice": "Prioritize housing",
+      "projectsByWeek": {
+        "1": "housing-1",
+        "2": "agriculture-1",
+        "3": "commerce-1",
+        "5": "construction-1",
+        "7": "logistics-1"
+      },
+      "farmReadyWeek": 3,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 4
+    },
+    {
+      "id": "defense-first",
+      "openingChoice": "Prioritize defenses",
+      "projectsByWeek": {
+        "1": "defenses-1",
+        "2": "agriculture-1",
+        "3": "commerce-1",
+        "5": "construction-1",
+        "7": "housing-1"
+      },
+      "farmReadyWeek": 3,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 4
+    }
+  ],
+  "shortageResponse": {
+    "provisions": "Suspend discretionary expeditions first, warn of shortage and offer negotiated food deliveries, foraging or relief quest. Do not kill residents automatically.",
+    "materials": "Delay construction or purchase salvage rights; no project queue overdraft.",
+    "industry": "Import refined materials or delay advanced projects.",
+    "treasury": "Suspend optional contracts first, offer a finite relief/restitution opportunity or direct resource barter. Do not use PC wealth automatically.",
+    "fallbackContracts": [
+      {
+        "id": "founding-food-contract",
+        "terms": "Once per founding crisis, agree a food delivery from Millbrook or another willing community; provisional 4 provisions for 2 treasury or a significant authored service if treasury is exhausted.",
+        "eligibility": "Food shortfall or projected food shortfall; willing supplier; no automatic grant.",
+        "repeatPolicy": "Repeat only as an ordinary paid trade agreement after crisis."
+      },
+      {
+        "id": "salvage-exchange",
+        "terms": "Trade 3 materials for 2 provisions or 1 treasury with a willing local partner; rates provisional.",
+        "eligibility": "Known safe partner, available stock; no automatic conversion.",
+        "repeatPolicy": "Limited by supplier stock and agreement."
+      }
+    ]
+  },
+  "referenceResults": [
+    {
+      "id": "food-first",
+      "steps": [
+        {
+          "week": 1,
+          "project": "agriculture-1",
+          "stock": {
+            "provisions": 9,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 6
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1"
+          ]
+        },
+        {
+          "week": 2,
+          "project": "construction-1",
+          "stock": {
+            "provisions": 12,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 3
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1",
+            "construction-1"
+          ]
+        },
+        {
+          "week": 3,
+          "project": "commerce-1",
+          "stock": {
+            "provisions": 15,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 0
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1",
+            "construction-1",
+            "commerce-1"
+          ]
+        },
+        {
+          "week": 4,
+          "project": null,
+          "stock": {
+            "provisions": 18,
+            "materials": 10,
+            "industry": 2,
+            "treasury": 4
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1",
+            "construction-1",
+            "commerce-1"
+          ]
+        },
+        {
+          "week": 5,
+          "project": "housing-1",
+          "stock": {
+            "provisions": 21,
+            "materials": 10,
+            "industry": 2,
+            "treasury": 7
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1",
+            "construction-1",
+            "commerce-1",
+            "housing-1"
+          ]
+        },
+        {
+          "week": 6,
+          "project": null,
+          "stock": {
+            "provisions": 24,
+            "materials": 13,
+            "industry": 2,
+            "treasury": 11
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1",
+            "construction-1",
+            "commerce-1",
+            "housing-1"
+          ]
+        },
+        {
+          "week": 7,
+          "project": "logistics-1",
+          "stock": {
+            "provisions": 24,
+            "materials": 13,
+            "industry": 2,
+            "treasury": 14
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1",
+            "construction-1",
+            "commerce-1",
+            "housing-1",
+            "logistics-1"
+          ]
+        },
+        {
+          "week": 8,
+          "project": null,
+          "stock": {
+            "provisions": 24,
+            "materials": 16,
+            "industry": 2,
+            "treasury": 18
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "agriculture-1",
+            "construction-1",
+            "commerce-1",
+            "housing-1",
+            "logistics-1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "housing-first",
+      "steps": [
+        {
+          "week": 1,
+          "project": "housing-1",
+          "stock": {
+            "provisions": 9,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 6
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1"
+          ]
+        },
+        {
+          "week": 2,
+          "project": "agriculture-1",
+          "stock": {
+            "provisions": 6,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 4
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1",
+            "agriculture-1"
+          ]
+        },
+        {
+          "week": 3,
+          "project": "commerce-1",
+          "stock": {
+            "provisions": 9,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 1
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1",
+            "agriculture-1",
+            "commerce-1"
+          ]
+        },
+        {
+          "week": 4,
+          "project": null,
+          "stock": {
+            "provisions": 12,
+            "materials": 10,
+            "industry": 2,
+            "treasury": 5
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1",
+            "agriculture-1",
+            "commerce-1"
+          ]
+        },
+        {
+          "week": 5,
+          "project": "construction-1",
+          "stock": {
+            "provisions": 15,
+            "materials": 10,
+            "industry": 2,
+            "treasury": 7
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1"
+          ]
+        },
+        {
+          "week": 6,
+          "project": null,
+          "stock": {
+            "provisions": 18,
+            "materials": 13,
+            "industry": 2,
+            "treasury": 11
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1"
+          ]
+        },
+        {
+          "week": 7,
+          "project": "logistics-1",
+          "stock": {
+            "provisions": 21,
+            "materials": 13,
+            "industry": 2,
+            "treasury": 14
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1",
+            "logistics-1"
+          ]
+        },
+        {
+          "week": 8,
+          "project": null,
+          "stock": {
+            "provisions": 24,
+            "materials": 16,
+            "industry": 2,
+            "treasury": 18
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "housing-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1",
+            "logistics-1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "defense-first",
+      "steps": [
+        {
+          "week": 1,
+          "project": "defenses-1",
+          "stock": {
+            "provisions": 9,
+            "materials": 4,
+            "industry": 2,
+            "treasury": 5
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1"
+          ]
+        },
+        {
+          "week": 2,
+          "project": "agriculture-1",
+          "stock": {
+            "provisions": 6,
+            "materials": 4,
+            "industry": 2,
+            "treasury": 3
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1",
+            "agriculture-1"
+          ]
+        },
+        {
+          "week": 3,
+          "project": "commerce-1",
+          "stock": {
+            "provisions": 9,
+            "materials": 4,
+            "industry": 2,
+            "treasury": 0
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1",
+            "agriculture-1",
+            "commerce-1"
+          ]
+        },
+        {
+          "week": 4,
+          "project": null,
+          "stock": {
+            "provisions": 12,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 4
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1",
+            "agriculture-1",
+            "commerce-1"
+          ]
+        },
+        {
+          "week": 5,
+          "project": "construction-1",
+          "stock": {
+            "provisions": 15,
+            "materials": 7,
+            "industry": 2,
+            "treasury": 6
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1"
+          ]
+        },
+        {
+          "week": 6,
+          "project": null,
+          "stock": {
+            "provisions": 18,
+            "materials": 10,
+            "industry": 2,
+            "treasury": 10
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1"
+          ]
+        },
+        {
+          "week": 7,
+          "project": "housing-1",
+          "stock": {
+            "provisions": 21,
+            "materials": 10,
+            "industry": 2,
+            "treasury": 13
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1",
+            "housing-1"
+          ]
+        },
+        {
+          "week": 8,
+          "project": null,
+          "stock": {
+            "provisions": 24,
+            "materials": 13,
+            "industry": 2,
+            "treasury": 17
+          },
+          "shortfall": {
+            "provisions": 0,
+            "materials": 0,
+            "industry": 0,
+            "treasury": 0
+          },
+          "completed": [
+            "defenses-1",
+            "agriculture-1",
+            "commerce-1",
+            "construction-1",
+            "housing-1"
+          ]
+        }
+      ]
+    }
+  ]
+}

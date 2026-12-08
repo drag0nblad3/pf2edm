@@ -8,7 +8,7 @@ import {ownsSureFeet} from '../../ancestryHeritageRules';
 import {mastermindOffGuard,unbalancingBlowOffGuard,scoundrelFeintOffGuard} from '../../playerRules';
 import {ownedAttackTargetOffGuard} from '../imports/runtimeModifiers';
 import {hasLinkedSurpriseAttack} from '../imports/ownedEphemeral';
-import {ownedOffGuardProtectionLevel} from '../imports/ownedActorValues';
+import {ownedOffGuardProtectionLevel,ownedGangUp} from '../imports/ownedActorValues';
 import {effectiveConditions} from '../effects/conditions';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {feintAttackOffGuard} from '../integration/feintAttackEffects';
@@ -46,21 +46,16 @@ export function isFlankedBy(
     return false;
   }
 
-  // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
-  if (attacker.hasGangUp) {
-    return allies.some((ally) => {
-      const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-      return withinCreatureReach(ally,target,allyReach);
-    });
-  }
-
-
+  // Gang Up (owned Foundry ActiveEffectLike flanking.canGangUp): the
+  // owner and an ally flank without opposite sides. Player Core: this
+  // benefits allies too, but only when they flank with the owner.
+  const attackerGangsUp=ownedGangUp(attacker);
   return allies.some((ally) => {
     const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
     if (!withinCreatureReach(ally,target,allyReach)) {
       return false;
     }
-    return oppositeSides(attacker,ally,target);
+    return attackerGangsUp||oppositeSides(attacker,ally,target)||ownedGangUp(ally);
   });
 }
 

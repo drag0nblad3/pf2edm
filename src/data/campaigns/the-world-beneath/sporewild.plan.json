@@ -1,0 +1,1012 @@
+{
+  "region": "sporewild",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    6,
+    9
+  ],
+  "locations": [
+    {
+      "id": "sporewild.pilgrim-mouth",
+      "region": "sporewild",
+      "name": "Pilgrim Mouth",
+      "kind": "route",
+      "hook": "Dry entrance from Ossuary; fungal treaty marks.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.drain-mouth",
+      "region": "sporewild",
+      "name": "Drain Mouth",
+      "kind": "route",
+      "hook": "Waterways shortcut; old discharge pipe, polluted runoff evidence.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.sporehaven",
+      "region": "sporewild",
+      "name": "Sporehaven",
+      "kind": "haven",
+      "hook": "Neutral grove with alchemist, healers and local escorts; no mandatory allegiance.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.thread-court",
+      "region": "sporewild",
+      "name": "Court of Threads",
+      "kind": "social",
+      "hook": "Speaker of Threads seeks clean runoff and protected colony.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.moss-terrace",
+      "region": "sporewild",
+      "name": "Moss Terrace",
+      "kind": "combat",
+      "hook": "Low terraces, spores and herbivore trails.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.root-bridge",
+      "region": "sporewild",
+      "name": "Root Bridge",
+      "kind": "combat",
+      "hook": "High natural arch, animals and side paths.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.breeding-pools",
+      "region": "sporewild",
+      "name": "Breeding Pools",
+      "kind": "combat",
+      "hook": "Pools attract insects; dry ledges provide retreat.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.spore-caves",
+      "region": "sporewild",
+      "name": "Spore Caves",
+      "kind": "combat",
+      "hook": "Fungal colonies, marked air pockets.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.labyrinth",
+      "region": "sporewild",
+      "name": "Living Labyrinth",
+      "kind": "puzzle",
+      "hook": "Manipulate moisture, illumination and temperature; protected passage optional.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.vent-field",
+      "region": "sporewild",
+      "name": "Vent Field",
+      "kind": "hazard",
+      "hook": "Warm air feeds growth; valve controls on raised path.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.mushroom-forest",
+      "region": "sporewild",
+      "name": "Mushroom Forest",
+      "kind": "combat",
+      "hook": "Tall stems, canopy and obscured ground.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.rot-basin",
+      "region": "sporewild",
+      "name": "Rot Basin",
+      "kind": "combat",
+      "hook": "Decomposing vegetation and oozes.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.concord-border",
+      "region": "sporewild",
+      "name": "Concord Border",
+      "kind": "social",
+      "hook": "Patrol requests explanation for industrial runoff.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.runoff-station",
+      "region": "sporewild",
+      "name": "Runoff Station",
+      "kind": "puzzle",
+      "hook": "Evidence and filter route to Iron Roads; shutoff can be negotiated.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.web-grotto",
+      "region": "sporewild",
+      "name": "Web Grotto",
+      "kind": "combat",
+      "hook": "Predators in elevated roots; alternative slope.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.seed-vault",
+      "region": "sporewild",
+      "name": "Seed Vault",
+      "kind": "discovery",
+      "hook": "Preserved living record of containment; copyable evidence.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.colossus-nest",
+      "region": "sporewild",
+      "name": "Colossus Nest",
+      "kind": "optional",
+      "hook": "Giant growth and territorial defenders; avoid without losing main route.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.hollow-road",
+      "region": "sporewild",
+      "name": "Hollow Road",
+      "kind": "route",
+      "hook": "Walkable route to Under-Veyr; shelter pockets.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.gravity-ridge",
+      "region": "sporewild",
+      "name": "Gravity Ridge",
+      "kind": "route",
+      "hook": "Future Inverted Keep connection; unstable stone warning.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.deep-mycelium",
+      "region": "sporewild",
+      "name": "Deep Mycelium",
+      "kind": "secret",
+      "hook": "Concord-protected corridor toward Memory Vault; future destination.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "sporewild.lichen-cliffs",
+      "region": "sporewild",
+      "name": "Lichen Cliffs",
+      "kind": "combat",
+      "hook": "Narrow shelves with multiple elevation routes.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "sporewild.link.pilgrim-mouth--sporehaven",
+      "from": "sporewild.pilgrim-mouth",
+      "to": "sporewild.sporehaven",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.drain-mouth--runoff-station",
+      "from": "sporewild.drain-mouth",
+      "to": "sporewild.runoff-station",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.sporehaven--thread-court",
+      "from": "sporewild.sporehaven",
+      "to": "sporewild.thread-court",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.sporehaven--moss-terrace",
+      "from": "sporewild.sporehaven",
+      "to": "sporewild.moss-terrace",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.thread-court--concord-border",
+      "from": "sporewild.thread-court",
+      "to": "sporewild.concord-border",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.moss-terrace--root-bridge",
+      "from": "sporewild.moss-terrace",
+      "to": "sporewild.root-bridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.moss-terrace--breeding-pools",
+      "from": "sporewild.moss-terrace",
+      "to": "sporewild.breeding-pools",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.root-bridge--mushroom-forest",
+      "from": "sporewild.root-bridge",
+      "to": "sporewild.mushroom-forest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.root-bridge--lichen-cliffs",
+      "from": "sporewild.root-bridge",
+      "to": "sporewild.lichen-cliffs",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.breeding-pools--spore-caves",
+      "from": "sporewild.breeding-pools",
+      "to": "sporewild.spore-caves",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.spore-caves--labyrinth",
+      "from": "sporewild.spore-caves",
+      "to": "sporewild.labyrinth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.labyrinth--seed-vault",
+      "from": "sporewild.labyrinth",
+      "to": "sporewild.seed-vault",
+      "bidirectional": true,
+      "condition": "growth corridor aligned; separate side path via cliffs",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.spore-caves--vent-field",
+      "from": "sporewild.spore-caves",
+      "to": "sporewild.vent-field",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.vent-field--runoff-station",
+      "from": "sporewild.vent-field",
+      "to": "sporewild.runoff-station",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.runoff-station--rot-basin",
+      "from": "sporewild.runoff-station",
+      "to": "sporewild.rot-basin",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.rot-basin--concord-border",
+      "from": "sporewild.rot-basin",
+      "to": "sporewild.concord-border",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.concord-border--mushroom-forest",
+      "from": "sporewild.concord-border",
+      "to": "sporewild.mushroom-forest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.mushroom-forest--web-grotto",
+      "from": "sporewild.mushroom-forest",
+      "to": "sporewild.web-grotto",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.web-grotto--lichen-cliffs",
+      "from": "sporewild.web-grotto",
+      "to": "sporewild.lichen-cliffs",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.lichen-cliffs--seed-vault",
+      "from": "sporewild.lichen-cliffs",
+      "to": "sporewild.seed-vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.seed-vault--colossus-nest",
+      "from": "sporewild.seed-vault",
+      "to": "sporewild.colossus-nest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.colossus-nest--deep-mycelium",
+      "from": "sporewild.colossus-nest",
+      "to": "sporewild.deep-mycelium",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.seed-vault--deep-mycelium",
+      "from": "sporewild.seed-vault",
+      "to": "sporewild.deep-mycelium",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.concord-border--hollow-road",
+      "from": "sporewild.concord-border",
+      "to": "sporewild.hollow-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.web-grotto--hollow-road",
+      "from": "sporewild.web-grotto",
+      "to": "sporewild.hollow-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.hollow-road--gravity-ridge",
+      "from": "sporewild.hollow-road",
+      "to": "sporewild.gravity-ridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.lichen-cliffs--gravity-ridge",
+      "from": "sporewild.lichen-cliffs",
+      "to": "sporewild.gravity-ridge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.thread-court--labyrinth",
+      "from": "sporewild.thread-court",
+      "to": "sporewild.labyrinth",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "sporewild.link.rot-basin--breeding-pools",
+      "from": "sporewild.rot-basin",
+      "to": "sporewild.breeding-pools",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "sporewild.enc.terrace-myceloids",
+      "locationId": "sporewild.moss-terrace",
+      "name": "Terrace myceloids",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:jWsHDhzrIOqOp29p",
+          "name": "Myceloid",
+          "level": 4,
+          "count": 3,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.bridge-predators",
+      "locationId": "sporewild.root-bridge",
+      "name": "Bridge predators",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:AZIG0COCaDBronJa",
+          "name": "Cave Bear",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:FFnsYr2aIfDGnUVS",
+          "name": "Giant Frilled Lizard",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.pool-insects",
+      "locationId": "sporewild.breeding-pools",
+      "name": "Pool insects",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:mno9JBZ1XgEHo6m4",
+          "name": "Giant Mosquito",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.cave-colony",
+      "locationId": "sporewild.spore-caves",
+      "name": "Cave colony",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:jWsHDhzrIOqOp29p",
+          "name": "Myceloid",
+          "level": 4,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:WmLoggAiAGBUZDSZ",
+          "name": "Mi-Go",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.vent-scavengers",
+      "locationId": "sporewild.vent-field",
+      "name": "Vent scavengers",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:MkupNnMKqDBElhhp",
+          "name": "Giant Stag Beetle",
+          "level": 4,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:drcSWbCIWc7P4lKO",
+          "name": "Army Ant Swarm",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.forest-guardians",
+      "locationId": "sporewild.mushroom-forest",
+      "name": "Forest guardians",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs",
+          "name": "Arboreal Reaper",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:0Dsy2I3mu86Czjm0",
+          "name": "Awakened Tree",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.rot-oozes",
+      "locationId": "sporewild.rot-basin",
+      "name": "Rot oozes",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:GOQPbXk8HZDypZzd",
+          "name": "Verdurous Ooze",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.concord-patrol",
+      "locationId": "sporewild.concord-border",
+      "name": "Concord patrol",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:dgKQirSInfVaPMYq",
+          "name": "Gourd Leshy Witch",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc",
+          "name": "Praskith",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.polluted-channel",
+      "locationId": "sporewild.runoff-station",
+      "name": "Polluted channel",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:EWYXtfIQYhUbWK4R",
+          "name": "Living Tar",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:GOQPbXk8HZDypZzd",
+          "name": "Verdurous Ooze",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.web-hunters",
+      "locationId": "sporewild.web-grotto",
+      "name": "Web hunters",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:4ISm82EYQeOndynw",
+          "name": "Giant Tarantula",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.seed-wardens",
+      "locationId": "sporewild.seed-vault",
+      "name": "Seed wardens",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:z2l8K7woKYPkm0qz",
+          "name": "Arboreal Regent",
+          "level": 8,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc",
+          "name": "Praskith",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.colossus-garden",
+      "locationId": "sporewild.colossus-nest",
+      "name": "Colossus garden",
+      "intendedLevel": 9,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy",
+          "name": "Giant Flytrap",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs",
+          "name": "Arboreal Reaper",
+          "level": 7,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.road-predators",
+      "locationId": "sporewild.hollow-road",
+      "name": "Road predators",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:AZIG0COCaDBronJa",
+          "name": "Cave Bear",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:6EgJNAJss45TQqpa",
+          "name": "Smilodon",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.ridge-ambush",
+      "locationId": "sporewild.gravity-ridge",
+      "name": "Ridge ambush",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:yHduMu4VBVUHnssz",
+          "name": "Cavern Troll",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.cliff-guardians",
+      "locationId": "sporewild.lichen-cliffs",
+      "name": "Cliff guardians",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs",
+          "name": "Arboreal Reaper",
+          "level": 7,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.deep-colony-defenders",
+      "locationId": "sporewild.deep-mycelium",
+      "name": "Deep colony defenders",
+      "intendedLevel": 9,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:jR4E2I2tmQ6sd5DR",
+          "name": "Dezullon",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc",
+          "name": "Praskith",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.canopy-hunters",
+      "locationId": "sporewild.mushroom-forest",
+      "name": "Canopy hunters",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:4ISm82EYQeOndynw",
+          "name": "Giant Tarantula",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:ou78GkBpPX59BeqL",
+          "name": "Ogre Spider",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 55,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "sporewild.enc.lower-decay-pool",
+      "locationId": "sporewild.rot-basin",
+      "name": "Lower decay pool",
+      "intendedLevel": 8,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:EWYXtfIQYhUbWK4R",
+          "name": "Living Tar",
+          "level": 7,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation where appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "sporewild.haz.breeding-pools.sportlebore",
+      "locationId": "sporewild.breeding-pools",
+      "sourceId": "hazards:1egK7HFAFdHxMS9N",
+      "sourceFile": "hazards/sportlebore.json",
+      "name": "Sportlebore",
+      "level": 7,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "sporewild.haz.spore-caves.yellow-mold",
+      "locationId": "sporewild.spore-caves",
+      "sourceId": "hazards:A93flWUsot3FmC7t",
+      "sourceFile": "hazards/yellow-mold.json",
+      "name": "Yellow Mold",
+      "level": 8,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "sporewild.haz.vent-field.hallucination-powder-trap",
+      "locationId": "sporewild.vent-field",
+      "sourceId": "hazards:uEZ4Jv2wNyukJTRL",
+      "sourceFile": "hazards/hallucination-powder-trap.json",
+      "name": "Hallucination Powder Trap",
+      "level": 6,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "sporewild.haz.rot-basin.green-slime",
+      "locationId": "sporewild.rot-basin",
+      "sourceId": "hazards:LLPsEKLoVmoPleJS",
+      "sourceFile": "hazards/green-slime.json",
+      "name": "Green Slime",
+      "level": 9,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "sporewild.haz.web-grotto.web-lurker-deadfall",
+      "locationId": "sporewild.web-grotto",
+      "sourceId": "hazards:0dg9YrjsDi6Ap3jF",
+      "sourceFile": "hazards/web-lurker-deadfall.json",
+      "name": "Web Lurker Deadfall",
+      "level": 3,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "sporewild.haz.lichen-cliffs.treacherous-scree",
+      "locationId": "sporewild.lichen-cliffs",
+      "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+      "sourceFile": "hazards/treacherous-scree.json",
+      "name": "Treacherous Scree",
+      "level": 3,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "sporewild.haz.runoff-station.perilous-flash-flood",
+      "locationId": "sporewild.runoff-station",
+      "sourceId": "hazards:lgyGhpyPosriQUzE",
+      "sourceFile": "hazards/perilous-flash-flood.json",
+      "name": "Perilous Flash Flood",
+      "level": 10,
+      "complex": true,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "sporewild.haz.colossus-nest.titanic-flytrap",
+      "locationId": "sporewild.colossus-nest",
+      "sourceId": "hazards:6In2S3lDnxNgZ2np",
+      "sourceFile": "hazards/titanic-flytrap.json",
+      "name": "Titanic Flytrap",
+      "level": 4,
+      "complex": false,
+      "placement": "separate site pending trigger, map and combined budget",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "No level gates. Graph reachability is not safe traversal proof.",
+    "Conditional faction fights are not automatically triggered by entry; exact conditions pending.",
+    "Published hazards retain source mechanics; placement compatibility and combined budget require review."
+  ]
+}

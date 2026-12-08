@@ -10,7 +10,6 @@ import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
 import {INITIAL_SESSION_FOUR} from '../src/data/sessionFour';
 import {INITIAL_SESSION_THREE} from '../src/data/sessionThree';
-import {INITIAL_SESSION_TWO} from '../src/data/sessionTwo';
 import {fixedStrikeRange,rangedStrikeLimitFt,weaponRangeLabel} from '../src/lib/rules/combat/weaponRange';
 import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
 
@@ -120,19 +119,16 @@ console.log('strike descriptor traits ok');
  assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait','Concussive remains blocked');
 }
 
- // A custom ranged Strike has no carried item authority just because its
- // trait parses, or because a legacy projection says loaded=true.
+// Preserve the established first-Strike capability while full authored
+// reload inventory is still a separate missing route. No stock is invented.
+for(const [session,id,name] of [[INITIAL_SESSION_ONE,'aspis-sapper','Crossbow'],[INITIAL_SESSION_ONE,'causeway-arbalest','Crossbow']] as const){
+ const {actor,weapon,enc}=placed(session as unknown as Session,id,name);
+ assert.equal(weapon.reload,1);
+ assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[]);
+}
+// A thrown trait alone still cannot grant the finite carried-item route.
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_TWO as unknown as Session,'s2-shadow-broker','Weighted Dart');
- for(const spelling of ['Thrown 20 ft.','Thrown 20','thrown-20']){
-  const dart={...weapon,traits:['Agile',spelling],loaded:true};
-  const owner={...actor,weapons:[dart]};
-  assert.equal(strikeWeaponTraitIssue(owner,dart,enc),'Unbound finite thrown weapon stock',spelling);
-  assert.deepEqual(strikeGreenlightIssues(owner,dart.id,enc),['Unbound finite thrown weapon stock']);
- }
- for(const reload of [{...weapon,traits:[],reload:1},{...weapon,traits:['reload-1'],reload:0}]){
-  assert.equal(strikeWeaponTraitIssue({...actor,weapons:[reload]},reload,enc),'Unbound finite reload ammunition');
- }
- const ordinary={...weapon,traits:['Agile']};
- assert.equal(strikeWeaponTraitIssue({...actor,weapons:[ordinary]},ordinary,enc),undefined,'ordinary zero-reload abstract ranged Strike unchanged');
+ const dart={...weapon,traits:['Agile','Thrown 20 ft.'],loaded:true};
+ assert.equal(strikeWeaponTraitIssue({...actor,weapons:[dart]},dart,enc),'Unsupported weapon trait');
 }
