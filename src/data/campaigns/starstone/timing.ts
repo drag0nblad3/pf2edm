@@ -1,5 +1,6 @@
 import type {SessionNode,ExplorationHotspot,DialogueOption,ExplorationInlineDialogueOption} from '../../../types/pf2e';
 import {dialogueMinutes,hotspotMinutes} from '../../../lib/campaigns/explorationTime';
+import {withStarstoneHazards} from './hazardPlacements';
 
 /** Adventure-author estimates from the depicted route, not RAW fixed costs.
  * Values are minutes; 0.1 is one six-second round. Existing authored journeys
@@ -269,7 +270,7 @@ export function withStarstoneTiming(nodes:Record<string,SessionNode>):Record<str
   if(timed.type==='exploration'||timed.type==='hub'){
    const mapConfig=timed.mapConfig;
    const map=mapConfig?{...mapConfig,widthFt:mapConfig.widthFt??(timed.type==='hub'?2400:300),markers:mapConfig.markers.map(m=>m.inlineDialogue?{...m,inlineDialogue:{...m.inlineDialogue,options:m.inlineDialogue.options.map(contextualDialogue)}}:m)}:undefined;
-   return [id,timed.type==='exploration'?{...timed,mapConfig:map,hotspots:timed.hotspots.map(contextualHotspot)}:{...timed,mapConfig:map}];
+   return [id,timed.type==='exploration'?withStarstoneHazards({...timed,mapConfig:map,hotspots:timed.hotspots.map(contextualHotspot)}):{...timed,mapConfig:map}];
   }
   if(timed.type==='conversation')return [id,{...timed,turns:Object.fromEntries(Object.entries(timed.turns).map(([key,t])=>[key,{...t,options:t.options.map(contextualDialogue)}]))}];
   return [id,timed];
