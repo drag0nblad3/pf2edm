@@ -1213,7 +1213,7 @@
       "id": "elimination",
       "type": "elimination",
       "roundLimit": 12,
-      "tie": "draw unless final; final uses adjudicated tiebreak or bounded rematch",
+      "tie": "Draw in group; final uses the disclosed group-seed tiebreak after at most one non-paying replay.",
       "termination": "all active eligible competitors of a team incapacitated or surrendered; simultaneous elimination draw"
     },
     {
@@ -1291,7 +1291,7 @@
         "b": "red-tide"
       }
     ],
-    "finalTie": "One non-paying replay if both competitors agree; if replay tied or either declines, joint placement (no exclusive champion; use participant points for joint third and runner-up points for joint first until a shared tiebreak rule is implemented). Runtime ranking currently supports exclusive titles only, so joint placement is a blocking policy decision rather than automatically settled."
+    "finalTie": "One non-paying replay by mutual agreement. If replay tied or either declines, higher completed group seed wins placement; double withdrawal awards neither competitor the title (no champion for that region). Disclose this tiebreak before tournament registration."
   },
   "rewards": {
     "status": "proposal-revised",
