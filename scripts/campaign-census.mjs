@@ -22,7 +22,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     seen.add(id);
     entries.push({id,...where,kind,occurrence,name,sourceId:sourceId??null,status,blockers:unique(blockers),...details});
   };
-  function player(where,kind,occurrence,entry,sourceId,admission) {
+  function player(where,kind,occurrence,entry,sourceId,admission,details={}) {
     const row = sourceId ? evidence.get(sourceId) : undefined;
     const valid = row && row.name===entry.name && (kind==='spell' ? row.kind==='spell' : row.kind==='feat'||row.kind==='archive');
     let status='manual', blockers=[];
@@ -39,27 +39,38 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         status='partial';
         blockers=blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence');
         blockers.push('campaign-route-verification-required');
-      }else if(admission.status==='blocked'){
+      }else if(admission.status==='blocked'||admission.status==='implicit-unbound'){
         for(const b of admission.blockers??[])blockers.push('registry:'+b.key+':'+b.code);
       }else if(admission.status==='transitional-override')blockers.push('registry:transitional-override');
       else if(admission.status==='no-rule-inventory')blockers.push('registry:no-rule-inventory');
     }
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
     add(where,kind,occurrence,entry.name,sourceId,status,blockers,{
-      registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
+      ...details,registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
       evidenceTest:valid?row.review?.test??null:null, ...(kind==='spell'?{rank:entry.rank}:{}),
     });
   }
   for (const session of sessions) {
     const sn=session.sessionNumber;
-    for (const {level, characters,admission} of parties.filter(p=>p.session===sn)) {
+    for (const {level, characters,admission,classFeatures} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level};
         for (const [i,f] of arr(pc.feats).entries()) player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,f.sourceLink?.documentId??f.publishedFeatSourceId,admission?.[pc.id]?.[i]);
-        // specials are authored feature labels, not proof of a published root.
+        // Class progression edges prove mandatory acquisitions, even if the
+        // sheet represents their mechanics only via derived statistics.
+        const implied=arr(classFeatures?.[pc.id]);
         const names=new Set(arr(pc.feats).map(f=>f.name));
-        for (const [i,name] of arr(pc.specials).entries()) {
+        const labels=arr(pc.specials);
+        for(const {edge,admission:edgeAdmission} of implied){
+          const matches=labels.filter(name=>name===edge.name||name===edge.sourceName);
+          const exactLabels=matches.filter(name=>implied.filter(row=>name===row.edge.name||name===row.edge.sourceName).length===1);
+          for(const name of exactLabels)names.add(name);
+          player(where,'feature','class-edge:'+edge.classId+':'+edge.edge,{name:edge.sourceName},edge.id,edgeAdmission,
+            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels});
+        }
+        // Decorated/unmatched specials remain unresolved display labels.
+        for (const [i,name] of labels.entries()) {
           if (!names.has(name)) player(where,'feature','special:'+i,{name},null);
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
@@ -126,8 +137,15 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   const priorities=[...blocked.values()].map(b=>({...b,sourceIds:undefined,uniqueExactSources:b.sourceIds.size})).sort((a,b)=>b.occurrences-a.occurrences||a.firstSession-b.firstSession||sort(a.blocker,b.blocker));
   const registryAdmission=Object.fromEntries(unique(entries.filter(e=>e.registryAdmission).map(e=>e.registryAdmission.status)).map(status=>[status,entries.filter(e=>e.registryAdmission?.status===status).length]));
-  return {schemaVersion:1,revision,registryAdmission,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
+  const implicitClassFeatures=counts(entries.filter(e=>e.implicitClassFeature));
+  const registrySources=new Map();
+  for(const e of entries)if(e.sourceId&&e.registryAdmission?.blockers?.length){
+    const row=registrySources.get(e.sourceId)??{sourceId:e.sourceId,name:e.name,occurrences:0,firstSession:e.session,blockers:new Set()};
+    row.occurrences++;for(const b of e.registryAdmission.blockers)row.blockers.add(b.key+':'+b.code);registrySources.set(e.sourceId,row);
+  }
+  const registryBlockedSources=[...registrySources.values()].map(r=>({...r,blockers:unique(r.blockers)})).sort((a,b)=>b.occurrences-a.occurrences||a.firstSession-b.firstSession||sort(a.sourceId,b.sourceId));
+  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,registryBlockedSources,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Name-only features and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused.'],
+    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched or decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
 }

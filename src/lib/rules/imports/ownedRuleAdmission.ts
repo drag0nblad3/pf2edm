@@ -144,11 +144,12 @@ export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['fea
  if(!id)return {status:'missing-identity',blockers:[]};
  const record=records.get(id);
  if(!record)return {status:'no-rule-inventory',sourceId:id,blockers:[]};
- if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[]};
+ const ruleKeys=[...new Set(record.system.rules.filter(rule=>rule.ignored!==true).map(rule=>String(rule.key??'unknown')))];
+ if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[],ruleKeys};
  const result=defaultOwnedRules({...owner,feats:[feat]},overrides,revision);
  const blockers=result.issues.map(issue=>{
   const index=Number(issue.ruleId?.split('/rule:')[1]);
   return {code:issue.code,key:Number.isSafeInteger(index)&&index>=0?String(record.system.rules[index]?.key??'unknown'):'source',occurrence:issue.ruleId,message:issue.message};
  });
- return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers};
+ return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers,ruleKeys};
 }

@@ -32,3 +32,15 @@ export function acquiredClassFeatureEdges(className:string,level:number){
  if(new Set(hits.map(e=>e.classId)).size!==1||!Number.isSafeInteger(level))return [];
  return hits.filter(e=>e.level<=level);
 }
+
+/** Exact progression edges not already represented by an acquired ID.
+ * This is read-only inventory, not an automatic choice/grant executor. */
+export function implicitClassFeatureEdges(owner:{className?:string;level:number;feats?:readonly Pick<ImportedFeat,'id'|'sourceLink'|'publishedFeatSourceId'>[]}){
+ if(!owner.className)return [];
+ const present=new Set((owner.feats??[]).map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId??f.id));
+ return acquiredClassFeatureEdges(owner.className,owner.level).filter(edge=>!present.has(edge.id));
+}
+export function passiveClassEdgeFeat(edge:ReturnType<typeof acquiredClassFeatureEdges>[number]):ImportedFeat|undefined{
+ if(edge.actionType!=='passive')return undefined;
+ return {id:'class-edge:'+edge.edge,name:edge.sourceName,level:edge.level,actions:'passive',category:'Feature',ruleStatus:'resolved',publishedFeatSourceId:edge.id,sourceBook:edge.sourceBook,summary:''};
+}

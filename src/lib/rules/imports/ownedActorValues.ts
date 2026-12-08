@@ -1,23 +1,32 @@
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {RuleElement,RuleContext} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
-import {acquiredClassFeatureEdges} from '../../compendium/classFeatureIdentity';
-import {collectDefaultCombatSources} from './runtimeModifiers';
+import {implicitClassFeatureEdges,passiveClassEdgeFeat} from '../../compendium/classFeatureIdentity';
+import {collectDefaultCombatSources,inspectCombatOwnedFeats} from './runtimeModifiers';
 import {translateDefaultActorValue,OFF_GUARD_PROTECTION_OPTIONS} from './ownedRuleAdmission';
 const registry=new RuleRegistry();
+type ProgressionOwner={id:string;className?:string;level:number;feats?:readonly ImportedFeat[]};
+
+/** Only implicit roots fully handled by this native projection may execute.
+ * A root needing another consumer cannot run partially merely because it
+ * appears on a class progression edge. Census uses this same decision. */
+export function inspectImplicitClassFeatures(owner:ProgressionOwner){
+ return implicitClassFeatureEdges(owner).map(edge=>{
+  const feat=passiveClassEdgeFeat(edge);
+  const inspection=feat?inspectCombatOwnedFeats({...owner,feats:[feat]})[0]:undefined;
+  const admitted=inspection?.status==='admitted'&&inspection.ruleKeys?.length===1&&inspection.ruleKeys[0]==='ActiveEffectLike';
+  const admission=inspection&&inspection.status!=='admitted'?inspection:
+   admitted?inspection!:{status:'implicit-unbound',sourceId:edge.id,blockers:[{key:'source',code:'implicit-class-feature-native-binding-required'}],ruleKeys:inspection?.ruleKeys};
+  return {edge,feat:admitted?feat:undefined,admission};
+ });
+}
 
 /** Source-owned, read-only actor projections. Mandatory class progression
  * edges supply identity when the sheet exposes a derived class feature
  * only implicitly. Explicit feats still require a pinned owned ID. */
 export function ownedOffGuardProtectionLevel(owner:Combatant,conditions:ReadonlySet<string>){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level)||owner.level<0||owner.level>30)return {level:undefined,issues:[]};
- const acquired=[...(owner.feats??[])];
- const present=new Set(acquired.map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId??f.id));
- if(owner.className)for(const edge of acquiredClassFeatureEdges(owner.className,owner.level)){
-  if(present.has(edge.id)||edge.actionType!=='passive')continue;
-  acquired.push({id:'class-edge:'+edge.edge,name:edge.sourceName,level:edge.level,actions:'passive',category:'Feature',ruleStatus:'resolved',publishedFeatSourceId:edge.id,sourceBook:edge.sourceBook} as ImportedFeat);
-  present.add(edge.id);
- }
+ const acquired=[...(owner.feats??[]),...inspectImplicitClassFeatures(owner).flatMap(row=>row.feat?[row.feat]:[])];
  const automatic=collectDefaultCombatSources({...owner,feats:acquired},new Set(),'ActiveEffectLike');
  const elements:RuleElement[]=[];
  for(const source of automatic.catalog.records)for(const [i,rule] of source.system.rules.entries()){
