@@ -99,6 +99,7 @@ export function createKyra(): CharacterSheet {
     specials: ['Remastered Divine Font (4× Heal)', 'Holy Sanctification'],
     languages: ['Common', 'Kelish'],
     equipment: ['Chain Mail', 'Steel Shield', 'Scimitar', 'Healer’s Toolkit', 'Scroll of Bless', 'Wayfinder'],
+    equipmentSourceIds: {'Chain Mail': 'equipment:Kf4eJEXnFPuAsseP', 'Healer’s Toolkit': 'equipment:s1vB3HdXjMigYAnY', 'Wayfinder': 'equipment:gbwr57aT9ou8yKWT'},
     consumables: [
       { id: 'kyra-scr', name: 'Scroll of Bless', quantity: 1, usedThisSession: 0, category: 'scroll', effectNote: 'Casts Bless without expending a spell slot.' },
     ],
