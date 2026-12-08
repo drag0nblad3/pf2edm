@@ -8,6 +8,9 @@ on:
       - 'scripts/player-automation*'
       - 'tests/campaign-census.test.mjs'
       - 'scripts/campaign-census-delta.mjs'
+      - 'scripts/integrability-scan.mjs'
+      - 'scripts/owned-text-coverage.mjs'
+      - 'tests/integrability-scan.test.mjs'
       - 'package.json'
       - 'bun.lock'
       - 'tests/session-enemy-inventory.test.mjs'
@@ -57,6 +60,9 @@ jobs:
           name: session-enemy-audit
           path: session-enemy-audit.json
       - run: node --test tests/campaign-census.test.mjs
+      - run: node --test tests/integrability-scan.test.mjs
+      - name: Integrability scan is current
+        run: node scripts/integrability-scan.mjs --check
       - name: Generate campaign census
         shell: bash
         run: |

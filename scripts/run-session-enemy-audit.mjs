@@ -85,10 +85,12 @@ try{
   const manifest=JSON.parse(readFileSync(join(archiveDir,'manifest.json'),'utf8'));
   if(manifest.revision!==playerReport.archiveRevision)throw Error('Campaign census archive revision mismatch');
   const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment','feats','class-features','ancestry-features']);
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes});
+  const integrability=JSON.parse(readFileSync(join(root,'src/data/compendium/integrability-scan.json'),'utf8'));
+  if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,integrability});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
  const dest=process.argv[2];
