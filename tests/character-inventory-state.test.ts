@@ -241,3 +241,19 @@ import type { InventoryItemEntry } from '../src/types/pf2e';
 }
 
 console.log('Character inventory (held / worn / invested / bulk) tests passed');
+
+// Distinct identical names remain independently addressable, even after deletion.
+{
+  let pc = buildCharacterSheetFromDraft(createRecommendedDraft('Cleric'));
+  const first = addInventoryItem(pc, {name:'Audit Rope', quantity:2});
+  assert.ok(first.ok); pc=first.sheet;
+  const second = addInventoryItem(pc, {name:'Audit Rope', quantity:4});
+  assert.ok(second.ok); pc=second.sheet;
+  const ropes=ensureCharacterInventory(pc).filter(i=>i.name==='Audit Rope');
+  assert.equal(ropes.length,2); assert.notEqual(ropes[0].id,ropes[1].id);
+  pc=adjustInventoryQuantity(pc,ropes[1].id,1);
+  assert.deepEqual(pc.equipment.filter(n=>n.startsWith('Audit Rope')), ['Audit Rope (×2)','Audit Rope (×5)']);
+  pc=removeInventoryItem(pc,ropes[0].id);
+  assert.deepEqual(ensureCharacterInventory(pc).filter(i=>i.name==='Audit Rope').map(i=>[i.id,i.quantity]),[[ropes[1].id,5]]);
+  assert.equal(setInventoryItemInvested(pc,ropes[1].id,true).ok,false);
+}

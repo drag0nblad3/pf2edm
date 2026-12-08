@@ -105,7 +105,7 @@ export function formatEquipmentString(name: string, quantity: number): string {
 }
 
 /** Deterministically builds or reconciles structured inventory while preserving user carry states & investments. */
-export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEntry[] {
+export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: Map<string, number>): InventoryItemEntry[] {
   const existing = sheet.inventory ?? [];
   const byId = new Map(existing.map((e) => [e.id, e]));
   const byWeaponId = new Map(existing.filter((e) => e.linkedWeaponId).map((e) => [e.linkedWeaponId!, e]));
@@ -117,7 +117,9 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
   const defaultHeld = initialHeldEquipment(sheet.weapons, Boolean(sheet.shield));
 
   const result: InventoryItemEntry[] = [];
-  const representedNames = new Set<string>();
+  const linkedAliases: string[][] = [];
+  const consumedLinked = new Set<number>();
+  const reservedIds = new Set(existing.map(item => item.id));
 
   for (const w of sheet.weapons) {
     if (!isPhysicalCarriedWeapon(w)) continue;
@@ -143,8 +145,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       investable: prev?.investable ?? false,
       notes: prev?.notes,
     });
-    representedNames.add(normItemName(w.name));
-    representedNames.add(normItemName(cleanName));
+    linkedAliases.push([normItemName(w.name), normItemName(cleanName)]);
   }
 
   if (sheet.shield) {
@@ -167,8 +168,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       investable: existingShield?.investable ?? Boolean(rec?.t.includes('invested')),
       notes: existingShield?.notes,
     });
-    representedNames.add(normItemName(sheet.shield.name));
-    representedNames.add(normItemName(cleanName));
+    linkedAliases.push([normItemName(sheet.shield.name), normItemName(cleanName)]);
   }
 
   for (const c of sheet.consumables ?? []) {
@@ -194,7 +194,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       investable: false,
       notes: prev?.notes ?? c.effectNote,
     });
-    representedNames.add(normItemName(c.name));
+    linkedAliases.push([normItemName(c.name)]);
   }
 
   const existingUnlinked = existing.filter((e) => !e.linkedWeaponId && !e.linkedShield && !e.linkedConsumableId);
@@ -205,7 +205,8 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
     if (!raw?.trim()) continue;
     const parsed = parseEquipmentString(raw);
     const key = normItemName(parsed.name);
-    if (representedNames.has(key)) continue;
+    const linkedIndex = linkedAliases.findIndex((aliases, i) => !consumedLinked.has(i) && aliases.includes(key));
+    if (linkedIndex >= 0) { consumedLinked.add(linkedIndex); continue; }
 
     const prev = existingUnlinked.find((e) => !usedUnlinkedIds.has(e.id) && normItemName(e.name) === key);
     if (prev) usedUnlinkedIds.add(prev.id);
@@ -239,8 +240,11 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
         ? Boolean(activeRule?.invested)
         : prev?.invested ?? (sheet.eidolonInvestedHandwraps === raw);
 
+    let id = prev?.id ?? `inv-eq-${idx}-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`;
+    if (!prev) { while (reservedIds.has(id)) id += '-new'; reservedIds.add(id); }
+    legacyIndices?.set(id, idx);
     result.push({
-      id: prev?.id ?? `inv-eq-${idx}-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`,
+      id,
       name: prev?.name ?? parsed.name,
       quantity: prev?.quantity ?? parsed.quantity,
       category,
@@ -257,12 +261,12 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
     });
-    representedNames.add(key);
   }
 
   for (const extra of existingUnlinked) {
     if (usedUnlinkedIds.has(extra.id) || byId.get(extra.id) !== extra) continue;
-    if (!representedNames.has(normItemName(extra.name))) result.push(extra);
+    // Standalone structured items need not have a legacy label.
+    result.push(extra);
   }
 
   return result;
