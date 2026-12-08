@@ -11,6 +11,7 @@
  *   of exploration, up to that maximum. Quick Alchemy spends one.
  * - Commander tactics: prepare 3 tactics from the folio (4 at 7th, 5 at 15th, 6 at 19th).
  */
+import { activeInvestmentCount } from './rules/imports/wornItemModifiers';
 import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond';
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
@@ -267,6 +268,8 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
 /** After a night's rest: vials and staff charges come back. */
 export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
   const d = ensureDailyResources({ ...pc, daily });
+  // Continuing to wear an invested item consumes a slot in the new day.
+  d.investmentsUsed = activeInvestmentCount(pc);
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
   if (isAlchemist(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));

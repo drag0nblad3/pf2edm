@@ -129,19 +129,22 @@ import type { InventoryItemEntry } from '../src/types/pf2e';
   }
 
   const rings = ensureCharacterInventory(pc).filter((i) => i.name.startsWith('Aeon Ring #'));
-  for (let i = 0; i < 10; i++) {
+  assert.equal(computeInventorySummary(pc).investmentsUsed,1,'Removed cloak still consumes one investment today');
+  for (let i = 0; i < 9; i++) {
     const res = setInventoryItemInvested(pc, rings[i].id, true);
     assert.equal(res.ok, true, `Investing item #${i + 1} should succeed`);
     pc = res.sheet;
   }
-  assert.equal(computeInventorySummary(pc).investedCount, 10);
+  assert.equal(computeInventorySummary(pc).investedCount, 9);
+  assert.equal(computeInventorySummary(pc).investmentsUsed, 10);
 
-  const eleventh = setInventoryItemInvested(pc, rings[10].id, true);
+  const eleventh = setInventoryItemInvested(pc, rings[9].id, true);
   assert.equal(eleventh.ok, false, 'Investing an 11th item must be blocked by PF2e 10-item limit');
 
   // Clear daily investments resets count to 0
   pc = clearDailyInvestments(pc);
   assert.equal(computeInventorySummary(pc).investedCount, 0);
+  assert.equal(computeInventorySummary(pc).investmentsUsed, 0);
 }
 
 // 3. Synchronization with verified Pathbuilder wornItemRules & passive skill bonuses
