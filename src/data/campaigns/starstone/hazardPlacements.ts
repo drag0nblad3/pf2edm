@@ -1,4 +1,17 @@
 import type { ExplorationScene, SceneHazardPlacement, SessionNode } from '../../../types/pf2e';
+import type { SimpleHazardBinding } from '../../../lib/rules/exploration/hazardState';
+
+/** Reviewed composition evidence. Admission is not execution: the placement
+ * remains manual until the campaign trigger/damage owner is connected. */
+export const STARSTONE_SIMPLE_HAZARD_BINDINGS:Readonly<Record<string,SimpleHazardBinding>>={
+ 'hazard-s2-vaelen-spear':{
+  sourceId:'hazards:vlMuFskctUvjJe8X',
+  triggerItemId:'hazards:vlMuFskctUvjJe8X/item:0KrOaCLFSEcIdcej',
+  strikeItemId:'hazards:vlMuFskctUvjJe8X/item:B486xwl3ZYYCqNyw',
+  triggerDescription:'<p><strong>Trigger</strong> Pressure is applied to the floor tile.</p>\n<hr />\n<p><strong>Effect</strong> The trap shoots a spear, making a Strike against the creature or object on the floor tile.</p>',
+  disableClause:'@Check[thievery|dc:18|name:Disable Thievery] (trained) on the floor tile or wall socket',
+ },
+};
 
 /**
  * Pinned published hazards at their source levels. These are standalone
