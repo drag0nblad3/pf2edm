@@ -7,10 +7,29 @@ import {meleeDamageContextTraits} from './strikeDamageSource';
  * traits already consumed by the native Strike path. Geometry traits retain
  * their existing narrower admission until their projections are reconciled. */
 const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','volley','versatile']);
-export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false):boolean{
+/** Descriptor traits with no Strike rule of their own. Tradition traits imply
+ * a magical source, but the damage source context only records positive
+ * facts it owns, so magic-dependent IWR exceptions stay unresolved (fail
+ * closed) instead of being treated as non-magical. `alchemical` likewise
+ * only names the item class. */
+const strikeDescriptorTraits=new Set(['arcane','divine','occult','primal','common','uncommon','rare','unique',
+ 'abjuration','conjuration','divination','enchantment','evocation','illusion','necromancy','transmutation','alchemical']);
+/** Energy traits that restate the damage type. Admitted only when every
+ * damage part of the Strike is exactly that type, so the trait adds no
+ * damage, packet or applicability the typed damage does not already carry. */
+const strikeDamageTypeTraits=new Set(['acid','cold','electricity','fire','sonic','force','vitality','void']);
+export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageComponents'>):string[]|undefined{
+ const parts=w.damageComponents?.length?w.damageComponents:undefined;
+ if(parts?.some(p=>p.category||typeof p.type!=='string'))return undefined;
+ const types=parts?parts.map(p=>p.type):typeof w.damageType==='string'?[w.damageType]:[];
+ return types.length?[...new Set(types.map(t=>t.trim().toLowerCase()))]:undefined;
+}
+export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false,damageTypes?:readonly string[]):boolean{
  const set=normalizeTraits(raw,'weapon');
  if(set.conflicts.length)return false;
- return set.inputs.every(t=>allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===0):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
+ return set.inputs.every(t=>t.status==='recognized'&&strikeDescriptorTraits.has(t.id)||
+  t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&damageTypes?.length===1&&damageTypes[0]===t.id||
+  allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===0):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
 }
 
