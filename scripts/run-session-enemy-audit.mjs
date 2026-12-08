@@ -31,9 +31,10 @@ try{
     import {inspectImplicitClassFeatures} from './src/lib/rules/imports/ownedActorValues';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
     import {spawnEncounterEnemies} from './src/lib/rules/combat/encounterEnemies';
-    import {strikeWeaponNativeIssues} from './src/lib/rules/integration/strikeWeaponCapability';
-    // Static native Strike capability of each placed weapon, using the real
-    // enemy spawn projection (both conditional-flag states).
+    import {strikeGreenlightIssues} from './src/lib/rules/integration/strikeGreenlight';
+    // Automatic greenlight: each placed weapon from the real enemy spawn
+    // projection (both conditional-flag states) must pass the static native
+    // gates and settle real native Strikes through the resolver.
     export const enemyStrikes=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
       const enc=n.encounter,flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))],spawned=[];
       for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),new Map(),'none',undefined,undefined,()=>10);
@@ -41,7 +42,7 @@ try{
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
         return (e.weapons??[]).map((w,index)=>{
           const owned=actor?.weapons.find(x=>x.id===w.id);
-          return {session:s.sessionNumber,nodeId,enemyId:e.id,index,issues:!actor?['Enemy not spawned']:!owned?['Weapon not projected']:strikeWeaponNativeIssues(actor,owned,enc)};
+          return {session:s.sessionNumber,nodeId,enemyId:e.id,index,issues:!actor?['Enemy not spawned']:!owned?['Weapon not projected']:strikeGreenlightIssues(actor,owned.id,enc)};
         });
       });
     }));
