@@ -66,12 +66,13 @@ export function canTakeCoverForCrossbow(state:readonly Combatant[],actor:Combata
 export function hasCrossbowAce(actor:Combatant):boolean{
  return actor.side==='pc'&&actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='crossbow ace'&&f.level<=actor.level)===true;
 }
-export function planEquipmentAction(state:readonly Combatant[],actorId:string,id:EquipmentActionId,selection:EquipmentSelection,geometry?:GroundGeometry):Plan{
+export function planEquipmentAction(state:readonly Combatant[],actorId:string,id:EquipmentActionId,requested:EquipmentSelection,geometry?:GroundGeometry):Plan{
  const actor=state.find(c=>c.id===actorId);
  if(!actor||!equipmentActionIds.includes(id))return {route:'rejected',reason:'Equipment owner unavailable'};
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
    return {route:'rejected',reason:'Actor cannot voluntarily Interact'};
- if(id===PICKUP_PHYSICAL){const picked=selection.kind==='weapon'&&planPhysicalPickup(actor,selection.weaponId,selection.groundItemId,geometry);if(!picked)return {route:'rejected',reason:'Physical pickup unavailable'};selection=picked;}
+ const selection=id===PICKUP_PHYSICAL?requested.kind==='weapon'&&planPhysicalPickup(actor,requested.weaponId,requested.groundItemId,geometry):requested;
+ if(!selection)return {route:'rejected',reason:'Physical pickup unavailable'};
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)return {route:'rejected',reason:'Selected equipment is unavailable'};
  if(actor.side==='enemy'&&weapon&&isPublishedReloadWeaponId(weapon.id)&&(id==='basic:reload'||isCrossbowAce(id)))return {route:'rejected',reason:'Use the exact finite-stock Reload action'};
