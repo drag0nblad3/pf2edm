@@ -27,7 +27,7 @@ export interface Combatant {
   orcFerocityChoice?: boolean;
   /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
   cringePenaltyAmount?: number;
-  /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
+  /** Deprecated compatibility field; current weapon modes use sourceScopedEffects. */
   graspingReachWeaponId?: string;
   beastkinForm?:'hybrid'|'humanoid';
   versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
