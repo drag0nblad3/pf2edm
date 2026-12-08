@@ -214,6 +214,7 @@ export interface GridTile {
   /** Authored classification; unlabeled legacy hazards remain unclassified. */
   hazardKind?: 'trap' | 'environmental';
   hazardDC?: number;
+  hazardSaveType?: SaveKey;
   hazardDamage?: string;
 }
 
