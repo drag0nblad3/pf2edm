@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { planSandboxRoute } from '../src/lib/campaigns/sandboxRoutes.mjs';
+const graph={"sites":[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"secret"}],"edges":[{"id":"ab","from":"a","to":"b","days":3,"bidirectional":true},{"id":"ac","from":"a","to":"c","days":1,"bidirectional":true},{"id":"cb","from":"c","to":"b","days":1,"bidirectional":false},{"id":"as","from":"a","to":"secret","days":1,"bidirectional":true},{"id":"sb","from":"secret","to":"b","days":1,"bidirectional":true}]};
+const view={"knownLocationIds":["a","b","c"],"openEdgeIds":["ab","ac","cb","as","sb"],"currentLocationId":"a"};
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+test("shortest known route",()=>assert.ok((()=>equal(planSandboxRoute(graph,view,"b"),{days:2,locationIds:["a","c","b"],edgeIds:["ac","cb"]}))()));
+test("hidden destination",()=>assert.ok((()=>planSandboxRoute(graph,view,"secret")===null)()));
+test("blocked edge",()=>assert.ok((()=>planSandboxRoute(graph,{...view,openEdgeIds:["ab","as","sb"]},"b").days===3)()));
+test("one-way",()=>assert.ok((()=>planSandboxRoute(graph,{...view,currentLocationId:"b"},"c").days===4)()));
+test("disconnected",()=>assert.ok((()=>planSandboxRoute(graph,{...view,openEdgeIds:[]},"b")===null)()));
+test("current position",()=>assert.ok((()=>equal(planSandboxRoute(graph,view,"a"),{days:0,locationIds:["a"],edgeIds:[]}))()));
+test("deterministic edge tie",()=>assert.ok((()=>{const g={...graph,edges:[...graph.edges,{id:"aa-direct",from:"a",to:"b",days:2,bidirectional:true}]};return planSandboxRoute(g,{...view,openEdgeIds:[...view.openEdgeIds,"aa-direct"]},"b").edgeIds[0]==="aa-direct"&&planSandboxRoute({...g,edges:[...g.edges].reverse()},{...view,openEdgeIds:[...view.openEdgeIds,"aa-direct"]},"b").edgeIds[0]==="aa-direct"})()));
+test("invalid duration",()=>assert.ok((()=>planSandboxRoute({...graph,edges:[{...graph.edges[0],days:-1}]},view,"b")===null)()));

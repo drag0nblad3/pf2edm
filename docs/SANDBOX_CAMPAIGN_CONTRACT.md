@@ -1,0 +1,18 @@
+# Shared sandbox integration contract (draft)
+
+This document belongs to the Beyond the Frontier workstream but is intentionally generic. Do not register a playable pack or change other campaign save schemas until integration is tested. Current route module is an isolated pure preview, not a movement executor.
+
+## Ownership and clock
+- `CampaignState.id` and `campaignDefinitionId` identify one save; all sandbox data lives in that save, not global storage. Authored graph is immutable and keyed by stable IDs. Discovery, access, rights and operation are independent mutable state.
+- Existing `campaignElapsedTime.ts` derives authoritative elapsed seconds from unique completed session records and the trusted active-session rest clock. `explorationTime.ts` already handles scene travel. Do not introduce a second game-time ledger, use real time, or double-charge scene travel.
+- Current gap: the ledger has no committed event producer for free inter-session regional travel. Before binding route execution, agree on one native transaction boundary for inter-session travel and concurrent downtime. It must atomically persist time, current position, any discovery and encounter settlement, with a stable operation identity. A rejected or pending combat cannot advance regional state. Preview is read-only.
+- Existing `sessionSettlement.ts` deduplicates completion by session ID; repeatable travel requires stable unique occurrence IDs, not reuse of a fixed authored session ID. Campaign session/reward IDs remain separate from occurrence IDs. Never award one-time quest XP twice.
+
+## Public graph projection
+Route planning accepts known location IDs and confirmed open edge IDs; no hidden nodes in route results or path optimization. Rumors and scouting can expose new nodes by separately authorized operations. Access to contested roads is explicit, not inferred from discovery. Directed edges and closures supported. Authored travel days are provisional; caller converts to existing game clock only at a committed boundary. Pure planner returns shortest deterministic route with explicit edges; UI must revalidate against latest view at confirmation. Long routes may be interrupted, so actual execution must advance edge-by-edge, not teleport to destination.
+
+## Settlement capabilities and projects
+Future pure reducers take a validated save snapshot plus an authorized native game-time event, and return a proposed next snapshot plus receipts. Never own the campaign clock. Capability checks consider available recruited specialists, assignments, contracts, facilities and prerequisites; authored building tiers have stable IDs. Queue reserves costs once, limits active crews, and completes on elapsed game time; cancellation policy explicit. Weekly production requires site rights, workforce, route and operation at each interval, and an idempotent boundary cursor. When eligibility changes, settle the preceding interval first; never apply a new rate retroactively. Caps, shortages, upkeep priorities and refunds must be deterministic. Use party gold only through an explicit conversion transaction. Existing compendium/rules engine remains sole authority for actual equipment and combat.
+
+## Release gates
+Validate all graph and opportunity references; add independent save migration/backup tests; ensure route preview cannot reveal hidden shortcuts; reject stale confirmation, duplicate receipts and time reversal; simulate shortages and recovery; test alternate recruitment and defense outcomes; verify pinned encounters and actual campaign census. Add registry/factory entries only after a playable opening exists. No runtime support claim from isolated unit tests.
