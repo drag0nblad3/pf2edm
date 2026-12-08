@@ -8,7 +8,7 @@ import {isReviewedWispShock} from './wispAbilities';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow} from './guardWeapons';
 import {publishedReloadBinding} from './publishedReloadStock';
 import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
-import {supportedStrikeTraits,publishedRangedTraitAuthority} from './strikeTraitAdmission';
+import {supportedStrikeTraits,publishedRangedTraitAuthority,strikeDamageTypes} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 
@@ -19,7 +19,7 @@ export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=
  return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):string|undefined{
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter)))return 'Unsupported weapon trait';
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter),strikeDamageTypes(w)))return 'Unsupported weapon trait';
  if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
 }
