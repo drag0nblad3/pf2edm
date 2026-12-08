@@ -30,3 +30,22 @@ Coverage across 535 eligible team/level combinations (uniform-level four-seat re
 | 19 | 39 | 0 | 15 | 156 |
 
 High-level NPC Core selection is sparse. Do not fill missing roles with mechanically unrelated creatures or treat one NPC stat block as a full team's distinct identities. Next pass: project this overlay against actual simulated ranked appearances, then prioritize bespoke NPC designs for missing roles and levels. Existing class candidate plans remain the long-term source for recognizable rival mechanics. No main integration, selector activation or native combat validation.
+
+## Actual synthetic season route coverage
+
+The exact committed modules and catalog were evaluated together in an isolated JavaScript authoring environment, including 600 simulated careers (same seeds and strengths as CAREER_ROUTE.md). First region retains existing authored profiles and is excluded. Across 20440 later ranked appearances, 10304 have four distinct role-compatible published NPC candidates, 8009 are partial, and 2127 have none. 55678/81760 seats linked. 8580/15655 previously generic match concepts have a complete source-candidate overlay. These are still not certified legal class builds, fully automated profiles, or live combat encounters.
+
+| Party level | Matches | Full candidate sets | Linked seats | All seats |
+|---:|---:|---:|---:|---:|
+| 4 | 2264 | 2264 | 9056 | 9056 |
+| 6 | 2487 | 2348 | 9807 | 9948 |
+| 8 | 2474 | 2343 | 9729 | 9896 |
+| 10 | 2443 | 1833 | 8964 | 9772 |
+| 12 | 2385 | 1184 | 7431 | 9540 |
+| 14 | 2410 | 332 | 6012 | 9640 |
+| 16 | 2415 | 0 | 2077 | 9660 |
+| 18 | 2372 | 0 | 1438 | 9488 |
+| 19 | 630 | 0 | 764 | 2520 |
+| 20 | 560 | 0 | 400 | 2240 |
+
+Detailed weighted role gaps: opponent-roster-audit.json. Test wrapper committed; repository CI not run. Missing sources and nonlethal/deity/ability concerns remain blockers. No shared runtime modifications.
