@@ -87,6 +87,16 @@ const context={actorId:'hero',targetIds:[],actionId:'stat:will',source,traits:{}
 const collected=new RuleRegistry().collect([element,element],context);
 assert.equal(collected.modifiers.length,1);
 assert.equal(collected.issues[0].code,'duplicate-element');
+const conflicting={...element,data:{...element.data,value:-2}};
+const unrelated={...element,id:'test:independent'};
+for(const copies of [[element,conflicting],[conflicting,element]]){
+ const result=new RuleRegistry().collect([...copies,unrelated],context);
+ assert.deepEqual(result.modifiers.map(m=>m.id),[unrelated.id]);
+ assert.equal(result.issues[0].code,'conflicting-element');
+}
+assert.equal(new RuleRegistry().collect([element,{...element,type:''}],context).modifiers.length,0);
+assert.equal(new RuleRegistry().collect([element,{...element,data:{value:1,type:'circumstance',selector:'will'}}],context).modifiers.length,1);
+
 const direct=collectFeatModifiers({id:'hero',feats:[ownedDread,ownedDread]},{
  selector:'ac',baseIncludesFeatModifiers:false,options:new Map([['target:condition:frightened','target:condition:frightened']]),
  activeOptions:['target:condition:frightened'],requireCompendiumId:true,ephemeralTargetId:'foe'
@@ -145,6 +155,11 @@ const produced=registry.collect([consumer,producer],{...scope,options:['window:a
 assert.deepEqual(produced.issues,[]);
 assert.equal(produced.modifiers.length,1);
 assert.equal(produced.rollOptions[0].source.id,source.id);
+const disputedOption=registry.collect([consumer,producer,{...producer,data:{...producer.data,option:'owned-option:other'}}],{...scope,options:['window:accepted']},['owned-option:test','owned-option:other']);
+assert.equal(disputedOption.rollOptions.length,0);
+assert.equal(disputedOption.modifiers.length,0);
+assert.ok(disputedOption.issues.some(i=>i.code==='conflicting-element'));
+
 assert.equal(registry.collect([consumer,producer],{...scope,options:['owned-option:test']}).modifiers.length,0);
 const cycle=registry.collect([consumer,{...producer,predicate:{not:{option:'owned-option:test'}}}],scope);
 assert.equal(cycle.modifiers.length,0);
