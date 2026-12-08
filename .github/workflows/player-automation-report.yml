@@ -42,6 +42,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Test conservative classification and scoped runtime evidence
         run: |
+          node scripts/build-owned-rule-inventory.mjs --check
+          bun tests/owned-rule-admission.test.ts
           bun tests/player-automation-report.test.ts
           bun tests/player-verification-policy.test.ts
       - name: Generate report twice to check determinism
