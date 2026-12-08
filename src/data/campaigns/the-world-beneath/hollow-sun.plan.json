@@ -1,6 +1,6 @@
 {
   "region": "hollow-sun",
-  "status": "keyed-creature-source-linked-hazards-unbound-design-only",
+  "status": "keyed-creature-source-linked-partial-hazards-design-only",
   "typicalPartyLevels": [
     16,
     19
@@ -913,22 +913,46 @@
     {
       "id": "hollow-sun.haz.01",
       "locationId": "hollow-sun.radiant-court",
-      "name": "Threshold ward",
-      "targetLevel": 16,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Threshold ward",
+        "targetLevel": 16,
+        "targetType": "simple"
+      },
+      "siteName": "Threshold ward",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "hollow-sun.haz.02",
       "locationId": "hollow-sun.mirror-hall",
-      "name": "Mirror mechanism",
-      "targetLevel": 17,
-      "targetType": "complex",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Telekinetic Swarm Trap",
+      "sourceId": "hazards:AM3YY2Zfe2ChJHd7",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Three decorations anchor rotating debris; retain suitable physical anchors. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Mirror mechanism",
+        "targetLevel": 17,
+        "targetType": "complex"
+      },
+      "siteName": "Mirror mechanism",
+      "sourceFile": "hazards/telekinetic-swarm-trap.json",
+      "level": 12,
+      "complex": true,
+      "traits": [
+        "magical",
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "hollow-sun.haz.03",
@@ -943,22 +967,44 @@
     {
       "id": "hollow-sun.haz.04",
       "locationId": "hollow-sun.condenser",
-      "name": "Cooling grate",
-      "targetLevel": 16,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Cooling grate",
+        "targetLevel": 16,
+        "targetType": "simple"
+      },
+      "siteName": "Cooling grate",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "hollow-sun.haz.05",
       "locationId": "hollow-sun.old-prison",
-      "name": "First cell seal",
-      "targetLevel": 18,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "First cell seal",
+        "targetLevel": 18,
+        "targetType": "simple"
+      },
+      "siteName": "First cell seal",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "hollow-sun.haz.06",
@@ -973,22 +1019,45 @@
     {
       "id": "hollow-sun.haz.07",
       "locationId": "hollow-sun.umbra",
-      "name": "Dark service pit",
-      "targetLevel": 17,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Plummeting Doom",
+      "sourceId": "hazards:gB9WkJtH88jJQa5Z",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Requires actual 120-foot cliff; retain separate warned optional ledge with safe alternative. Elevation support pending. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Dark service pit",
+        "targetLevel": 17,
+        "targetType": "simple"
+      },
+      "siteName": "Dark service pit",
+      "sourceFile": "hazards/plummeting-doom.json",
+      "level": 15,
+      "complex": false,
+      "traits": [
+        "haunt"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "hollow-sun.haz.08",
       "locationId": "hollow-sun.relay",
-      "name": "Relay cabinet",
-      "targetLevel": 18,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Relay cabinet",
+        "targetLevel": 18,
+        "targetType": "simple"
+      },
+      "siteName": "Relay cabinet",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "hollow-sun.haz.09",
@@ -1003,18 +1072,31 @@
     {
       "id": "hollow-sun.haz.10",
       "locationId": "hollow-sun.heart-road",
-      "name": "Heatshield checkpoint",
-      "targetLevel": 19,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Heatshield checkpoint",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Heatshield checkpoint",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
     }
   ],
   "notes": [
     "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
     "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
-    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review."
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review.",
+    "Hazard substitutions preserve actual source level and complexity; some lower-level hazards are intentional environmental obstacles, not intended severe encounters. Source binding is not verification of a usable tactical layout. Remaining null IDs explicitly block activation."
   ],
   "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
 }
