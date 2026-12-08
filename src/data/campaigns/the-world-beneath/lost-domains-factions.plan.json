@@ -1,0 +1,165 @@
+{
+  "status": "design-only",
+  "npcDrafts": [
+    {
+      "id": "warden-orr",
+      "name": "Warden Orr",
+      "locationId": "inverted-keep.anchor-court",
+      "faction": "independent",
+      "goal": "Maintain refuge and safe anchored routes; disclose defense orders via written copy."
+    },
+    {
+      "id": "archivist-mir",
+      "name": "Archivist Mir",
+      "locationId": "inverted-keep.command",
+      "faction": "sepulchral-court",
+      "goal": "Recover evidence of military betrayal; nonexclusive archive access."
+    },
+    {
+      "id": "tel-anris",
+      "name": "Harbor-Master Tel Anris",
+      "locationId": "blackwater.gloamport",
+      "faction": "blackwater-league",
+      "goal": "Charter fair transport, port defense and safe return; independent boat access remains."
+    },
+    {
+      "id": "ferry-captain-nera",
+      "name": "Captain Nera",
+      "locationId": "blackwater.ferry-quay",
+      "faction": "independent",
+      "goal": "Negotiate ferry schedule and safe harbor; alternative captain or independent vessel."
+    },
+    {
+      "id": "lantern-keeper-ves",
+      "name": "Keeper Ves",
+      "locationId": "blackwater.lantern-isle",
+      "faction": "independent",
+      "goal": "Maintain storm refuge and marker records; documents persist if absent."
+    },
+    {
+      "id": "privateer-lyss",
+      "name": "Privateer Lyss",
+      "locationId": "blackwater.pirate-cove",
+      "faction": "independent",
+      "goal": "Negotiate passage and restitution; hostility conditional and avoidable."
+    },
+    {
+      "id": "custodian-serat",
+      "name": "Custodian Serat",
+      "locationId": "engineworks.keeper-hall",
+      "faction": "keepers",
+      "goal": "Restore diagnostics and preserve choice of ending; maintenance records accessible independently."
+    },
+    {
+      "id": "mechanic-daro",
+      "name": "Mechanic Daro",
+      "locationId": "engineworks.custodian-rest",
+      "faction": "independent",
+      "goal": "Provide repairs and alternate spare module contract without exclusive faction allegiance."
+    }
+  ],
+  "events": [
+    {
+      "id": "bridge-anchor",
+      "when": "bridge locked and inspected",
+      "effect": "open counterweight shortcut; ordinary parapet remains",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "gravity-stabilized",
+      "when": "shaft locked and safe transit verified",
+      "effect": "enable Keep–Engineworks gravity shortcut",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "pilgrim-stair",
+      "when": "interpret copied liturgy and unlock physical stair",
+      "effect": "enable Ossuary–Keep shortcut; alternate evidence survives",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "blackwater-charter",
+      "when": "agree to ferry contract and inspect vessel",
+      "effect": "enable service independently of faction allegiance; retain land stair",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "safe-channel",
+      "when": "confirm tide station survey",
+      "effect": "open shorter channel, not automatic swimming or travel",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "sinkhole-exit",
+      "when": "chart and stabilize navigable shaft",
+      "effect": "surface escape; alternative entrances retained",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "seal-diagnostics",
+      "when": "complete safe cooled test",
+      "effect": "record containment evidence; no forced finale",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "transit-current-state",
+      "when": "commissioned AND repaired rail AND rail and cooling powered",
+      "effect": "enable transit link; if disabled safe ordinary return routes remain",
+      "repeat": "derive current state; no repeated XP"
+    },
+    {
+      "id": "keeper-charter",
+      "when": "negotiate nonexclusive agreement or independently authenticate records",
+      "effect": "enable neutral recovery and specialist services",
+      "repeat": "once per distinct objective"
+    },
+    {
+      "id": "custodian-authorization",
+      "when": "recover evidence and authenticate ancient access credentials",
+      "effect": "prepare Hollow Sun shortcut; destination not yet authored",
+      "repeat": "once per distinct objective"
+    }
+  ],
+  "clues": [
+    {
+      "chain": "sundering-conspiracy",
+      "locationId": "inverted-keep.command",
+      "evidence": "Defensive orders contradict official fall narrative.",
+      "duplicate": "inverted-keep.signal-tower"
+    },
+    {
+      "chain": "false-constellation",
+      "locationId": "inverted-keep.observatory",
+      "evidence": "Orientation reference plate explains earlier diagram.",
+      "duplicate": "inverted-keep.command"
+    },
+    {
+      "chain": "first-expedition",
+      "locationId": "blackwater.salt-archive",
+      "evidence": "Cargo manifests identify missing expedition transport.",
+      "duplicate": "blackwater.wreck"
+    },
+    {
+      "chain": "original-seal",
+      "locationId": "engineworks.archive",
+      "evidence": "Maintenance schematic shows containment network and source isolation.",
+      "duplicate": "engineworks.seal-relay"
+    },
+    {
+      "chain": "ninth-station",
+      "locationId": "engineworks.transfer",
+      "evidence": "Original transit diagram confirms missing station and power requirements.",
+      "duplicate": "engineworks.archive"
+    },
+    {
+      "chain": "sundering-conspiracy",
+      "locationId": "engineworks.archive",
+      "evidence": "Altered safety orders and diagnostics show deliberate sabotage.",
+      "duplicate": "engineworks.keeper-hall"
+    }
+  ],
+  "notes": [
+    "NPC combat stat blocks and dialogue remain unassigned; use published sources later.",
+    "No mandatory hostility, random ocean encounters or irreversible loss of all escape routes."
+  ]
+}
