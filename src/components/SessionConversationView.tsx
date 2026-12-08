@@ -8,7 +8,7 @@ import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, resolveSkillActor, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
@@ -114,11 +114,11 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                 ? activeTurn.options.filter((opt) => !askedOptionIds.includes(opt.id))
                 : [];
               const remainingOptions = unaskedOptions.filter(
-                (opt) => optionAvailability(opt, resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword)) === 'open'
+                (opt) => optionAvailability(opt, dialogueActor(opt)) === 'open'
               );
               const gatedOptions = dmMode
                 ? unaskedOptions.filter(
-                    (opt) => optionAvailability(opt, resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword)) === 'gated'
+                    (opt) => optionAvailability(opt, dialogueActor(opt)) === 'gated'
                   )
                 : [];
 
@@ -156,14 +156,16 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
 
                     <div className="space-y-1.5">
                       {remainingOptions.map((opt) => {
-                        const actor = resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword);
+                        const actor = dialogueActor(opt);
                         const bgMatch =
                           opt.requiresTraitOrBgKeyword &&
                           actor &&
                           `${actor.background} ${actor.backgroundSummary} ${actor.personalHooks} ${actor.className}`
                             .toLowerCase()
                             .includes(opt.requiresTraitOrBgKeyword.toLowerCase());
-                        const mod = opt.skill && actor ? actor.skills?.[opt.skill]?.modifier ?? 0 : 0;
+                        const check = dialogueCheck(opt);
+                        const mod = check?.modifier ?? 0;
+                        const unavailable = !actor || ((opt.skill || opt.isSecret || opt.dc!==undefined) && !check);
 
                         return (
                           <button
@@ -203,6 +205,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                   : []),
                               ],
                             }))}
+                            disabled={unavailable}
                             onClick={() => handleDialogueOption(currentNode, opt.id)}
                             className={`w-full text-left px-3 py-2 min-h-[38px] rounded-lg border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-1 cursor-pointer ${
                               opt.concludesConversation
@@ -239,7 +242,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                             </div>
                             {opt.skill && (
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
-                                {isAutoBest && actor ? `${actor.name} · ` : ''}
+                                {unavailable ? 'No eligible speaker · ' : isAutoBest && actor ? `${actor.name} · ` : ''}
                                 {opt.isSecret ? `${opt.skill} (${formatMod(mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
                                 {dmMode && opt.isSecret && (
                                   <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
