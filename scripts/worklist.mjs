@@ -1,7 +1,7 @@
 // Unified ranked worklist for the rules wiring pipeline (docs/RULES_WIRING_PIPELINE.md
 // step D1). Groups every non-automated campaign census occurrence by its
 // blocker, ranks blockers by what resolving them unlocks, adds catalog unlock
-// counts from the level <= 6 feat audit when available, and marks blockers
+// counts from the level <= 8 feat audit when available, and marks blockers
 // already claimed by an open PR or worker branch.
 // Usage: node scripts/worklist.mjs census.json [--audit feat-audit.json] [--claims] [--json out.json] [--top N]
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -24,7 +24,10 @@ export function classifyBlocker(b){
     'ability-campaign-route-verification-required':['enemy ability probe','enemy ability with a route but no execution probe (pipeline C2)'],
     'missing-exact-source-identity':['source linking','occurrence has no exact compendium ID'],
     'player-evidence:unverified':['feat probe or native registry','owned source with no proof (pipeline B1/B2)'],
-    'registry:no-rule-inventory':['native implementation or drafted encoding','no Foundry rule data (pipeline B2/E)'],
+    'registry:no-rule-inventory':['linked effect, inline rolls or drafted encoding','no rule elements of its own: bind linked Foundry effects or inline rolls, else draft (pipeline B2/E)'],
+    'foundry-linked-effect':['linked effect binding','rules live in a linked Foundry effect item'],
+    'foundry-inline-rolls':['inline roll binding','mechanics are Foundry inline roll macros'],
+    'foundry-description-only':['drafted encoding','description text only in Foundry (pipeline E)'],
     'equipment-evidence-not-yet-indexed':['item route','equipment not indexed (coverage plan phase 4)'],
     'equipment-runtime-verification-required':['item probe','equipment without an execution probe'],
     'whole-enemy-verification-required':['enemy domain check','whole-enemy verification (pipeline C3)'],

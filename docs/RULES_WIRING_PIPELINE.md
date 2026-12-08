@@ -34,7 +34,7 @@ Approval JSON files become override/exception lists, as AGENTS.md rule 1 already
 - **A1 Route binder.** `bindSpellRoute(spell, rank)` selects the native route from the compiled candidate: compiled effect (`compiledEffectSpellRequest`), direct save (`directSaveSpellRequest`), area save (`areaSaveSpellRequest`), spell attack, healing/vitality. It returns `bind:<reason>` when the candidate needs a contract no route has (summons, dispel/counteract, walls, illusions and so on).
 - **A2 Probe.** `spellGreenlightIssues(caster, spell, rank, encounter)` casts from the real campaign caster (resources included), at the campaign rank, against probe targets placed for the spell's targeting/area, for several seeds. Pass requires that the resolver route completes, cost and slot are debited, and the expected receipt types appear (damage packet, save degree, condition or effect application, healing).
 - **A3 Census.** Campaign spell occurrences use the probe result. Partial evidence rows (24 today) become automated only on a probe pass with text coverage.
-- **A4 Catalog.** The same probe runs over every spell rank ≤ 3 in the archive, producing a spell section of the level ≤ 6 audit with blockers ranked.
+- **A4 Catalog.** The same probe runs over every spell rank ≤ 3 in the archive, producing a spell section of the level ≤ 8 audit with blockers ranked.
 
 Exit: every campaign spell is automated or has an exact `bind:` / `probe:` / integrability blocker.
 
@@ -57,11 +57,11 @@ Status (#408): A1–A3 are implemented in `src/lib/rules/integration/spellGreenl
 
 - **D1** A unified worklist across the census and the catalog audits: blocker → census entries unlocked, catalog sources unlocked, sample sources.
 - **D2** Each new handler or contract is one slice: implementation, handler tests, published samples, and probes that pass on its top unlocked sources. It promotes everything that needed only it.
-- Expected early handlers by unlock: skill/proficiency rank `ActiveEffectLike` (564 level ≤ 6 sources), GrantItem from class-feature packs (305), ChoiceSet bound to recorded sheet choices (302), ItemAlteration (338), non-passive activation (227).
+- Expected early handlers by unlock: skill/proficiency rank `ActiveEffectLike` (604 level ≤ 8 sources), ItemAlteration (385), ChoiceSet bound to recorded sheet choices (323), GrantItem from class-feature packs (322), non-passive activation (279).
 
 ### Step E: AI-drafted encodings
 
-For sources the compilers cannot encode, such as text-only feats (about 1,800 at level ≤ 6) and alternative versions of `needs-ruling` integrability items:
+For sources whose mechanics Foundry keeps only in description text (1,697 feats and features at level ≤ 8; Foundry leaves these to players), and for alternative versions of `needs-ruling` integrability items. Sources whose rules live in linked Foundry effect items (261) or inline roll macros (291) are bound from the archive instead (step B and the primitive compiler), not drafted:
 
 - **E1** Draft the encoding in the primitive tree format, with source clause offsets for every operation.
 - **E2** The draft enters stage 2 like any compiled candidate. Nothing is promoted on generation alone: text coverage, integrability and the probe still gate it.

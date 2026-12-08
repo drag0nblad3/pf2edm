@@ -58,28 +58,28 @@ const RAW_S23_FRACTURED_GATE_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:w6MKljfQYYaCYsFR',
       id: 's23-gate-adamant-sentinel',
       name: 'Eternal City Bulwark (Adamant Sentinel)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.adamantSentinel,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.adamantSentinel,
       spawnX: 10,
       spawnY: 7,
-      role: 'Huge Construct Tank · Gate Anchor',
+      // Role: 'Huge Construct Tank · Gate Anchor'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:oLfyxHNz8IX06ZcU',
       id: 's23-gate-bythos-1',
       name: 'Temporal Warden (Bythos)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
       spawnX: 5,
       spawnY: 11,
-      role: 'Large Aeon Skirmisher · West Arch',
+      // Role: 'Large Aeon Skirmisher · West Arch'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:oLfyxHNz8IX06ZcU',
       id: 's23-gate-bythos-2',
       name: 'Temporal Arbiter (Bythos)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
       spawnX: 16,
       spawnY: 11,
-      role: 'Large Aeon Skirmisher · East Arch',
+      // Role: 'Large Aeon Skirmisher · East Arch'
     }),
   ],
   flagEffects: [
@@ -129,55 +129,55 @@ const RAW_S23_AXIOM_TRIBUNAL_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:2P9Kz3QD0tg6Tled',
       id: 's23-tribunal-okenevem-1',
       name: 'Faultline Archon-Bailiff (Okenevem)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.okenevemArchon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.okenevemArchon,
       spawnX: 8,
       spawnY: 9,
-      role: 'Large Celestial Bruiser · West Dais',
+      // Role: 'Large Celestial Bruiser · West Dais'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:2P9Kz3QD0tg6Tled',
       id: 's23-tribunal-okenevem-2',
       name: 'Faultline Archon-Marshal (Okenevem)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.okenevemArchon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.okenevemArchon,
       spawnX: 20,
       spawnY: 9,
-      role: 'Large Celestial Bruiser · East Dais',
+      // Role: 'Large Celestial Bruiser · East Dais'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:z9jEyLrsoBMmh9qg',
       id: 's23-tribunal-morrigna-1',
       name: 'Ley-Audit Psychopomp (Morrigna)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
       spawnX: 12,
       spawnY: 13,
-      role: 'Monitor Controller · Center-West',
+      // Role: 'Monitor Controller · Center-West'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:z9jEyLrsoBMmh9qg',
       id: 's23-tribunal-morrigna-2',
       name: 'Edict Psychopomp (Morrigna)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.morrignaPsychopomp,
       spawnX: 17,
       spawnY: 13,
-      role: 'Monitor Controller · Center-East',
+      // Role: 'Monitor Controller · Center-East'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:H8Xq9hZP5bEEI3Hf',
       id: 's23-tribunal-tabellia-1',
       name: 'Tribunal Courier-Angel (Tabellia)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
       spawnX: 7,
       spawnY: 15,
-      role: 'Celestial Flanker · West Colonnade',
+      // Role: 'Celestial Flanker · West Colonnade'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:H8Xq9hZP5bEEI3Hf',
       id: 's23-tribunal-tabellia-2',
       name: 'Tribunal Herald-Angel (Tabellia)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
       spawnX: 22,
       spawnY: 15,
-      role: 'Celestial Flanker · East Colonnade',
+      // Role: 'Celestial Flanker · East Colonnade'
     }),
   ],
   flagEffects: [
@@ -226,28 +226,28 @@ const RAW_S23_PROTEAN_RIFT_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core:z1TEwL0plpK4l2uf',
       id: 's23-rift-keketar-1',
       name: 'Chorus-Lord of Fractured Law (Keketar)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.keketarProtean,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.keketarProtean,
       spawnX: 8,
       spawnY: 10,
-      role: 'Large Protean Spellcaster · West Rift',
+      // Role: 'Large Protean Spellcaster · West Rift'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:z1TEwL0plpK4l2uf',
       id: 's23-rift-keketar-2',
       name: 'Entropy Weaver (Keketar)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.keketarProtean,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.keketarProtean,
       spawnX: 19,
       spawnY: 10,
-      role: 'Large Protean Spellcaster · East Rift',
+      // Role: 'Large Protean Spellcaster · East Rift'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:oLfyxHNz8IX06ZcU',
       id: 's23-rift-bythos',
       name: 'Desynchronized Aeon (Bythos)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
       spawnX: 14,
       spawnY: 7,
-      role: 'Large Aeon Anchor-Breaker · Center',
+      // Role: 'Large Aeon Anchor-Breaker · Center'
     }),
   ],
   flagEffects: [
@@ -298,28 +298,28 @@ const RAW_S23_AXIS_CLIMAX_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-npc-core:rxBaSTbWJflJPfz5',
       id: 's23-climax-rift-architect',
       name: 'Rift-Architect Orlann (Tempest Incarnate)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.tempestIncarnate,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tempestIncarnate,
       spawnX: 17,
       spawnY: 7,
-      role: 'Cabal Storm-Mage Boss · Conjunction Controller',
+      // Role: 'Cabal Storm-Mage Boss · Conjunction Controller'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:KdW5UeZSqeTZZlo5',
       id: 's23-climax-aolaz-engine',
       name: 'Hijacked Axiom Colossus (Aolaz)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.aolazColossus,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.aolazColossus,
       spawnX: 15,
       spawnY: 11,
-      role: 'Gargantuan Construct Engine · Ley-Line Shield',
+      // Role: 'Gargantuan Construct Engine · Ley-Line Shield'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:oLfyxHNz8IX06ZcU',
       id: 's23-climax-bythos-guard',
       name: 'Conjunction Temporal Guard (Bythos)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
       spawnX: 22,
       spawnY: 12,
-      role: 'Large Aeon Escort · East Conduit',
+      // Role: 'Large Aeon Escort · East Conduit'
     }),
   ],
   flagEffects: [
