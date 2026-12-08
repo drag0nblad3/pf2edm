@@ -264,7 +264,8 @@ for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Ru
 }
 
 import {ownedAttackTargetOffGuard} from '../src/lib/rules/imports/runtimeModifiers';
-import {defaultOwnedRuleDisposition,defaultOwnedSourceIssues} from '../src/lib/rules/imports/ownedRuleAdmission';
+import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
+import {defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
 import {attackEphemeralScope,hasLinkedSurpriseAttack,translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts,type AttackEphemeralContext} from '../src/lib/rules/imports/ownedEphemeral';
 const surpriseId='class-features:w6rMqmGzhUahdnA7',soloId='feats:0Rr1uS9pmYa5j9f9';
 assert.deepEqual(defaultOwnedRuleDisposition(surpriseId),[]);
@@ -295,3 +296,11 @@ assert.equal(attackEphemeralScope(first.id,later.id,conditionSet,{...ctx,initiat
 const unsupported=translateEphemeralOffGuard({key:'EphemeralEffect',uuid:'Compendium.pf2e.conditionitems.Item.Off-Guard',selectors:['strike-attack-roll'],predicate:['target:condition:frightened']},allEphemeralOptions(),allEphemeralNumericFacts());
 assert.ok('code' in unsupported);
 console.log('Default-on target-local Off-Guard: exact published roots, initiative order, first-turn guard, denied-source interaction, unknown facts and whole-root rejection passed');
+
+const nativeAttacker={...first,side:'pc',className:'Rogue',x:1,y:1,zFt:0,conditions:[],weapons:[]} as unknown as Combatant;
+const nativeTarget={...later,side:'enemy',level:1,x:2,y:1,zFt:0,conditions:[],weapons:[]} as unknown as Combatant;
+assert.equal(isOffGuardAgainst(nativeTarget,nativeAttacker,[nativeAttacker,nativeTarget]).offGuard,true);
+const wrongOrder=[nativeTarget,nativeAttacker];
+assert.equal(isOffGuardAgainst(nativeTarget,nativeAttacker,wrongOrder).offGuard,false);
+const nativeWrong={...nativeAttacker,feats:[{...nativeAttacker.feats![0],publishedFeatSourceId:'feats:wrong'}]};
+assert.equal(isOffGuardAgainst(nativeTarget,nativeWrong,[nativeWrong,nativeTarget]).offGuard,false);
