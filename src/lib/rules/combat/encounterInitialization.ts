@@ -358,8 +358,9 @@ export function initializeEncounterWithExploration(
       daily: pc.daily ? { ...pc.daily } : undefined,
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>{
         const edge=findClassFeatureEdge(pc.className,name);
-        const feature=classifyImportedFeat(name,'Feature',edge&&edge.level<=pc.level?edge.level:1);
-        return edge&&edge.level<=pc.level?linkAuthoredClassFeature(pc.className,feature):feature;
+        const acquired=edge&&edge.level<=pc.level;
+        const feature=classifyImportedFeat(name,'Feature',acquired?edge.level:1);
+        return acquired?linkAuthoredClassFeature(pc.className,feature):feature;
       })],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
       formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,
