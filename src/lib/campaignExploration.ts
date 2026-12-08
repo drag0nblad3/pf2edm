@@ -4,7 +4,7 @@ import {explorationSkillModifier} from './rules/exploration/untrainedImprovisati
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
-import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
+import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
 export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
@@ -97,4 +97,24 @@ export function commitHotspotResult(scene: ExplorationScene, results: Record<str
   const next = {...results,[hotspot.id]:result};
   if (hotspot.exclusiveGroup) for (const other of scene.hotspots) if (other.id !== hotspot.id && other.exclusiveGroup === hotspot.exclusiveGroup && !next[other.id]) next[other.id] = APPROACH_UNAVAILABLE;
   return next;
+}
+
+/** Puzzle bypasses are ordinary authored skill checks, not a separate dice
+ * engine. Keep the authored DC and one-attempt policy in the puzzle owner. */
+export function puzzleBypassHotspot(puzzle:OptionalPuzzle):ExplorationHotspot|undefined{
+ if(!puzzle.bypassSkill||!validDc(puzzle.bypassDc))return undefined;
+ return {id:puzzle.id,label:puzzle.title,description:puzzle.prompt,skill:puzzle.bypassSkill,dc:puzzle.bypassDc,
+  outcomes:{success:puzzle.solveNarration,failure:puzzle.failNarration}};
+}
+export function puzzleBypassChoices(puzzle:OptionalPuzzle,party:CharacterSheet[]){
+ const hotspot=puzzleBypassHotspot(puzzle);
+ return hotspot?{rolled:resolveExplorationCheck(hotspot,party,'auto'),fixed:resolveExplorationAssurance(hotspot,party,'auto')}:{};
+}
+export function resolvePuzzleBypass(puzzle:OptionalPuzzle,party:CharacterSheet[],roll:DieRoller,useAssurance=false){
+ const hotspot=puzzleBypassHotspot(puzzle);
+ if(!hotspot)return undefined;
+ const chosen=useAssurance?resolveExplorationAssurance(hotspot,party,'auto'):resolveExplorationCheck(hotspot,party,'auto');
+ if(!chosen)return undefined;
+ const result=resolveExplorationAttempt(hotspot,chosen,roll,'fixedTotal' in chosen?chosen.fixedTotal as number:undefined);
+ return result?.check?{actor:chosen.actor,check:result.check}:undefined;
 }
