@@ -4,6 +4,7 @@ import type { CharacterSheet, CompanionKind } from '../types/pf2e';
 import { resolveRequestedTokenAsset } from '../data/tokenAssets';
 import { compressUploadedPortraitFile, getCharacterInitials } from '../lib/portraitRenderer';
 import { formatMod } from '../lib/pf2eRules';
+import { CompanionSheetFields } from './RosterCharacterFacts';
 import {
   ANIMAL_COMPANION_PRESETS,
   EIDOLON_PRESETS,
@@ -182,6 +183,7 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                 </div>
               </div>
 
+              <CompanionSheetFields companion={comp}/>
               {comp.weapons.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {comp.weapons.map((w) => (

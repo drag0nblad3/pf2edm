@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "d2129c30347f075c9e99c63e967f90a9b9885f98",
+  "sourceCommit": "562f9653d0670e8831b87cc3e202d6ca1de2f4a9",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
     "activeRuleCount": 10274,
     "ignoredRuleCount": 0,
     "byStatus": {
-      "admissible": 54,
-      "blocked": 4597
+      "admissible": 58,
+      "blocked": 4593
     },
     "byHandler": [
       {
@@ -36,20 +36,20 @@
         "registered": true,
         "occurrences": 1342,
         "roots": 782,
-        "admissibleOccurrences": 2,
-        "admissibleRoots": 2,
+        "admissibleOccurrences": 5,
+        "admissibleRoots": 5,
         "lowLevelRoots": 545,
-        "soleBlockingRoots": 211
+        "soleBlockingRoots": 212
       },
       {
         "key": "FlatModifier",
         "registered": true,
         "occurrences": 1812,
         "roots": 1580,
-        "admissibleOccurrences": 29,
-        "admissibleRoots": 29,
+        "admissibleOccurrences": 31,
+        "admissibleRoots": 31,
         "lowLevelRoots": 653,
-        "soleBlockingRoots": 189
+        "soleBlockingRoots": 188
       },
       {
         "key": "Note",
@@ -212,6 +212,16 @@
         "soleBlockingRoots": 6
       },
       {
+        "key": "Weakness",
+        "registered": true,
+        "occurrences": 20,
+        "roots": 18,
+        "admissibleOccurrences": 1,
+        "admissibleRoots": 1,
+        "lowLevelRoots": 11,
+        "soleBlockingRoots": 3
+      },
+      {
         "key": "RollTwice",
         "registered": false,
         "occurrences": 7,
@@ -259,16 +269,6 @@
         "admissibleOccurrences": 4,
         "admissibleRoots": 4,
         "lowLevelRoots": 16,
-        "soleBlockingRoots": 2
-      },
-      {
-        "key": "Weakness",
-        "registered": true,
-        "occurrences": 20,
-        "roots": 18,
-        "admissibleOccurrences": 1,
-        "admissibleRoots": 1,
-        "lowLevelRoots": 11,
         "soleBlockingRoots": 2
       },
       {
@@ -380,9 +380,9 @@
       {
         "key": "ActiveEffectLike",
         "code": "unbound-actor-value",
-        "rootCount": 707,
-        "soleRootCount": 211,
-        "lowLevelRootCount": 531
+        "rootCount": 703,
+        "soleRootCount": 212,
+        "lowLevelRootCount": 530
       },
       {
         "key": "GrantItem",
@@ -462,17 +462,17 @@
         "lowLevelRootCount": 61
       },
       {
-        "key": "FlatModifier",
-        "code": "unbound-base-statistic",
-        "rootCount": 115,
-        "soleRootCount": 23,
-        "lowLevelRootCount": 69
-      },
-      {
         "key": "Strike",
         "code": "unsupported-element",
         "rootCount": 75,
         "soleRootCount": 23,
+        "lowLevelRootCount": 67
+      },
+      {
+        "key": "FlatModifier",
+        "code": "unbound-base-statistic",
+        "rootCount": 107,
+        "soleRootCount": 22,
         "lowLevelRootCount": 67
       },
       {
@@ -574,6 +574,13 @@
         "lowLevelRootCount": 6
       },
       {
+        "key": "Weakness",
+        "code": "unsupported-defense-shape",
+        "rootCount": 14,
+        "soleRootCount": 3,
+        "lowLevelRootCount": 10
+      },
+      {
         "key": "MultipleAttackPenalty",
         "code": "unsupported-element",
         "rootCount": 4,
@@ -607,13 +614,6 @@
         "rootCount": 15,
         "soleRootCount": 2,
         "lowLevelRootCount": 11
-      },
-      {
-        "key": "Weakness",
-        "code": "unsupported-defense-shape",
-        "rootCount": 14,
-        "soleRootCount": 2,
-        "lowLevelRootCount": 10
       },
       {
         "key": "SpecialStatistic",
@@ -58412,8 +58412,8 @@
       "verificationFreshness": "stale",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
-        "direct": "c526fc1a58465e9b5d1997b8503b4d39489d752866288a9caf0af10cde1de376",
-        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
+        "direct": "c1d68b21d5307d45536be0c9b24856b3a12434182accfc7599fc5a14d64da247",
+        "shared": "5711bd5f454000ff6fcf117b84cb8c4067f5c73488304a556a30dce000628b1d",
         "day": "2026-12-08",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
@@ -64952,8 +64952,8 @@
       "verificationFreshness": "stale",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
-        "direct": "fb45c4f844ba803356ed4cb159d11dfead89278cded1d2d7e2bab0c04bc27ced",
-        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
+        "direct": "b8f399e80b123711386377bd84821bac3796046b14097ee7d4408d0e1dd2df19",
+        "shared": "5711bd5f454000ff6fcf117b84cb8c4067f5c73488304a556a30dce000628b1d",
         "day": "2026-12-08",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
@@ -77529,8 +77529,8 @@
       "verificationFreshness": "stale",
       "assessment": {
         "source": "6d6499dbf4a418b60b2040683d9ecefe978ff4a0ff8332984f0cc8ea768e33e1",
-        "direct": "86c9bd1cc80d2f2f6bf8d972d6945a902a78c4bf9d00ddc505b453d5d5e3e0ec",
-        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
+        "direct": "578e41ca11264217b2d29f3ea1dee506819b4e9bcc08e3b7861ff75767a4238b",
+        "shared": "5711bd5f454000ff6fcf117b84cb8c4067f5c73488304a556a30dce000628b1d",
         "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -89064,9 +89064,9 @@
       "verificationFreshness": "stale",
       "assessment": {
         "source": "043f9fcf15dca30a13734a181517f1a258c311071fd83ecfb3187aa553222a31",
-        "direct": "1376eefa3ab8d0718bdbc1a2442910cd39e42cb2a9d085883611ad37d9b3ece3",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "30b4e470d3abd312e9e3ac4c6232f544d667ce4e70ee2bcbce43f5a8dd8bdf31",
+        "shared": "5711bd5f454000ff6fcf117b84cb8c4067f5c73488304a556a30dce000628b1d",
+        "day": "2026-12-08",
         "outcome": "failed",
         "checks": [
           "catalog-exact-archive-identity",
@@ -165645,7 +165645,7 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "6cc4679a5784d3c44f8a67c50e201d959c2aaf42b48ac9251317ef0d0f6f1eda",
+    "sharedFingerprint": "7ea2eba2c1ce11b6d491f142badae5a9c612c3aff1ee7bfa5391b6d3bbd699ba",
     "counts": {
       "never": 969,
       "stale": 3640
