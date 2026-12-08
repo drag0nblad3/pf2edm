@@ -47,3 +47,31 @@ assert.equal(isOffGuardAgainst(target,highAttacker,[highAttacker,target]).offGua
 const explicit={...target,conditions:[{name:'Off-Guard'}]} as Combatant;
 assert.equal(isOffGuardAgainst(explicit,attacker,[attacker,explicit]).offGuard,true);
 console.log('Native actor protection composes with linked EphemeralEffect and explicit off-guard');
+
+import {compileVitalityRoot,translateVitalityRule} from '../src/lib/rules/imports/ownedVitalityTranslation';
+const vitalityRecord=(id:string)=>(inventory.records as unknown as SourceRecord[]).find(r=>r.id===id)!;
+const tough=vitalityRecord('feats:AmP0qu7c5dlBSath');
+const timeless=vitalityRecord('feats:cSI344GrI2K2XMae');
+const vitalityCandidate=compileVitalityRoot(tough,inventory.revision,'a',4);
+assert.deepEqual(vitalityCandidate.issues,[]);
+assert.equal(vitalityCandidate.elements.length,2);
+const hpContext:RuleContext={...context,roll:{id:'hp',kind:'other',selector:'maximum-hp',subjectId:'a'}};
+const recoveryContext:RuleContext={...context,roll:{id:'recovery',kind:'other',selector:'recovery-dc-base',subjectId:'a'}};
+const hpElements=vitalityCandidate.elements.filter(e=>e.type==='FlatModifier');
+const recoveryElements=vitalityCandidate.elements.filter(e=>e.type==='ActiveEffectLike');
+assert.equal(reg.collect(hpElements,hpContext).modifiers[0]?.value,4);
+assert.equal(reg.collect([...hpElements,...hpElements],hpContext).modifiers.length,1);
+assert.equal(reg.collect(recoveryElements,recoveryContext).actorValues[0]?.value,1);
+assert.equal(reg.collect(recoveryElements,hpContext).actorValues.length,0);
+assert.equal(reg.collect(recoveryElements,{...recoveryContext,targetIds:['b']}).actorValues.length,0);
+assert.equal(reg.collect([{...recoveryElements[0],data:{...recoveryElements[0].data,value:-1}}],recoveryContext).actorValues.length,0);
+const second=compileVitalityRoot(timeless,inventory.revision,'a',20);
+assert.deepEqual(second.issues,[]);
+assert.equal(reg.collect(second.elements,recoveryContext).actorValues[0]?.value,1);
+assert.equal(compileVitalityRoot(timeless,inventory.revision,'a',19).elements.length,0);
+assert.equal(compileVitalityRoot({...tough,system:{...tough.system,rules:[...tough.system.rules,{key:'GrantItem',uuid:'unknown'}]}},inventory.revision,'a',4).elements.length,0);
+assert.equal(translateVitalityRule({...tough.system.rules[0],value:'@actor.level+1'},4),undefined);
+assert.equal(translateVitalityRule({...tough.system.rules[1],predicate:['feat:toughness']},4),undefined);
+// No premature promotion: acquisition and native HP/recovery consumers are not yet migrated.
+assert.ok(defaultOwnedRuleDisposition(tough.id)?.length);
+console.log('Vitality root candidates: actual Toughness and Timelessness, bounded actor-level HP and recovery subtraction, whole-root rejection and no premature admission passed');
