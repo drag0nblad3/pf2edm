@@ -1,5 +1,12 @@
 {
   "schemaVersion": 1,
   "about": "Integrability decisions that override scripts/integrability-scan.mjs. decision: not-integrable (confirmed), remove (drop from campaign content), alternative (replace with an automatable version; set replacement and note), integrable (scan false positive; note why), proposed-alternative (worker draft awaiting a human decision; does not change the scan tier).",
-  "decisions": []
+  "decisions": [
+    {
+      "id": "actions:QyzlsLrqM0EEwd7j",
+      "decision": "alternative",
+      "note": "PF2EDM campaign policy: use existing authored task availability and downtime budgets; a source-owned trained-action permission allows a rank-zero attempt, but the published table has no untrained column. Keep actual rank and check modifier; use the trained earnings column as the lowest payout tier. No fixed proficiency result at rank zero. This is a game-specific extension, not a claim of published RAW.",
+      "replacement": "Earn Income: permitted untrained Crafting, Performance and known Lore checks use the lowest published earnings tier; actual proficiency, check modifier, degree, task level, days and job-ending rules remain independent."
+    }
+  ]
 }
