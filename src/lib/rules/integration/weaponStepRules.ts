@@ -1,34 +1,12 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
-import type {Predicate,RuleContext} from '../core/contracts';
-import {matchesPredicate} from '../core/predicates';
+import type {RuleContext} from '../core/contracts';
 import type {WeaponDiceOverride} from '../resolution/weaponDamage';
-import {GRASPING_REACH_SOURCE} from './equipmentModeDefinitions';
+import {GRASPING_REACH_SOURCE,TITAN_SLINGER_SOURCE,collectWeaponAdjustmentRows,type OwnedWeaponAdjustment} from './equipmentModeDefinitions';
 import {ownsAncestryModeSource,graspingReachActive} from './ancestryEquipmentModes';
 
-export const TITAN_SLINGER_SOURCE='feats:50CRpoP5XS1MVbu8';
+export {TITAN_SLINGER_SOURCE} from './equipmentModeDefinitions';
 type Owner=Parameters<typeof ownsAncestryModeSource>[0];
 type Weapon=Partial<Pick<WeaponAttack,'group'|'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'>>;
-interface WeaponAdjustment {
- dieStep?:'upgrade'|'downgrade';
- reachFloorFeet?:number;
-}
-interface WeaponAdjustmentRule extends WeaponAdjustment {
- sourceId:string;
- ancestry:string;
- predicate:Predicate;
-}
-export type OwnedWeaponAdjustment=WeaponAdjustment&{sourceId:string};
-/** Reviewed weapon adjustments, distinct from extra damage dice and permanent
- * equipment mutations. One declaration may contribute to several consumers.
- * Only reviewed source predicates may be admitted to this inventory. */
-const rules:readonly WeaponAdjustmentRule[]=[
- {sourceId:TITAN_SLINGER_SOURCE,ancestry:'halfling',dieStep:'upgrade',predicate:{all:[
-  {fact:'weapon.group',equals:'sling'},
-  {any:['Large','Huge','Gargantuan'].map(size=>({fact:'target.size',equals:size}))}
- ]}},
- {sourceId:GRASPING_REACH_SOURCE,ancestry:'leshy',dieStep:'downgrade',reachFloorFeet:10,
-  predicate:{option:'weapon:mode:'+GRASPING_REACH_SOURCE}},
-];
 function activeWeaponModeOptions(actor:Owner,weapon:Weapon):string[]{
  // The stored option alone is not evidence of active mode eligibility.
  // Delegate to the existing authoritative grip and selected-weapon reader.
@@ -43,9 +21,7 @@ export function collectOwnedWeaponAdjustments(actor:Owner,weapon:Weapon,target?:
  const context:RuleContext={actorId:actor.id,targetIds:[],actionId:'basic:strike',
   source:{id:'basic:strike',name:'Strike',kind:'basic'},traits:{},options,
   facts:{'weapon.group':weapon.group??null,'target.size':target?.size??null}};
- return rules.filter(rule=>ownsAncestryModeSource(actor,rule.ancestry,rule.sourceId)&&matchesPredicate(rule.predicate,context))
-  .map(({sourceId,dieStep,reachFloorFeet})=>({sourceId,
-   ...(dieStep===undefined?{}:{dieStep}),...(reachFloorFeet===undefined?{}:{reachFloorFeet})}));
+ return collectWeaponAdjustmentRows(context,(sourceId,authority)=>authority.kind==='ancestry'&&ownsAncestryModeSource(actor,authority.ancestry,sourceId));
 }
 export function collectOwnedWeaponSteps(actor:Owner,target:Pick<Combatant,'size'>,weapon:Weapon):WeaponDiceOverride[]{
  return collectOwnedWeaponAdjustments(actor,weapon,target).flatMap(row=>row.dieStep?
