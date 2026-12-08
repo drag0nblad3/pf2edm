@@ -1,19 +1,16 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionDefinition,EffectDefinition,StateChange} from '../core/contracts';
+import type {ActionDefinition,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isNonemptyString} from '../core/predicates';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {AGILE_SHIELD_GRIP_SOURCE,GRASPING_REACH_SOURCE,agileShieldModeEligible,readAgileShieldMode,selectAgileShieldMode,
- ownsGraspingReach,readGraspingReachSelection,graspingReachWeaponEligible,selectGraspingReachWeapon} from './equipmentModeState';
+import {AGILE_SHIELD_GRIP_SOURCE,GRASPING_REACH_SOURCE,EQUIPMENT_MODE_EFFECT,type EquipmentModeSelection} from './equipmentModeDefinitions';
+import {agileShieldModeEligible,readAgileShieldMode,selectAgileShieldMode} from './equipmentModeState';
+import {ownsGraspingReach,readGraspingReachSelection,graspingReachWeaponEligible,selectGraspingReachWeapon} from './ancestryEquipmentModes';
 
-export const EQUIPMENT_MODE_EFFECT='equipment.mode-toggle';
-type Selection='self'|'weapon';
+type Selection=EquipmentModeSelection;
 type Value=string|null;
 type Lookup=(actionId:string)=>ActionDefinition|undefined;
-export function equipmentModeEffect(id:string,selection:Selection):EffectDefinition{
- return {id,type:EQUIPMENT_MODE_EFFECT,data:{selection}};
-}
 interface ModePolicy{
  selection:Selection;
  current:(actor:Combatant)=>Value;

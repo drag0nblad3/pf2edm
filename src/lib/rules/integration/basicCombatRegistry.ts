@@ -1,7 +1,7 @@
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP, agileGripSource } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
-import {equipmentModeEffect} from './equipmentModeEffects';
+import {equipmentModeEffect} from './equipmentModeDefinitions';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';

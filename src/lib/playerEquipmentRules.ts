@@ -13,7 +13,8 @@ export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??(
 export function isShieldAttachment(w:WeaponAttack):boolean{
  return weaponAttachedToShield(w);
 }
-export const EVERSTAND_STANCE='feat:everstand-stance';
+import {EVERSTAND_STANCE} from './rules/integration/equipmentModeDefinitions';
+export {EVERSTAND_STANCE};
 export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):boolean{
  return actor.shieldHeld===true&&actor.stanceState?.active?.id===EVERSTAND_STANCE;
 }
