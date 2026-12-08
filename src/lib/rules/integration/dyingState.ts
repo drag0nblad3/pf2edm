@@ -1,3 +1,5 @@
+import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
+import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
 import {ownsHeritageDiehard} from './ancestryAuthority';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
@@ -180,4 +182,9 @@ export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,am
  const knockedOut=next.find(c=>c.side==='pc'&&!c.masterCombatantId&&!c.defeated&&c.currentHp===0&&state.some(old=>old.id===c.id&&old.currentHp>0));
  const shifted=knockedOut?shiftKnockedOutInitiative(next,knockedOut.id,turnOwnerId):{state:next};
  return {...shifted,hpLost};
+}
+
+/** Native and compatibility rolls share this calculation; heritage owns the dying addend. */
+export function ownedRecoveryCheckDC(actor:Combatant,dying:number):number{
+ return Math.max(1,heritageRecoveryCheckDC(actor,dying,false)-ownedRecoveryDcReduction(actor));
 }

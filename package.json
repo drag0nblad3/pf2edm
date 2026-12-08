@@ -22,7 +22,7 @@
     "character-source:generate": "node scripts/build-character-source-facts.mjs",
     "character-source:check": "node scripts/build-character-source-facts.mjs --check",
     "character-source:test": "bun run character-source:check && bun tests/character-source-facts.test.ts",
-    "audit:feats": "bun scripts/owned-feat-audit.ts 6 '' docs/FEAT_AUDIT_LEVEL_6.md",
+    "audit:feats": "bun scripts/owned-feat-audit.ts 8 '' docs/FEAT_AUDIT_LEVEL_8.md",
     "census": "bun scripts/run-session-enemy-audit.mjs --campaign-census campaign-census.json",
     "offline:stubs": "node scripts/offline-test-stubs.mjs",
     "worklist": "node scripts/worklist.mjs campaign-census.json --claims"

@@ -102,6 +102,7 @@ export function createValeros(): CharacterSheet {
     specials: ['Expert Martial Weapons', 'Bravery'],
     languages: ['Common', 'Varisian'],
     equipment: ['Breastplate', 'Steel Shield', '+1 Longsword', 'Shortbow', 'Wayfinder', 'Minor Healing Potion (×2)'],
+    equipmentSourceIds: {'Breastplate': 'equipment:r0ifJfoz8aqf0mwk', 'Wayfinder': 'equipment:gbwr57aT9ou8yKWT'},
     consumables: [
       { id: 'val-pot', name: 'Minor Healing Potion', quantity: 2, usedThisSession: 0, category: 'potion', healFormula: '1d8', effectNote: 'Restores 1d8 HP (1◆ Interact).' },
     ],

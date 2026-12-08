@@ -1,3 +1,4 @@
+import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
@@ -279,11 +280,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slot: `Granted by ${grant.dedication}`,
     });
   }
-  const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
 
   // HP
   const ancHp = heritageAncestryHp(anc.name,heritage.name,anc.hp + (heritage.hpBonus ?? 0));
-  const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
+  const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + ownedMaximumHpBonus({id:'builder:hp',level:lvl,feats}));
 
   // Proficiencies scaled cleanly by level
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)

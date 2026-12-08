@@ -97,6 +97,7 @@ export function createMerisiel(): CharacterSheet {
     specials: ['Sneak Attack (1d6)', 'Thief Racket (DEX to Damage)', 'Darkvision'],
     languages: ['Common', 'Elven', 'Varisian'],
     equipment: ['Leather Armor', 'Rapier', 'Shortbow', 'Thieves’ Toolkit', 'Minor Elixir of Life', 'Wayfinder'],
+    equipmentSourceIds: {'Leather Armor': 'equipment:4tIVTg9wj56RrveA', 'Thieves’ Toolkit': 'equipment:zvLyCVD8g2PdHJAc', 'Wayfinder': 'equipment:gbwr57aT9ou8yKWT'},
     consumables: [
       { id: 'mer-elix', name: 'Minor Elixir of Life', quantity: 1, usedThisSession: 0, category: 'elixir', healFormula: '1d6', effectNote: 'Restores 1d6 HP (+1 vs diseases/poisons).' },
     ],

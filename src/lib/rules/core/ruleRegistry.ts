@@ -53,7 +53,14 @@ const degreeImprovement: RuleElementHandler = {
 const actorValue: RuleElementHandler = {
   type: 'ActiveEffectLike',
   collect(element, context) {
-    const {selector,mode,valueFrom}=element.data;
+    const {selector,mode,valueFrom,value}=element.data;
+    if(selector==='recovery-dc-base'){
+      if(Object.keys(element.data).length!==3||mode!=='subtract'||context.roll?.selector!==selector||
+         context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0||
+         typeof value!=='number'||!Number.isSafeInteger(value)||value<1||value>10)
+        return invalid(element,'Expected a bound literal recovery DC reduction');
+      return {actorValues:[{id:element.id,source:element.source,selector,mode,value}]};
+    }
     const level=context.facts['actor-level'];
     if(Object.keys(element.data).length!==3||selector!=='off-guard-protection-level'||mode!=='override'||
        valueFrom!=='actor-level'||context.roll?.selector!==selector||context.roll.subjectId!==context.actorId||

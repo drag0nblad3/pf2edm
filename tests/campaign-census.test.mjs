@@ -94,6 +94,25 @@ test('linked shield uses existing census occurrence and stays manual',()=>{
  assert.equal(unlabeled.entries[0].sourceId,'equipment:shield');
 });
 
+test('authored label identities link only an exact pinned record and stay manual',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[],spellcasters:[],weapons:[],consumables:[],equipment:['Chain Mail','Wayfinder'],
+  equipmentSourceIds:{'Chain Mail':'equipment:mail'}};
+ const archiveSources=[{id:'equipment:mail',pack:'equipment',parentId:null,name:'Chain Mail',type:'armor',publication:{license:'ORC',title:'PC'}},
+  {id:'equipment:way',pack:'equipment',parentId:null,name:'Wayfinder',type:'equipment',publication:{license:'ORC',title:'GM'}}];
+ const inputs={sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:2,characters:[pc]}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const report=buildCampaignCensus(inputs);
+ const [mail,way]=report.entries;
+ assert.equal(mail.sourceId,'equipment:mail');
+ assert.equal(mail.status,'manual');
+ assert.deepEqual(mail.blockers,['equipment-evidence-not-yet-indexed','equipment-runtime-verification-required']);
+ assert.equal(way.sourceId,null);
+ assert.equal(way.sourceReview.status,'unique-candidate');
+ const withPc=p2=>({...inputs,parties:[{session:1,level:2,characters:[{...pc,...p2}]}]});
+ assert.throws(()=>buildCampaignCensus(withPc({equipmentSourceIds:{'Chain Mail':'equipment:way'}})),/mismatch/);
+ assert.throws(()=>buildCampaignCensus(withPc({equipmentSourceIds:{'Chain Mail':'equipment:missing'}})),/mismatch/);
+ assert.throws(()=>buildCampaignCensus(withPc({equipmentSourceIds:{'Scale Mail':'equipment:mail'}})),/absent label/);
+});
+
 test('implicit progression edges use source identity, deduplicate exact labels and expose per-source blockers',()=>{
  const edge={classId:'classes:rogue',edge:'deny',id:'class-features:deny',name:'Deny Advantage',sourceName:'Deny Advantage',level:3};
  const other={...edge,edge:'other',id:'class-features:other',name:'Other Feature',sourceName:'Other Feature'};
@@ -129,6 +148,39 @@ test('placed enemy Strikes follow static native capability when supplied',()=>{
  assert.throws(()=>buildCampaignCensus({...inputs,enemyStrikes:enemyStrikes.slice(0,1)}),/Missing strike capability/);
 });
 
+test('whole enemies are greenlit by execution, not review flags',()=>{
+ const enemy={id:'e1',name:'Thug',compendiumId:'npc:thug',abilities:[],weapons:[{id:'club',name:'Club'}]};
+ const other={...enemy,id:'e2',name:'Brute'};
+ const encounter={id:'fight',enemies:[enemy,other],terrainTiles:[]};
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter}}}];
+ const requirements=[{domain:'statblock',occurrence:'base',status:'review'},{domain:'ai',occurrence:'ai',status:'review'},{domain:'persistence',occurrence:'save',status:'review'},
+  {domain:'strike',occurrence:'strike:0',name:'Club',status:'review',detail:{id:'club'}},{domain:'source-note',occurrence:'note:0',name:'Special abilities are reference-only; manual adjudication required.',status:'review'}];
+ const enemyAudit={roots:[{id:'root',requirements}],placements:encounter.enemies.map(e=>({placement:JSON.stringify([1,'fight',e.id]),rootId:'root'})),findings:[]};
+ const enemyStrikes=encounter.enemies.map(e=>({session:1,nodeId:'fight',enemyId:e.id,index:0,issues:[]}));
+ const enemyTurns=[{session:1,nodeId:'fight',enemyId:'e1',statblock:[],ai:[],persistence:[]},{session:1,nodeId:'fight',enemyId:'e2',statblock:['Statblock ac differs from archive'],ai:['AI decision ability has no native route'],persistence:[]}];
+ const inputs={sessions,parties:[],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit,revision:'rev',enemyStrikes};
+ const census=buildCampaignCensus({...inputs,enemyTurns});
+ const thug=census.entries.find(e=>e.kind==='enemy'&&e.ownerId==='e1'),brute=census.entries.find(e=>e.kind==='enemy'&&e.ownerId==='e2');
+ assert.equal(thug.status,'automated');
+ assert.deepEqual(thug.blockers,[]);
+ assert.equal(brute.status,'manual');
+ assert.deepEqual([...brute.blockers].sort(),['enemy-greenlight:ai:ai-decision-ability-has-no-native-route','enemy-greenlight:statblock:statblock-ac-differs-from-archive','whole-enemy-verification-required']);
+ // Without execution evidence the review flags still block.
+ assert.equal(buildCampaignCensus(inputs).entries.find(e=>e.kind==='enemy'&&e.ownerId==='e1').status,'manual');
+ assert.throws(()=>buildCampaignCensus({...inputs,enemyTurns:enemyTurns.slice(0,1)}),/Missing enemy turn greenlight/);
+});
+
+test('enemy abilities link to the action item of their pinned Foundry creature',async()=>{
+ const {foundryAction}=await import('../scripts/campaign-census.mjs');
+ const root={id:'pack:dog',items:[{type:'action',sourceId:'a1',name:'Pack Attack',system:{rules:[{key:'FlatModifier'}],description:{value:'<p>extra damage</p>'}}},
+  {type:'action',sourceId:'a2',name:'Grab',system:{description:{value:'<p>@UUID[Compendium.pf2e.conditionitems.Item.Grabbed]</p>'}}},
+  {type:'action',sourceId:'a3',name:'Reactive Strike',system:{description:{value:'<p>prose</p>'}}}]};
+ assert.deepEqual(foundryAction(root,'Pack Attack'),{id:'pack:dog/a1',name:'Pack Attack',readable:'rules'});
+ assert.equal(foundryAction(root,'Grab').readable,'inline-links');
+ assert.equal(foundryAction(root,'Reactive Strike (Special)').readable,'prose');
+ assert.equal(foundryAction(root,'Howl'),undefined);
+});
+
 test('census delta lists turned-on occurrences and flags any automated occurrence turned off',async()=>{
  const {censusDelta}=await import('../scripts/campaign-census-delta.mjs');
  const entry=(id,status,blockers=[])=>({id,kind:'ability',name:'Jaws',session:1,status,blockers});
@@ -161,6 +213,16 @@ test('text coverage holds partially encoded published sources at partial',async(
  for(const id of ['feats:X7s1EtZBb6m4w9u1','feats:aGpH394T1xr2ey88','feats:h11M3QrIHKLj2ezy'])assert.equal(textCoverage(get(id)).status,'uncovered',id);
  assert.deepEqual(textCoverage(get('feats:X7s1EtZBb6m4w9u1')).uncovered,['You only take half the normal damage from falling']);
  assert.equal(textCoverage(get('ancestry-features:gZvgt5n5OYO3av2V')).status,'covered');
+ // HP and recovery are separately bound native vitality domains.
+ const tough=get('feats:AmP0qu7c5dlBSath');
+ assert.equal(textCoverage(tough).status,'covered');
+ const vitality=(description,rules=tough.system.rules)=>textCoverage({...tough,system:{...tough.system,rules,description:{value:description}}});
+ assert.deepEqual(vitality(tough.system.description.value,tough.system.rules.slice(0,1)).uncovered,['You reduce the DC of recovery checks by 1.']);
+ assert.deepEqual(vitality(tough.system.description.value,tough.system.rules.slice(1)).uncovered,['Increase your maximum Hit Points by your level.']);
+ assert.equal(vitality('<p>Increase your maximum Hit Points by your level plus 2.</p>').status,'uncovered');
+ assert.equal(vitality('<p>You reduce the DC of recovery checks by 2.</p>').status,'uncovered');
+ assert.equal(vitality('<p>Increase your maximum Hit Points by your level and you gain resistance 5 to fire.</p>').status,'uncovered');
+ assert.equal(vitality('<p>You reduce the DC of recovery checks by 1.</p>',[ {...tough.system.rules[1],predicate:['unknown']} ]).status,'uncovered');
  assert.equal(textCoverage({system:{rules:[]}}).status,'source-unavailable');
 });
 
@@ -187,4 +249,19 @@ test('worklist ranks blockers by direct unlocks and marks claims',async()=>{
  assert.deepEqual(w.items.map(i=>i.slug),['spell-route-healing','integrability-needs-ruling','spell-route-condition-effect']);
  assert.equal(w.items[0].soleOccurrences,2);assert.equal(w.items[0].claimedBy,'#9');
  assert.equal(w.items[1].claimedBy,null);
+});
+
+test('foundry shape follows linked effect items and inline roll macros',async()=>{
+ const {effectIndex,foundryShape}=await import('../scripts/foundry-shape.mjs');
+ const {readSourcePacks}=await import('../scripts/audit-content-fidelity.mjs');
+ const {readFileSync}=await import('node:fs');
+ const dir=new URL('../data/pf2e-source/',import.meta.url).pathname;
+ const manifest=JSON.parse(readFileSync(dir+'manifest.json','utf8'));
+ const index=effectIndex(dir,manifest);
+ const feats=readSourcePacks(dir,manifest,['feats']);
+ const get=n=>feats.find(r=>r.name===n);
+ const ghost=foundryShape(get('Ghost Wrangler'),index);
+ assert.equal(ghost.ownRules,0);
+ assert.ok(ghost.linkedEffects.some(e=>e.name==='Effect: Ghost Wrangler'&&e.ruleKeys.length>0));
+ assert.ok(foundryShape(get('Polished Distraction'),index).inline.includes('Check'));
 });

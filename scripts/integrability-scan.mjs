@@ -159,7 +159,7 @@ export function report(data){
   const groups=[...new Set(strong.map(group))].sort();
   const n=(list,f)=>list.filter(f).length;
   const codes=Object.keys(CATEGORIES);
-  const lowPlayer=strong.filter(r=>group(r)==='Player options'&&r.level<=6);
+  const lowPlayer=strong.filter(r=>group(r)==='Player options'&&r.level<=8);
   const examples=(code,tier)=>strong.filter(r=>r.status===tier&&r.flags.some(f=>f.code===code&&f.confidence!=='suspect'||tier==='likely-not-integrable'&&f.code===code)).slice(0,6)
     .map(r=>'  - '+r.name+' ('+r.pack+'): '+String((r.flags.find(f=>f.code===code)??r.flags[0]).evidence??'').replace(/\|/g,'/').slice(0,140));
   return ['# Integrability scan','',
@@ -173,11 +173,11 @@ export function report(data){
 'Precision: keyword and trait based. The two strong tiers were sampled by hand during tuning; the likely tier is a triage queue, and suspect is a long tail. Confirm or overturn individual results in the decisions file; the scan never overrides a decision.','',
 '## By content group (strong tiers)','','| Group | not-integrable | needs-ruling | likely |','|---|---:|---:|---:|',
 ...groups.map(g=>`| ${g} | ${n(strong,r=>group(r)===g&&r.status==='not-integrable')} | ${n(strong,r=>group(r)===g&&r.status==='needs-ruling')} | ${n(strong,r=>group(r)===g&&r.status==='likely-not-integrable')} |`),'',
-`Player options up to level 6: ${n(lowPlayer,r=>r.status==='not-integrable')} not-integrable, ${n(lowPlayer,r=>r.status==='needs-ruling')} needs-ruling, ${n(lowPlayer,r=>r.status==='likely-not-integrable')} likely.`,'',
+`Player options up to level 8: ${n(lowPlayer,r=>r.status==='not-integrable')} not-integrable, ${n(lowPlayer,r=>r.status==='needs-ruling')} needs-ruling, ${n(lowPlayer,r=>r.status==='likely-not-integrable')} likely.`,'',
 '## By category','','| Category | not-integrable | needs-ruling | likely |','|---|---:|---:|---:|',
 ...codes.map(c=>`| ${CATEGORIES[c].label} (\`${c}\`) | ${n(strong,r=>r.status==='not-integrable'&&r.flags.some(f=>f.code===c&&f.confidence==='not-integrable'))} | ${n(strong,r=>r.status==='needs-ruling'&&r.flags.some(f=>f.code===c&&f.confidence==='not-integrable'))} | ${n(strong,r=>r.status==='likely-not-integrable'&&r.flags.some(f=>f.code===c))} |`),'',
 '## Examples','',...codes.flatMap(c=>{const ex=[...examples(c,'not-integrable'),...examples(c,'needs-ruling')].slice(0,6);return ex.length?['- **'+CATEGORIES[c].label+'**',...ex]:[];}),'',
-'## Workflow','','1. The campaign census marks occurrences whose source is in a strong tier with an `integrability:<tier>` blocker, so they can never count as automated.','2. Triage the campaign hits first, then player options up to level 6, then everything else.','3. Record each outcome in the decisions file: `alternative` (with a replacement design), `remove`, `not-integrable` (confirmed) or `integrable` (false positive, with a note).','4. Regenerate with `node scripts/integrability-scan.mjs`. CI checks that the committed scan is current (`--check`).',''].join('\n');
+'## Workflow','','1. The campaign census marks occurrences whose source is in a strong tier with an `integrability:<tier>` blocker, so they can never count as automated.','2. Triage the campaign hits first, then player options up to level 8, then everything else.','3. Record each outcome in the decisions file: `alternative` (with a replacement design), `remove`, `not-integrable` (confirmed) or `integrable` (false positive, with a note).','4. Regenerate with `node scripts/integrability-scan.mjs`. CI checks that the committed scan is current (`--check`).',''].join('\n');
 }
 
 if(import.meta.url===`file://${process.argv[1]}`){
