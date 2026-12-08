@@ -1,0 +1,605 @@
+{
+  "status": "draft",
+  "regions": [
+    {
+      "id": "goldenfields",
+      "name": "Goldenfields",
+      "minLevel": 1,
+      "maxLevel": 4,
+      "theme": "Farms and homesteads"
+    },
+    {
+      "id": "greenveil",
+      "name": "Greenveil Forest",
+      "minLevel": 1,
+      "maxLevel": 8,
+      "theme": "Timber, herbs, fey"
+    },
+    {
+      "id": "southern-reach",
+      "name": "Southern Reach",
+      "minLevel": 2,
+      "maxLevel": 9,
+      "theme": "Trade and roads"
+    },
+    {
+      "id": "ironridge",
+      "name": "Ironridge",
+      "minLevel": 4,
+      "maxLevel": 11,
+      "theme": "Mining and metallurgy"
+    },
+    {
+      "id": "blackwater",
+      "name": "Blackwater Fen",
+      "minLevel": 5,
+      "maxLevel": 13,
+      "theme": "Alchemy and lost villages"
+    },
+    {
+      "id": "empire-ruins",
+      "name": "Old Empire Ruins",
+      "minLevel": 7,
+      "maxLevel": 17,
+      "theme": "Artifacts and infrastructure"
+    },
+    {
+      "id": "frostspine",
+      "name": "Frostspine Mountains",
+      "minLevel": 10,
+      "maxLevel": 18,
+      "theme": "Rare metals and clans"
+    },
+    {
+      "id": "shattered-wastes",
+      "name": "Shattered Wastes",
+      "minLevel": 14,
+      "maxLevel": 20,
+      "theme": "Planar resources"
+    }
+  ],
+  "sites": [
+    {
+      "id": "fort-wayfarer",
+      "name": "Fort Wayfarer",
+      "regionId": "goldenfields",
+      "level": 1,
+      "kind": "settlement",
+      "initialDiscovery": "known",
+      "weeklyYield": {},
+      "challenge": "Reclaim abandoned fort"
+    },
+    {
+      "id": "millbrook-homestead",
+      "name": "Millbrook Homestead",
+      "regionId": "goldenfields",
+      "level": 1,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "provisions": 6
+      },
+      "challenge": "Vermin and irrigation"
+    },
+    {
+      "id": "old-kings-quarry",
+      "name": "Old King's Quarry",
+      "regionId": "goldenfields",
+      "level": 2,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "materials": 3
+      },
+      "challenge": "Kobold occupation or agreement"
+    },
+    {
+      "id": "greenveil-logging",
+      "name": "Greenveil Logging Camp",
+      "regionId": "greenveil",
+      "level": 3,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {
+        "materials": 4
+      },
+      "challenge": "Territorial dispute"
+    },
+    {
+      "id": "rootwatch",
+      "name": "Rootwatch",
+      "regionId": "greenveil",
+      "level": 3,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Forest diplomacy"
+    },
+    {
+      "id": "silverfin-lake",
+      "name": "Silverfin Lake",
+      "regionId": "goldenfields",
+      "level": 4,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {
+        "provisions": 4
+      },
+      "challenge": "Aquatic predators"
+    },
+    {
+      "id": "ravine-bridge",
+      "name": "Ravine Bridge",
+      "regionId": "southern-reach",
+      "level": 1,
+      "kind": "travel",
+      "initialDiscovery": "known",
+      "weeklyYield": {},
+      "challenge": "Damaged bridge"
+    },
+    {
+      "id": "briar-hideout",
+      "name": "Black Briar Hideout",
+      "regionId": "southern-reach",
+      "level": 2,
+      "kind": "lair",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Raiders and prisoners"
+    },
+    {
+      "id": "caravan-crossing",
+      "name": "Caravan Crossing",
+      "regionId": "southern-reach",
+      "level": 2,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Missing caravan"
+    },
+    {
+      "id": "red-banner-camp",
+      "name": "Red Banner Camp",
+      "regionId": "southern-reach",
+      "level": 3,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Rival expedition"
+    },
+    {
+      "id": "southgate",
+      "name": "Southgate",
+      "regionId": "southern-reach",
+      "level": 4,
+      "kind": "settlement",
+      "initialDiscovery": "known",
+      "weeklyYield": {},
+      "challenge": "Charter and customs"
+    },
+    {
+      "id": "crosswater",
+      "name": "Crosswater",
+      "regionId": "southern-reach",
+      "level": 4,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Trade junction"
+    },
+    {
+      "id": "poisoned-spring",
+      "name": "Poisoned Spring",
+      "regionId": "greenveil",
+      "level": 2,
+      "kind": "hazard",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Investigate water contamination"
+    },
+    {
+      "id": "desecrated-shrine",
+      "name": "Desecrated Shrine",
+      "regionId": "goldenfields",
+      "level": 3,
+      "kind": "ruin",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Restore shrine"
+    },
+    {
+      "id": "broken-pick-mine",
+      "name": "Broken Pick Mine",
+      "regionId": "ironridge",
+      "level": 5,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 3
+      },
+      "challenge": "Competing claims, predators and instability"
+    },
+    {
+      "id": "ironhold",
+      "name": "Ironhold",
+      "regionId": "ironridge",
+      "level": 5,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Consortium"
+    },
+    {
+      "id": "witchreed-marsh",
+      "name": "Witchreed Marsh",
+      "regionId": "blackwater",
+      "level": 7,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Rare reagents and toxic hazards"
+    },
+    {
+      "id": "ironroot-deep",
+      "name": "Ironroot Deep Mine",
+      "regionId": "ironridge",
+      "level": 9,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {
+        "industry": 5
+      },
+      "challenge": "Underground claims"
+    },
+    {
+      "id": "imperial-aqueduct",
+      "name": "Imperial Aqueduct",
+      "regionId": "empire-ruins",
+      "level": 11,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Ancient guardians"
+    },
+    {
+      "id": "frostspine-pass",
+      "name": "Frostspine Pass",
+      "regionId": "frostspine",
+      "level": 13,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Giants and weather"
+    },
+    {
+      "id": "starfall-crater",
+      "name": "Starfall Crater",
+      "regionId": "shattered-wastes",
+      "level": 16,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Extraplanar inhabitants"
+    },
+    {
+      "id": "aetherwell",
+      "name": "Aetherwell",
+      "regionId": "shattered-wastes",
+      "level": 18,
+      "kind": "resource",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Planar instability"
+    }
+  ],
+  "edges": [
+    {
+      "id": "fort-wayfarer--millbrook-homestead",
+      "from": "fort-wayfarer",
+      "to": "millbrook-homestead",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "fort-wayfarer--ravine-bridge",
+      "from": "fort-wayfarer",
+      "to": "ravine-bridge",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "ravine-bridge--caravan-crossing",
+      "from": "ravine-bridge",
+      "to": "caravan-crossing",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "caravan-crossing--briar-hideout",
+      "from": "caravan-crossing",
+      "to": "briar-hideout",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "caravan-crossing--red-banner-camp",
+      "from": "caravan-crossing",
+      "to": "red-banner-camp",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "caravan-crossing--southgate",
+      "from": "caravan-crossing",
+      "to": "southgate",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "caravan-crossing--crosswater",
+      "from": "caravan-crossing",
+      "to": "crosswater",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "millbrook-homestead--old-kings-quarry",
+      "from": "millbrook-homestead",
+      "to": "old-kings-quarry",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "millbrook-homestead--silverfin-lake",
+      "from": "millbrook-homestead",
+      "to": "silverfin-lake",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "millbrook-homestead--desecrated-shrine",
+      "from": "millbrook-homestead",
+      "to": "desecrated-shrine",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "fort-wayfarer--poisoned-spring",
+      "from": "fort-wayfarer",
+      "to": "poisoned-spring",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "poisoned-spring--greenveil-logging",
+      "from": "poisoned-spring",
+      "to": "greenveil-logging",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "greenveil-logging--rootwatch",
+      "from": "greenveil-logging",
+      "to": "rootwatch",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "rootwatch--old-kings-quarry",
+      "from": "rootwatch",
+      "to": "old-kings-quarry",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater--broken-pick-mine",
+      "from": "crosswater",
+      "to": "broken-pick-mine",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "rootwatch--broken-pick-mine",
+      "from": "rootwatch",
+      "to": "broken-pick-mine",
+      "days": 3,
+      "bidirectional": true
+    },
+    {
+      "id": "broken-pick-mine--ironhold",
+      "from": "broken-pick-mine",
+      "to": "ironhold",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "broken-pick-mine--ironroot-deep",
+      "from": "broken-pick-mine",
+      "to": "ironroot-deep",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "southgate--witchreed-marsh",
+      "from": "southgate",
+      "to": "witchreed-marsh",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "silverfin-lake--witchreed-marsh",
+      "from": "silverfin-lake",
+      "to": "witchreed-marsh",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater--imperial-aqueduct",
+      "from": "crosswater",
+      "to": "imperial-aqueduct",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "ironhold--frostspine-pass",
+      "from": "ironhold",
+      "to": "frostspine-pass",
+      "days": 3,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-aqueduct--starfall-crater",
+      "from": "imperial-aqueduct",
+      "to": "starfall-crater",
+      "days": 3,
+      "bidirectional": true
+    },
+    {
+      "id": "starfall-crater--aetherwell",
+      "from": "starfall-crater",
+      "to": "aetherwell",
+      "days": 2,
+      "bidirectional": true
+    }
+  ],
+  "factions": [
+    {
+      "id": "ironhold-consortium",
+      "name": "Ironhold Consortium",
+      "homeLocationId": "ironhold",
+      "goal": "Mining rights and profit",
+      "initialRelationship": "neutral"
+    },
+    {
+      "id": "crosswater-free-company",
+      "name": "Crosswater Free Company",
+      "homeLocationId": "crosswater",
+      "goal": "Safe trade and neutrality",
+      "initialRelationship": "neutral"
+    },
+    {
+      "id": "rootwatch-circle",
+      "name": "Rootwatch Circle",
+      "homeLocationId": "rootwatch",
+      "goal": "Sustainable harvesting and preservation",
+      "initialRelationship": "neutral"
+    },
+    {
+      "id": "southgate-authority",
+      "name": "Southgate Authority",
+      "homeLocationId": "southgate",
+      "goal": "Law, taxation and political control",
+      "initialRelationship": "neutral"
+    },
+    {
+      "id": "red-banner-company",
+      "name": "Red Banner Company",
+      "homeLocationId": "red-banner-camp",
+      "goal": "Contracts, territory and defense",
+      "initialRelationship": "neutral"
+    },
+    {
+      "id": "frostspine-clans",
+      "name": "Frostspine Clans",
+      "homeLocationId": "frostspine-pass",
+      "goal": "Sovereignty and ancestral territory",
+      "initialRelationship": "neutral"
+    }
+  ],
+  "threats": [
+    {
+      "id": "black-briar-raiders",
+      "name": "Black Briar Raiders",
+      "minLevel": 1,
+      "maxLevel": 5,
+      "siteIds": [
+        "caravan-crossing",
+        "millbrook-homestead"
+      ],
+      "escalation": "Road raids disrupt trade",
+      "resolution": "Defeat, disband or negotiate",
+      "initialState": "dormant",
+      "maxPressure": 6
+    },
+    {
+      "id": "greenveil-blight",
+      "name": "Greenveil Blight",
+      "minLevel": 3,
+      "maxLevel": 8,
+      "siteIds": [
+        "poisoned-spring",
+        "greenveil-logging"
+      ],
+      "escalation": "Blight disrupts production",
+      "resolution": "Trace and cleanse source",
+      "initialState": "dormant",
+      "maxPressure": 6
+    },
+    {
+      "id": "drowned-court",
+      "name": "Drowned Court",
+      "minLevel": 6,
+      "maxLevel": 11,
+      "siteIds": [
+        "witchreed-marsh"
+      ],
+      "escalation": "Undead expand",
+      "resolution": "Break source or settle unrest",
+      "initialState": "dormant",
+      "maxPressure": 6
+    },
+    {
+      "id": "ironridge-below",
+      "name": "Ironridge Below",
+      "minLevel": 8,
+      "maxLevel": 13,
+      "siteIds": [
+        "ironroot-deep"
+      ],
+      "escalation": "Incursions interrupt mining",
+      "resolution": "Negotiate or defend",
+      "initialState": "dormant",
+      "maxPressure": 6
+    },
+    {
+      "id": "frostspine-warbands",
+      "name": "Frostspine Warbands",
+      "minLevel": 10,
+      "maxLevel": 15,
+      "siteIds": [
+        "frostspine-pass"
+      ],
+      "escalation": "Contest mountain access",
+      "resolution": "Treaty or combat",
+      "initialState": "dormant",
+      "maxPressure": 6
+    },
+    {
+      "id": "brass-regent",
+      "name": "The Brass Regent",
+      "minLevel": 12,
+      "maxLevel": 17,
+      "siteIds": [
+        "imperial-aqueduct"
+      ],
+      "escalation": "Constructs awaken",
+      "resolution": "Defeat or redirect",
+      "initialState": "dormant",
+      "maxPressure": 6
+    },
+    {
+      "id": "hollow-star",
+      "name": "The Hollow Star",
+      "minLevel": 16,
+      "maxLevel": 20,
+      "siteIds": [
+        "aetherwell",
+        "starfall-crater"
+      ],
+      "escalation": "Planar instability",
+      "resolution": "Contain or close rifts",
+      "initialState": "dormant",
+      "maxPressure": 6
+    }
+  ]
+}

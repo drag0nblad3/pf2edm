@@ -1,0 +1,896 @@
+{
+  "status": "draft",
+  "resourceKeys": [
+    "provisions",
+    "materials",
+    "industry",
+    "treasury"
+  ],
+  "initialStock": {
+    "provisions": 12,
+    "materials": 10,
+    "industry": 2,
+    "treasury": 8
+  },
+  "weeklyUpkeep": {
+    "provisions": 3,
+    "treasury": 1
+  },
+  "initialCrews": 1,
+  "initialPopulationBand": "founding",
+  "careerRanks": [
+    "established",
+    "experienced",
+    "master"
+  ],
+  "specialists": [
+    {
+      "id": "mara-flint",
+      "name": "Mara Flint",
+      "profession": "Carpenter",
+      "locationId": "fort-wayfarer",
+      "capabilities": [
+        "construction"
+      ],
+      "recruitment": "Rescue stranded expedition",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "osric-vale",
+      "name": "Osric Vale",
+      "profession": "Farmer",
+      "locationId": "millbrook-homestead",
+      "capabilities": [
+        "agriculture"
+      ],
+      "recruitment": "Reclaim homestead",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "dagna-ironhand",
+      "name": "Dagna Ironhand",
+      "profession": "Blacksmith",
+      "locationId": "caravan-crossing",
+      "capabilities": [
+        "smithing"
+      ],
+      "recruitment": "Recover stolen tools",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "nell-reed",
+      "name": "Nell Reed",
+      "profession": "Herbalist",
+      "locationId": "poisoned-spring",
+      "capabilities": [
+        "medicine"
+      ],
+      "recruitment": "Investigate spring",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "garran-holt",
+      "name": "Garran Holt",
+      "profession": "Guard captain",
+      "locationId": "briar-hideout",
+      "capabilities": [
+        "military"
+      ],
+      "recruitment": "Liberate captives",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "tessa-quickwater",
+      "name": "Tessa Quickwater",
+      "profession": "Merchant",
+      "locationId": "caravan-crossing",
+      "capabilities": [
+        "commerce"
+      ],
+      "recruitment": "Reopen route",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "fen-mosswalker",
+      "name": "Fen Mosswalker",
+      "profession": "Scout",
+      "locationId": "greenveil-logging",
+      "capabilities": [
+        "intelligence"
+      ],
+      "recruitment": "Explore Greenveil",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "brother-aldren",
+      "name": "Brother Aldren",
+      "profession": "Priest",
+      "locationId": "desecrated-shrine",
+      "capabilities": [
+        "religion"
+      ],
+      "recruitment": "Restore shrine",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "borin-deepdelve",
+      "name": "Borin Deepdelve",
+      "profession": "Mining engineer",
+      "locationId": "broken-pick-mine",
+      "capabilities": [
+        "mining"
+      ],
+      "recruitment": "Secure mine access",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "sable-venn",
+      "name": "Sable Venn",
+      "profession": "Alchemist",
+      "locationId": "witchreed-marsh",
+      "capabilities": [
+        "alchemy"
+      ],
+      "recruitment": "Recover reagents",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "ilyra-dawnleaf",
+      "name": "Ilyra Dawnleaf",
+      "profession": "Druid",
+      "locationId": "rootwatch",
+      "capabilities": [
+        "sustainable-harvest"
+      ],
+      "recruitment": "Resolve dispute",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "kestrel-marr",
+      "name": "Kestrel Marr",
+      "profession": "Ranger",
+      "locationId": "silverfin-lake",
+      "capabilities": [
+        "intelligence"
+      ],
+      "recruitment": "Hunt predator",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "veyra-sol",
+      "name": "Veyra Sol",
+      "profession": "Runewright",
+      "locationId": "ironhold",
+      "capabilities": [
+        "rune-services"
+      ],
+      "recruitment": "Recover forge techniques",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "corvin-ash",
+      "name": "Corvin Ash",
+      "profession": "Scholar",
+      "locationId": "imperial-aqueduct",
+      "capabilities": [
+        "research"
+      ],
+      "recruitment": "Recover archives",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "nym-silverglass",
+      "name": "Nym Silverglass",
+      "profession": "Arcanist",
+      "locationId": "imperial-aqueduct",
+      "capabilities": [
+        "arcane"
+      ],
+      "recruitment": "Investigate anomaly",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "rusk-stonebreaker",
+      "name": "Rusk Stonebreaker",
+      "profession": "Siege engineer",
+      "locationId": "red-banner-camp",
+      "capabilities": [
+        "siege"
+      ],
+      "recruitment": "Negotiate contract",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "elara-westwind",
+      "name": "Elara Westwind",
+      "profession": "Diplomat",
+      "locationId": "crosswater",
+      "capabilities": [
+        "diplomacy"
+      ],
+      "recruitment": "Resolve trade conflict",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "thalia-starweaver",
+      "name": "Thalia Starweaver",
+      "profession": "Archmage",
+      "locationId": "starfall-crater",
+      "capabilities": [
+        "high-magic"
+      ],
+      "recruitment": "Recover observatory knowledge",
+      "initialState": "unrecruited"
+    }
+  ],
+  "buildingFamilies": [
+    {
+      "id": "administration",
+      "requiredCapability": null,
+      "tiers": [
+        {
+          "id": "administration-1",
+          "name": "Command Post",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "administration-2",
+          "name": "Town Hall",
+          "tier": 2,
+          "previousTierId": "administration-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "administration-3",
+          "name": "Regional Citadel",
+          "tier": 3,
+          "previousTierId": "administration-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "housing",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "housing-1",
+          "name": "Cabins",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "housing-2",
+          "name": "Residential District",
+          "tier": 2,
+          "previousTierId": "housing-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "housing-3",
+          "name": "Urban District",
+          "tier": 3,
+          "previousTierId": "housing-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "construction",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "construction-1",
+          "name": "Carpenter's Shop",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "construction-2",
+          "name": "Builder's Yard",
+          "tier": 2,
+          "previousTierId": "construction-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "construction-3",
+          "name": "Engineering Guild",
+          "tier": 3,
+          "previousTierId": "construction-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "smithing",
+      "requiredCapability": "smithing",
+      "tiers": [
+        {
+          "id": "smithing-1",
+          "name": "Smithy",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "smithing-2",
+          "name": "Foundry",
+          "tier": 2,
+          "previousTierId": "smithing-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "smithing-3",
+          "name": "Master Forge",
+          "tier": 3,
+          "previousTierId": "smithing-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "agriculture",
+      "requiredCapability": "agriculture",
+      "tiers": [
+        {
+          "id": "agriculture-1",
+          "name": "Farmstead",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "agriculture-2",
+          "name": "Agricultural Estate",
+          "tier": 2,
+          "previousTierId": "agriculture-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "agriculture-3",
+          "name": "Regional Granary",
+          "tier": 3,
+          "previousTierId": "agriculture-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "medicine",
+      "requiredCapability": "medicine",
+      "tiers": [
+        {
+          "id": "medicine-1",
+          "name": "Infirmary",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "medicine-2",
+          "name": "Hospital",
+          "tier": 2,
+          "previousTierId": "medicine-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "medicine-3",
+          "name": "Healing Sanctuary",
+          "tier": 3,
+          "previousTierId": "medicine-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "alchemy",
+      "requiredCapability": "alchemy",
+      "tiers": [
+        {
+          "id": "alchemy-1",
+          "name": "Laboratory",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "alchemy-2",
+          "name": "Alchemist Guild",
+          "tier": 2,
+          "previousTierId": "alchemy-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "alchemy-3",
+          "name": "Grand Laboratory",
+          "tier": 3,
+          "previousTierId": "alchemy-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "commerce",
+      "requiredCapability": "commerce",
+      "tiers": [
+        {
+          "id": "commerce-1",
+          "name": "Trading Post",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "commerce-2",
+          "name": "Market District",
+          "tier": 2,
+          "previousTierId": "commerce-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "commerce-3",
+          "name": "Merchant Exchange",
+          "tier": 3,
+          "previousTierId": "commerce-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "military",
+      "requiredCapability": "military",
+      "tiers": [
+        {
+          "id": "military-1",
+          "name": "Guardhouse",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "military-2",
+          "name": "Barracks",
+          "tier": 2,
+          "previousTierId": "military-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "military-3",
+          "name": "Military Academy",
+          "tier": 3,
+          "previousTierId": "military-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "intelligence",
+      "requiredCapability": "intelligence",
+      "tiers": [
+        {
+          "id": "intelligence-1",
+          "name": "Scout Lodge",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "intelligence-2",
+          "name": "Ranger Station",
+          "tier": 2,
+          "previousTierId": "intelligence-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "intelligence-3",
+          "name": "Intelligence Network",
+          "tier": 3,
+          "previousTierId": "intelligence-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "religion",
+      "requiredCapability": "religion",
+      "tiers": [
+        {
+          "id": "religion-1",
+          "name": "Shrine",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "religion-2",
+          "name": "Temple",
+          "tier": 2,
+          "previousTierId": "religion-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "religion-3",
+          "name": "Cathedral",
+          "tier": 3,
+          "previousTierId": "religion-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "arcane",
+      "requiredCapability": "arcane",
+      "tiers": [
+        {
+          "id": "arcane-1",
+          "name": "Study",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "arcane-2",
+          "name": "Mage Tower",
+          "tier": 2,
+          "previousTierId": "arcane-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "arcane-3",
+          "name": "Arcane Academy",
+          "tier": 3,
+          "previousTierId": "arcane-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "requiredCapability": "research",
+      "tiers": [
+        {
+          "id": "research-1",
+          "name": "Library",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "research-2",
+          "name": "Archive",
+          "tier": 2,
+          "previousTierId": "research-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "research-3",
+          "name": "Grand University",
+          "tier": 3,
+          "previousTierId": "research-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "defenses",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "defenses-1",
+          "name": "Palisades",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "defenses-2",
+          "name": "Stone Walls",
+          "tier": 2,
+          "previousTierId": "defenses-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "defenses-3",
+          "name": "Fortified Bastions",
+          "tier": 3,
+          "previousTierId": "defenses-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "hospitality",
+      "requiredCapability": null,
+      "tiers": [
+        {
+          "id": "hospitality-1",
+          "name": "Inn",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "hospitality-2",
+          "name": "Adventurer's Lodge",
+          "tier": 2,
+          "previousTierId": "hospitality-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "hospitality-3",
+          "name": "Guild Headquarters",
+          "tier": 3,
+          "previousTierId": "hospitality-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    },
+    {
+      "id": "logistics",
+      "requiredCapability": "construction",
+      "tiers": [
+        {
+          "id": "logistics-1",
+          "name": "Warehouse",
+          "tier": 1,
+          "previousTierId": null,
+          "provisionalCost": {
+            "materials": 4,
+            "treasury": 2
+          },
+          "provisionalDays": 7
+        },
+        {
+          "id": "logistics-2",
+          "name": "Supply Depot",
+          "tier": 2,
+          "previousTierId": "logistics-1",
+          "provisionalCost": {
+            "materials": 8,
+            "industry": 3,
+            "treasury": 4
+          },
+          "provisionalDays": 14
+        },
+        {
+          "id": "logistics-3",
+          "name": "Regional Distribution Center",
+          "tier": 3,
+          "previousTierId": "logistics-2",
+          "provisionalCost": {
+            "materials": 12,
+            "industry": 8,
+            "treasury": 8
+          },
+          "provisionalDays": 28
+        }
+      ]
+    }
+  ],
+  "fallbackPolicy": "Essential capabilities may be contracted externally or supplied by apprentices; exact terms TBD.",
+  "tradeRouteExamples": [
+    {
+      "id": "crosswater-trade",
+      "from": "fort-wayfarer",
+      "to": "crosswater",
+      "weeklyYield": {
+        "treasury": 5
+      },
+      "requiresAgreementWith": "crosswater-free-company"
+    }
+  ]
+}

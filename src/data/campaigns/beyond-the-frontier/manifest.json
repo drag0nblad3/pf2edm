@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "status": "design-seed",
+  "id": "beyond-the-frontier",
+  "title": "Beyond the Frontier",
+  "levelRange": [
+    1,
+    20
+  ],
+  "selectable": false,
+  "supportsGeneratedSessions": false,
+  "initialLocationId": "fort-wayfarer",
+  "contentFiles": [
+    "regions.json",
+    "settlement.json",
+    "opportunities.json"
+  ],
+  "designDocument": "docs/BEYOND_THE_FRONTIER.md",
+  "acts": [
+    {
+      "id": "act-1",
+      "minLevel": 1,
+      "maxLevel": 4,
+      "title": "A Foothold"
+    },
+    {
+      "id": "act-2",
+      "minLevel": 5,
+      "maxLevel": 8,
+      "title": "Putting Down Roots"
+    },
+    {
+      "id": "act-3",
+      "minLevel": 9,
+      "maxLevel": 12,
+      "title": "A Power in the Marches"
+    },
+    {
+      "id": "act-4",
+      "minLevel": 13,
+      "maxLevel": 16,
+      "title": "Beyond the Borders"
+    },
+    {
+      "id": "act-5",
+      "minLevel": 17,
+      "maxLevel": 20,
+      "title": "A Lasting Legacy"
+    }
+  ],
+  "targets": {
+    "locations": 90,
+    "productiveSites": 25,
+    "dungeons": 12,
+    "specialists": 30,
+    "buildingFamilies": 16,
+    "factions": 6,
+    "threats": 7,
+    "sessions": [
+      60,
+      80
+    ]
+  },
+  "legendaryProjects": [
+    "grand-aethergate",
+    "adamantine-bastion",
+    "living-aqueduct",
+    "imperial-grand-forge",
+    "accord-of-six-banners",
+    "worldwatch-observatory"
+  ]
+}
