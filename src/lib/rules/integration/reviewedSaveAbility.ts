@@ -15,8 +15,7 @@ import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoll
 import {spellEffectImmunity} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
 import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunter';
-import {damageReactionCandidate} from './damageReactionEligibility';
-import {combatReactionEligible} from './combatReactionDebit';
+import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
@@ -124,12 +123,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const target=state.find(a=>a.id===id)!;
    if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
-   // An enemy spell barrier may be present in an imported/manual encounter.
-   // The native response owner currently supports player Shield reactions.
-   // Do not silently ignore a possible hostile defensive response even when
-   // other defensive windows are enabled.
-   if(d.damage.length>0&&d.magical&&target.side!=='pc'&&combatReactionEligible(target)&&hasCondition(target,'Magic Shield'))return 'Enemy Shield response not migrated';
-   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&!g.defensiveWindows&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
+   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
