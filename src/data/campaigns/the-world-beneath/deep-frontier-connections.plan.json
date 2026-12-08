@@ -82,14 +82,7 @@
       "status": "planned cross-region route"
     }
   ],
-  "futureStubs": [
-    {
-      "from": "sporewild.deep-mycelium",
-      "destinationRegion": "memory-vault",
-      "accessible": false,
-      "reason": "destination not authored"
-    }
-  ],
+  "futureStubs": [],
   "surfaceAccess": [
     {
       "location": "glass-wastes.ascent",
@@ -121,6 +114,15 @@
       "destinationRegion": "engineworks",
       "bridgeId": "bridge.glass-wastes--engineworks",
       "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+    },
+    {
+      "from": "sporewild.deep-mycelium",
+      "destinationRegion": "memory-vault",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.sporewild--memory-vault",
+      "destinationLocation": "memory-vault.mycelium-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
     }
   ]
 }
