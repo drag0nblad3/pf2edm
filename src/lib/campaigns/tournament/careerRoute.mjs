@@ -89,3 +89,27 @@ export function planWorldRoute(chapter,season,fallback,player="player"){
   assert(!qualifying||appearances.some(a=>a.phase==="round-of-16"),"Qualified player missing opening round");
   return {...finishLevels(chapter,fallback,appearances,used),qualified:qualifying};
 }
+
+export function planOpeningRoute(opening,event,fallback,player="player"){
+  assert(opening.regionId===event.regionId&&opening.regionId==="rust-belt-rumble"&&player==="player","Expected opening regional event");
+  const chapter={...opening,entryLevel:1,climaxLevel:2};
+  const used=new Set(),appearances=[];
+  const byId=id=>{const m=opening.matches.find(x=>x.id===id);assert(m,"Unknown opening match concept");return m;};
+  for(const id of opening.schedule.qualifiers){const template=byId(id);used.add(id);appearances.push({...template,templateId:id,phase:"entry",rankingEligible:false,status:"preview-only-profile-and-map-review"});}
+  assert(event.groups.length===1,"Expected opening group");
+  for(const m of event.groups[0].state.matches.filter(m=>opponent(m,player)!==null)){
+    const concept=opening.schedule.groupSchedule.find(x=>m.id.endsWith("/"+x.id)&&x.a===m.a&&x.b===m.b);
+    assert(concept&&concept.matchConceptId,"Opening pairing does not match authored schedule");
+    const template=byId(concept.matchConceptId);used.add(template.id);
+    appearances.push({...template,id:m.id,templateId:template.id,phase:"group",teamId:opponent(m,player),rankingEligible:true,status:"preview-only-profile-and-map-review"});
+  }
+  assert(appearances.length===5,"Expected two opening group appearances");
+  const championship=event.bracket.rounds.flatMap(r=>r.matches).filter(m=>opponent(m,player)!==null);
+  const placement=event.placement&&opponent(event.placement,player)!==null?[event.placement]:[];
+  assert(championship.length+placement.length===1,"Expected exactly one opening final or placement");
+  const phase=championship.length?"championship":"placement",m=(championship.length?championship:placement)[0],teamId=opponent(m,player);
+  const variant=opening.finalVariants.find(v=>v.teamId===teamId&&v.route===phase);
+  assert(variant,"No authored opponent-specific opening variant");
+  appearances.push({...variant,id:m.id,templateId:variant.id,phase,format:"elimination",rankingEligible:true,status:"preview-only-profile-and-map-review",replayId:m.replay?m.replay.matchId??`${m.id}/replay`:null});
+  return {...finishLevels(chapter,fallback,appearances,used),openingFinalVariantId:variant.id};
+}
