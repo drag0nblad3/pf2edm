@@ -92,18 +92,20 @@ const RAW_S21_COURTYARD_BREACH_ENCOUNTER: CombatEncounterData = {
       effectType: 'pc_bonus_initiative',
     },
   ],
-  lootDrop: {
-    goldGp: 1400,
-    items: [
-      {
-        name: "Commandant's Scabbard",
-        gpValue: 15000,
-        description: 'Gilded martial scabbard claimed from the defeated Split-Astrolabe Siege-Marshal.',
-        equipmentSourceId: 'equipment:Dk7cs7rj82ORgxFg',
-      },
-    ],
-  },
-  terrainNote: 'Burning airship wreckage lines the courtyard flanks (DC 38 Reflex, 4d12 fire); shattered marble archways provide solid cover advancing toward the +5 ft Skyreach portico.',
+  lootDrops: [
+    {
+      name: 'Recovered coin and valuables (1,400 gp)',
+      gpValue: 1400,
+      description: 'Coin and trade valuables recovered after the fight.',
+    },
+    {
+      name: "Commandant's Scabbard",
+      gpValue: 15000,
+      description: 'Gilded martial scabbard claimed from the defeated Split-Astrolabe Siege-Marshal.',
+      equipmentSourceId: 'equipment:Dk7cs7rj82ORgxFg',
+    },
+  ],
+  // Terrain note: 'Burning airship wreckage lines the courtyard flanks (DC 38 Reflex, 4d12 fire); shattered marble archways provide solid cover advancing toward the +5 ft Skyreach portico.'
 };
 
 // 2. FIGHT 2: SUBTERRANEAN SIPHON-TUNNEL (Level 17 Moderate · 80 XP · 3 Foes · 30×40 Grand · Bypassable!)
@@ -168,17 +170,19 @@ const RAW_S21_SIPHON_TUNNEL_ENCOUNTER: CombatEncounterData = {
       effectType: 'enemies_off_guard_round1',
     },
   ],
-  lootDrop: {
-    goldGp: 1350,
-    items: [
-      {
-        name: 'Shattered Ley-Siphon Focusing Crystals',
-        gpValue: 850,
-        description: 'Overclocked Azlanti siphon lenses pried out of the sappers’ tunnel rig.',
-      },
-    ],
-  },
-  terrainNote: 'Overloaded ley-siphon conduit trenches border the tunnel walls (DC 38 Reflex, 4d12 electricity); use the four foundation buttresses for cover across the 30×40 Grand chamber.',
+  lootDrops: [
+    {
+      name: 'Recovered coin and valuables (1,350 gp)',
+      gpValue: 1350,
+      description: 'Coin and trade valuables recovered after the fight.',
+    },
+    {
+      name: 'Shattered Ley-Siphon Focusing Crystals',
+      gpValue: 850,
+      description: 'Overclocked Azlanti siphon lenses pried out of the sappers’ tunnel rig.',
+    },
+  ],
+  // Terrain note: 'Overloaded ley-siphon conduit trenches border the tunnel walls (DC 38 Reflex, 4d12 electricity); use the four foundation buttresses for cover across the 30×40 Grand chamber.'
 };
 
 // 3. FIGHT 3: SIEGE OF THE RELIQUARY STEPS (Level 17 Moderate · 80 XP · 6-Foe Siege Wave · 30×40 Grand)
@@ -270,18 +274,20 @@ const RAW_S21_RELIQUARY_STEPS_ENCOUNTER: CombatEncounterData = {
       effectType: 'enemies_off_guard_round1',
     },
   ],
-  lootDrop: {
-    goldGp: 1500,
-    items: [
-      {
-        name: 'Crown of Intellect',
-        gpValue: 15000,
-        description: 'Silver-and-sapphire circlet pried from the lead Curse Monger’s ward-breaking lectern.',
-        equipmentSourceId: 'equipment:1FKDq4Gfev5GObDT',
-      },
-    ],
-  },
-  terrainNote: '30×40 Grand Flip-Mat with wide lanes for the 6-foe siege phalanx; shattered ward-glass trenches flank the steps (DC 38 Reflex, 4d10 force) while Founder statue plinths shield your approach up the +5 ft terrace.',
+  lootDrops: [
+    {
+      name: 'Recovered coin and valuables (1,500 gp)',
+      gpValue: 1500,
+      description: 'Coin and trade valuables recovered after the fight.',
+    },
+    {
+      name: 'Crown of Intellect',
+      gpValue: 15000,
+      description: 'Silver-and-sapphire circlet pried from the lead Curse Monger’s ward-breaking lectern.',
+      equipmentSourceId: 'equipment:1FKDq4Gfev5GObDT',
+    },
+  ],
+  // Terrain note: '30×40 Grand Flip-Mat with wide lanes for the 6-foe siege phalanx; shattered ward-glass trenches flank the steps (DC 38 Reflex, 4d10 force) while Founder statue plinths shield your approach up the +5 ft terrace.'
 };
 
 // 4. FIGHT 4: CLIMAX — HEART OF THE VAULT OF KEYS (Level 17 Severe · 120 XP · 3 Foes · 36×48 Colossal Battlemat)
@@ -351,17 +357,19 @@ const RAW_S21_VAULT_OF_KEYS_CLIMAX_ENCOUNTER: CombatEncounterData = {
       effectType: 'pc_start_blessed',
     },
   ],
-  lootDrop: {
-    goldGp: 2200,
-    items: [
-      {
-        name: 'Arch-Cantor Melisandre’s Planar-Axis Tuning Fork',
-        gpValue: 1600,
-        description: 'Humming orichalcum fork etched with coordinates pointing through the Maze of the Open Road straight into a tearing planar fold of Axis!',
-      },
-    ],
-  },
-  terrainNote: '36×48 Colossal Battlemat inside the domed Vault of Keys: Melisandre Vex and her Oathbreaker Champion hold the +5 ft Relay Dais while Ancient Conspirator Dragon Vael-Korith sweeps the floor; avoid the outer Starstone feedback trenches (DC 39 Reflex, 4d12 force).',
+  lootDrops: [
+    {
+      name: 'Recovered coin and valuables (2,200 gp)',
+      gpValue: 2200,
+      description: 'Coin and trade valuables recovered after the fight.',
+    },
+    {
+      name: 'Arch-Cantor Melisandre’s Planar-Axis Tuning Fork',
+      gpValue: 1600,
+      description: 'Humming orichalcum fork etched with coordinates pointing through the Maze of the Open Road straight into a tearing planar fold of Axis!',
+    },
+  ],
+  // Terrain note: '36×48 Colossal Battlemat inside the domed Vault of Keys: Melisandre Vex and her Oathbreaker Champion hold the +5 ft Relay Dais while Ancient Conspirator Dragon Vael-Korith sweeps the floor; avoid the outer Starstone feedback trenches (DC 39 Reflex, 4d12 force).'
 };
 
 export const S21_COURTYARD_BREACH_ENCOUNTER = prepareEncounterTokens(RAW_S21_COURTYARD_BREACH_ENCOUNTER).encounter;

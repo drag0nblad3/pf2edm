@@ -207,3 +207,18 @@ test('worklist ranks blockers by direct unlocks and marks claims',async()=>{
  assert.equal(w.items[0].soleOccurrences,2);assert.equal(w.items[0].claimedBy,'#9');
  assert.equal(w.items[1].claimedBy,null);
 });
+
+test('foundry shape follows linked effect items and inline roll macros',async()=>{
+ const {effectIndex,foundryShape}=await import('../scripts/foundry-shape.mjs');
+ const {readSourcePacks}=await import('../scripts/audit-content-fidelity.mjs');
+ const {readFileSync}=await import('node:fs');
+ const dir=new URL('../data/pf2e-source/',import.meta.url).pathname;
+ const manifest=JSON.parse(readFileSync(dir+'manifest.json','utf8'));
+ const index=effectIndex(dir,manifest);
+ const feats=readSourcePacks(dir,manifest,['feats']);
+ const get=n=>feats.find(r=>r.name===n);
+ const ghost=foundryShape(get('Ghost Wrangler'),index);
+ assert.equal(ghost.ownRules,0);
+ assert.ok(ghost.linkedEffects.some(e=>e.name==='Effect: Ghost Wrangler'&&e.ruleKeys.length>0));
+ assert.ok(foundryShape(get('Polished Distraction'),index).inline.includes('Check'));
+});
