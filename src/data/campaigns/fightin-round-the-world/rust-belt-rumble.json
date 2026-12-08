@@ -1,0 +1,1279 @@
+{
+  "schemaVersion": 1,
+  "regionId": "rust-belt-rumble",
+  "status": "authored-draft",
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "defaultPartySize": 4,
+  "profiles": [
+    {
+      "id": "dockhand",
+      "sourceId": "pathfinder-npc-core:Wv4jaiD6X8negvH2",
+      "sourceName": "Dockhand",
+      "level": 0,
+      "strikes": [
+        {
+          "id": "CN4GwNgOryN6LNFo",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Heft Crate",
+        "Swig"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "miner",
+      "sourceId": "pathfinder-npc-core:GKDMvepxkEsUnN5d",
+      "sourceName": "Miner",
+      "level": 0,
+      "strikes": [
+        {
+          "id": "Uee48lu9JRn91tRp",
+          "name": "Pick",
+          "traits": [
+            "fatal-d10"
+          ]
+        },
+        {
+          "id": "2hsljPa0oVA3Q5O9",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Piton Pin"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "apprentice",
+      "sourceId": "pathfinder-npc-core:STds4rxF5ESFLLML",
+      "sourceName": "Apprentice",
+      "level": -1,
+      "strikes": [
+        {
+          "id": "fGw7sipW1eI40byQ",
+          "name": "Dagger",
+          "traits": [
+            "agile",
+            "finesse",
+            "versatile-s"
+          ]
+        },
+        {
+          "id": "TsXTVrF9ixENKx7j",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Apprentice's Ambition"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "smith",
+      "sourceId": "pathfinder-npc-core:rY3uqGq5QyvNOU91",
+      "sourceName": "Dwarf Smith",
+      "level": 0,
+      "strikes": [
+        {
+          "id": "LmYnArn9UBqT2XK6",
+          "name": "Clan Dagger",
+          "traits": [
+            "agile",
+            "parry",
+            "versatile-b"
+          ]
+        },
+        {
+          "id": "lXUhXugLQkYnWJZI",
+          "name": "Light Hammer",
+          "traits": [
+            "agile"
+          ]
+        },
+        {
+          "id": "syv1edVQgcArdgPf",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Blacksmithing Specialist",
+        "Temper Armament",
+        "Crack the Shell"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "fisher",
+      "sourceId": "pathfinder-npc-core:LbSA6uGVafcosT0X",
+      "sourceName": "Fisher",
+      "level": 0,
+      "strikes": [
+        {
+          "id": "R0gVjXEwG1d4NEsN",
+          "name": "Spear",
+          "traits": []
+        },
+        {
+          "id": "gKoSB1CdfTbYBa9o",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "+2 Bonus on Perception to Spot Fish",
+        "Fishhooked"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "drover",
+      "sourceId": "pathfinder-npc-core:aq5spzk2UZrI0ZwK",
+      "sourceName": "Drover",
+      "level": 0,
+      "strikes": [
+        {
+          "id": "KMvukUdsnTKyBQZB",
+          "name": "Whip",
+          "traits": [
+            "disarm",
+            "nonlethal",
+            "reach",
+            "trip"
+          ]
+        },
+        {
+          "id": "ltxJ0DU6gpfUejzD",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        },
+        {
+          "id": "A6MtnMCxXwrOw2NR",
+          "name": "Sling",
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ]
+        }
+      ],
+      "abilities": [
+        "Whistling",
+        "Hogtie",
+        "Lasso"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "servant",
+      "sourceId": "pathfinder-npc-core:mgEMfxh0VUbBepc2",
+      "sourceName": "Servant",
+      "level": -1,
+      "strikes": [
+        {
+          "id": "pCZpELfahQYNki30",
+          "name": "Cutlery",
+          "traits": [
+            "agile",
+            "finesse",
+            "versatile-s"
+          ]
+        },
+        {
+          "id": "OdTAU2EupMUPjOYS",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Protective Platter",
+        "Quick Catch",
+        "Raise a Shield"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "urchin",
+      "sourceId": "pathfinder-npc-core:a36bfgbqp1lt2bik",
+      "sourceName": "Urchin",
+      "level": -1,
+      "strikes": [
+        {
+          "id": "3CtPYZLeE2j7fIME",
+          "name": "Shiv",
+          "traits": [
+            "agile"
+          ]
+        },
+        {
+          "id": "IAFE4UVaYTfZgp3J",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Collaborative Thievery",
+        "Pickpocket"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "guard",
+      "sourceId": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+      "sourceName": "Guard",
+      "level": 1,
+      "strikes": [
+        {
+          "id": "i6RGiBt0UOTBg3go",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        },
+        {
+          "id": "UWagoDkGXzULZ0i4",
+          "name": "Sap",
+          "traits": [
+            "agile",
+            "nonlethal"
+          ]
+        },
+        {
+          "id": "G5iBcxxzOecJApLi",
+          "name": "Crossbow",
+          "traits": [
+            "reload-1"
+          ]
+        }
+      ],
+      "abilities": [
+        "+1 Bonus on Perception to Find Concealed Objects",
+        "Reactive Strike"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "bodyguard",
+      "sourceId": "pathfinder-npc-core:3jkmJgV4zwygUqLy",
+      "sourceName": "Bodyguard",
+      "level": 1,
+      "strikes": [
+        {
+          "id": "QuZMwn4M3dqUM4Zv",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        },
+        {
+          "id": "9zdcsGmhK8XNk4Dl",
+          "name": "Greatclub",
+          "traits": [
+            "backswing",
+            "shove"
+          ]
+        },
+        {
+          "id": "xcD83u5zAM0PgFqf",
+          "name": "Sap",
+          "traits": [
+            "agile",
+            "nonlethal"
+          ]
+        },
+        {
+          "id": "JNGzuAzjmHIE1RTz",
+          "name": "Sling",
+          "traits": [
+            "propulsive",
+            "reload-1"
+          ]
+        }
+      ],
+      "abilities": [
+        "Bodyguard's Reprisal",
+        "Bodyguard's Defense"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "dancer",
+      "sourceId": "pathfinder-npc-core:r7nprCpuqhEulxjD",
+      "sourceName": "Dancer",
+      "level": 1,
+      "strikes": [
+        {
+          "id": "dCBZN8wCmO7ipEHO",
+          "name": "Dagger",
+          "traits": [
+            "agile",
+            "finesse",
+            "versatile-s"
+          ]
+        },
+        {
+          "id": "aAgpROGXTToyiZfx",
+          "name": "Foot",
+          "traits": [
+            "agile",
+            "finesse",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Dance Specialist",
+        "Fascinating Dance"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "prisoner",
+      "sourceId": "pathfinder-npc-core:oIHp4amcx8ecZRwM",
+      "sourceName": "Prisoner",
+      "level": 1,
+      "strikes": [
+        {
+          "id": "C7PdppuFM1J5AfZc",
+          "name": "Shiv",
+          "traits": [
+            "agile"
+          ]
+        },
+        {
+          "id": "xI5EGbyi2XbV0z6e",
+          "name": "Fist",
+          "traits": [
+            "agile",
+            "nonlethal",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Sneak Attack",
+        "Surprise Attack",
+        "You're Next"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "wolf",
+      "sourceId": "pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL",
+      "sourceName": "Wolf",
+      "level": 1,
+      "strikes": [
+        {
+          "id": "NX0owCPUZbsVJ4az",
+          "name": "Jaws",
+          "traits": [
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Pack Attack",
+        "Knockdown"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    },
+    {
+      "id": "giant-rat",
+      "sourceId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+      "sourceName": "Giant Rat",
+      "level": -1,
+      "strikes": [
+        {
+          "id": "yLnwKltbJHYpn8qC",
+          "name": "Jaws",
+          "traits": [
+            "agile",
+            "finesse",
+            "unarmed"
+          ]
+        }
+      ],
+      "abilities": [
+        "Putrid Plague"
+      ],
+      "spellCount": 0,
+      "automationStatus": "not-audited"
+    }
+  ],
+  "matches": [
+    {
+      "id": "opening-bell",
+      "title": "Opening Bell",
+      "level": 1,
+      "format": "elimination",
+      "arenaId": "practice-pit",
+      "opponents": [
+        {
+          "seatId": "local-one",
+          "profileId": "dockhand"
+        },
+        {
+          "seatId": "local-two",
+          "profileId": "miner"
+        }
+      ],
+      "xpBudget": 60,
+      "scheduleDay": 1,
+      "threat": "low",
+      "objectiveId": "elimination",
+      "mandatory": true,
+      "status": "authored-draft"
+    },
+    {
+      "id": "scrap-scramble",
+      "title": "Scrap Scramble",
+      "level": 1,
+      "format": "relic-scramble",
+      "arenaId": "scrap-yard",
+      "opponents": [
+        {
+          "seatId": "local-one",
+          "profileId": "fisher"
+        },
+        {
+          "seatId": "local-two",
+          "profileId": "drover"
+        },
+        {
+          "seatId": "local-three",
+          "profileId": "apprentice"
+        }
+      ],
+      "xpBudget": 80,
+      "scheduleDay": 2,
+      "threat": "moderate",
+      "objectiveId": "relics",
+      "mandatory": true,
+      "status": "authored-draft"
+    },
+    {
+      "id": "furnace-floor",
+      "title": "Furnace Floor",
+      "level": 1,
+      "format": "elimination",
+      "arenaId": "foundry",
+      "opponents": [
+        {
+          "seatId": "local-one",
+          "profileId": "smith"
+        },
+        {
+          "seatId": "local-two",
+          "profileId": "miner"
+        },
+        {
+          "seatId": "local-three",
+          "profileId": "servant"
+        }
+      ],
+      "xpBudget": 88,
+      "scheduleDay": 3,
+      "threat": "moderate-plus",
+      "objectiveId": "elimination",
+      "hazards": [
+        {
+          "sourceId": "hazards:4O7wKZdeAemTEbvG",
+          "sourceName": "Slamming Door",
+          "level": 1,
+          "xp": 8,
+          "placement": [
+            8,
+            5
+          ],
+          "flavor": "Foundry's slamming safety door; retain published trigger, disable and effect"
+        }
+      ],
+      "mandatory": true,
+      "status": "authored-draft"
+    },
+    {
+      "id": "hold-the-line",
+      "title": "Hold the Line",
+      "level": 2,
+      "format": "territory",
+      "arenaId": "three-banners",
+      "opponents": [
+        {
+          "seatId": "captain",
+          "profileId": "smith",
+          "rivalId": "borin-ironmantle"
+        },
+        {
+          "seatId": "protector",
+          "profileId": "servant",
+          "rivalId": "alessa-vane"
+        },
+        {
+          "seatId": "support",
+          "profileId": "fisher",
+          "rivalId": "hedra-stonevoice"
+        },
+        {
+          "seatId": "controller",
+          "profileId": "miner",
+          "rivalId": "korr-deepdelver"
+        }
+      ],
+      "xpBudget": 75,
+      "scheduleDay": 5,
+      "threat": "low-plus",
+      "objectiveId": "banners",
+      "mandatory": true,
+      "notes": "Temporary NPC source templates, not final class builds; one level −1 seat reduces budget.",
+      "status": "authored-draft"
+    },
+    {
+      "id": "saints-challenge",
+      "title": "Saints' Challenge",
+      "level": 2,
+      "format": "elimination",
+      "arenaId": "scrap-yard",
+      "opponents": [
+        {
+          "seatId": "scout",
+          "profileId": "urchin",
+          "rivalId": "nix-rattle"
+        },
+        {
+          "seatId": "builder",
+          "profileId": "smith",
+          "rivalId": "pippa-cog"
+        },
+        {
+          "seatId": "thrower",
+          "profileId": "drover",
+          "rivalId": "brakka-fizz"
+        },
+        {
+          "seatId": "runner",
+          "profileId": "dockhand",
+          "rivalId": "joss-quickstep"
+        }
+      ],
+      "xpBudget": 75,
+      "scheduleDay": 6,
+      "threat": "low-plus",
+      "objectiveId": "elimination",
+      "mandatory": true,
+      "notes": "Temporary templates; no claimed inventor/alchemist class abilities.",
+      "status": "authored-draft"
+    },
+    {
+      "id": "beast-exhibition",
+      "title": "Beast Exhibition",
+      "level": 2,
+      "format": "elimination",
+      "arenaId": "beast-ring",
+      "opponents": [
+        {
+          "seatId": "wolf-one",
+          "profileId": "wolf"
+        },
+        {
+          "seatId": "wolf-two",
+          "profileId": "wolf"
+        },
+        {
+          "seatId": "rat-one",
+          "profileId": "giant-rat"
+        }
+      ],
+      "xpBudget": 75,
+      "scheduleDay": 7,
+      "threat": "low-plus",
+      "objectiveId": "elimination",
+      "mandatory": false,
+      "notes": "Dangerous exhibition: no opposing team; standard creature encounter. Creature welfare and surrender handled by GM.",
+      "status": "authored-draft"
+    },
+    {
+      "id": "pit-championship",
+      "title": "Pit Championship",
+      "level": 2,
+      "format": "elimination",
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "captain",
+          "profileId": "bodyguard",
+          "rivalId": "rakka-redhand"
+        },
+        {
+          "seatId": "fighter",
+          "profileId": "guard",
+          "rivalId": "doran-ash"
+        },
+        {
+          "seatId": "monk",
+          "profileId": "dancer",
+          "rivalId": "suri-stone"
+        },
+        {
+          "seatId": "support",
+          "profileId": "prisoner",
+          "rivalId": "veska-omen"
+        }
+      ],
+      "xpBudget": 120,
+      "scheduleDay": 8,
+      "threat": "severe",
+      "objectiveId": "elimination",
+      "mandatory": false,
+      "notes": "Red Tide representative final; template substitutions remain provisional. Opponent changes require an authored equivalent budget.",
+      "status": "authored-draft"
+    },
+    {
+      "id": "placement-bout",
+      "title": "Placement Bout",
+      "level": 2,
+      "format": "elimination",
+      "arenaId": "main-ring",
+      "opponents": [
+        {
+          "seatId": "local-one",
+          "profileId": "guard"
+        },
+        {
+          "seatId": "local-two",
+          "profileId": "bodyguard"
+        },
+        {
+          "seatId": "local-three",
+          "profileId": "miner"
+        }
+      ],
+      "xpBudget": 80,
+      "scheduleDay": 8,
+      "threat": "moderate",
+      "objectiveId": "elimination",
+      "mandatory": false,
+      "status": "authored-draft"
+    }
+  ],
+  "arenas": [
+    {
+      "id": "practice-pit",
+      "width": 12,
+      "height": 10,
+      "feetPerSquare": 5,
+      "coordinateOrigin": "top-left zero-based",
+      "walls": [
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "cover": [],
+      "objectives": [],
+      "partyStarts": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "opponentStarts": [
+        [
+          10,
+          3
+        ],
+        [
+          10,
+          4
+        ],
+        [
+          10,
+          5
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      "status": "layout-draft"
+    },
+    {
+      "id": "scrap-yard",
+      "width": 16,
+      "height": 12,
+      "feetPerSquare": 5,
+      "coordinateOrigin": "top-left zero-based",
+      "walls": [
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          8,
+          6
+        ]
+      ],
+      "cover": [
+        [
+          6,
+          5
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      "objectives": [
+        [
+          4,
+          2
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          12,
+          9
+        ],
+        [
+          4,
+          9
+        ]
+      ],
+      "partyStarts": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "opponentStarts": [
+        [
+          14,
+          3
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          14,
+          5
+        ],
+        [
+          14,
+          6
+        ]
+      ],
+      "status": "layout-draft"
+    },
+    {
+      "id": "foundry",
+      "width": 16,
+      "height": 12,
+      "feetPerSquare": 5,
+      "coordinateOrigin": "top-left zero-based",
+      "walls": [
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          9,
+          8
+        ],
+        [
+          9,
+          9
+        ]
+      ],
+      "cover": [
+        [
+          7,
+          7
+        ],
+        [
+          10,
+          4
+        ]
+      ],
+      "objectives": [],
+      "partyStarts": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "opponentStarts": [
+        [
+          14,
+          3
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          14,
+          5
+        ],
+        [
+          14,
+          6
+        ]
+      ],
+      "status": "layout-draft"
+    },
+    {
+      "id": "three-banners",
+      "width": 20,
+      "height": 14,
+      "feetPerSquare": 5,
+      "coordinateOrigin": "top-left zero-based",
+      "walls": [
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          13,
+          3
+        ],
+        [
+          13,
+          4
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          13,
+          9
+        ],
+        [
+          13,
+          10
+        ],
+        [
+          13,
+          11
+        ]
+      ],
+      "cover": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          15,
+          6
+        ],
+        [
+          15,
+          7
+        ]
+      ],
+      "objectives": [
+        [
+          10,
+          2
+        ],
+        [
+          10,
+          6
+        ],
+        [
+          10,
+          11
+        ]
+      ],
+      "partyStarts": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "opponentStarts": [
+        [
+          18,
+          3
+        ],
+        [
+          18,
+          4
+        ],
+        [
+          18,
+          5
+        ],
+        [
+          18,
+          6
+        ]
+      ],
+      "status": "layout-draft"
+    },
+    {
+      "id": "beast-ring",
+      "width": 16,
+      "height": 12,
+      "feetPerSquare": 5,
+      "coordinateOrigin": "top-left zero-based",
+      "walls": [
+        [
+          6,
+          3
+        ],
+        [
+          9,
+          8
+        ]
+      ],
+      "cover": [
+        [
+          7,
+          4
+        ],
+        [
+          8,
+          7
+        ]
+      ],
+      "objectives": [],
+      "partyStarts": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "opponentStarts": [
+        [
+          14,
+          3
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          14,
+          5
+        ],
+        [
+          14,
+          6
+        ]
+      ],
+      "status": "layout-draft"
+    },
+    {
+      "id": "main-ring",
+      "width": 18,
+      "height": 12,
+      "feetPerSquare": 5,
+      "coordinateOrigin": "top-left zero-based",
+      "walls": [
+        [
+          7,
+          2
+        ],
+        [
+          10,
+          9
+        ]
+      ],
+      "cover": [
+        [
+          5,
+          5
+        ],
+        [
+          12,
+          6
+        ]
+      ],
+      "objectives": [],
+      "partyStarts": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "opponentStarts": [
+        [
+          16,
+          3
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          16,
+          5
+        ],
+        [
+          16,
+          6
+        ]
+      ],
+      "status": "layout-draft"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "elimination",
+      "type": "elimination",
+      "roundLimit": 12,
+      "tie": "draw unless final; final uses adjudicated tiebreak or bounded rematch",
+      "termination": "all active eligible competitors of a team incapacitated or surrendered; simultaneous elimination draw"
+    },
+    {
+      "id": "relics",
+      "type": "relic-scramble",
+      "roundLimit": 8,
+      "relicCount": 5,
+      "carryLimit": 1,
+      "pickup": "Interact adjacent to loose relic with free hand",
+      "deposit": "Interact in own starting zone; secured relic cannot be stolen",
+      "drop": "release or become incapacitated; place in last occupied square",
+      "win": "most secured at round eight or three secured; elimination overrides score",
+      "tie": "draw"
+    },
+    {
+      "id": "banners",
+      "type": "territory",
+      "roundLimit": 8,
+      "scoreTarget": 7,
+      "zone": "listed objective square plus adjacent squares",
+      "score": "at end of each complete round, one point per uncontested zone with active eligible competitor; simultaneous scoring",
+      "eligible": "registered competitors only, not minions",
+      "tie": "two additional sudden-death rounds, then draw",
+      "win": "unique score leader when target reached or after round limit; elimination overrides score"
+    }
+  ],
+  "schedule": {
+    "qualifiers": [
+      "opening-bell",
+      "scrap-scramble",
+      "furnace-floor"
+    ],
+    "milestone": "settle all three qualifier appearances (win/draw/loss/withdrawal); reach level 2 once; day 4 recovery and training",
+    "groupMatches": [
+      "hold-the-line",
+      "saints-challenge"
+    ],
+    "qualification": "top two of four-team local group by 3/1/0 points including one seeded offscreen opponent pairing per round; only two group rounds, not full round robin; ties by capped score differential, then seeded draw",
+    "finalRoute": "qualified player chooses pit-championship; others placement-bout; no forced replay; equivalent alternate seeded finalists require validated roster",
+    "optional": [
+      "beast-exhibition"
+    ],
+    "nextRegion": "settle assigned final/placement match or withdraw; award placement points once; next region begins level 3"
+  },
+  "rewards": {
+    "status": "proposal",
+    "currency": "gp",
+    "level1AppearancePerQualifier": 15,
+    "level2AppearancePerGroupMatch": 25,
+    "level2AppearanceFinalOrPlacement": 25,
+    "optionalExhibitionAppearance": 15,
+    "placementBonus": {
+      "champion": 35,
+      "runnerUp": 20,
+      "participant": 5
+    },
+    "equipmentAllowancePerLevel": {
+      "1": 120,
+      "2": 200
+    },
+    "notes": "Draft party totals, not calibrated. Allowance is earmarked purchase credit, not extra cash; validate against canonical party treasure guidance including starting wealth and loot before activation. No repeat rewards."
+  }
+}
