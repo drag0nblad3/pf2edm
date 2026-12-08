@@ -27,9 +27,10 @@
         },
         {
           "id": "damaged-bridge",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Bridge crossing; budget and source pending"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Survey and safely cross the ravine; use appropriate exploration checks and a moderate accomplishment only if significant.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "fort-infestation",
@@ -111,9 +112,10 @@
         },
         {
           "id": "seeds-of-survival-2",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Collapsed irrigation channel"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Repair or bypass collapsed irrigation using Crafting, Athletics or an appropriate skill.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "seeds-of-survival-3",
@@ -183,9 +185,10 @@
         },
         {
           "id": "broken-road-2",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Wagon crossing"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover and move the trapped wagon; resolve crossing by skills or equipment.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "broken-road-3",
@@ -337,9 +340,10 @@
         },
         {
           "id": "watch-on-the-hill-2",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Unstable stairs"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Secure unstable stairs or find an alternative route; no invented trap.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "watch-on-the-hill-3",
@@ -407,9 +411,10 @@
         },
         {
           "id": "the-carpenters-debt-2",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Unstable bank"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Stabilize the riverbank and recover the supply cart.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "the-carpenters-debt-3",
@@ -478,8 +483,16 @@
         {
           "id": "quarry-claims-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Loose rock"
+          "xp": 12,
+          "concept": "Loose stone on sloped quarry approach.",
+          "hazard": {
+            "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+            "name": "Treacherous Scree",
+            "level": 3,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "quarry-claims-3",
@@ -532,8 +545,16 @@
         {
           "id": "clean-water-1",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Contaminated spring"
+          "xp": 8,
+          "concept": "Fungus at the contaminated spring; investigate the water separately.",
+          "hazard": {
+            "sourceId": "hazards:AqK60DreNDtgDb4o",
+            "name": "Poisonous Mold",
+            "level": 2,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "clean-water-2",
@@ -619,8 +640,16 @@
         {
           "id": "ferry-rights-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Flooded landing"
+          "xp": 60,
+          "concept": "Waterlogged sand at flooded ferry landing; use the published complex hazard.",
+          "hazard": {
+            "sourceId": "hazards:C6nFe8SCWJ8FmLOT",
+            "name": "Quicksand",
+            "level": 3,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "ferry-rights-3",
@@ -690,8 +719,16 @@
         {
           "id": "orchard-at-dusk-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Diseased grove"
+          "xp": 8,
+          "concept": "Cold-leaching growth in the orchard cellar.",
+          "hazard": {
+            "sourceId": "hazards:Q8bXKgDm8eguqThB",
+            "name": "Brown Mold",
+            "level": 2,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "orchard-at-dusk-3",
@@ -754,8 +791,16 @@
         {
           "id": "forest-compact-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Dangerous trail"
+          "xp": 8,
+          "concept": "Loose rocky forest trail above a ravine.",
+          "hazard": {
+            "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+            "name": "Treacherous Scree",
+            "level": 3,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "forest-compact-3",
@@ -826,8 +871,16 @@
         {
           "id": "briar-parley-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Hideout hazard"
+          "xp": 6,
+          "concept": "A pressure tile and concealed spear socket at the hideout entrance.",
+          "hazard": {
+            "sourceId": "hazards:vlMuFskctUvjJe8X",
+            "name": "Spear Launcher",
+            "level": 2,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "briar-parley-3",
@@ -906,8 +959,16 @@
         {
           "id": "shrine-of-the-lost-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Desecrated sanctuary"
+          "xp": 60,
+          "concept": "Necromantic corpses in the shrine burial tunnel; published complex encounter.",
+          "hazard": {
+            "sourceId": "hazards:wHUIZ5QhG37cRzSV",
+            "name": "Gravehall Trap",
+            "level": 4,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "shrine-of-the-lost-3",
@@ -983,9 +1044,10 @@
         },
         {
           "id": "the-rival-charter-2",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Unstable ruin"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Brace the unstable tollhouse and retrieve records safely.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "the-rival-charter-3",
@@ -1038,8 +1100,16 @@
         {
           "id": "silverfin-rescue-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Dangerous water"
+          "xp": 30,
+          "concept": "Waterlogged lakeshore sand threatens the rescue party.",
+          "hazard": {
+            "sourceId": "hazards:C6nFe8SCWJ8FmLOT",
+            "name": "Quicksand",
+            "level": 3,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "silverfin-rescue-3",
@@ -1103,8 +1173,16 @@
         {
           "id": "ridge-prospect-2",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Unstable tunnel"
+          "xp": 6,
+          "concept": "Loose sloping rubble on the tunnel approach.",
+          "hazard": {
+            "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+            "name": "Treacherous Scree",
+            "level": 3,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "ridge-prospect-3",
@@ -1167,9 +1245,10 @@
         },
         {
           "id": "crosswater-compact-2",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Crossing hazard"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Guide the caravan across a damaged crossing by a safe route.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "crosswater-compact-3",
@@ -1229,8 +1308,16 @@
         {
           "id": "weir-restoration-1",
           "kind": "hazard",
-          "xp": 40,
-          "concept": "Flood control hazard"
+          "xp": 8,
+          "concept": "Ancient pressurized machinery rigged to release steam in a control chamber.",
+          "hazard": {
+            "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+            "name": "Steam Vents",
+            "level": 4,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution, no automation claimed"
         },
         {
           "id": "weir-restoration-2",
@@ -1309,9 +1396,10 @@
         },
         {
           "id": "red-banner-crossing-2",
-          "kind": "hazard",
-          "xp": 40,
-          "concept": "Bridge hazard"
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Secure the damaged bridge through joint engineering or establish a detour.",
+          "sourceStatus": "draft moderate accomplishment; actual eligibility requires review"
         },
         {
           "id": "red-banner-crossing-3",
@@ -1389,7 +1477,7 @@
       "objective": "Close breaches while defending settlement"
     }
   ],
-  "verification": "Combat rosters source-bound for levels 1–4; exact baseline combat XP checked. Encounter behavior, maps, hazard sources, accomplishment eligibility, actual route progression and executable outcomes remain pending.",
+  "verification": "All level 1–4 combat and hazard rosters source-bound and baseline XP arithmetic checked. Hazard resolution manual. Maps, accomplishment eligibility, route-dependent XP/treasure, actual runtime behavior and executable outcomes remain pending.",
   "rewardPolicy": {
     "basis": "Provisional four-PC budget at authored party level; recalculate RAW for actual level/party size. Do not treat draft accomplishment targets or hazard XP as approved. Alternate resolutions of same challenge share one reward ID. No repeatable rewards.",
     "routeAudit": "Early content targets 1000 XP per level band plus alternatives; actual encounter/hazard IDs and route audit pending. Some accomplishment totals intentionally provisional and must be replaced by RAW-valid awards or more encounters."
@@ -1402,5 +1490,14 @@
     "encounterCount": 38,
     "uniqueCreatureIds": 35,
     "note": "Source IDs, levels and four-PC XP arithmetic verified against the repository snapshot. Tactical maps, objective/alternative resolutions, hazard sources and actual abilities/automation remain unverified. NPC statblock use represents a campaign role, not a new creature."
+  },
+  "hazardRosterEvidence": {
+    "snapshotPath": "src/data/compendium/source-databases/hazards-001.json",
+    "snapshotBlobSha": "2f2752a68553ec7664643492b04a82ed8712eb03",
+    "sourceCommit": "42ef21ffa34e9f7a5407342e8277a6380ba89f3c",
+    "placements": 10,
+    "uniqueHazards": 7,
+    "convertedToDraftAccomplishments": 8,
+    "note": "Simple hazards award one fifth of equivalent creature XP; complex hazards use full budget. Use published mechanics manually; ordinary crossing and engineering challenges are not fictitious hazards."
   }
 }

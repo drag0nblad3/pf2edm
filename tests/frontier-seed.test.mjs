@@ -12,3 +12,6 @@ const cases=[
  ['selectable placeholder',(m,r,s,o)=>{m.selectable=true}, /non-selectable/],
 ];
 for(const [name,mutate,expected] of cases)test(name,()=>{const data=readFrontierSeed();mutate(...data);assert.ok(validateFrontierSeed(...data).errors.some(e=>expected.test(e)))});
+
+test('reject mismatched source-backed creature budget',()=>{const data=readFrontierSeed();data[3].opening[0].encounters[0].enemies[0].count++;assert.ok(validateFrontierSeed(...data).errors.some(e=>e.includes('combat XP mismatch')))});
+test('reject fictitious hazard source',()=>{const data=readFrontierSeed();const e=[...data[3].opening,...data[3].sideOpportunities].flatMap(q=>q.encounters??[]).find(e=>e.kind==='hazard');e.hazard.sourceId='hazards:missing';assert.ok(validateFrontierSeed(...data).errors.some(e=>e.includes('invalid hazard source')))});
