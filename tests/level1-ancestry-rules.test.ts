@@ -292,11 +292,12 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const foeB = makeEnemy('e2', 6, 2, { saves: { fortitude: 6, reflex: 6, will: 15 }, perception: 7 });
   const snap0 = initialCombatantSnapshot([goblin, foeA, foeB]);
 
-  // Performance modifier +9. Roll nat 12 -> total 21: vs foeA Will DC 15 (success, 1 round);
-  // vs foeB Will DC 25 -> 21 vs 25 is failure (not crit fail).
+  // One roll, two independent degrees.
   const res1 = dispatchCombatAction(snap0, goblinSongRequest('gs-1', goblin.id, ['e1', 'e2']), 0, geometryFor(tiles, goblin.id), seqRandom([d20Roll(12)]));
   assert.equal(res1.route.route, 'resolver');
   assert.equal(res1.route.result.status, 'completed');
+  assert.equal(res1.snapshot.receipts[0].randomDraws?.length,1);
+  assert.deepEqual(res1.snapshot.receipts[0].events.filter(e=>e.type==='check.after').map(e=>e.data.degree),['success','failure']);
   const afterA = res1.snapshot.state.find((c) => c.id === 'e1')!;
   const afterB = res1.snapshot.state.find((c) => c.id === 'e2')!;
   assert.equal(afterA.conditions.find((c) => c.name === 'Goblin Song')?.durationRounds, 1);
@@ -337,10 +338,11 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const farRes = dispatchCombatAction(initialCombatantSnapshot([catfolk, farFoe]), catfolkDanceRequest('cd-far', catfolk.id, 'e-far'), 0, geometryFor(tiles, catfolk.id), seqRandom([d20Roll(15)]));
   assert.equal(farRes.route.route === 'resolver' ? farRes.route.result.status : 'legacy', 'rejected');
 
-  // Acrobatics bonus = +7 (L1 Trained +3 + DEX +4). Reflex DC = 16. Nat 19 -> 26 (crit success).
+  // Natural 19 -> critical success.
   const critRes = dispatchCombatAction(initialCombatantSnapshot([catfolk, foe]), catfolkDanceRequest('cd-crit', catfolk.id, 'e-adj'), 0, geometryFor(tiles, catfolk.id), seqRandom([d20Roll(19)]));
   assert.equal(critRes.route.route, 'resolver');
   assert.equal(critRes.route.result.status, 'completed');
+  assert.equal(critRes.snapshot.receipts[0].randomDraws?.length,1);
   const danced = critRes.snapshot.state.find((c) => c.id === 'e-adj')!;
   assert.ok(danced.conditions.some((c) => c.name === 'Catfolk Dance'));
   assert.ok(danced.conditions.some((c) => c.name === 'Off-Guard'));
