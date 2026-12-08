@@ -160,3 +160,28 @@ export function CompanionSheetFields({companion: comp}: {companion: CompanionPro
     <ActorSheetFields details={comp.sheetDetails} landSpeed={comp.speedFt} vision={comp.vision}/>
   </details>;
 }
+
+export function RosterVitalStrip({character: selected}: {character: CharacterSheet}) {
+  return <>
+    {/* Stored statistics, not context-sensitive encounter totals. */}
+    <p className="text-[11px] text-[#9CA3AF]">Stored statistics · situational modifiers and active encounter effects may change these values.</p>
+    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+      {[
+        { label: 'HP', value: `${selected.currentHp}/${selected.maxHp}` },
+        { label: 'AC', value: `${selected.ac}` },
+        { label: 'Perception', value: formatMod(selected.perception) },
+        { label: 'Fort', value: formatMod(selected.saves.fortitude) },
+        { label: 'Ref', value: formatMod(selected.saves.reflex) },
+        { label: 'Will', value: formatMod(selected.saves.will) },
+      ].map((stat) => (
+        <div key={stat.label} className="rounded-lg bg-[#11141B] border border-white/10 py-2 px-1">
+          <div className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">{stat.label}</div>
+          <div className="text-sm md:text-base font-bold text-[#F3F4F6] tabular-nums mt-0.5">
+            {stat.value}
+          </div>
+        </div>
+      ))}
+    </div>
+
+  </>;
+}
