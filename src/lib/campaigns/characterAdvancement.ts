@@ -7,7 +7,7 @@ import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
 import { refreshCantrip } from '../rules/spellcasting/preparation';
 import { advanceSkills } from '../skillAdvancement';
 import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
-import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
+import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells, getUnlockedSpellsForRank } from '../iconicLevelPlans';
 import {
   AttributeKey,
   CampaignState,
@@ -54,37 +54,6 @@ function normalizeAttrMod(raw: number | undefined): number {
   return val > 7 ? Math.floor((val - 10) / 2) : val;
 }
 
-function getUnlockedSpellsForRank(tradition: SpellEntry['tradition'], rank: number, casterLevel: number): SpellEntry[] {
-  const namesByTradition: Record<string, Record<number, string[]>> = {
-    arcane: {
-      2: ['Breathe Fire', 'Hydraulic Push'],
-      3: ['Fireball', 'Lightning Bolt'],
-      4: ['Fireball', 'Slow'],
-      5: ['Cone of Cold', 'Lightning Bolt'],
-    },
-    divine: {
-      2: ['Heal', 'Noise Blast'],
-      3: ['Heal', 'Harm'],
-      4: ['Heal', 'Bane'],
-      5: ['Heal', 'Noise Blast'],
-    },
-    primal: {
-      2: ['Chilling Spray', 'Heal'],
-      3: ['Fireball', 'Lightning Bolt'],
-      4: ['Heal', 'Slow'],
-      5: ['Cone of Cold', 'Heal'],
-    },
-    occult: {
-      2: ['Noise Blast', 'Soothe'],
-      3: ['Slow', 'Haste'],
-      4: ['Soothe', 'Fear'],
-      5: ['Noise Blast', 'Slow'],
-    },
-  };
-  const table = namesByTradition[tradition] ?? namesByTradition.arcane;
-  const names = table[Math.min(5, Math.max(2, rank))] ?? ['Fireball'];
-  return names.map((name) => resolveSpellEntry(name, rank, tradition, casterLevel));
-}
 
 function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; preview: LevelUpPreview } {
   const fromLevel = pc.level;

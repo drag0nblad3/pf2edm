@@ -1,4 +1,3 @@
-import {ownedMaximumHpBonus} from '../rules/imports/ownedVitalityRuntime';
 import { archiveHeritageSize } from '../../data/characterBuilder/ancestryArchive';
 import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
 import { ancestryStartingLanguages } from '../ancestryFeatSlots';
@@ -53,7 +52,7 @@ import {
 } from '../pf2eClassProgression';
 import { ALL_SKILLS } from '../pf2eRules';
 import type { PathbuilderParseOptions } from './types';
-import { isDedicationName, computeAttributesAtLevel, PORTRAIT_COLORS, normalizeProf, profBonus, extractConsumables } from './support';
+import { isDedicationName, computeAttributesAtLevel, PORTRAIT_COLORS, normalizeProf, profBonus, extractConsumables, importedMaximumHp } from './support';
 import { importFeats } from './feats';
 import { importWeapons } from './weapons';
 import { importSpellcasters } from './spells';
@@ -112,16 +111,7 @@ export function parsePathbuilderJson(
 
 
   const rawAttrs = (build.attributes ?? {}) as Record<string, unknown>;
-  const ancestryHp = typeof rawAttrs.ancestryhp === 'number' ? rawAttrs.ancestryhp : 8;
-  const classHp = typeof rawAttrs.classhp === 'number' ? rawAttrs.classhp : 8;
-  const rawBonusHp = typeof rawAttrs.bonushp === 'number' ? rawAttrs.bonushp : 0;
-  const rawBonusHpPerLevel = typeof rawAttrs.bonushpPerLevel === 'number' ? rawAttrs.bonushpPerLevel : 0;
-  // Unsliced exports are authoritative; a lower slice may retain only an
-  // acquired, source-backed portion of the reported per-level bonus.
-  const ownedHp=ownedMaximumHpBonus({id:'pathbuilder:hp',level,feats:importedFeats});
-  const bonusHpPerLevel = isSlicedDown ? Math.min(rawBonusHpPerLevel,ownedHp/level) : rawBonusHpPerLevel;
-  const bonusHp = isSlicedDown ? (level >= 3 ? Math.min(rawBonusHp, 5) : 0) : rawBonusHp;
-  const maxHp = Math.max(6, ancestryHp + (classHp + attributes.con + bonusHpPerLevel) * level + bonusHp);
+  const maxHp=importedMaximumHp(rawAttrs,attributes.con,level,isSlicedDown,importedFeats);
 
   const baseSpeed = typeof rawAttrs.speed === 'number' ? rawAttrs.speed : 25;
   const speedBonus = typeof rawAttrs.speedBonus === 'number' ? rawAttrs.speedBonus : 0;

@@ -159,6 +159,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
  }
  return issues;
 }
+/** Implicit class projection currently owns only the protection domain. */
+export function isNativeProtectionRoot(id:string):boolean{
+ const rules=records.get(id)?.system.rules.filter(r=>r.ignored!==true);
+ return !!rules?.length&&rules.every(r=>r.key==='ActiveEffectLike'&&!('code' in translateDefaultActorValue(r,OFF_GUARD_PROTECTION_OPTIONS)));
+}
 const dispositions=new Map<string,readonly RuleIssue[]>();
 export function defaultOwnedRuleDisposition(id:string):readonly RuleIssue[]|undefined{
  const record=records.get(id);if(!record)return undefined;

@@ -72,6 +72,6 @@ assert.equal(compileVitalityRoot(timeless,inventory.revision,'a',19).elements.le
 assert.equal(compileVitalityRoot({...tough,system:{...tough.system,rules:[...tough.system.rules,{key:'GrantItem',uuid:'unknown'}]}},inventory.revision,'a',4).elements.length,0);
 assert.equal(translateVitalityRule({...tough.system.rules[0],value:'@actor.level+1'},4),undefined);
 assert.equal(translateVitalityRule({...tough.system.rules[1],predicate:['feat:toughness']},4),undefined);
-// No premature promotion: acquisition and native HP/recovery consumers are not yet migrated.
-assert.ok(defaultOwnedRuleDisposition(tough.id)?.length);
-console.log('Vitality root candidates: actual Toughness and Timelessness, bounded actor-level HP and recovery subtraction, whole-root rejection and no premature admission passed');
+// Native HP and recovery consumers now share the whole-source gate.
+assert.deepEqual(defaultOwnedRuleDisposition(tough.id),[]);
+console.log('Vitality root candidates: actual Toughness and Timelessness, bounded actor-level HP and recovery subtraction, whole-root rejection and exact admission passed');

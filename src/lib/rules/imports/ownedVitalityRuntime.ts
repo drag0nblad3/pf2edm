@@ -42,7 +42,7 @@ function legacyToughness(owner:FeatOwner){
 }
 export function ownedMaximumHpBonus(owner:FeatOwner,legacy=false){
  const value=ownedVitality(owner).hp;
- return value+(legacy&&legacyToughness(owner)?owner.level??0:0);
+ return value+(legacy&&owner.side!=='enemy'&&legacyToughness(owner)?owner.level??0:0);
 }
 export function ownedRecoveryDcReduction(owner:FeatOwner){
  return ownedVitality(owner).recoveryReduction+(owner.side==='pc'&&legacyToughness(owner)?1:0);
