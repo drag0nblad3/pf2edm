@@ -15,7 +15,7 @@ const revision=catalog.revision;
  * The fixture rederives the carried weapon, stock and grip links. */
 export const publishedReloadSources=catalog.records.map(r=>[r.parentId.split(':')[1],r.weaponId,r.carriedId,r.ammoId,r.quantity,r.hands] as const);
 type ShieldBinding=ShieldProfile&{itemId:string;initialHands:0|1};
-type StockRecord={parentId:string;weaponId:string;carriedId:string;ammoId:string;quantity:number;hands:number;physicalItems:{itemId:string;strikeId:string|null;hands:number;initialHands:number}[];shield?:ShieldBinding};
+type StockRecord={parentId:string;weaponId:string;carriedId:string;ammoId:string;quantity:number;hands:number;physicalItems:{itemId:string;strikeId:string|null;hands:number;initialHands:number}[];shield?:ShieldBinding;stowedOnly?:{itemId:string;name:string;quantity:number;hands:number}[]};
 const rows=(catalog.records as StockRecord[]).map(r=>({...r,key:r.parentId+'/item:'+r.ammoId,actionId:'reload:'+r.parentId+'/item:'+r.weaponId}));
 type Binding=typeof rows[number];
 const byAction=new Map(rows.map(row=>[row.actionId,row]));
@@ -90,6 +90,11 @@ export function projectPublishedReloadGrip(a:Combatant,encounter:CombatEncounter
  if(s&&(![0,1].includes(s.initialHands)||b.physicalItems.filter(i=>i.itemId===s.itemId&&i.strikeId===null&&i.hands===1&&i.initialHands===s.initialHands).length!==1))return;
  for(const item of b.physicalItems){
   if(s&&item.itemId===s.itemId)continue;
+  const inactive=b.stowedOnly?.filter(i=>i.itemId===item.itemId);
+  if(inactive?.length===1){
+   if(item.strikeId!==null||item.initialHands!==0||inactive[0].hands!==item.hands||a.weapons.some(w=>w.name===inactive[0].name))return;
+   continue;
+  }
   if(!item.strikeId||publishedPhysicalWeaponHands(a,item.strikeId)!==item.hands||![0,item.hands].includes(item.initialHands))return;
   const placed=encounter.enemies.find(e=>e.id===a.sourceEnemyId)?.weapons.filter(v=>v.id===item.strikeId);
   const source=lookupCreature(b.parentId)?.strikes.find(v=>v.id===item.strikeId);
