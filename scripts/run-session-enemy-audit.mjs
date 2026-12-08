@@ -124,7 +124,7 @@ const {sessions,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:r
   const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   const manifest=JSON.parse(readFileSync(join(archiveDir,'manifest.json'),'utf8'));
   if(manifest.revision!==playerReport.archiveRevision)throw Error('Campaign census archive revision mismatch');
-  const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment','feats','class-features','ancestry-features']);
+  const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment','feats','class-features','ancestry-features','actions']);
   const integrability=JSON.parse(readFileSync(join(root,'src/data/compendium/integrability-scan.json'),'utf8'));
   if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
