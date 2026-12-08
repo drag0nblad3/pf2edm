@@ -306,6 +306,9 @@ export interface CharacterSheet {
   formulaBook?: string[];
   languages: string[];
   equipment: string[];
+  /** Exact published identity of display-inventory labels, keyed by the exact
+   * `equipment` label. Identity and provenance only: grants no rules. */
+  equipmentSourceIds?: Readonly<Record<string, string>>;
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Explicit invested held weapon for the native Summoner eidolon. */

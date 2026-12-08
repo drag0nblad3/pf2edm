@@ -94,6 +94,25 @@ test('linked shield uses existing census occurrence and stays manual',()=>{
  assert.equal(unlabeled.entries[0].sourceId,'equipment:shield');
 });
 
+test('authored label identities link only an exact pinned record and stay manual',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[],spellcasters:[],weapons:[],consumables:[],equipment:['Chain Mail','Wayfinder'],
+  equipmentSourceIds:{'Chain Mail':'equipment:mail'}};
+ const archiveSources=[{id:'equipment:mail',pack:'equipment',parentId:null,name:'Chain Mail',type:'armor',publication:{license:'ORC',title:'PC'}},
+  {id:'equipment:way',pack:'equipment',parentId:null,name:'Wayfinder',type:'equipment',publication:{license:'ORC',title:'GM'}}];
+ const inputs={sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:2,characters:[pc]}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const report=buildCampaignCensus(inputs);
+ const [mail,way]=report.entries;
+ assert.equal(mail.sourceId,'equipment:mail');
+ assert.equal(mail.status,'manual');
+ assert.deepEqual(mail.blockers,['equipment-evidence-not-yet-indexed','equipment-runtime-verification-required']);
+ assert.equal(way.sourceId,null);
+ assert.equal(way.sourceReview.status,'unique-candidate');
+ const withPc=p2=>({...inputs,parties:[{session:1,level:2,characters:[{...pc,...p2}]}]});
+ assert.throws(()=>buildCampaignCensus(withPc({equipmentSourceIds:{'Chain Mail':'equipment:way'}})),/mismatch/);
+ assert.throws(()=>buildCampaignCensus(withPc({equipmentSourceIds:{'Chain Mail':'equipment:missing'}})),/mismatch/);
+ assert.throws(()=>buildCampaignCensus(withPc({equipmentSourceIds:{'Scale Mail':'equipment:mail'}})),/absent label/);
+});
+
 test('implicit progression edges use source identity, deduplicate exact labels and expose per-source blockers',()=>{
  const edge={classId:'classes:rogue',edge:'deny',id:'class-features:deny',name:'Deny Advantage',sourceName:'Deny Advantage',level:3};
  const other={...edge,edge:'other',id:'class-features:other',name:'Other Feature',sourceName:'Other Feature'};

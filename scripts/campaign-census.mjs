@@ -43,6 +43,16 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
+  // Authored label identities must name the pinned standalone record exactly.
+  const equipmentSources=new Map(archiveSources.filter(r=>r.pack==='equipment').map(r=>[r.id,r]));
+  const labelSource=(pc,label)=>{
+    const id=pc.equipmentSourceIds?.[label];
+    if(id===undefined)return undefined;
+    if(!arr(pc.equipment).some(name=>name.replace(/\s*\(×\d+\)\s*$/,'')===label))throw Error('Equipment source for absent label '+pc.id+': '+label);
+    const r=equipmentSources.get(id);
+    if(equipmentSources.size&&(!r||nameKey(r.name)!==nameKey(label)||!['ORC','OGL'].includes(r.publication?.license)))throw Error('Equipment source mismatch '+pc.id+': '+label+' → '+id);
+    return id;
+  };
   const evidence = new Map();
   for (const row of playerReport.rows) {
     const id = row.archiveSource?.id;
@@ -158,11 +168,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,typeof item.damageDie==='number'?'weapon':item.quantity!==undefined?'consumable':undefined)});
           for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
         }
+        for (const label of Object.keys(pc.equipmentSourceIds??{})) labelSource(pc,label);
         for (const [i,name] of arr(pc.equipment).entries()) {
           const label=name.replace(/\s*\(×\d+\)\s*$/,'');
-          const shieldSource=pc.shield?.name===label?pc.shield.equipmentSourceId:undefined;
-          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,shieldSource??null,'manual',[shieldSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
-            shieldSource?{}:{sourceReview:sourceReview('item',{name:label})});
+          const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??labelSource(pc,label);
+          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,'manual',[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
+            exactSource?{}:{sourceReview:sourceReview('item',{name:label})});
         }
         if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) {
           const sourceId=pc.shield.equipmentSourceId;
