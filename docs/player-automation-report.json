@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "2070f97eb14d3c60957d1a178d280b8909e82b7b",
+  "sourceCommit": "9b5af38f1bb556d03efe82c08e2d03d925ae9fd6",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "scope": "Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.",
   "summary": {
@@ -51018,8 +51018,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
-        "direct": "5e965dfb8b5af8624a05c86f148ba05429aef11fa824fe5697544beaece5aba8",
-        "shared": "8721ecb44edf10e968a137f2cca67c4f9629d4d6485266da07f5e291478d0885",
+        "direct": "4ffbed6ac0f4f058d888abec95f48452da7042ea473dfcfcc1a2744f1553a0cf",
+        "shared": "82581e42b3432cf5ab8cbb9df0075e523ebcb94414ed103b011bc8aed1a6443b",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -67089,11 +67089,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "94c1346b84eefe0a180da94d4c31ada3c73200fd7f5c4f917b3fa83c09acdb54",
-        "direct": "ad79620cb7cb4e707423c5c5f9c296d39fa6ecdc17e5feaec9ad335cc98637b7",
-        "shared": "153b9b8f283169712f893627947ee47382186915c28f49691f42848434123576",
+        "direct": "6b915be20d76b59ec33cd43010d93c8ad60a7ba49c37714d5645587cd4b39621",
+        "shared": "82581e42b3432cf5ab8cbb9df0075e523ebcb94414ed103b011bc8aed1a6443b",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -116281,11 +116281,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "93f08cf88b633429b931576296a25c0e9b47de71afd5b38dbed7862515c689d6",
-        "direct": "cf4e32314f31244a24f15e57dd1b096b28ad0a0ac51bfefbae5360b0802be49d",
-        "shared": "153b9b8f283169712f893627947ee47382186915c28f49691f42848434123576",
+        "direct": "eaf6018a4b669ca698107a52ca894f3d5ae1d123c660166ab08aafeb2757a882",
+        "shared": "82581e42b3432cf5ab8cbb9df0075e523ebcb94414ed103b011bc8aed1a6443b",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -164637,16 +164637,16 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "8721ecb44edf10e968a137f2cca67c4f9629d4d6485266da07f5e291478d0885",
+    "sharedFingerprint": "82581e42b3432cf5ab8cbb9df0075e523ebcb94414ed103b011bc8aed1a6443b",
     "counts": {
       "never": 1001,
-      "stale": 3607,
-      "fresh": 1
+      "stale": 3605,
+      "fresh": 3
     },
     "outcomes": {
       "never": 1001,
-      "stale": 3607,
-      "scoped-pass-needs-case": 1
+      "stale": 3605,
+      "scoped-pass-needs-case": 3
     },
     "byScope": {
       "archive": {
@@ -164655,12 +164655,14 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3525,
-        "scoped-pass-needs-case": 1
+        "stale": 3523,
+        "scoped-pass-needs-case": 3
       }
     },
-    "selected": 0,
-    "suites": [],
+    "selected": 3,
+    "suites": [
+      "tests/level1-ancestry-rules.test.ts"
+    ],
     "pendingDirect": 0
   }
 }
