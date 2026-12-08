@@ -18,6 +18,7 @@ assert.equal(candidates(owner,'will',['poison']).length,0);
 assert.equal(candidates(owner,'fortitude',[]).length,0);
 assert.equal(candidates(owner,'fortitude',undefined).length,0);
 assert.equal(candidates({...owner,feats:[]},'will',['fire']).length,0);
+assert.equal(candidates({...owner,feats:[{name:'Reactive Shield'}] as unknown as FeatOwner['feats']},'will',['fire']).length,0);
 assert.equal(candidates({...owner,feats:[...owner.feats!,owner.feats![0]]},'will',['fire']).length,1);
 assert.equal(candidates({...owner,feats:[{...owner.feats![0],name:'Wrong'}]},'will',['fire']).length,0);
 assert.equal(candidates({...owner,level:0},'will',['fire']).length,0);

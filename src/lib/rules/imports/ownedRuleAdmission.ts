@@ -69,11 +69,11 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
  const admitted:SourceRecord[]=[],issues:RuleIssue[]=[],seen=new Set<string>();
  const ruleIds=new Set<string>();
  for(const feat of owner.feats??[]){
-  const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(feat.id.startsWith('feats:')?feat.id:undefined);
+  const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
   if(!id||seen.has(id)||overrides.has(id))continue;
   const record=records.get(id);if(!record)continue;
   if(feat.sourceLink&&(feat.sourceLink.revision!==revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==id)||
-     norm(feat.name)!==norm(record.name)||feat.sourceBook&&book(feat.sourceBook)!==book(record.publication?.title??'')||
+     typeof feat.name!=='string'||norm(feat.name)!==norm(record.name)||feat.sourceBook&&(typeof feat.sourceBook!=='string'||book(feat.sourceBook)!==book(record.publication?.title??''))||
      feat.actions!==undefined&&feat.actions!=='passive'||owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level)){
    issues.push({code:'owned-source-identity',ruleId:id,message:'Acquisition does not match pinned passive source'});continue;
   }
