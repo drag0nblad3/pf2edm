@@ -1,6 +1,6 @@
 {
   "campaignDefinitionId": "the-world-beneath",
-  "status": "incomplete-design",
+  "status": "keyed-design",
   "targetLevels": [
     1,
     4
@@ -12,258 +12,978 @@
       "region": "gateworks",
       "name": "Surface Expedition Camp",
       "kind": "haven",
-      "hook": "Starting refuge, supplies and missing expedition rumors.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Quartermaster Sella Marr; supplies, rumors, surface recovery.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.gatehouse",
       "region": "gateworks",
       "name": "Outer Gatehouse",
-      "kind": "encounter",
-      "hook": "Fixed scavenger encounter; visibly stronger patrol beyond.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "kind": "combat",
+      "hook": "Scavengers defend the gate; scout from parapet or use culvert.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.barracks",
       "region": "gateworks",
       "name": "Collapsed Barracks",
-      "kind": "encounter",
-      "hook": "Ruined barracks, combat and recoverable cache.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "kind": "combat",
+      "hook": "Vermin, locked pay chest, cover among old bunks.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.survey",
       "region": "gateworks",
       "name": "Abandoned Survey Station",
       "kind": "discovery",
-      "hook": "Missing expedition notes and False Constellation clue.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "First expedition log and False Constellation diagram.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.bells",
       "region": "gateworks",
       "name": "Old Guard Tower",
       "kind": "secret",
-      "hook": "Silent Bells; initially inert, later clue unlocks sanctuary.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Three silent bells; inscriptions point toward Lastlight Shrine.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.refuge",
       "region": "gateworks",
       "name": "Lantern Refuge",
       "kind": "haven",
-      "hook": "Discover Lantern Company; negotiate access and services.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Mara Flint offers shelter after evidence or scout rescue.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.culvert",
+      "region": "gateworks",
+      "name": "Drain Culvert",
+      "kind": "route",
+      "hook": "Narrow alternative entrance; fallen pack warns of pit.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.armory",
+      "region": "gateworks",
+      "name": "Sealed Armory",
+      "kind": "combat",
+      "hook": "Animated equipment; barracks key or physical/skill entry.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.mess",
+      "region": "gateworks",
+      "name": "Ruined Mess",
+      "kind": "combat",
+      "hook": "Skeletons and overturned tables; cover and retreat.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.parapet",
+      "region": "gateworks",
+      "name": "Broken Parapet",
+      "kind": "discovery",
+      "hook": "Scout gatehouse and toll post from above.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.toll",
+      "region": "gateworks",
+      "name": "Toll Post",
+      "kind": "social",
+      "hook": "Bandits accept payment, parley or surrender.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.sally",
+      "region": "gateworks",
+      "name": "Sally Port",
+      "kind": "combat",
+      "hook": "Ambushers use side door; approach from survey or toll.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.lamp-store",
+      "region": "gateworks",
+      "name": "Lamp Store",
+      "kind": "combat",
+      "hook": "Rat nest, oil and lanterns.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.vault",
+      "region": "gateworks",
+      "name": "Watch Captain's Vault",
+      "kind": "optional",
+      "hook": "Animated armor and sealed chest; danger warnings.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.inner-stairs",
+      "region": "gateworks",
+      "name": "Inner Stairs",
+      "kind": "combat",
+      "hook": "Direct Waterways descent defended; alternatives exist.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.lift",
+      "region": "gateworks",
+      "name": "Freight Lift Landing",
+      "kind": "route",
+      "hook": "Broken lift to Iron Roads; missing parts.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.cistern",
       "region": "waterways",
       "name": "Northern Cistern",
-      "kind": "hazard",
-      "hook": "Aquatic threats and flooded footing.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "kind": "combat",
+      "hook": "Wet ledges and eel habitat; hazard warning marks.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.sluice",
       "region": "waterways",
       "name": "Sluice Control Chamber",
       "kind": "puzzle",
-      "hook": "Three Cisterns; persistent water settings and downstream risks.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Capacity and alignment inscriptions; persistent water settings.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.maintenance",
       "region": "waterways",
       "name": "Maintenance Tunnels",
       "kind": "route",
-      "hook": "Alternate Rootworks path, conditional flooding.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Walkable at sump 0–2; alternate high path via shrine.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.shrine",
       "region": "waterways",
       "name": "Flooded Shrine",
       "kind": "optional",
-      "hook": "Dangerous aquatic encounter and historical clue.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Elemental wardens; separate inner crypt and high ledge.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.inlet",
+      "region": "waterways",
+      "name": "Upper Inlet",
+      "kind": "combat",
+      "hook": "Oozes beside broken intake; dry ridge bypass.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.pump",
+      "region": "waterways",
+      "name": "Pump Annex",
+      "kind": "combat",
+      "hook": "Water scamps; damaged main pump and manual backup.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.gallery",
+      "region": "waterways",
+      "name": "Inspection Gallery",
+      "kind": "route",
+      "hook": "High path; scout cistern and shrine.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.sump",
+      "region": "waterways",
+      "name": "Sump Basin",
+      "kind": "combat",
+      "hook": "Runoff scavengers; dry bypass.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.grate",
+      "region": "waterways",
+      "name": "Grate Crossing",
+      "kind": "combat",
+      "hook": "Bridge and animal lair below grate.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.dock",
+      "region": "waterways",
+      "name": "Abandoned Service Dock",
+      "kind": "combat",
+      "hook": "Aquatic raiders and cargo ruins.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.silt",
+      "region": "waterways",
+      "name": "Silt Chambers",
+      "kind": "combat",
+      "hook": "Ooze in sediment; unstable-ground warnings.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.aqueduct",
+      "region": "waterways",
+      "name": "Broken Aqueduct",
+      "kind": "combat",
+      "hook": "Rubble and service bridge offer distinct approaches.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.valve",
+      "region": "waterways",
+      "name": "Pressure Valve Room",
+      "kind": "hazard",
+      "hook": "Hazard and repair diagrams.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.lock",
+      "region": "waterways",
+      "name": "Lockkeeper's Quarters",
+      "kind": "discovery",
+      "hook": "Expedition log, puzzle clues and store key.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.stores",
+      "region": "waterways",
+      "name": "Water Service Stores",
+      "kind": "combat",
+      "hook": "Vermin, supplies; key or physical entry.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.lower",
+      "region": "waterways",
+      "name": "Lower Reservoir",
+      "kind": "optional",
+      "hook": "Larger aquatic threat; water depth affects passage.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.spillway",
+      "region": "waterways",
+      "name": "Spillway Exit",
+      "kind": "route",
+      "hook": "Later Drowned Halls link; warning of strong currents.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.root-cavern",
       "region": "rootworks",
       "name": "Root Cavern",
-      "kind": "encounter",
-      "hook": "Plant and animal territory, alternate passage.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "kind": "combat",
+      "hook": "Split approaches among huge roots.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.prospectors",
       "region": "rootworks",
       "name": "Abandoned Prospectors' Camp",
       "kind": "social",
-      "hook": "Faction contact and prospecting documents.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Jorek Slate negotiates shared routes and rescue.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.smugglers-stair",
       "region": "rootworks",
       "name": "Smuggler's Stair",
       "kind": "secret",
-      "hook": "Trade documents point to Under-Veyr shortcut; later content.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Trade cipher; later Under-Veyr shortcut.",
+      "status": "keyed-draft"
     },
     {
       "id": "first-descent.deep-gate",
       "region": "rootworks",
       "name": "Deep Gate",
       "kind": "route",
-      "hook": "Telegraphed descent to later regions; not playable yet.",
-      "status": "draft",
-      "encounterRef": null,
-      "hazardRef": null,
-      "rewardRef": null
+      "hook": "Telegraphed dangerous descent; later regions unavailable.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.shaft",
+      "region": "rootworks",
+      "name": "Root Shaft",
+      "kind": "route",
+      "hook": "Stabilize ladder or climb; alternate surface exit.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.grove",
+      "region": "rootworks",
+      "name": "Pale Grove",
+      "kind": "social",
+      "hook": "Leshy defenders; negotiate passage or fight.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.burrows",
+      "region": "rootworks",
+      "name": "Honeycomb Burrows",
+      "kind": "combat",
+      "hook": "Ant tunnels; overhead scouting.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.nest",
+      "region": "rootworks",
+      "name": "Silken Nest",
+      "kind": "combat",
+      "hook": "Spiders and captive scout; inner nest separate.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.fen",
+      "region": "rootworks",
+      "name": "Root Fen",
+      "kind": "combat",
+      "hook": "Mud, shallow pools and stepping stones.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.hollow",
+      "region": "rootworks",
+      "name": "Hollow Trunk",
+      "kind": "discovery",
+      "hook": "Herbal cache and trade marker.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.chasm",
+      "region": "rootworks",
+      "name": "Split Root Chasm",
+      "kind": "hazard",
+      "hook": "Fragile root crossing; shelf alternative.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.shelf",
+      "region": "rootworks",
+      "name": "Fungus Shelf",
+      "kind": "combat",
+      "hook": "Fungus leshy scouts; parley possible.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.den",
+      "region": "rootworks",
+      "name": "Predator Den",
+      "kind": "optional",
+      "hook": "Bones and tracks telegraph stronger predator.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.quarry",
+      "region": "rootworks",
+      "name": "Abandoned Quarry",
+      "kind": "combat",
+      "hook": "Stone creatures and salvage.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.watch",
+      "region": "rootworks",
+      "name": "Prospector Watch",
+      "kind": "combat",
+      "hook": "Hostile raiders; Jorek can negotiate.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.spring",
+      "region": "rootworks",
+      "name": "Hidden Spring",
+      "kind": "haven",
+      "hook": "Quiet rest after securing approaches; no merchant.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "first-descent.bloom",
+      "region": "rootworks",
+      "name": "Deep Bloom",
+      "kind": "optional",
+      "hook": "Dangerous plant guardians and Original Seal clue.",
+      "status": "keyed-draft"
     }
   ],
   "connections": [
     {
+      "id": "first-descent.link.camp--gatehouse",
       "from": "first-descent.camp",
       "to": "first-descent.gatehouse",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.camp--culvert",
+      "from": "first-descent.camp",
+      "to": "first-descent.culvert",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.culvert--barracks",
+      "from": "first-descent.culvert",
+      "to": "first-descent.barracks",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.gatehouse--barracks",
       "from": "first-descent.gatehouse",
       "to": "first-descent.barracks",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.gatehouse--parapet",
+      "from": "first-descent.gatehouse",
+      "to": "first-descent.parapet",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.parapet--survey",
+      "from": "first-descent.parapet",
+      "to": "first-descent.survey",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.gatehouse--survey",
       "from": "first-descent.gatehouse",
       "to": "first-descent.survey",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.barracks--bells",
       "from": "first-descent.barracks",
       "to": "first-descent.bells",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.survey--bells",
       "from": "first-descent.survey",
       "to": "first-descent.bells",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.survey--refuge",
       "from": "first-descent.survey",
       "to": "first-descent.refuge",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.barracks--armory",
+      "from": "first-descent.barracks",
+      "to": "first-descent.armory",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.armory--vault",
+      "from": "first-descent.armory",
+      "to": "first-descent.vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.barracks--mess",
+      "from": "first-descent.barracks",
+      "to": "first-descent.mess",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.mess--lamp-store",
+      "from": "first-descent.mess",
+      "to": "first-descent.lamp-store",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.lamp-store--sally",
+      "from": "first-descent.lamp-store",
+      "to": "first-descent.sally",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.survey--sally",
+      "from": "first-descent.survey",
+      "to": "first-descent.sally",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.sally--toll",
+      "from": "first-descent.sally",
+      "to": "first-descent.toll",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.parapet--toll",
+      "from": "first-descent.parapet",
+      "to": "first-descent.toll",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.toll--inner-stairs",
+      "from": "first-descent.toll",
+      "to": "first-descent.inner-stairs",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.sally--inner-stairs",
+      "from": "first-descent.sally",
+      "to": "first-descent.inner-stairs",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.inner-stairs--lift",
+      "from": "first-descent.inner-stairs",
+      "to": "first-descent.lift",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.inner-stairs--cistern",
+      "from": "first-descent.inner-stairs",
+      "to": "first-descent.cistern",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.barracks--cistern",
       "from": "first-descent.barracks",
       "to": "first-descent.cistern",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "discover narrow crawlspace",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.refuge--root-cavern",
       "from": "first-descent.refuge",
       "to": "first-descent.root-cavern",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.cistern--inlet",
+      "from": "first-descent.cistern",
+      "to": "first-descent.inlet",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.cistern--sluice",
       "from": "first-descent.cistern",
       "to": "first-descent.sluice",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.cistern--gallery",
+      "from": "first-descent.cistern",
+      "to": "first-descent.gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.inlet--pump",
+      "from": "first-descent.inlet",
+      "to": "first-descent.pump",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.pump--sluice",
+      "from": "first-descent.pump",
+      "to": "first-descent.sluice",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.gallery--shrine",
+      "from": "first-descent.gallery",
+      "to": "first-descent.shrine",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.gallery--grate",
+      "from": "first-descent.gallery",
+      "to": "first-descent.grate",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.cistern--shrine",
       "from": "first-descent.cistern",
       "to": "first-descent.shrine",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.sluice--maintenance",
       "from": "first-descent.sluice",
       "to": "first-descent.maintenance",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "sump <= 2; otherwise high path via shrine",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.shrine--maintenance",
       "from": "first-descent.shrine",
       "to": "first-descent.maintenance",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "upper ledge always available",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.sluice--valve",
+      "from": "first-descent.sluice",
+      "to": "first-descent.valve",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.valve--lock",
+      "from": "first-descent.valve",
+      "to": "first-descent.lock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.lock--stores",
+      "from": "first-descent.lock",
+      "to": "first-descent.stores",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.stores--gallery",
+      "from": "first-descent.stores",
+      "to": "first-descent.gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.grate--dock",
+      "from": "first-descent.grate",
+      "to": "first-descent.dock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.dock--silt",
+      "from": "first-descent.dock",
+      "to": "first-descent.silt",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.silt--sump",
+      "from": "first-descent.silt",
+      "to": "first-descent.sump",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.sump--sluice",
+      "from": "first-descent.sump",
+      "to": "first-descent.sluice",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.grate--aqueduct",
+      "from": "first-descent.grate",
+      "to": "first-descent.aqueduct",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.aqueduct--dock",
+      "from": "first-descent.aqueduct",
+      "to": "first-descent.dock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.aqueduct--lower",
+      "from": "first-descent.aqueduct",
+      "to": "first-descent.lower",
+      "bidirectional": true,
+      "condition": "lower <= 1 OR valid swimming traversal",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.dock--lower",
+      "from": "first-descent.dock",
+      "to": "first-descent.lower",
+      "bidirectional": true,
+      "condition": "high inspection ledge; safe from water settings but not monsters",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.lower--spillway",
+      "from": "first-descent.lower",
+      "to": "first-descent.spillway",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.maintenance--root-cavern",
       "from": "first-descent.maintenance",
       "to": "first-descent.root-cavern",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.root-cavern--prospectors",
       "from": "first-descent.root-cavern",
       "to": "first-descent.prospectors",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
-      "from": "first-descent.prospectors",
-      "to": "first-descent.smugglers-stair",
+      "id": "first-descent.link.root-cavern--grove",
+      "from": "first-descent.root-cavern",
+      "to": "first-descent.grove",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.root-cavern--burrows",
+      "from": "first-descent.root-cavern",
+      "to": "first-descent.burrows",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.root-cavern--deep-gate",
       "from": "first-descent.root-cavern",
       "to": "first-descent.deep-gate",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     },
     {
+      "id": "first-descent.link.prospectors--smugglers-stair",
+      "from": "first-descent.prospectors",
+      "to": "first-descent.smugglers-stair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.prospectors--deep-gate",
       "from": "first-descent.prospectors",
       "to": "first-descent.deep-gate",
       "bidirectional": true,
-      "conditions": "to be authored"
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.prospectors--watch",
+      "from": "first-descent.prospectors",
+      "to": "first-descent.watch",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.watch--quarry",
+      "from": "first-descent.watch",
+      "to": "first-descent.quarry",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.quarry--chasm",
+      "from": "first-descent.quarry",
+      "to": "first-descent.chasm",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.burrows--nest",
+      "from": "first-descent.burrows",
+      "to": "first-descent.nest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.nest--fen",
+      "from": "first-descent.nest",
+      "to": "first-descent.fen",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.fen--grove",
+      "from": "first-descent.fen",
+      "to": "first-descent.grove",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.grove--hollow",
+      "from": "first-descent.grove",
+      "to": "first-descent.hollow",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.hollow--shaft",
+      "from": "first-descent.hollow",
+      "to": "first-descent.shaft",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.hollow--spring",
+      "from": "first-descent.hollow",
+      "to": "first-descent.spring",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.fen--shelf",
+      "from": "first-descent.fen",
+      "to": "first-descent.shelf",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.shelf--chasm",
+      "from": "first-descent.shelf",
+      "to": "first-descent.chasm",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.chasm--deep-gate",
+      "from": "first-descent.chasm",
+      "to": "first-descent.deep-gate",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.shelf--den",
+      "from": "first-descent.shelf",
+      "to": "first-descent.den",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.den--bloom",
+      "from": "first-descent.den",
+      "to": "first-descent.bloom",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.spring--bloom",
+      "from": "first-descent.spring",
+      "to": "first-descent.bloom",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.quarry--bloom",
+      "from": "first-descent.quarry",
+      "to": "first-descent.bloom",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.shaft--spring",
+      "from": "first-descent.shaft",
+      "to": "first-descent.spring",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
+    },
+    {
+      "id": "first-descent.link.watch--shaft",
+      "from": "first-descent.watch",
+      "to": "first-descent.shaft",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 5
     }
   ],
   "unimplementedDestinations": [
@@ -275,20 +995,12 @@
   ],
   "puzzleDraft": {
     "id": "three-cisterns",
-    "stateVariables": [
-      "reservoir capacities and water levels",
-      "pump availability",
-      "gate positions",
-      "pipe integrity",
-      "downstream route flooding"
-    ],
-    "requirements": [
-      "Conserve water except defined inflow/outflow",
-      "Allow reversible settings and non-puzzle bypass where justified",
-      "Persist changes across travel/save",
-      "No repeat XP",
-      "Define exact initial state, legal actions, solutions and failure recovery before implementation"
-    ],
-    "status": "concept-only"
-  }
+    "specification": "three-cisterns.plan.json",
+    "status": "specified-not-runtime"
+  },
+  "notes": [
+    "All connections are geographical; hazards, combat, skill requirements and exact travel times remain provisional.",
+    "Surface exits at camp and shaft; lift and later destinations not accessible in slice.",
+    "All prior seed IDs retained."
+  ]
 }
