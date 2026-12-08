@@ -49,7 +49,7 @@ function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
  * creature's static saving throw DC or a damage type inferred from text. */
 export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
  const scope=saveScope(save,traits);
- const automatic=only?{catalog:combatFeatCatalog,ruleIds:new Set([...saveModifierIds].filter(id=>only.has(id))),issues:[]}:collectDefaultCombatSources(owner,saveModifierIds);
+ const automatic=only||traits===undefined?{catalog:combatFeatCatalog,ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,issues:[]}:collectDefaultCombatSources(owner,saveModifierIds);
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,
    activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,

@@ -187,7 +187,8 @@ export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',
  const activeOptions:string[]=[];
  if(selector==='ac'&&context.raging!==undefined){options.set('self:effect:rage','self:effect:rage');if(context.raging)activeOptions.push('self:effect:rage');}
  if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);if(action==='strike')activeOptions.push(key);}
- const automatic=collectDefaultCombatSources(owner,new Set([...newCombatFlatRuleIds,...reviewedCheckRules]));
+ const overrideIds=new Set([...newCombatFlatRuleIds,...reviewedCheckRules]);
+ const automatic=selector==='ac'&&context.raging===undefined?{catalog:combatFeatCatalog,ruleIds:overrideIds,issues:[]}:collectDefaultCombatSources(owner,overrideIds);
  const result=resolveInheritedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
    options,activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
