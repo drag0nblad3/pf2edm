@@ -24,3 +24,5 @@ import './rules-atomic-strike.save-fortune-window.cases';
 import './rules-atomic-strike.published-spell-fortune.cases';
 import './rules-atomic-strike.hp-cost.cases';
 import './rules-atomic-strike.native-ancestry-save.cases';
+import './rules-atomic-strike.weapon-capability.cases';
+import './rules-atomic-strike.spell-greenlight.cases';
