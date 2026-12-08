@@ -3,7 +3,7 @@ import type { RuleContext,RuleElement,RuleModifier,RuleIssue } from '../core/con
 import { isPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
-import { translateRule,translatePredicate } from './foundryTranslation.mjs';
+import { translateRule } from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
