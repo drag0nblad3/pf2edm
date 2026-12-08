@@ -26,13 +26,14 @@ try{
     export {creatures,saves};
     ${censusMode?`
     import {createInitialCampaignState} from './src/data/campaigns/starstone/initialState';
+    import {inspectCombatOwnedFeats} from './src/lib/rules/imports/runtimeModifiers';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
     const campaign=createInitialCampaignState();
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
       const characters=defaultParty.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}return pc;});
-      return {session:s.sessionNumber,level,characters};
+      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)]))};
     }));
     `:''}
   `},
@@ -66,7 +67,7 @@ try{
   const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,findings:census.findings},null,2));
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
  const dest=process.argv[2];

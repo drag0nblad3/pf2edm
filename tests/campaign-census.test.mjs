@@ -23,6 +23,14 @@ test('census preserves exact owners, placements, ranks, conditional hazards and 
  assert.equal(report.entries.find(e=>e.sourceId==='feats:wrong').status,'manual');
  assert.equal(report.entries.find(e=>e.flag==='flood').kind,'hazard');
  assert.equal(report.counts.total,report.counts.partial+report.counts.manual);
+ const diagnosed=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],admission:{pc1:[
+  {status:'admitted',sourceId:'feats:good',blockers:[]},
+  {status:'blocked',sourceId:'feats:wrong',blockers:[{key:'GrantItem',code:'unsupported-element'}]}
+ ]}}]});
+ assert.deepEqual(diagnosed.registryAdmission,{admitted:1,blocked:1});
+ assert.ok(diagnosed.entries.find(e=>e.sourceId==='feats:wrong').blockers.includes('registry:GrantItem:unsupported-element'));
+ assert.equal(diagnosed.entries.find(e=>e.sourceId==='feats:good').status,'partial');
+ assert.equal(diagnosed.counts.total,report.counts.total);
  assert.deepEqual(buildCampaignCensus(inputs),report);
  assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
 });

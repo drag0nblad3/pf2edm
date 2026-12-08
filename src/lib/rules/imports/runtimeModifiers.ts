@@ -9,7 +9,7 @@ import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
-import {defaultOwnedRules} from './ownedRuleAdmission';
+import {defaultOwnedRules,inspectOwnedFeat} from './ownedRuleAdmission';
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
@@ -175,6 +175,10 @@ export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<
  const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
  return {catalog:{...combatFeatCatalog,records:[...combatFeatCatalog.records,...automatic.records]},
   ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key===kind&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),issues:automatic.issues};
+}
+/** Campaign reports consume the exact same owner and exception set. */
+export function inspectCombatOwnedFeats(owner:FeatOwner){
+ return (owner.feats??[]).map(feat=>inspectOwnedFeat(owner,feat,reviewedOverrides,combatFeatCatalog.revision));
 }
 export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.flatMap(r=>
  r.system.rules.flatMap((rule,index)=>rule.key==='FlatModifier'?[r.id+'/rule:'+index]:[]));
