@@ -43,6 +43,8 @@ jobs:
       - name: Test conservative classification and scoped runtime evidence
         run: |
           node scripts/build-owned-rule-inventory.mjs --check
+          node scripts/build-class-feature-edges.mjs --check
+          bun tests/class-feature-identity.test.ts
           bun tests/owned-rule-admission.test.ts
           bun tests/player-automation-report.test.ts
           bun tests/player-verification-policy.test.ts
