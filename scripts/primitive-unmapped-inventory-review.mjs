@@ -23,9 +23,9 @@ export function thrownInventoryReview(root,row,pairs,matchModes){
  const x=strike.system??{},physical=items.filter(i=>i.type==='weapon'||i.type==='shield'||i.system?.equipped?.carryType==='held');
  const matches=physical.filter(i=>i.type==='weapon'&&i.name===strike.name),item=matches[0],v=item?.system;
  const peers=items.filter(i=>i.type==='melee'&&i.name===strike.name),pair=pairs.find(p=>p.parentId===root.id&&p.thrown.id===strike.sourceId);
- const modes=item&&matchModes(root,item,peers,[]);
+ const modes=item&&matchModes(root,item,peers,[],{allowStack:!!pair&&pair.quantity===v?.quantity&&pair.quantity>1});
  let reason;
- if(pair&&modes&&pair.itemId===item.sourceId&&same(pair.thrown,row.strike))reason='declared-pair';
+ if(pair&&modes&&pair.itemId===item.sourceId&&same(pair.thrown,row.strike))reason=pair.quantity>1?'declared-stack':'declared-pair';
  else if(x.rules?.length||x.attackEffects?.value?.length||x.attackEffects?.custom||x.description?.value!==''||Object.keys(x.damageRolls??{}).length!==1)reason='compound-strike';
  else if(!matches.length)reason='no-exact-physical-item';
  else if(matches.length!==1)reason='ambiguous-physical-item';

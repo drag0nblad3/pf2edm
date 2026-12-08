@@ -1637,6 +1637,226 @@
           }
         }
       ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:5KojtpJA0T5xoum4",
+      "itemId": "joHay3nYO77B5Fs9",
+      "quantity": 5,
+      "initialHands": 0,
+      "melee": {
+        "id": "XxRBSksVZSF2n79w",
+        "name": "Dagger",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "lKG5nFZzi5NYvRU3",
+        "name": "Dagger",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:HnitCC674ywMuqkS",
+      "itemId": "Olr4JSREpwfk6tM7",
+      "quantity": 3,
+      "initialHands": 0,
+      "melee": {
+        "id": "GENCnh72fzz04o52",
+        "name": "Dagger",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 2,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+2",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "6pucib74i9HvvO4U",
+        "name": "Dagger",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 2,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+2",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:hBSGQAonirqUAHCP",
+      "itemId": "BR3RAmPGKOMYsl51",
+      "quantity": 2,
+      "initialHands": 0,
+      "melee": {
+        "id": "JVuhWGA9AXWasDvB",
+        "name": "Dagger",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "FLHJHN9DQ2lvRy9A",
+        "name": "Dagger",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:r7nprCpuqhEulxjD",
+      "itemId": "6f2BYZjHROeKmuNl",
+      "quantity": 3,
+      "initialHands": 0,
+      "melee": {
+        "id": "dCBZN8wCmO7ipEHO",
+        "name": "Dagger",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "finesse",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "R5pKOSIyZ8tVn26G",
+        "name": "Dagger",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      }
     }
   ]
 }
