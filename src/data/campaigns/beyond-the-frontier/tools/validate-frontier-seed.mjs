@@ -55,8 +55,8 @@ export function validateFrontierSeed(manifest, regions, settlement, opportunitie
 }
 
 export function readFrontierSeed(){
- const read = name => JSON.parse(readFileSync(new URL('../src/data/campaigns/beyond-the-frontier/'+name, import.meta.url),'utf8'));
- const sources={creatures:JSON.parse(readFileSync(new URL('../src/data/compendium/creatures.json',import.meta.url),'utf8')),hazards:JSON.parse(readFileSync(new URL('../src/data/compendium/source-databases/hazards-001.json',import.meta.url),'utf8')).records};
+ const read = name => JSON.parse(readFileSync(new URL('../'+name, import.meta.url),'utf8'));
+ const sources={creatures:JSON.parse(readFileSync(new URL('../../../compendium/creatures.json',import.meta.url),'utf8')),hazards:JSON.parse(readFileSync(new URL('../../../compendium/source-databases/hazards-001.json',import.meta.url),'utf8')).records};
  return [...['manifest.json','regions.json','settlement.json','opportunities.json'].map(read),sources];
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
