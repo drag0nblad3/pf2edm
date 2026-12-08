@@ -38,6 +38,8 @@ Approval JSON files become override/exception lists, as AGENTS.md rule 1 already
 
 Exit: every campaign spell is automated or has an exact `bind:` / `probe:` / integrability blocker.
 
+Status (#408): A1–A3 are implemented in `src/lib/rules/integration/spellGreenlight.ts` and the census. Campaign casters are projected through `initializeCombatants`, and every castable option is bound and executed for 4 seeds. Automated: Fear, Electric Arc (to level 4), Breathe Fire, Fireball, Lightning Bolt and Slow (22 occurrences). Missing route families, ranked by occurrences: condition/buff effect (Bless, Shield) 18, spell attack (Fire Ray, Ignition, Chilling Darkness) 14, light 12, automatic damage (Force Barrage, Force Bolt) 12, unadmitted direct save (Acid Grip, Vitality Lash, Electric Arc heightened) 12, effect/utility (Runic Weapon) 6, healing (Heal) 6, unadmitted area save (Animated Assault) 4. Manual-only spells (Grease, Ash Cloud, Restoration, Dispel Magic, Heroism) account for 20 occurrences. A4 (catalog spells rank ≤ 3) is next.
+
 ### Step B: feats and features through the same pipeline
 
 - **B1** Execution probe for admitted owned sources: apply to the real party member at their campaign level and assert the statistic or roll change, using the same statistic queries the board uses.

@@ -30,6 +30,12 @@ try{
     import {inspectCombatOwnedFeats} from './src/lib/rules/imports/runtimeModifiers';
     import {inspectImplicitClassFeatures} from './src/lib/rules/imports/ownedActorValues';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
+    import {initializeCombatants} from './src/lib/rules/combat/encounterInitialization';
+    import {probeCasterSpells} from './src/lib/rules/integration/spellGreenlight';
+    // Spell greenlight: project each party member onto a probe arena and
+    // execute every castable option through its native route.
+    const spellProbeArena={id:'spell-greenlight',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3},{x:0,y:4},{x:1,y:5}]};
+    const spellProbesFor=characters=>Object.fromEntries(initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId).map(c=>[c.sourceCharacterId,probeCasterSpells(c)]));
     import {spawnEncounterEnemies} from './src/lib/rules/combat/encounterEnemies';
     import {strikeGreenlightIssues} from './src/lib/rules/integration/strikeGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn
@@ -51,7 +57,7 @@ try{
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
       const characters=defaultParty.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}return pc;});
-      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)]))};
+      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters)};
     }));
     `:''}
   `},

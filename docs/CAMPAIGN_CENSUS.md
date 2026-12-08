@@ -13,6 +13,8 @@ Placed enemy Strikes are greenlit automatically by execution (`strikeGreenlightI
 
 Census at main `75f1021e` with these rules: 1,095 occurrences, **150 automated** (134 enemy Strikes plus Deny Advantage, Healing Hands and Surprise Attack occurrences), 39 partial (including Bravery's Frightened reduction and Clever Improviser's untrained skill actions, which their rule elements do not encode), 906 manual. Strike blockers: 20 unsupported weapon trait, 7 unreviewed on-hit effect, 14 rejected at execution (carried weapon not held 7, thrown stock 5, ammunition/grip 1, range 1). Execution caught those 14, which pass the static gate alone. Before these rules the census reported 0 automated regardless of handler coverage.
 
+Spells are greenlit by execution (`probeCasterSpells`): each party member at each campaign level is projected through `initializeCombatants`, and every castable option is bound to a native route (compiled effect, direct save, area save) and cast against probe recipients for 4 seeds. A pass is automated; otherwise the blocker is `bind:no-native-route:<family>`, `bind:manual-only-spell`, `bind:not-castable` or `probe:<route>-<status>`. Census at this rule: **172 automated** (22 spell occurrences), 17 partial, 906 manual.
+
 ## Automatic delta on PRs
 The session-enemy-completion workflow computes the census on the PR base and head, posts the delta as a single updated PR comment (marker `<!-- campaign-census-delta -->`) and fails when any occurrence automated on the base is not automated on the head. Turning rules on needs no review; turning them off must be fixed or made explicit. Local: `node scripts/campaign-census-delta.mjs base.json head.json`.
 

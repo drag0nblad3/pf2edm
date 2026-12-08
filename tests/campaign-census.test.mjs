@@ -163,3 +163,13 @@ test('text coverage holds partially encoded published sources at partial',async(
  assert.equal(textCoverage(get('ancestry-features:gZvgt5n5OYO3av2V')).status,'covered');
  assert.equal(textCoverage({system:{rules:[]}}).status,'source-unavailable');
 });
+
+test('spell occurrences follow native execution probes when supplied',()=>{
+ const pc={id:'pc',name:'Caster',level:5,feats:[],spellcasters:[{spells:[{name:'Fear',rank:1,publishedSpellSourceId:'spells:fear'},{name:'Heal',rank:1,publishedSpellSourceId:'spells:heal'},{name:'Odd',rank:1,publishedSpellSourceId:'spells:odd'}]}]};
+ const spellProbes={pc:[{name:'Fear',route:'direct-save',issues:[]},{name:'Heal',issues:['bind:no-native-route:healing']}]};
+ const census=buildCampaignCensus({sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:5,characters:[pc],spellProbes}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'});
+ const get=n=>census.entries.find(e=>e.name===n);
+ assert.equal(get('Fear').status,'automated');assert.equal(get('Fear').spellRoute,'direct-save');
+ assert.equal(get('Heal').status,'manual');assert.deepEqual(get('Heal').blockers,['bind:no-native-route:healing']);
+ assert.deepEqual(get('Odd').blockers,['bind:not-castable']);
+});
