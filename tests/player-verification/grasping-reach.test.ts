@@ -41,7 +41,7 @@ test('Grasping Reach: source-pinned 2H weapon toggle, 10-ft reach, die step redu
   assert.equal(extended.graspingReachWeaponId,undefined);
   assert.equal(extended.sourceScopedEffects?.length,1);
   assert.equal(extended.sourceScopedEffects?.[0].sourceId,'feats:weYZzyMmlCIC2TZt');
-  assert.equal(graspingReachActive({...actor,graspingReachWeaponId:'gs'},greatsword),false);
+  assert.equal(graspingReachActive({...actor,graspingReachWeaponId:'gs'} as Combatant,greatsword),false);
   assert.equal(graspingReachActive({...extended,sourceScopedEffects:[...extended.sourceScopedEffects!,...extended.sourceScopedEffects!]},greatsword),false);
   assert.equal(graspingReachActive({...extended,feats:[]},greatsword),false);
   assert.equal(graspingReachActive({...extended,feats:extended.feats!.map(f=>({...f,name:'Renamed'}))},greatsword),true);
