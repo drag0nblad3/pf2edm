@@ -155,3 +155,28 @@ assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Wizard',level
 assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Rogue',level:3,pathbuilderBlueprint:blueprint}),undefined);
 assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Wizard',level:11,pathbuilderBlueprint:{...blueprint,rawBuild:{class:'Wizard',proficiencies:{perception:3}}}}),undefined);
 console.log('Low-level hazard eligibility: source class rank and explicit Pathbuilder rank, not inferred from modifier');
+
+import {hazardSearchChoices,attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
+import type {CharacterSheet,ExplorationScene} from '../src/types/pf2e';
+const searcher={id:'searcher',name:'Searcher',source:'builder',className:'Wizard',level:1,currentHp:12,perception:8,explorationActivity:'Search'} as CharacterSheet;
+const searchScene=hazardNode as ExplorationScene;
+const emptySearch={states:{},flags:[]};
+const choice=hazardSearchChoices(searchScene,emptySearch,[searcher],{})!;
+assert.equal(choice.label,'Search the side office threshold');
+assert.equal('discoveredName' in choice,false);
+assert.equal(choice.actors.length,1);
+assert.equal(hazardSearchChoices(searchScene,emptySearch,[{...searcher,explorationActivity:'Defend'}],{})?.actors.length,0);
+assert.equal(attemptHazardSearch(searchScene,emptySearch,[{...searcher,currentHp:0}],{},searcher.id,never),undefined);
+assert.equal(attemptHazardSearch(searchScene,emptySearch,[searcher],{},'other',never),undefined);
+assert.equal(attemptHazardSearch({...searchScene,id:'foreign'},emptySearch,[searcher],{},searcher.id,never),undefined);
+const failedSearch=attemptHazardSearch(searchScene,emptySearch,[searcher],{},searcher.id,()=>2)!;
+assert.equal(failedSearch.discovered,false);assert.equal(failedSearch.minutes,10);
+const failedState={states:{[spearPlacement.id]:failedSearch.state},flags:[failedSearch.flag]};
+assert.equal(attemptHazardSearch(searchScene,failedState,[searcher],{},searcher.id,never),undefined);
+const secondSearcher={...searcher,id:'second'};
+const successfulSearch=attemptHazardSearch(searchScene,failedState,[secondSearcher],{},secondSearcher.id,()=>12)!;
+assert.equal(successfulSearch.discovered,true);
+const foundState={states:{[spearPlacement.id]:successfulSearch.state},flags:[failedSearch.flag,successfulSearch.flag]};
+assert.equal(hazardSearchChoices(searchScene,foundState,[searcher],{})?.discoveredName,'Spear Launcher');
+assert.equal(attemptHazardSearch(searchScene,foundState,[searcher],{},searcher.id,never),undefined);
+console.log('Campaign side-area Search: secret discovery, current HP/activity/rank gates, persisted attempt and no forced entry');
