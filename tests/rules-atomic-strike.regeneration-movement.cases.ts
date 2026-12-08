@@ -179,3 +179,31 @@ console.log('Regeneration movement fall and legacy refusal passed.');
  }
 }
 console.log('Typed authored terrain hazards: actual Session 20 profiles, Will save, mental IWR, regeneration replay and invalid profile refusal passed.');
+
+ // Legacy fallback remains available for safe ground only. Both PCs and
+ // enemies must reject a hazardous route before a board can debit or move.
+{
+ const encounter={...geometry.encounter,id:'native-consequences-only'};
+ const tile:GridTile={x:0,y:1,terrain:'hazard',hazardDamage:'2d6 fire',hazardDC:16};
+ const tileMap=new Map([['0,1',tile]]);
+ const ground={encounter,tileMap};
+ for(const side of ['pc','enemy'] as const){
+  const actor:Combatant={...hero,side,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0}};
+  const other:Combatant={...enemy,side:side==='pc'?'enemy':'pc',x:5,y:5};
+  const snapshot=initialCombatantSnapshot([actor,other]);
+  assert.equal(planGroundMovement(snapshot.state,actor.id,'stride',0,2,ground,['0,0','0,1','0,2']).route,'rejected');
+  assert.equal(dispatchCombatAction(snapshot,moveRequest('missing-authority:'+side,actor.id,'stride',0,2,['0,0','0,1','0,2']),0,ground,{next:()=>{throw Error('No legacy hazard roll');}}).snapshot.revision,0);
+  const fleeing:Combatant={...actor,conditions:[{name:'Fleeing'}]};
+  const safe={encounter,tileMap:new Map<string,GridTile>()};
+  assert.equal(planGroundMovement([fleeing,other],actor.id,'stride',0,1,safe,['0,0','0,1']).route,'legacy');
+  assert.equal(planGroundMovement([fleeing,other],actor.id,'stride',0,1,ground,['0,0','0,1']).route,'rejected');
+  const active={...ground,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id}};
+  assert.equal(planGroundMovement(snapshot.state,actor.id,'stride',0,2,active,['0,0','0,1','0,2']).route,'resolver');
+  const disabled={...active,movementConsequences:{...active.movementConsequences,hazardsDisabled:true}};
+  assert.equal(planGroundMovement([fleeing,other],actor.id,'stride',0,1,disabled,['0,0','0,1']).route,'legacy');
+  const fallTiles=new Map<string,GridTile>([['0,0',{x:0,y:0,terrain:'open',elevationFt:10}]]);
+  const elevated={...actor,zFt:10};
+  assert.equal(planGroundMovement([elevated,other],actor.id,'stride',0,1,{encounter,tileMap:fallTiles},['0,0','0,1']).route,'rejected');
+ }
+}
+console.log('Legacy ground movement cannot bypass native hazard or fall settlement.');
