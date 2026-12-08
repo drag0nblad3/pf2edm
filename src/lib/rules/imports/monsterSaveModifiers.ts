@@ -18,7 +18,8 @@ import {effectTraitScope} from './effectTraitScope';
 import {translatePredicate} from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
 import reloadCatalog from '../../../data/compendium/runtime-monster-reload.json';
-const isPublishedReloadRoot=(id:string)=>reloadCatalog.revision===catalog.revision&&reloadCatalog.records.some(r=>r.parentId===id);
+import physicalModes from '../../../data/compendium/runtime-monster-physical-modes.json';
+const isPublishedReloadRoot=(id:string)=>reloadCatalog.revision===catalog.revision&&reloadCatalog.records.some(r=>r.parentId===id)||physicalModes.revision===catalog.revision&&physicalModes.records.some(r=>r.parentId===id&&'initialHands' in r&&[0,1].includes(r.initialHands??-1));
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
