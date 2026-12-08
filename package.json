@@ -21,7 +21,8 @@
     "classification:test": "bun run character-source:test && bun tests/derived-classification.test.ts",
     "character-source:generate": "node scripts/build-character-source-facts.mjs",
     "character-source:check": "node scripts/build-character-source-facts.mjs --check",
-    "character-source:test": "bun run character-source:check && bun tests/character-source-facts.test.ts"
+    "character-source:test": "bun run character-source:check && bun tests/character-source-facts.test.ts",
+    "audit:feats": "bun scripts/owned-feat-audit.ts 6 '' docs/FEAT_AUDIT_LEVEL_6.md"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
