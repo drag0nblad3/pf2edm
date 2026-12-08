@@ -11,10 +11,12 @@ function collectManeuvers(rows){
    const a=abilities[0],as=a.system;
    if(a.type!=='action'||a.name!==name||as.slug!==effect||as.actionType?.value!==(improved?'free':'action')||as.actions?.value!==(improved?null:1)||as.traits?.value?.length!==0||as.rules?.length!==0||as.description?.value!==`<p>@Localize[PF2E.NPC.Abilities.Glossary.${glossary}]</p>`)continue;
    const candidates=root.items.filter(i=>i.type==='melee'&&i.system?.attackEffects?.value?.includes(effect));
-   // One exact limb/weapon for the hold lifetime; no compound riders or
-   // ambiguous selection, custom action text, supplemental rules or range.
-   if(candidates.length!==1)continue;
-   const weapon=candidates[0],s=weapon.system,parts=Object.values(s.damageRolls??{});
+   // Multiple distinct Grab occurrences may own separate physical holds.
+   // Do not admit a partial or ambiguous limb census, or a mixed rider.
+   if(!candidates.length||candidates.length>1&&(effect!=='grab'||new Set(candidates.map(w=>w.name)).size!==candidates.length||new Set(candidates.map(w=>w.sourceId)).size!==candidates.length))continue;
+   const start=result.length;
+   for(const weapon of candidates){
+   const s=weapon.system,parts=Object.values(s.damageRolls??{});
    if(s.range!==null&&s.range!==undefined||s.attackEffects.value.length!==1||s.attackEffects.custom||s.description?.value!==''||s.rules?.length!==0||!parts.length||parts.some(p=>p.category)||!Number.isInteger(s.bonus?.value)||!Array.isArray(s.traits?.value))continue;
    const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(parts[0].damage).replace(/\s+/g,''));
    if(!m||!['bludgeoning','piercing','slashing'].includes(parts[0].damageType))continue;
@@ -28,6 +30,8 @@ function collectManeuvers(rows){
    if(traits.some(t=>!(/^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:-\d+)?|trip|shove|disarm|grapple|magical|holy|unholy)$/.test(t))))continue;
    const reach=traits.find(t=>/^reach-\d+$/.test(t));
    result.push({parentId:root.id,weaponId:weapon.sourceId,abilityId:a.id,effect,level:root.system.details.level.value,name:weapon.name,reachFt:reach?Number(reach.split('-').at(-1)):traits.includes('reach')?10:5,attackBonus:s.bonus.value,damageDice:Number(m[1]),damageDie:Number(m[2]),damageBonus:Number(m[3]??0),damageType:parts[0].damageType,formula:parts[0].damage,traits,packets:parts.map(p=>({formula:p.damage,type:p.damageType}))});
+   }
+   if(result.length-start!==candidates.length)result.splice(start);
   }
  }
  return result.sort((a,b)=>(a.parentId+'\0'+a.weaponId+'\0'+a.effect).localeCompare(b.parentId+'\0'+b.weaponId+'\0'+b.effect));

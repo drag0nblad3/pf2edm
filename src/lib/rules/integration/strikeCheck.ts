@@ -8,6 +8,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
+import {occupiedReviewedGrabLimb} from './monsterGrab';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import { resolveCheck, type CheckInput, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
@@ -21,6 +22,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  if(restrictions.some(r=>r.condition!=='restrained'))return reject('cannot-act');
  if(restrictions.length)return reject('restrained','Restrained! Must Escape (1◆) before making Strikes.');
  if(attacker.side==='pc'&&!weaponReady(attacker,weapon))return reject('weapon-not-ready','Draw this weapon or free the required hands before attacking.');
+ if(occupiedReviewedGrabLimb(state,attacker,weapon))return reject('held-grab-limb','This physical attack occurrence is already maintaining a hold.');
  const physicalIssue=publishedPhysicalWeaponIssue(attacker,weapon);
  if(physicalIssue)return reject('carried-weapon-not-held',physicalIssue);
  const stanceProblem=stanceStrikeProblem(attacker,weapon);

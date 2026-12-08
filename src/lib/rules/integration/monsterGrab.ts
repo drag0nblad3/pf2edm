@@ -1,4 +1,4 @@
-import {publishedManeuverWeapon,isPublishedManeuverWeapon} from './publishedManeuverSources';
+import {publishedManeuverWeapon,isPublishedManeuverWeapon,isPublishedMultiGrabRoot} from './publishedManeuverSources';
 import {equalJson,isJson} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {MORAY_HOLD_SOURCE,morayHoldModifiers,type HoldModifierGrant,type HoldModifierSelector} from './heldDamageDefinitions';
@@ -84,6 +84,7 @@ export function pharyngealJawsBonus(a:Combatant|undefined,t:Combatant):number{
  return heldStatisticModifier(a,t,'escape-dc');
 }
 export function holdModifiersCheckpointIssue(state:readonly Combatant[]):string|undefined{
+ if(!reviewedLimbInventoryValid(state))return 'Invalid reviewed hold limb inventory';
  for(const t of state)for(const c of t.conditions??[]){
   if(c.holdModifiers===undefined)continue;
   const a=state.find(v=>v.id===c.sourceId);
@@ -94,6 +95,34 @@ export function holdModifiersCheckpointIssue(state:readonly Combatant[]):string|
 export const pharyngealJawsCheckpointIssue=holdModifiersCheckpointIssue;
 const held=(c:Combatant)=>c.conditions.filter(v=>v.name==='Grabbed'||v.name==='Restrained');
 const ownHold=(a:Combatant,t:Combatant)=>held(t).find(v=>v.sourceId===a.id);
+export const hasReviewedMultipleGrabLimbs=(a:Combatant)=>isPublishedMultiGrabRoot(a.monsterSaveRoot?.parentId??'');
+export function reviewedHoldWeapon(a:Combatant,c:ConditionInstance):WeaponAttack|undefined{
+ if(hasReviewedMultipleGrabLimbs(a))return a.weapons.find(w=>w.id===c.holdingWeaponId&&publishedManeuverWeapon(a,w,'grab'));
+ if(c.holdingWeaponId!==undefined)return;
+ return a.weapons.find(w=>reviewedGrabWeapon(a,w));
+}
+function reviewedLimbInventoryValid(state:readonly Combatant[]){
+ const occupied=new Set<string>();
+ for(const t of state)for(const c of held(t)){
+  const a=state.find(v=>v.id===c.sourceId);
+  if(c.holdingWeaponId===undefined&&(!a||!hasReviewedMultipleGrabLimbs(a)))continue;
+  const w=a&&reviewedHoldWeapon(a,c);
+  if(!a||!w||t.side==='enemy'||c.expiresOnId!==a.id||c.expiresAt!=='end'||![1,2].includes(c.durationRounds??0)||
+   c.holdingReachFt!==meleeReachFt(a,w)||held(t).length!==1)return false;
+  const key=JSON.stringify([a.id,w.id]);if(occupied.has(key))return false;occupied.add(key);
+ }
+ return true;
+}
+export function canAllocateReviewedHold(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack){
+ const others=state.filter(c=>c.id!==t.id).flatMap(c=>held(c).filter(k=>k.sourceId===a.id));
+ if(!others.length)return true;
+ return hasReviewedMultipleGrabLimbs(a)&&publishedManeuverWeapon(a,w,'grab')&&reviewedLimbInventoryValid(state)&&
+  others.every(c=>{const used=reviewedHoldWeapon(a,c);return !!used&&used.id!==w.id;});
+}
+/** Do not invent a second capacity for a singular published attack entry. */
+export function occupiedReviewedGrabLimb(state:readonly Combatant[],a:Combatant,w:WeaponAttack){
+ return hasReviewedMultipleGrabLimbs(a)&&state.some(t=>held(t).some(c=>c.sourceId===a.id&&c.holdingWeaponId===w.id));
+}
 /** Incapacitated/dead reviewed holders cannot maintain their grip. Only
  * remove conditions with the exact acquired holder's ID and hold clock. */
 export function releaseDefeatedMonsterHolds(state:Combatant[]):Combatant[]{
@@ -121,8 +150,8 @@ export function reconcileReviewedMonsterHolds(before:readonly Combatant[],after:
    if((c.name!=='Grabbed'&&c.name!=='Restrained')||!c.sourceId||c.expiresOnId!==c.sourceId||c.expiresAt!=='end'||![1,2].includes(c.durationRounds??0))return true;
    const holder=sources.get(c.sourceId);
    if(!holder||!oldTarget.conditions?.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===c.sourceId&&k.expiresOnId===c.sourceId&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)))return true;
-   const {old,now,weapon}=holder;
-   if(now.defeated||now.currentHp<=0||now.conditions.some(k=>k.name==='Unconscious'||k.name==='Dying')||moved(old,now))return false;
+   const {old,now}=holder,weapon=reviewedHoldWeapon(now,c);
+   if(!weapon||now.defeated||now.currentHp<=0||now.conditions.some(k=>k.name==='Unconscious'||k.name==='Dying')||moved(old,now))return false;
    return !moved(oldTarget,t)||withinCreatureReach(now,t,meleeReachFt(now,weapon));
   });
   if(!conditions||conditions.length===t.conditions.length)return t;
@@ -139,9 +168,9 @@ export function readGrab(state:readonly Combatant[],actorId:string,targetId:stri
  // Initial Grab attempts a subordinate Grapple; renewal and subsequent held-target
  // effects do not. Do not inherit the Attack restriction for an existing grip.
  if(combatActionRestrictions(a,existing?{id:MONSTER_GRAB,traits:[]}:{id:'grapple',traits:['attack']}).length||(!existing&&!Number.isFinite(a.skills.athletics)))return;
- if(held(t).length>(existing?1:0)||state.some(c=>c.id!==t.id&&ownHold(a,c)))return;
- const w=existing?a.weapons?.find(v=>reviewedGrabWeapon(a,v)):a.weapons?.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
- if(!w||!existing&&publishedManeuverWeapon(a,w,'improved-grab')!==freeInitial||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
+ if(held(t).length>(existing?1:0))return;
+ const w=existing?reviewedHoldWeapon(a,existing):a.weapons?.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
+ if(!w||!canAllocateReviewedHold(state,a,t,w)||!existing&&publishedManeuverWeapon(a,w,'improved-grab')!==freeInitial||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
  // A renewal is valid only for our own unexpired, exact duration record.
  if(existing&&(![1,2].includes(existing.durationRounds??0)||existing.expiresOnId!==a.id||existing.expiresAt!=='end'))return;
  return {a,t,w,existing};

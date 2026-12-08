@@ -777,6 +777,53 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:6EgJNAJss45TQqpa",
+      "weaponId": "hook1XGZNlxXtjvJ",
+      "abilityId": "pathfinder-monster-core:6EgJNAJss45TQqpa/item:6ORqPbdQEDKtPs55",
+      "effect": "grab",
+      "level": 6,
+      "name": "Fangs",
+      "reachFt": 5,
+      "attackBonus": 16,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 6,
+      "damageType": "piercing",
+      "formula": "2d10+6",
+      "traits": [],
+      "packets": [
+        {
+          "formula": "2d10+6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:6EgJNAJss45TQqpa",
+      "weaponId": "nbVDArIMsO5ljcOd",
+      "abilityId": "pathfinder-monster-core:6EgJNAJss45TQqpa/item:6ORqPbdQEDKtPs55",
+      "effect": "grab",
+      "level": 6,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 16,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 6,
+      "damageType": "slashing",
+      "formula": "2d8+6",
+      "traits": [
+        "agile",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+6",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:6K4RWus85o8iqy0t",
       "weaponId": "p51DG64tQvgJwgyu",
       "abilityId": "pathfinder-monster-core:6K4RWus85o8iqy0t/item:M7sBCYj1yfPikRDu",
