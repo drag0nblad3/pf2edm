@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {defaultOwnedSourceIssues,defaultOwnedRules,defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
 import {inheritedEffectSaveModifiers,inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
-import {resolveInitiativeModifier,resolveContextualFeatCheck,type FeatOwner,type SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
+import {resolveInitiativeModifier,resolveContextualFeatCheck,ownedVitalityDiceSize,type FeatOwner,type SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
+import {vitalSpellDice} from '../src/lib/spellEffects';
+import type {Combatant} from '../src/types/pf2e';
 import inventory from '../src/data/compendium/owned-rule-inventory.json';
 
 const ember='feats:l6Atklyi9p93IFRj', anatomy='ancestry-features:mEDTJi7d1bTEiwUD';
@@ -79,3 +81,25 @@ const packSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id==
 assert.ok(defaultOwnedSourceIssues({...packSource,system:{...packSource.system,rules:[{key:'FlatModifier',selector:'skill-check',type:'circumstance',value:2,predicate:[{not:'action:aid'}]}]}}).some(i=>i.code==='unbound-selector'));
 assert.ok(defaultOwnedSourceIssues({...packSource,system:{...packSource.system,rules:[...packSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
 console.log('Default initiative and scoped skill rules: published roots, context, stacking and fail-closed tests passed');
+
+const healing='feats:zYhcEX4JnrZ08HfV',harming='feats:1W0a6YCyoYv8dm4e';
+const vitalOwner={id:'cleric',side:'pc' as const,className:'Cleric',level:3,feats:[
+ {id:'healing',name:'Healing Hands',level:1,category:'Class',publishedFeatSourceId:healing,actions:'passive',ruleStatus:'automated'},
+ {id:'harming',name:'Harming Hands',level:1,category:'Class',publishedFeatSourceId:harming,actions:'passive',ruleStatus:'automated'},
+]} as Pick<Combatant,'id'|'side'|'className'|'level'|'feats'>;
+for(const id of [healing,harming])assert.deepEqual(defaultOwnedRuleDisposition(id),[]);
+for(const rank of [1,2,5,10]){
+ assert.equal(vitalSpellDice(vitalOwner,'heal',rank),rank+'d10');
+ assert.equal(vitalSpellDice(vitalOwner,'harm',rank),rank+'d10');
+ assert.equal(vitalSpellDice(vitalOwner,'lay on hands',rank),rank+'d6');
+}
+assert.equal(ownedVitalityDiceSize({...vitalOwner,feats:[vitalOwner.feats![0]]},'harm').sides,undefined);
+assert.equal(ownedVitalityDiceSize({...vitalOwner,feats:[...vitalOwner.feats!,vitalOwner.feats![0]]},'heal').contributions.length,1);
+assert.equal(vitalSpellDice({...vitalOwner,side:'enemy'},'heal',2),'2d8');
+assert.equal(vitalSpellDice({...vitalOwner,level:0},'heal',2),'2d8');
+assert.equal(vitalSpellDice({...vitalOwner,feats:[{...vitalOwner.feats![0],publishedFeatSourceId:harming}]},'heal',2),'2d8');
+assert.equal(vitalSpellDice({...vitalOwner,feats:[{...vitalOwner.feats![0],publishedFeatSourceId:undefined}]},'heal',2),'2d10');
+const healSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===healing)!;
+assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[{...healSource.system.rules[0],selector:'spell-damage'}]}}).some(i=>i.code==='unsupported-dice-override-shape'));
+assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[...healSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
+console.log('Default owned vitality dice size: published Heal/Harm rules, exact ownership, both domains, ranks, duplicates and legacy fallback passed');
