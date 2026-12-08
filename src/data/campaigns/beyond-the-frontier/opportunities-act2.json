@@ -1,0 +1,1415 @@
+{
+  "status": "draft",
+  "levelRange": [
+    5,
+    8
+  ],
+  "opportunities": [
+    {
+      "id": "broken-pick-claims",
+      "title": "Broken Pick Claims",
+      "level": 5,
+      "locationId": "broken-pick-mine",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Rescue trapped miners before a support collapse; negotiate kobold access and Ironhold concession.",
+      "choices": [
+        "Shared mine",
+        "Concession with local consent",
+        "Salvage and leave"
+      ],
+      "outcomes": [
+        "Mining access, Borin's recruitment or external ore contract"
+      ],
+      "encounters": [
+        {
+          "id": "broken-pick-claims-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Ogre Spider; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:ou78GkBpPX59BeqL",
+              "name": "Ogre Spider",
+              "level": 5,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "broken-pick-claims-combat-2",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Interior or secondary obstacle: Cavern Troll; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:yHduMu4VBVUHnssz",
+              "name": "Cavern Troll",
+              "level": 6,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "broken-pick-claims-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Cave Giant; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:zjt9MtcggYu1cG9i",
+              "name": "Cave Giant",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "broken-pick-claims-hazard",
+          "kind": "hazard",
+          "xp": 4,
+          "concept": "Published Treacherous Scree; place at a relevant environmental transition, resolve manually.",
+          "hazard": {
+            "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+            "name": "Treacherous Scree",
+            "level": 3,
+            "complex": false,
+            "resolution": "manual"
+          }
+        },
+        {
+          "id": "broken-pick-claims-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "broken-pick-claims-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Mining access, Borin's recruitment or external ore contract; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "greenveil-pact",
+      "title": "The Greenveil Pact",
+      "level": 5,
+      "locationId": "rootwatch-grove",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Protect a meeting between Rootwatch and harvesters; blight creatures attack the grove.",
+      "choices": [
+        "Limited sustainable harvest",
+        "Trade for timber",
+        "Protect grove without production"
+      ],
+      "outcomes": [
+        "Ilyra's stewardship or an ongoing trade agreement"
+      ],
+      "encounters": [
+        {
+          "id": "greenveil-pact-combat-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Approach obstacle: Awakened Tree; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:0Dsy2I3mu86Czjm0",
+              "name": "Awakened Tree",
+              "level": 6,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "greenveil-pact-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Forest Troll; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:htK4dElL6YvFCLkz",
+              "name": "Forest Troll",
+              "level": 5,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "greenveil-pact-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Gourd Leshy Witch; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:dgKQirSInfVaPMYq",
+              "name": "Gourd Leshy Witch",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "greenveil-pact-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "greenveil-pact-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Ilyra's stewardship or an ongoing trade agreement; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "the-merchant-road",
+      "title": "The Merchant Road",
+      "level": 5,
+      "locationId": "longmile-station",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Escort wagons, recover the toll ledger and confront the extortion captain; stop stolen wagons escaping.",
+      "choices": [
+        "Joint patrol",
+        "Merchant-funded escorts",
+        "Independent toll-free route"
+      ],
+      "outcomes": [
+        "Route access, supplier contracts and guards"
+      ],
+      "encounters": [
+        {
+          "id": "the-merchant-road-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Bandit Gang; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:sEbc0YrpxVZ9kn1W",
+              "name": "Bandit Gang",
+              "level": 7,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-merchant-road-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Witchwarg; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:diU0V2M3LiMDMsS0",
+              "name": "Witchwarg",
+              "level": 5,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-merchant-road-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Captain Of The Guard; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:vEdg4AXGWfet1Cgy",
+              "name": "Captain Of The Guard",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-merchant-road-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "the-merchant-road-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Route access, supplier contracts and guards; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "witchreed-remedy",
+      "title": "The Witchreed Remedy",
+      "level": 6,
+      "locationId": "witchreed-marsh",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Gather samples without losing injured herbalists; confront the marsh giant only if it refuses safe passage.",
+      "choices": [
+        "Share gathering grounds",
+        "Hire local guides",
+        "Buy reagents instead"
+      ],
+      "outcomes": [
+        "Recruit Sable or unlock imported remedies"
+      ],
+      "encounters": [
+        {
+          "id": "witchreed-remedy-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Giant Mosquito; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:mno9JBZ1XgEHo6m4",
+              "name": "Giant Mosquito",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "witchreed-remedy-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Will-o'-Wisp; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:KgJq51AeYrENo3Db",
+              "name": "Will-o'-Wisp",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "witchreed-remedy-combat-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Decisive confrontation: Marsh Giant; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:tuuSayyL0A5R6hZh",
+              "name": "Marsh Giant",
+              "level": 8,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "witchreed-remedy-hazard",
+          "kind": "hazard",
+          "xp": 15,
+          "concept": "Published Quicksand; place at a relevant environmental transition, resolve manually.",
+          "hazard": {
+            "sourceId": "hazards:C6nFe8SCWJ8FmLOT",
+            "name": "Quicksand",
+            "level": 3,
+            "complex": true,
+            "resolution": "manual"
+          }
+        },
+        {
+          "id": "witchreed-remedy-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "witchreed-remedy-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Recruit Sable or unlock imported remedies; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "crown-of-roots",
+      "title": "Crown of Roots",
+      "level": 6,
+      "locationId": "crownroot-sanctuary",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Find the blight's source in three root chambers; protect healthy roots during combat.",
+      "choices": [
+        "Purify roots",
+        "Contain blight",
+        "Abandon harvesting zone"
+      ],
+      "outcomes": [
+        "Suppress Greenveil Blight, reopen affected locations"
+      ],
+      "encounters": [
+        {
+          "id": "crown-of-roots-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Gourd Leshy Witch; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:dgKQirSInfVaPMYq",
+              "name": "Gourd Leshy Witch",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "crown-of-roots-combat-2",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Interior or secondary obstacle: Arboreal Reaper; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs",
+              "name": "Arboreal Reaper",
+              "level": 7,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "crown-of-roots-combat-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Decisive confrontation: Ankhrav Hive Mother; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:qYw2ToefDK5Vrwgu",
+              "name": "Ankhrav Hive Mother",
+              "level": 8,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "crown-of-roots-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "crown-of-roots-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Suppress Greenveil Blight, reopen affected locations; one reward across all resolution branches."
+        },
+        {
+          "id": "crown-of-roots-site-hazard",
+          "kind": "hazard",
+          "xp": 16,
+          "concept": "Spores colonize the withered cistern; use actual hazard and leave healthy grove alone.",
+          "hazard": {
+            "sourceId": "hazards:A93flWUsot3FmC7t",
+            "name": "Yellow Mold",
+            "level": 8,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
+        }
+      ]
+    },
+    {
+      "id": "ironhold-smoke",
+      "title": "Ironhold Smoke",
+      "level": 6,
+      "locationId": "slagworks",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Prevent overheating furnaces from ruining workers' tools; repair or shut down the old machines.",
+      "choices": [
+        "Joint foundry",
+        "Sell repair expertise",
+        "Build independent workshop"
+      ],
+      "outcomes": [
+        "Recruit Veyra or secure rune-service contract"
+      ],
+      "encounters": [
+        {
+          "id": "ironhold-smoke-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Clockwork Soldier; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
+              "name": "Clockwork Soldier",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "ironhold-smoke-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Striding Fire; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:qdelXqVZKfk1MlAB",
+              "name": "Striding Fire",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "ironhold-smoke-combat-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Decisive confrontation: Dynamo; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:3edjm6pFh3JhZHah",
+              "name": "Dynamo",
+              "level": 8,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "ironhold-smoke-hazard",
+          "kind": "hazard",
+          "xp": 4,
+          "concept": "Published Steam Vents; place at a relevant environmental transition, resolve manually.",
+          "hazard": {
+            "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+            "name": "Steam Vents",
+            "level": 4,
+            "complex": false,
+            "resolution": "manual"
+          }
+        },
+        {
+          "id": "ironhold-smoke-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "ironhold-smoke-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Recruit Veyra or secure rune-service contract; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "drowned-bells",
+      "title": "The Drowned Bells",
+      "level": 7,
+      "locationId": "drowned-chapel",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Find bell inscriptions and recover the dead's names; stop the flooded crypt's undead while rescuing descendants.",
+      "choices": [
+        "Lay dead to rest",
+        "Seal crypt",
+        "Treat with surviving spirits"
+      ],
+      "outcomes": [
+        "Reveal Drowned Court, recruit Aldren's successor if needed"
+      ],
+      "encounters": [
+        {
+          "id": "drowned-bells-combat-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Approach obstacle: Wraith; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:Gu0cJHGwPd547OtC",
+              "name": "Wraith",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "drowned-bells-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Skeletal Hulk; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:V4rVnbjJbcOIdC4Z",
+              "name": "Skeletal Hulk",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "drowned-bells-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Bone Prophet; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:SMLMW81mKN5VlcVV",
+              "name": "Bone Prophet",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "drowned-bells-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "drowned-bells-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Reveal Drowned Court, recruit Aldren's successor if needed; one reward across all resolution branches."
+        },
+        {
+          "id": "drowned-bells-site-hazard",
+          "kind": "hazard",
+          "xp": 6,
+          "concept": "Lost souls haunt the nave; resolve the source's published abilities manually.",
+          "hazard": {
+            "sourceId": "hazards:d3YklujLpBFC5HfB",
+            "name": "Ghostly Choir",
+            "level": 6,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
+        }
+      ]
+    },
+    {
+      "id": "red-banner-truce",
+      "title": "Red Banner Truce",
+      "level": 7,
+      "locationId": "bannerfield-fort",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Defend a neutral meeting from renegade mercenaries; capture their orders instead of pursuing fleeing soldiers.",
+      "choices": [
+        "Joint defense",
+        "Limited nonaggression",
+        "Separate patrol boundaries"
+      ],
+      "outcomes": [
+        "Treaty or rivalry, safe alternative supply route"
+      ],
+      "encounters": [
+        {
+          "id": "red-banner-truce-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Bandit Gang; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:sEbc0YrpxVZ9kn1W",
+              "name": "Bandit Gang",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "red-banner-truce-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Heavy Cavalry; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:Iax22298eQbIhIQK",
+              "name": "Heavy Cavalry",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "red-banner-truce-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Hobgoblin Vanguard; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:PoH1pKba7YEqgWVn",
+              "name": "Hobgoblin Vanguard",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "red-banner-truce-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "red-banner-truce-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Treaty or rivalry, safe alternative supply route; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "archive-of-water",
+      "title": "Archive of Water",
+      "level": 7,
+      "locationId": "sluice-vault",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Route water through three controls and preserve fragile records; stop guardians from destroying the central valve.",
+      "choices": [
+        "Restore partial flow",
+        "Document designs",
+        "Seal dangerous vault"
+      ],
+      "outcomes": [
+        "Recruit Corvin or obtain research contract",
+        "reveal aqueduct"
+      ],
+      "encounters": [
+        {
+          "id": "archive-of-water-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Giant Animated Statue; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:I00S3LWnDJfCn4zv",
+              "name": "Giant Animated Statue",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "archive-of-water-combat-2",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Interior or secondary obstacle: Clockwork Soldier; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
+              "name": "Clockwork Soldier",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "archive-of-water-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Golem; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+              "name": "Golem",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "archive-of-water-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "archive-of-water-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Recruit Corvin or obtain research contract; reveal aqueduct; one reward across all resolution branches."
+        },
+        {
+          "id": "archive-of-water-site-hazard",
+          "kind": "hazard",
+          "xp": 30,
+          "concept": "Old magical access wheel is a separate complex hazard guarding the archive.",
+          "hazard": {
+            "sourceId": "hazards:H2GX04CQXLPQHT8h",
+            "name": "Wheel Of Misery",
+            "level": 6,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
+        }
+      ]
+    },
+    {
+      "id": "fen-causeway",
+      "title": "The Fen Causeway",
+      "level": 8,
+      "locationId": "fen-causeway",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Lead evacuees across a raised road while avoiding unstable banks and defending the last wagon.",
+      "choices": [
+        "Joint causeway with marsh residents",
+        "Seasonal route",
+        "Ferry instead"
+      ],
+      "outcomes": [
+        "Reliable access and fewer supply disruptions"
+      ],
+      "encounters": [
+        {
+          "id": "fen-causeway-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Krooth; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:f15mNNhOT3aq66VQ",
+              "name": "Krooth",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "fen-causeway-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Marsh Giant; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:tuuSayyL0A5R6hZh",
+              "name": "Marsh Giant",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "fen-causeway-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Deinosuchus; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:xC6v5Ef8mDt05QFK",
+              "name": "Deinosuchus",
+              "level": 9,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "fen-causeway-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "fen-causeway-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Reliable access and fewer supply disruptions; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "deep-iron-survey",
+      "title": "Deep Iron Survey",
+      "level": 8,
+      "locationId": "ironroot-approach",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Map underground claims, retrieve survey stakes and protect explorers against stone creatures.",
+      "choices": [
+        "Recognize existing claims",
+        "Limited mining concession",
+        "No extraction"
+      ],
+      "outcomes": [
+        "Discover Ironroot Deep Mine, access safe exploratory ore"
+      ],
+      "encounters": [
+        {
+          "id": "deep-iron-survey-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Stone Giant; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:zT3fSxNatEbrkCzN",
+              "name": "Stone Giant",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "deep-iron-survey-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Magma Scorpion; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:tlz1pWkPehmFj6YS",
+              "name": "Magma Scorpion",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "deep-iron-survey-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Stone Mauler; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:ToteDLIM7jCyHwDH",
+              "name": "Stone Mauler",
+              "level": 9,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "deep-iron-survey-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "deep-iron-survey-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Discover Ironroot Deep Mine, access safe exploratory ore; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "the-crosswater-ledger",
+      "title": "The Crosswater Ledger",
+      "level": 8,
+      "locationId": "crosswater-docks",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Recover evidence of forged cargo manifests; keep civilians out of a dockside confrontation.",
+      "choices": [
+        "Expose fraud",
+        "Restitution deal",
+        "Neutral arbitration"
+      ],
+      "outcomes": [
+        "Recruit Elara, trade insurance and revised tariffs"
+      ],
+      "encounters": [
+        {
+          "id": "the-crosswater-ledger-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach obstacle: Assassin; use terrain and reconnaissance.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:jOASgCgSyk3enLfP",
+              "name": "Assassin",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-crosswater-ledger-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Interior or secondary obstacle: Arrester Squadron; protect the named expedition objective.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:7AQj3Tbx5O2mlwgS",
+              "name": "Arrester Squadron",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-crosswater-ledger-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Decisive confrontation: Mercenary Band; alternate withdrawal, negotiation or containment where applicable.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+              "name": "Mercenary Band",
+              "level": 9,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-crosswater-ledger-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Recover evidence, chart a route or complete a significant independent skill objective; award only if eligible."
+        },
+        {
+          "id": "the-crosswater-ledger-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Recruit Elara, trade insurance and revised tariffs; one reward across all resolution branches."
+        }
+      ]
+    },
+    {
+      "id": "the-farrier",
+      "title": "The Farrier's Promise",
+      "level": 5,
+      "locationId": "horseshoe-hamlet",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Two workhorses and a veterinary apprentice are missing; find them and escort them home.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Pella or contract animal care"
+      ],
+      "encounters": [
+        {
+          "id": "the-farrier-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Flame Drake: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:qlxVPpwVFw5qIVQM",
+              "name": "Flame Drake",
+              "level": 5,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-farrier-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Velociraptor Pack: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:UJxwbvJ4CvGDyNYA",
+              "name": "Velociraptor Pack",
+              "level": 5,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-farrier-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Rescue and veterinary partnership; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "salt-of-the-fen",
+      "title": "Salt of the Fen",
+      "level": 6,
+      "locationId": "saltreed-hamlet",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "A boatbuilder's family is trapped on a tidal island; secure an escape passage rather than pursue every creature.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Jori or hire ferry services"
+      ],
+      "encounters": [
+        {
+          "id": "salt-of-the-fen-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Giant Mosquito: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:mno9JBZ1XgEHo6m4",
+              "name": "Giant Mosquito",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "salt-of-the-fen-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Sargassum Heap: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:2A7jnl9tpmeTBkQy",
+              "name": "Sargassum Heap",
+              "level": 6,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "salt-of-the-fen-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Recover the boatwright's plans and establish safe passage; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-forest-witness",
+      "title": "The Forest Witness",
+      "level": 7,
+      "locationId": "greenveil-court",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Escort a witness to a fey tribunal and verify the disputed boundary marks; defend testimony without treating the court as hostile.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Aster or establish a local mediator contract"
+      ],
+      "encounters": [
+        {
+          "id": "the-forest-witness-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Dweomercat: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Of7WVNrWgvkwctfE",
+              "name": "Dweomercat",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-forest-witness-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Drainberry Bush: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:MAxlGSzjsTYi1w6c",
+              "name": "Drainberry Bush",
+              "level": 7,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-forest-witness-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Resolve the boundary dispute with evidence; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-winter-store",
+      "title": "The Winter Store",
+      "level": 8,
+      "locationId": "high-meadow",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Retrieve a missing caravan's winter supplies and evacuate its stranded crew before the pass closes.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Edda or obtain cold-weather logistics contract"
+      ],
+      "encounters": [
+        {
+          "id": "the-winter-store-combat-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Frost Drake: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:2SixuEUfKpEyfOEY",
+              "name": "Frost Drake",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-winter-store-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Mountain Oni: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:yVS5i5U28fQyGz99",
+              "name": "Mountain Oni",
+              "level": 8,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-winter-store-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Secure an emergency supply agreement; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "reedbank-relief",
+      "title": "Reedbank Relief",
+      "level": 6,
+      "locationId": "saltreed-hamlet",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "A local request for relief, independent of Salt of the Fen recruitment.",
+      "objective": "Deliver medicine to an isolated hamlet while defending its evacuation ferry; prevent a predator from reaching the loaded boats.",
+      "choices": [
+        "Escort medicine",
+        "Establish a local supplier contract",
+        "Evacuate and provide aid elsewhere"
+      ],
+      "outcomes": [
+        "Medical supply alternative and local goodwill; no repeatable XP or free supplies."
+      ],
+      "encounters": [
+        {
+          "id": "reedbank-relief-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Protect the ferry crew on the floodplain.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:mno9JBZ1XgEHo6m4",
+              "name": "Giant Mosquito",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "reedbank-relief-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "An aggressive giant threatens the ferry landing; negotiation or alternate evacuation remains possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:tuuSayyL0A5R6hZh",
+              "name": "Marsh Giant",
+              "level": 8,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "reedbank-relief-3",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Deliver medical crates to an intact safe landing."
+        },
+        {
+          "id": "reedbank-relief-4",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Resolve the independent relief effort; one reward across all outcomes."
+        }
+      ]
+    }
+  ]
+}

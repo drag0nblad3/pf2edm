@@ -1,0 +1,721 @@
+{
+  "status": "provisional",
+  "assumptions": [
+    "All challenges selected are resolved successfully at starting party level; one reward per obstacle.",
+    "All draft accomplishments actually qualify; hazards resolved manually.",
+    "No travel time, faction choices, discovery, party-size changes, gear wealth or failed encounter simulation.",
+    "Out-of-band lower-level foes contribute zero in this conservative estimate; no scaling of foes."
+  ],
+  "band": [
+    {
+      "level": 1,
+      "questCount": 5,
+      "xp": 1370,
+      "afterSkippingLargest": 1010
+    },
+    {
+      "level": 2,
+      "questCount": 5,
+      "xp": 1338,
+      "afterSkippingLargest": 1028
+    },
+    {
+      "level": 3,
+      "questCount": 5,
+      "xp": 1354,
+      "afterSkippingLargest": 1054
+    },
+    {
+      "level": 4,
+      "questCount": 5,
+      "xp": 1374,
+      "afterSkippingLargest": 1064
+    },
+    {
+      "level": 5,
+      "questCount": 4,
+      "xp": 1414,
+      "afterSkippingLargest": 1024
+    },
+    {
+      "level": 6,
+      "questCount": 5,
+      "xp": 1615,
+      "afterSkippingLargest": 1250
+    },
+    {
+      "level": 7,
+      "questCount": 4,
+      "xp": 1446,
+      "afterSkippingLargest": 1046
+    },
+    {
+      "level": 8,
+      "questCount": 4,
+      "xp": 1430,
+      "afterSkippingLargest": 1040
+    },
+    {
+      "level": 9,
+      "questCount": 4,
+      "xp": 1442,
+      "afterSkippingLargest": 1044
+    },
+    {
+      "level": 10,
+      "questCount": 4,
+      "xp": 1410,
+      "afterSkippingLargest": 1000
+    },
+    {
+      "level": 11,
+      "questCount": 4,
+      "xp": 1480,
+      "afterSkippingLargest": 1060
+    },
+    {
+      "level": 12,
+      "questCount": 4,
+      "xp": 1470,
+      "afterSkippingLargest": 1060
+    },
+    {
+      "level": 13,
+      "questCount": 4,
+      "xp": 1436,
+      "afterSkippingLargest": 1042
+    },
+    {
+      "level": 14,
+      "questCount": 4,
+      "xp": 1390,
+      "afterSkippingLargest": 1000
+    },
+    {
+      "level": 15,
+      "questCount": 4,
+      "xp": 1458,
+      "afterSkippingLargest": 1060
+    },
+    {
+      "level": 16,
+      "questCount": 4,
+      "xp": 1450,
+      "afterSkippingLargest": 1060
+    },
+    {
+      "level": 17,
+      "questCount": 4,
+      "xp": 1438,
+      "afterSkippingLargest": 1048
+    },
+    {
+      "level": 18,
+      "questCount": 4,
+      "xp": 1410,
+      "afterSkippingLargest": 1020
+    },
+    {
+      "level": 19,
+      "questCount": 4,
+      "xp": 1454,
+      "afterSkippingLargest": 1060
+    },
+    {
+      "level": 20,
+      "questCount": 4,
+      "xp": 1382,
+      "afterSkippingLargest": 992
+    }
+  ],
+  "routes": [
+    {
+      "id": "primary-highest-reward",
+      "level": 20,
+      "xp": 319,
+      "questCount": 54,
+      "optionalCount": 0,
+      "history": [
+        {
+          "id": "forgotten-fort",
+          "partyLevel": 1,
+          "xp": 360
+        },
+        {
+          "id": "watch-on-the-hill",
+          "partyLevel": 1,
+          "xp": 280
+        },
+        {
+          "id": "seeds-of-survival",
+          "partyLevel": 1,
+          "xp": 250
+        },
+        {
+          "id": "the-carpenters-debt",
+          "partyLevel": 1,
+          "xp": 230
+        },
+        {
+          "id": "ferry-rights",
+          "partyLevel": 2,
+          "xp": 310
+        },
+        {
+          "id": "broken-road",
+          "partyLevel": 2,
+          "xp": 280
+        },
+        {
+          "id": "quarry-claims",
+          "partyLevel": 2,
+          "xp": 262
+        },
+        {
+          "id": "clean-water",
+          "partyLevel": 2,
+          "xp": 258
+        },
+        {
+          "id": "shrine-of-the-lost",
+          "partyLevel": 3,
+          "xp": 300
+        },
+        {
+          "id": "first-winter",
+          "partyLevel": 3,
+          "xp": 280
+        },
+        {
+          "id": "briar-parley",
+          "partyLevel": 3,
+          "xp": 266
+        },
+        {
+          "id": "silverfin-rescue",
+          "partyLevel": 4,
+          "xp": 310
+        },
+        {
+          "id": "ridge-prospect",
+          "partyLevel": 4,
+          "xp": 286
+        },
+        {
+          "id": "crosswater-compact",
+          "partyLevel": 4,
+          "xp": 280
+        },
+        {
+          "id": "red-banner-crossing",
+          "partyLevel": 4,
+          "xp": 250
+        },
+        {
+          "id": "the-merchant-road",
+          "partyLevel": 5,
+          "xp": 390
+        },
+        {
+          "id": "broken-pick-claims",
+          "partyLevel": 5,
+          "xp": 374
+        },
+        {
+          "id": "greenveil-pact",
+          "partyLevel": 5,
+          "xp": 370
+        },
+        {
+          "id": "witchreed-remedy",
+          "partyLevel": 6,
+          "xp": 365
+        },
+        {
+          "id": "ironhold-smoke",
+          "partyLevel": 6,
+          "xp": 354
+        },
+        {
+          "id": "archive-of-water",
+          "partyLevel": 7,
+          "xp": 400
+        },
+        {
+          "id": "red-banner-truce",
+          "partyLevel": 7,
+          "xp": 390
+        },
+        {
+          "id": "drowned-bells",
+          "partyLevel": 7,
+          "xp": 376
+        },
+        {
+          "id": "deep-iron-survey",
+          "partyLevel": 8,
+          "xp": 390
+        },
+        {
+          "id": "fen-causeway",
+          "partyLevel": 8,
+          "xp": 390
+        },
+        {
+          "id": "ironroot-compact",
+          "partyLevel": 9,
+          "xp": 398
+        },
+        {
+          "id": "court-of-reeds",
+          "partyLevel": 9,
+          "xp": 394
+        },
+        {
+          "id": "the-northern-charter",
+          "partyLevel": 9,
+          "xp": 390
+        },
+        {
+          "id": "the-ancient-foundry",
+          "partyLevel": 10,
+          "xp": 410
+        },
+        {
+          "id": "the-sunken-gardens",
+          "partyLevel": 10,
+          "xp": 390
+        },
+        {
+          "id": "the-red-banner-siege",
+          "partyLevel": 10,
+          "xp": 370
+        },
+        {
+          "id": "imperial-aqueduct",
+          "partyLevel": 11,
+          "xp": 420
+        },
+        {
+          "id": "frostspine-treaty",
+          "partyLevel": 11,
+          "xp": 390
+        },
+        {
+          "id": "the-brass-message",
+          "partyLevel": 12,
+          "xp": 410
+        },
+        {
+          "id": "the-ironwood-line",
+          "partyLevel": 12,
+          "xp": 390
+        },
+        {
+          "id": "the-river-council",
+          "partyLevel": 12,
+          "xp": 390
+        },
+        {
+          "id": "the-buried-bastion",
+          "partyLevel": 13,
+          "xp": 394
+        },
+        {
+          "id": "ironroot-descent",
+          "partyLevel": 13,
+          "xp": 392
+        },
+        {
+          "id": "mountain-of-glass",
+          "partyLevel": 14,
+          "xp": 390
+        },
+        {
+          "id": "the-wastes-survey",
+          "partyLevel": 14,
+          "xp": 370
+        },
+        {
+          "id": "regents-envoy",
+          "partyLevel": 14,
+          "xp": 350
+        },
+        {
+          "id": "the-lost-observatory",
+          "partyLevel": 15,
+          "xp": 398
+        },
+        {
+          "id": "grand-forge-heart",
+          "partyLevel": 15,
+          "xp": 390
+        },
+        {
+          "id": "starfall-crater",
+          "partyLevel": 16,
+          "xp": 390
+        },
+        {
+          "id": "the-border-alliance",
+          "partyLevel": 16,
+          "xp": 390
+        },
+        {
+          "id": "the-regents-march",
+          "partyLevel": 16,
+          "xp": 390
+        },
+        {
+          "id": "the-ice-bound-road",
+          "partyLevel": 17,
+          "xp": 390
+        },
+        {
+          "id": "the-worldwatch",
+          "partyLevel": 17,
+          "xp": 390
+        },
+        {
+          "id": "the-regents-citadel",
+          "partyLevel": 17,
+          "xp": 378
+        },
+        {
+          "id": "the-adamantine-oath",
+          "partyLevel": 18,
+          "xp": 390
+        },
+        {
+          "id": "the-aetherwell",
+          "partyLevel": 18,
+          "xp": 390
+        },
+        {
+          "id": "the-final-rift",
+          "partyLevel": 19,
+          "xp": 394
+        },
+        {
+          "id": "gate-of-distant-roads",
+          "partyLevel": 19,
+          "xp": 390
+        },
+        {
+          "id": "the-six-banners",
+          "partyLevel": 19,
+          "xp": 390
+        }
+      ]
+    },
+    {
+      "id": "shorter-optional-first",
+      "level": 20,
+      "xp": 306,
+      "questCount": 60,
+      "optionalCount": 17,
+      "history": [
+        {
+          "id": "forgotten-fort",
+          "partyLevel": 1,
+          "xp": 360
+        },
+        {
+          "id": "the-carpenters-debt",
+          "partyLevel": 1,
+          "xp": 230
+        },
+        {
+          "id": "mill-race",
+          "partyLevel": 1,
+          "xp": 250
+        },
+        {
+          "id": "seeds-of-survival",
+          "partyLevel": 1,
+          "xp": 250
+        },
+        {
+          "id": "orchard-at-dusk",
+          "partyLevel": 2,
+          "xp": 228
+        },
+        {
+          "id": "clean-water",
+          "partyLevel": 2,
+          "xp": 258
+        },
+        {
+          "id": "quarry-claims",
+          "partyLevel": 2,
+          "xp": 262
+        },
+        {
+          "id": "broken-road",
+          "partyLevel": 2,
+          "xp": 280
+        },
+        {
+          "id": "the-rival-charter",
+          "partyLevel": 3,
+          "xp": 250
+        },
+        {
+          "id": "forest-compact",
+          "partyLevel": 3,
+          "xp": 258
+        },
+        {
+          "id": "briar-parley",
+          "partyLevel": 3,
+          "xp": 266
+        },
+        {
+          "id": "first-winter",
+          "partyLevel": 3,
+          "xp": 280
+        },
+        {
+          "id": "weir-restoration",
+          "partyLevel": 4,
+          "xp": 248
+        },
+        {
+          "id": "red-banner-crossing",
+          "partyLevel": 4,
+          "xp": 250
+        },
+        {
+          "id": "crosswater-compact",
+          "partyLevel": 4,
+          "xp": 280
+        },
+        {
+          "id": "ridge-prospect",
+          "partyLevel": 4,
+          "xp": 286
+        },
+        {
+          "id": "the-farrier",
+          "partyLevel": 5,
+          "xp": 280
+        },
+        {
+          "id": "greenveil-pact",
+          "partyLevel": 5,
+          "xp": 370
+        },
+        {
+          "id": "broken-pick-claims",
+          "partyLevel": 5,
+          "xp": 374
+        },
+        {
+          "id": "reedbank-relief",
+          "partyLevel": 6,
+          "xp": 270
+        },
+        {
+          "id": "salt-of-the-fen",
+          "partyLevel": 6,
+          "xp": 280
+        },
+        {
+          "id": "crown-of-roots",
+          "partyLevel": 6,
+          "xp": 346
+        },
+        {
+          "id": "the-forest-witness",
+          "partyLevel": 7,
+          "xp": 280
+        },
+        {
+          "id": "drowned-bells",
+          "partyLevel": 7,
+          "xp": 376
+        },
+        {
+          "id": "red-banner-truce",
+          "partyLevel": 7,
+          "xp": 390
+        },
+        {
+          "id": "the-winter-store",
+          "partyLevel": 8,
+          "xp": 260
+        },
+        {
+          "id": "deep-iron-survey",
+          "partyLevel": 8,
+          "xp": 390
+        },
+        {
+          "id": "fen-causeway",
+          "partyLevel": 8,
+          "xp": 390
+        },
+        {
+          "id": "letters-of-credit",
+          "partyLevel": 9,
+          "xp": 260
+        },
+        {
+          "id": "the-northern-charter",
+          "partyLevel": 9,
+          "xp": 390
+        },
+        {
+          "id": "court-of-reeds",
+          "partyLevel": 9,
+          "xp": 394
+        },
+        {
+          "id": "the-root-vault",
+          "partyLevel": 10,
+          "xp": 240
+        },
+        {
+          "id": "the-red-banner-siege",
+          "partyLevel": 10,
+          "xp": 370
+        },
+        {
+          "id": "the-sunken-gardens",
+          "partyLevel": 10,
+          "xp": 390
+        },
+        {
+          "id": "the-stone-bridge",
+          "partyLevel": 11,
+          "xp": 280
+        },
+        {
+          "id": "frostspine-treaty",
+          "partyLevel": 11,
+          "xp": 390
+        },
+        {
+          "id": "the-silent-road",
+          "partyLevel": 11,
+          "xp": 390
+        },
+        {
+          "id": "the-lantern-hospital",
+          "partyLevel": 12,
+          "xp": 280
+        },
+        {
+          "id": "the-ironwood-line",
+          "partyLevel": 12,
+          "xp": 390
+        },
+        {
+          "id": "the-snow-beacon",
+          "partyLevel": 13,
+          "xp": 280
+        },
+        {
+          "id": "frostspine-pass",
+          "partyLevel": 13,
+          "xp": 370
+        },
+        {
+          "id": "ironroot-descent",
+          "partyLevel": 13,
+          "xp": 392
+        },
+        {
+          "id": "the-couriers-vow",
+          "partyLevel": 14,
+          "xp": 280
+        },
+        {
+          "id": "regents-envoy",
+          "partyLevel": 14,
+          "xp": 350
+        },
+        {
+          "id": "the-wastes-survey",
+          "partyLevel": 14,
+          "xp": 370
+        },
+        {
+          "id": "the-sky-library",
+          "partyLevel": 15,
+          "xp": 280
+        },
+        {
+          "id": "grand-forge-heart",
+          "partyLevel": 15,
+          "xp": 390
+        },
+        {
+          "id": "oath-of-the-mountain",
+          "partyLevel": 15,
+          "xp": 390
+        },
+        {
+          "id": "the-silent-foundry",
+          "partyLevel": 16,
+          "xp": 280
+        },
+        {
+          "id": "starfall-crater",
+          "partyLevel": 16,
+          "xp": 390
+        },
+        {
+          "id": "the-border-alliance",
+          "partyLevel": 16,
+          "xp": 390
+        },
+        {
+          "id": "the-distant-harbor",
+          "partyLevel": 17,
+          "xp": 280
+        },
+        {
+          "id": "the-regents-citadel",
+          "partyLevel": 17,
+          "xp": 378
+        },
+        {
+          "id": "the-ice-bound-road",
+          "partyLevel": 17,
+          "xp": 390
+        },
+        {
+          "id": "the-tide-vault",
+          "partyLevel": 18,
+          "xp": 280
+        },
+        {
+          "id": "the-deep-river",
+          "partyLevel": 18,
+          "xp": 350
+        },
+        {
+          "id": "the-adamantine-oath",
+          "partyLevel": 18,
+          "xp": 390
+        },
+        {
+          "id": "the-lightward",
+          "partyLevel": 19,
+          "xp": 280
+        },
+        {
+          "id": "gate-of-distant-roads",
+          "partyLevel": 19,
+          "xp": 390
+        },
+        {
+          "id": "the-six-banners",
+          "partyLevel": 19,
+          "xp": 390
+        }
+      ]
+    }
+  ]
+}
