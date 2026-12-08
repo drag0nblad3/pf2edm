@@ -27,7 +27,7 @@ assert.equal(candidates({...owner,level:0},'will',['fire']).length,0);
 assert.equal(candidates({...owner,feats:[{...owner.feats![0],publishedFeatSourceId:undefined}]},'will',['fire']).length,0);
 const raw=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===ember)!;
 const mixed={...raw,system:{...raw.system,rules:[...raw.system.rules,{key:'GrantItem',uuid:'unknown'}]}};
-assert.ok(defaultOwnedSourceIssues(mixed).some(i=>i.code==='unsupported-element'));
+assert.ok(defaultOwnedSourceIssues(mixed).some(i=>i.code==='unsupported-grant-pack'));
 const unknown={...raw,system:{...raw.system,rules:[...raw.system.rules,{key:'FlatModifier',selector:'saving-throw',type:'status',value:1,predicate:['unknown-option']}]}};
 assert.ok(defaultOwnedSourceIssues(unknown).some(i=>i.code==='unmapped-option'));
 const missingConsumer={...raw,system:{...raw.system,rules:[...raw.system.rules,{key:'DamageDice'}]}};
@@ -79,7 +79,7 @@ assert.equal(resolveContextualFeatCheck({...actionOwner,feats:actionOwner.feats!
 assert.equal(resolveContextualFeatCheck({...actionOwner,feats:[...actionOwner.feats!,actionOwner.feats![2]]},'aid','athletics',10).total,12);
 const packSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===pack)!;
 assert.ok(defaultOwnedSourceIssues({...packSource,system:{...packSource.system,rules:[{key:'FlatModifier',selector:'skill-check',type:'circumstance',value:2,predicate:[{not:'action:aid'}]}]}}).some(i=>i.code==='unbound-selector'));
-assert.ok(defaultOwnedSourceIssues({...packSource,system:{...packSource.system,rules:[...packSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
+assert.ok(defaultOwnedSourceIssues({...packSource,system:{...packSource.system,rules:[...packSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-grant-pack'));
 console.log('Default initiative and scoped skill rules: published roots, context, stacking and fail-closed tests passed');
 
 const healing='feats:zYhcEX4JnrZ08HfV',harming='feats:1W0a6YCyoYv8dm4e';
@@ -101,7 +101,7 @@ assert.equal(vitalSpellDice({...vitalOwner,feats:[{...vitalOwner.feats![0],publi
 assert.equal(vitalSpellDice({...vitalOwner,feats:[{...vitalOwner.feats![0],publishedFeatSourceId:undefined}]},'heal',2),'2d10');
 const healSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===healing)!;
 assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[{...healSource.system.rules[0],selector:'spell-damage'}]}}).some(i=>i.code==='unsupported-dice-override-shape'));
-assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[...healSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
+assert.ok(defaultOwnedSourceIssues({...healSource,system:{...healSource.system,rules:[...healSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-grant-pack'));
 console.log('Default owned vitality dice size: published Heal/Harm rules, exact ownership, both domains, ranks, duplicates and legacy fallback passed');
 
 const blockedOwner:FeatOwner={...owner,feats:[...owner.feats!,{id:'toughness',name:'Toughness',level:1,actions:'passive',publishedFeatSourceId:'feats:AmP0qu7c5dlBSath'}]};
@@ -144,5 +144,7 @@ assert.equal(resistanceValue('floor(@actor.level / 2)',5),2);
 assert.equal(resistanceValue('@actor.level + @actor.abilities.con.mod',5),undefined);
 const heatSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===heat.publishedFeatSourceId)!;
 assert.ok(defaultOwnedSourceIssues({...heatSource,system:{...heatSource.system,rules:[{...heatSource.system.rules[0],exceptions:['magical']}]}}).some(i=>i.code==='unsupported-defense-shape'));
-assert.ok(defaultOwnedSourceIssues({...heatSource,system:{...heatSource.system,rules:[...heatSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
+assert.ok(defaultOwnedSourceIssues({...heatSource,system:{...heatSource.system,rules:[...heatSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-grant-pack'));
 console.log('Default owned damage defenses: literal/scaled resistances, combined resistance and weakness, exact acquisition, native mitigation, deduplication and closed source grammar passed');
+
+import './owned-passive-grants.cases';
