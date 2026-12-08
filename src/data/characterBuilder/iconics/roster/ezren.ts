@@ -104,6 +104,7 @@ export function createEzren(): CharacterSheet {
     specials: ['Drain Bonded Item', 'School of Battle Magic Curriculum'],
     languages: ['Common', 'Draconic', 'Elven', 'Thassilonian'],
     equipment: ['Spellbook', 'Bonded Cane', 'Scroll of Force Barrage', 'Wayfinder'],
+    equipmentSourceIds: {'Wayfinder': 'equipment:gbwr57aT9ou8yKWT'},
     consumables: [
       { id: 'ez-scr', name: 'Scroll of Force Barrage', quantity: 1, usedThisSession: 0, category: 'scroll', effectNote: 'Casts Rank 1 Force Barrage.' },
     ],

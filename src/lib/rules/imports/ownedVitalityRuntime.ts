@@ -1,0 +1,54 @@
+import type {RuleContext,RuleElement} from '../core/contracts';
+import {RuleRegistry} from '../core/ruleRegistry';
+import {stackModifiers} from '../resolution/modifiers';
+import {defaultCombatOwnedRules,type FeatOwner} from './runtimeModifiers';
+import {translateVitalityRule} from './ownedVitalityTranslation';
+
+const registry=new RuleRegistry();
+/** Read-only contributions; the HP caller owns whether the base already
+ * includes them. No actor or imported sheet is mutated by collection. */
+export function ownedVitality(owner:FeatOwner){
+ const empty={hp:0,recoveryReduction:0,issues:[] as ReturnType<RuleRegistry['collect']>['issues']};
+ if(!owner.id||owner.side==='enemy'||!Number.isSafeInteger(owner.level)||owner.level!<1||owner.level!>20)return empty;
+ const level=owner.level!,admitted=defaultCombatOwnedRules(owner),elements:RuleElement[]=[];
+ for(const source of admitted.records)for(const [i,raw] of source.system.rules.entries()){
+  const occurrence=source.id+'/rule:'+i;
+  if(!admitted.ruleIds.has(occurrence))continue;
+  const translated=translateVitalityRule(raw,level);
+  if(!translated)continue;
+  elements.push({id:JSON.stringify([owner.id,occurrence]),source:{id:source.id,name:source.name,kind:'feat',
+   edition:source.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+admitted.revision+':'+source.file},...translated});
+ }
+ const collect=(selector:string)=>{
+  const ctx:RuleContext={actorId:owner.id,targetIds:[],actionId:'vitality:'+selector,
+   source:{id:'vitality:'+selector,name:'Vitality',kind:'basic'},traits:{},options:[],facts:{'actor-level':level},
+   roll:{id:'vitality:'+selector,kind:'other',selector,subjectId:owner.id}};
+  return registry.collect(elements.filter(e=>e.data.selector===selector),ctx);
+ };
+ const hp=collect('maximum-hp'),recovery=collect('recovery-dc-base');
+ const issues=[...hp.issues,...recovery.issues];
+ if(issues.length)return {...empty,issues};
+ return {hp:stackModifiers(hp.modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))).total,
+  recoveryReduction:recovery.actorValues.reduce((sum,v)=>sum+v.value,0),issues};
+}
+
+/** Compatibility for old, genuinely unlinked saved sheets only. An explicit
+ * rejected source must never fall back to a display-name grant. */
+function legacyToughness(owner:FeatOwner){
+ const linked=(owner.feats??[]).some(f=>f.name.trim().toLowerCase()==='toughness'&&
+  (f.sourceLink||f.publishedFeatSourceId||f.id?.startsWith('feats:')));
+ return !linked&&(owner.feats??[]).some(f=>f.name.trim().toLowerCase()==='toughness'&&
+  f.level<=(owner.level??0)&&(f.actions===undefined||f.actions==='passive'));
+}
+export function ownedMaximumHpBonus(owner:FeatOwner,legacy=false){
+ const value=ownedVitality(owner).hp;
+ return value+(legacy&&owner.side!=='enemy'&&legacyToughness(owner)?owner.level??0:0);
+}
+export function ownedRecoveryDcReduction(owner:FeatOwner){
+ return ownedVitality(owner).recoveryReduction+(owner.side==='pc'&&legacyToughness(owner)?1:0);
+}
+/** Compare contributions, not final sheet totals: existing imported or
+ * saved HP already includes prior acquisitions. */
+export function ownedMaximumHpDelta(before:FeatOwner,after:FeatOwner,legacy=false){
+ return ownedMaximumHpBonus(after,legacy)-ownedMaximumHpBonus(before,legacy);
+}

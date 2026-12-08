@@ -1,5 +1,5 @@
 import type { CompiledEffectDefinition, CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
-import type { AttributeKey, SaveKey, DegreeOfSuccess } from './core';
+import type { AttributeKey, SaveKey, DegreeOfSuccess, ProficiencyRank } from './core';
 import type { DamageComponent } from './equipment';
 import type { ConditionName } from './combat';
 
@@ -157,6 +157,8 @@ export interface PreparedSlot {
 }
 
 export interface SpellcasterProfile {
+  /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
+  proficiencyRank?: ProficiencyRank;
   name: string;
   tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'innate';
   castingType: 'prepared' | 'spontaneous' | 'innate';
