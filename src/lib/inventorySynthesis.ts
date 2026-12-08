@@ -1,0 +1,330 @@
+import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
+import {
+  equipmentUnitPrice,
+  lookupEquipmentByName,
+  resolveEquipmentReference,
+  type EquipmentRecord,
+} from './equipmentCompendium';
+import { initialHeldEquipment, isShieldAttachment, weaponHands } from './playerEquipmentRules';
+import { ownedWornItemSources } from './rules/imports/wornItemModifiers';
+import type {
+  CharacterSheet,
+  InventoryItemCategory,
+  InventoryItemEntry,
+  ItemCarryState,
+  WeaponAttack,
+} from '../types/pf2e';
+
+export const MAX_HELD_HANDS = 2;
+export const MAX_INVESTED_ITEMS = 10;
+
+export const normItemName = (s: string) =>
+  s.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s*\(×\d+\)$/, '').replace(/\s+/g, ' ');
+
+export const stripItemRunes = (name: string) =>
+  name
+    .replace(/^\+\d+\s+/i, '')
+    .replace(/\b(?:major|greater)\s+striking\s+/gi, '')
+    .replace(/\bstriking\s+/gi, '')
+    .replace(/\b(?:major|greater)\s+resilient\s+/gi, '')
+    .replace(/\bresilient\s+/gi, '')
+    .trim();
+
+export function parseCompendiumBulk(rawBulk: number | string | undefined): number {
+  if (rawBulk === undefined || rawBulk === null) return 0;
+  if (typeof rawBulk === 'number' && Number.isFinite(rawBulk)) return Math.max(0, rawBulk);
+  const s = String(rawBulk).trim().toUpperCase();
+  if (!s || s === '-' || s === '0' || s === 'NEGLIGIBLE') return 0;
+  if (s === 'L' || s === 'LIGHT') return 0.1;
+  const parsed = Number(s);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+export function formatBulkValue(bulk: number | undefined): string {
+  if (!bulk || bulk <= 0) return '-';
+  if (Math.abs(bulk - 0.1) < 0.001) return 'L';
+  const whole = Math.floor(bulk + 1e-6);
+  const light = Math.round((bulk - whole) * 10);
+  if (whole === 0) return `${light}L`;
+  return light === 0 ? `${whole}` : `${whole}B ${light}L`;
+}
+
+export function formatUsageSlot(usage: string | undefined): string | undefined {
+  if (!usage) return undefined;
+  const clean = usage.trim().toLowerCase().replace(/-/g, ' ');
+  if (clean === 'wornarmor' || clean === 'worn armor') return 'worn armor';
+  return clean.startsWith('worn') ? clean : undefined;
+}
+
+export function isSpecificWornSlot(slot: string | undefined): boolean {
+  if (!slot) return false;
+  const clean = slot.trim().toLowerCase();
+  return clean !== '' && clean !== 'worn' && clean !== 'worn generic';
+}
+
+export function inferCategoryFromRecord(name: string, rec?: EquipmentRecord): InventoryItemCategory {
+  const lower = normItemName(name);
+  if (rec) {
+    if (rec.type === 'weapon') return 'weapon';
+    if (rec.type === 'armor') return 'armor';
+    if (rec.type === 'shield') return 'shield';
+    if (rec.type === 'consumable') return 'consumable';
+    if (rec.type === 'backpack') return 'container';
+    if (rec.usage?.startsWith('worn')) return 'worn';
+    if (rec.usage?.startsWith('held')) return 'held';
+  }
+  if (ARMOR_CATALOG.some((a) => normItemName(a.name) === normItemName(stripItemRunes(name)) && a.category !== 'unarmored')) {
+    return 'armor';
+  }
+  if (/(backpack|pouch|sack|satchel|bag of holding|spacious pouch|bandolier|quiver|pack)/i.test(lower)) return 'container';
+  if (/(cloak|cape|boots|shoes|gloves|gauntlets|ring|amulet|pendant|necklace|goggles|spectacles|eyepiece|hat|circlet|crown|helm|mask|belt|bracers|armbands|wayfinder|toolkit|kit|armor|plate|mail|leather|hide|breastplate|jerkin|robes)/i.test(lower)) return 'worn';
+  if (/(wand|staff|rod|lantern|torch|everburning|compass|crowbar|rope|grappling)/i.test(lower)) return 'held';
+  return 'adventuring';
+}
+
+export function inferHandsFromUsage(usage: string | undefined): 0 | 1 | 2 {
+  if (!usage) return 1;
+  if (usage.includes('two')) return 2;
+  if (usage.includes('one')) return 1;
+  return 0;
+}
+
+function isPhysicalCarriedWeapon(w: WeaponAttack): boolean {
+  if (w.bestialRageAttack || w.requiresStance) return false;
+  if (w.id.startsWith('ancestry-heritage-') || w.id.startsWith('ancestry-feat-') || w.id.startsWith('witch-armament-')) return false;
+  return weaponHands(w) > 0;
+}
+
+function parseEquipmentString(raw: string): { name: string; quantity: number } {
+  const match = raw.trim().match(/^(.*?)\s*\(×(\d+)\)\s*$/);
+  return match ? { name: match[1].trim(), quantity: Math.max(1, parseInt(match[2], 10) || 1) } : { name: raw.trim(), quantity: 1 };
+}
+
+export function formatEquipmentString(name: string, quantity: number): string {
+  return quantity > 1 ? `${name} (×${quantity})` : name;
+}
+
+/** Deterministically builds or reconciles structured inventory while preserving user carry states & investments. */
+export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEntry[] {
+  const existing = sheet.inventory ?? [];
+  const byId = new Map(existing.map((e) => [e.id, e]));
+  const byWeaponId = new Map(existing.filter((e) => e.linkedWeaponId).map((e) => [e.linkedWeaponId!, e]));
+  const byConsumableId = new Map(existing.filter((e) => e.linkedConsumableId).map((e) => [e.linkedConsumableId!, e]));
+  const existingShield = existing.find((e) => e.linkedShield);
+
+  const wornCatalogSources = ownedWornItemSources(sheet);
+  const activeRuleById = new Map((sheet.wornItemRules ?? []).map((r) => [r.sourceId, r]));
+  const defaultHeld = initialHeldEquipment(sheet.weapons, Boolean(sheet.shield));
+
+  const result: InventoryItemEntry[] = [];
+  const representedNames = new Set<string>();
+
+  for (const w of sheet.weapons) {
+    if (!isPhysicalCarriedWeapon(w)) continue;
+    const prev = byWeaponId.get(w.id);
+    const cleanName = stripItemRunes(w.name);
+    const rec = resolveEquipmentReference(w.equipmentSourceId, [cleanName, w.name], 'weapon') ?? lookupEquipmentByName(cleanName);
+    const defaultHands = weaponHands(w);
+    const heldHands = defaultHeld.heldWeaponHands[w.id];
+    result.push({
+      id: prev?.id ?? `inv-wpn-${w.id}`,
+      name: w.name,
+      quantity: prev?.quantity ?? 1,
+      category: 'weapon',
+      carryState: prev?.carryState ?? (heldHands ? 'held' : 'stowed'),
+      hands: prev?.hands ?? (heldHands === 2 ? 2 : defaultHands),
+      bulk: prev?.bulk ?? parseCompendiumBulk(rec?.bulk ?? (defaultHands === 2 ? 2 : 1)),
+      itemLevel: prev?.itemLevel ?? w.sourceItemLevel ?? rec?.l,
+      priceGp: prev?.priceGp ?? equipmentUnitPrice(rec),
+      traits: prev?.traits ?? (w.traits.length ? [...w.traits] : rec?.t),
+      equipmentSourceId: prev?.equipmentSourceId ?? w.equipmentSourceId ?? rec?.id,
+      linkedWeaponId: w.id,
+      invested: prev?.invested ?? false,
+      investable: prev?.investable ?? false,
+      notes: prev?.notes,
+    });
+    representedNames.add(normItemName(w.name));
+    representedNames.add(normItemName(cleanName));
+  }
+
+  if (sheet.shield) {
+    const cleanName = stripItemRunes(sheet.shield.name);
+    const rec = resolveEquipmentReference(sheet.shield.equipmentSourceId, [cleanName, sheet.shield.name], 'shield') ?? lookupEquipmentByName(cleanName);
+    result.push({
+      id: existingShield?.id ?? 'inv-shield',
+      name: sheet.shield.name,
+      quantity: 1,
+      category: 'shield',
+      carryState: existingShield?.carryState ?? (defaultHeld.shieldHeld ? 'held' : 'stowed'),
+      hands: existingShield?.hands ?? 1,
+      bulk: existingShield?.bulk ?? parseCompendiumBulk(rec?.bulk ?? 1),
+      itemLevel: existingShield?.itemLevel ?? rec?.l,
+      priceGp: existingShield?.priceGp ?? equipmentUnitPrice(rec),
+      traits: existingShield?.traits ?? rec?.t,
+      equipmentSourceId: existingShield?.equipmentSourceId ?? sheet.shield.equipmentSourceId ?? rec?.id,
+      linkedShield: true,
+      invested: existingShield?.invested ?? false,
+      investable: existingShield?.investable ?? Boolean(rec?.t.includes('invested')),
+      notes: existingShield?.notes,
+    });
+    representedNames.add(normItemName(sheet.shield.name));
+    representedNames.add(normItemName(cleanName));
+  }
+
+  for (const c of sheet.consumables ?? []) {
+    const remaining = Math.max(0, c.quantity - c.usedThisSession);
+    if (remaining <= 0 && !byConsumableId.has(c.id)) continue;
+    const prev = byConsumableId.get(c.id);
+    const rec = resolveEquipmentReference(c.equipmentSourceId, [c.name], 'consumable') ?? lookupEquipmentByName(c.name);
+    result.push({
+      id: prev?.id ?? `inv-cons-${c.id}`,
+      name: c.name,
+      quantity: remaining,
+      category: 'consumable',
+      carryState: prev?.carryState ?? (c.category === 'talisman' ? 'worn' : 'stowed'),
+      hands: prev?.hands ?? 1,
+      wornSlot: prev?.wornSlot ?? (c.category === 'talisman' ? 'worn' : undefined),
+      bulk: prev?.bulk ?? parseCompendiumBulk(rec?.bulk ?? 'L'),
+      itemLevel: prev?.itemLevel ?? c.itemLevel ?? rec?.l,
+      priceGp: prev?.priceGp ?? c.priceGp ?? equipmentUnitPrice(rec),
+      traits: prev?.traits ?? c.traits ?? rec?.t,
+      equipmentSourceId: prev?.equipmentSourceId ?? c.equipmentSourceId ?? rec?.id,
+      linkedConsumableId: c.id,
+      invested: false,
+      investable: false,
+      notes: prev?.notes ?? c.effectNote,
+    });
+    representedNames.add(normItemName(c.name));
+  }
+
+  const existingUnlinked = existing.filter((e) => !e.linkedWeaponId && !e.linkedShield && !e.linkedConsumableId);
+  const usedUnlinkedIds = new Set<string>();
+
+  for (let idx = 0; idx < (sheet.equipment ?? []).length; idx++) {
+    const raw = sheet.equipment[idx];
+    if (!raw?.trim()) continue;
+    const parsed = parseEquipmentString(raw);
+    const key = normItemName(parsed.name);
+    if (representedNames.has(key)) continue;
+
+    const prev = existingUnlinked.find((e) => !usedUnlinkedIds.has(e.id) && normItemName(e.name) === key);
+    if (prev) usedUnlinkedIds.add(prev.id);
+
+    const cleanName = stripItemRunes(parsed.name);
+    const rec = lookupEquipmentByName(parsed.name) ?? lookupEquipmentByName(cleanName);
+    const wornRuleSource = wornCatalogSources.find((src) => normItemName(src.name) === key);
+    const activeRule = wornRuleSource ? activeRuleById.get(wornRuleSource.id) : undefined;
+    const category = prev?.category ?? inferCategoryFromRecord(parsed.name, rec);
+    const wornSlot =
+      prev?.wornSlot ??
+      formatUsageSlot(wornRuleSource?.usage ?? rec?.usage) ??
+      (category === 'armor' ? 'worn armor' : category === 'worn' ? 'worn' : undefined);
+    const hasInvestedTrait = Boolean(
+      wornRuleSource?.invested ||
+        rec?.t?.some((t) => t.toLowerCase() === 'invested') ||
+        (category === 'armor' && ((sheet.armorPotency ?? 0) > 0 || (sheet.armorResilient ?? 0) > 0)) ||
+        /handwraps of mighty blows/i.test(parsed.name)
+    );
+    const defaultCarryState: ItemCarryState = activeRule
+      ? 'worn'
+      : category === 'armor' || category === 'container' || /wayfinder|toolkit|kit/i.test(parsed.name)
+      ? 'worn'
+      : category === 'worn' && !hasInvestedTrait
+      ? 'worn'
+      : 'stowed';
+
+    const carryState: ItemCarryState = prev?.carryState ?? defaultCarryState;
+    const invested =
+      wornRuleSource && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1'
+        ? Boolean(activeRule?.invested)
+        : prev?.invested ?? (sheet.eidolonInvestedHandwraps === raw);
+
+    result.push({
+      id: prev?.id ?? `inv-eq-${idx}-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`,
+      name: prev?.name ?? parsed.name,
+      quantity: prev?.quantity ?? parsed.quantity,
+      category,
+      carryState: invested && carryState !== 'worn' ? 'worn' : carryState,
+      hands: prev?.hands ?? (category === 'held' ? inferHandsFromUsage(rec?.usage) : undefined),
+      wornSlot,
+      invested,
+      investable: prev?.investable ?? hasInvestedTrait,
+      bulk: prev?.bulk ?? parseCompendiumBulk(rec?.bulk ?? (category === 'armor' ? 2 : category === 'container' ? 0 : 'L')),
+      itemLevel: prev?.itemLevel ?? rec?.l,
+      priceGp: prev?.priceGp ?? equipmentUnitPrice(rec),
+      traits: prev?.traits ?? rec?.t,
+      equipmentSourceId: prev?.equipmentSourceId ?? rec?.id,
+      wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
+      notes: prev?.notes,
+    });
+    representedNames.add(key);
+  }
+
+  for (const extra of existingUnlinked) {
+    if (usedUnlinkedIds.has(extra.id) || byId.get(extra.id) !== extra) continue;
+    if (!representedNames.has(normItemName(extra.name))) result.push(extra);
+  }
+
+  return result;
+}
+
+export interface InventoryBulkSummary {
+  totalBulk: number;
+  remainderLight: number;
+  encumberedLimit: number;
+  maxBulk: number;
+  isEncumbered: boolean;
+  isOverloaded: boolean;
+}
+
+export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number): InventoryBulkSummary {
+  let whole = 0;
+  let light = 0;
+  for (const item of items) {
+    if (item.carryState === 'dropped') continue;
+    const qty = Math.max(0, item.quantity);
+    const unit = item.bulk ?? 0;
+    if (qty === 0 || unit <= 0) continue;
+    const unitWhole = Math.floor(unit + 1e-6);
+    whole += unitWhole * qty;
+    light += Math.round((unit - unitWhole) * 10) * qty;
+  }
+  const totalBulk = whole + Math.floor(light / 10);
+  const encumberedLimit = Math.max(0, 5 + strMod);
+  const maxBulk = Math.max(0, 10 + strMod);
+  return {
+    totalBulk,
+    remainderLight: light % 10,
+    encumberedLimit,
+    maxBulk,
+    isEncumbered: totalBulk > encumberedLimit,
+    isOverloaded: totalBulk > maxBulk,
+  };
+}
+
+/** Projects a character's saved held-equipment loadout into combat initialization. */
+export function initialHeldEquipmentFromSheet(
+  pc: CharacterSheet,
+  playerWeapons: readonly WeaponAttack[]
+): { heldWeaponHands: Record<string, number>; shieldHeld: boolean; freeHands: number } {
+  if (!pc.inventory?.some((i) => i.linkedWeaponId || i.linkedShield)) {
+    return initialHeldEquipment(playerWeapons, Boolean(pc.shield));
+  }
+  const heldWeaponHands: Record<string, number> = {};
+  let used = 0;
+  const shieldEntry = pc.inventory.find((i) => i.linkedShield);
+  const shieldHeld = Boolean(pc.shield && shieldEntry?.carryState === 'held');
+  if (shieldHeld) used += 1;
+
+  for (const item of pc.inventory) {
+    if (!item.linkedWeaponId || item.carryState !== 'held') continue;
+    const w = playerWeapons.find((wpn) => wpn.id === item.linkedWeaponId);
+    if (!w || weaponHands(w) === 0 || (shieldHeld && isShieldAttachment(w))) continue;
+    const needed = item.hands && item.hands > 0 ? item.hands : weaponHands(w);
+    if (used + needed > MAX_HELD_HANDS) continue;
+    heldWeaponHands[w.id] = needed;
+    used += needed;
+  }
+
+  return { heldWeaponHands, shieldHeld, freeHands: Math.max(0, MAX_HELD_HANDS - used) };
+}

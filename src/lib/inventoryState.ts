@@ -1,0 +1,354 @@
+import { equipmentUnitPrice, lookupEquipmentByName } from './equipmentCompendium';
+import {
+  ownedWornItemSources,
+  reviewedInvestmentUsage,
+  setWornItemRule,
+} from './rules/imports/wornItemModifiers';
+import {
+  MAX_HELD_HANDS,
+  MAX_INVESTED_ITEMS,
+  computeBulkTotals,
+  ensureCharacterInventory,
+  formatBulkValue,
+  formatEquipmentString,
+  formatUsageSlot,
+  inferCategoryFromRecord,
+  inferHandsFromUsage,
+  initialHeldEquipmentFromSheet,
+  isSpecificWornSlot,
+  normItemName,
+  parseCompendiumBulk,
+  stripItemRunes,
+  type InventoryBulkSummary,
+} from './inventorySynthesis';
+import type {
+  CharacterSheet,
+  InventoryItemCategory,
+  InventoryItemEntry,
+  ItemCarryState,
+} from '../types/pf2e';
+
+export {
+  MAX_HELD_HANDS,
+  MAX_INVESTED_ITEMS,
+  computeBulkTotals,
+  ensureCharacterInventory,
+  formatBulkValue,
+  formatUsageSlot,
+  initialHeldEquipmentFromSheet,
+  parseCompendiumBulk,
+  type InventoryBulkSummary,
+};
+
+export interface InventorySummary {
+  items: InventoryItemEntry[];
+  handsUsed: number;
+  freeHands: number;
+  maxHands: number;
+  investedCount: number;
+  investedLimit: number;
+  bulk: InventoryBulkSummary;
+  occupiedSlots: Record<string, string[]>;
+  counts: {
+    total: number;
+    held: number;
+    worn: number;
+    invested: number;
+    stowed: number;
+    dropped: number;
+    consumables: number;
+  };
+}
+
+export function computeInventorySummary(sheet: CharacterSheet): InventorySummary {
+  const items = ensureCharacterInventory(sheet);
+  let handsUsed = 0;
+  const occupiedSlots: Record<string, string[]> = {};
+  const investedRuleIds = new Set<string>();
+  let investedCount = 0;
+
+  for (const item of items) {
+    if (item.carryState === 'held') {
+      const h = item.hands ?? 1;
+      if (h > 0) handsUsed += h;
+    }
+    if (item.carryState === 'worn' && isSpecificWornSlot(item.wornSlot)) {
+      const slot = item.wornSlot!.toLowerCase();
+      occupiedSlots[slot] = [...(occupiedSlots[slot] ?? []), item.name];
+    }
+    if (item.invested && item.carryState === 'worn') {
+      investedCount += 1;
+      if (item.wornRuleSourceId) investedRuleIds.add(item.wornRuleSourceId);
+    }
+  }
+
+  const reviewed = reviewedInvestmentUsage(sheet);
+  const extraReviewedRules = (sheet.wornItemRules ?? []).filter(
+    (r) => r.invested && !investedRuleIds.has(r.sourceId)
+  ).length;
+  const eidolonExtra =
+    reviewed.eidolonActive &&
+    !items.some(
+      (i) =>
+        i.invested &&
+        ((sheet.eidolonInvestedWeaponId && i.linkedWeaponId === sheet.eidolonInvestedWeaponId) ||
+          (sheet.eidolonInvestedHandwraps && normItemName(i.name) === normItemName(sheet.eidolonInvestedHandwraps)))
+    )
+      ? 1
+      : 0;
+  investedCount += extraReviewedRules + eidolonExtra;
+
+  return {
+    items,
+    handsUsed,
+    freeHands: Math.max(0, MAX_HELD_HANDS - handsUsed),
+    maxHands: MAX_HELD_HANDS,
+    investedCount,
+    investedLimit: MAX_INVESTED_ITEMS,
+    bulk: computeBulkTotals(items, sheet.attributes?.str ?? 0),
+    occupiedSlots,
+    counts: {
+      total: items.length,
+      held: items.filter((i) => i.carryState === 'held').length,
+      worn: items.filter((i) => i.carryState === 'worn').length,
+      invested: investedCount,
+      stowed: items.filter((i) => i.carryState === 'stowed').length,
+      dropped: items.filter((i) => i.carryState === 'dropped').length,
+      consumables: items.filter((i) => i.category === 'consumable').length,
+    },
+  };
+}
+
+export type InventoryMutationResult =
+  | { ok: true; sheet: CharacterSheet }
+  | { ok: false; reason: string };
+
+export function setInventoryItemCarryState(
+  sheet: CharacterSheet,
+  itemId: string,
+  nextState: ItemCarryState,
+  nextHands?: 0 | 1 | 2
+): InventoryMutationResult {
+  const items = ensureCharacterInventory(sheet);
+  const target = items.find((i) => i.id === itemId);
+  if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
+
+  const desiredHands = nextHands ?? target.hands ?? 1;
+  if (nextState === 'held' && desiredHands > 0) {
+    const otherHeldHands = items
+      .filter((i) => i.id !== itemId && i.carryState === 'held')
+      .reduce((sum, i) => sum + (i.hands ?? 1), 0);
+    if (otherHeldHands + desiredHands > MAX_HELD_HANDS) {
+      return {
+        ok: false,
+        reason: `Not enough free hands (${otherHeldHands}/${MAX_HELD_HANDS} hands occupied). Stow or drop a held item first.`,
+      };
+    }
+  }
+
+  if (nextState === 'worn' && isSpecificWornSlot(target.wornSlot)) {
+    const conflict = items.find(
+      (i) =>
+        i.id !== itemId &&
+        i.carryState === 'worn' &&
+        isSpecificWornSlot(i.wornSlot) &&
+        i.wornSlot!.toLowerCase() === target.wornSlot!.toLowerCase()
+    );
+    if (conflict) {
+      return {
+        ok: false,
+        reason: `Worn slot conflict (${target.wornSlot}): already wearing ${conflict.name}. Stow or remove it first.`,
+      };
+    }
+  }
+
+  const keepInvested = nextState === 'worn' ? Boolean(target.invested) : false;
+  const nextItems = items.map((i) =>
+    i.id === itemId
+      ? { ...i, carryState: nextState, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
+      : i
+  );
+
+  let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
+  if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
+    if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false);
+    else if (!target.investable) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true);
+  }
+  return { ok: true, sheet: nextSheet };
+}
+
+export function setInventoryItemInvested(
+  sheet: CharacterSheet,
+  itemId: string,
+  invested: boolean
+): InventoryMutationResult {
+  const summary = computeInventorySummary(sheet);
+  const target = summary.items.find((i) => i.id === itemId);
+  if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
+
+  if (invested) {
+    if (target.carryState === 'dropped') {
+      return { ok: false, reason: 'Cannot invest a dropped item. Pick it up and wear it first.' };
+    }
+    const alreadyInvested = Boolean(target.invested && target.carryState === 'worn');
+    if (!alreadyInvested && summary.investedCount >= MAX_INVESTED_ITEMS) {
+      return {
+        ok: false,
+        reason: `Daily investment limit reached (${summary.investedCount}/${MAX_INVESTED_ITEMS}). Uninvest another item first.`,
+      };
+    }
+    if (target.carryState !== 'worn' && isSpecificWornSlot(target.wornSlot)) {
+      const conflict = summary.items.find(
+        (i) =>
+          i.id !== itemId &&
+          i.carryState === 'worn' &&
+          isSpecificWornSlot(i.wornSlot) &&
+          i.wornSlot!.toLowerCase() === target.wornSlot!.toLowerCase()
+      );
+      if (conflict) {
+        return {
+          ok: false,
+          reason: `Cannot wear & invest ${target.name}: ${target.wornSlot} is occupied by ${conflict.name}.`,
+        };
+      }
+    }
+  }
+
+  const nextItems = summary.items.map((i) =>
+    i.id === itemId
+      ? {
+          ...i,
+          invested,
+          investable: invested ? true : i.investable,
+          carryState: invested ? ('worn' as ItemCarryState) : i.carryState,
+          wornSlot: invested && !i.wornSlot ? 'worn' : i.wornSlot,
+        }
+      : i
+  );
+
+  let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
+  if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
+    const synced = setWornItemRule(nextSheet, target.wornRuleSourceId, invested);
+    nextSheet = { ...synced, inventory: nextItems };
+  }
+  return { ok: true, sheet: nextSheet };
+}
+
+export function clearDailyInvestments(sheet: CharacterSheet): CharacterSheet {
+  const items = ensureCharacterInventory(sheet).map((i) => (i.invested ? { ...i, invested: false } : i));
+  const nextRules = (sheet.wornItemRules ?? []).filter((r) => !r.invested);
+  return { ...sheet, inventory: items, ...(sheet.wornItemRules ? { wornItemRules: nextRules } : {}) };
+}
+
+export interface AddInventoryItemInput {
+  name: string;
+  quantity?: number;
+  category?: InventoryItemCategory;
+  carryState?: ItemCarryState;
+  hands?: 0 | 1 | 2;
+  wornSlot?: string;
+  bulk?: number;
+  investable?: boolean;
+  notes?: string;
+}
+
+export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemInput): InventoryMutationResult {
+  const cleanName = input.name.trim();
+  if (!cleanName) return { ok: false, reason: 'Item name is required.' };
+  const quantity = Math.max(1, Math.floor(input.quantity ?? 1));
+  const rec = lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
+  const category = input.category ?? inferCategoryFromRecord(cleanName, rec);
+  const carryState = input.carryState ?? (category === 'armor' || category === 'worn' ? 'worn' : 'stowed');
+  const hands = input.hands ?? (carryState === 'held' ? inferHandsFromUsage(rec?.usage) || 1 : undefined);
+  const wornSlot =
+    input.wornSlot ??
+    formatUsageSlot(rec?.usage) ??
+    (category === 'armor' ? 'worn armor' : category === 'worn' ? 'worn' : undefined);
+  const investable = input.investable ?? Boolean(rec?.t?.includes('invested'));
+
+  const items = ensureCharacterInventory(sheet);
+  if (carryState === 'held' && (hands ?? 1) > 0) {
+    const heldNow = items.filter((i) => i.carryState === 'held').reduce((sum, i) => sum + (i.hands ?? 1), 0);
+    if (heldNow + (hands ?? 1) > MAX_HELD_HANDS) {
+      return { ok: false, reason: `Not enough free hands (${heldNow}/${MAX_HELD_HANDS}). Add as Stowed or free a hand first.` };
+    }
+  }
+
+  const wornSource = ownedWornItemSources({ ...sheet, equipment: [...sheet.equipment, cleanName] }).find(
+    (s) => normItemName(s.name) === normItemName(cleanName)
+  );
+
+  const newEntry: InventoryItemEntry = {
+    id: `inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: rec?.n ?? cleanName,
+    quantity,
+    category,
+    carryState,
+    hands,
+    wornSlot,
+    invested: false,
+    investable: investable || Boolean(wornSource?.invested),
+    bulk: input.bulk ?? parseCompendiumBulk(rec?.bulk ?? 'L'),
+    itemLevel: rec?.l,
+    priceGp: equipmentUnitPrice(rec),
+    traits: rec?.t,
+    equipmentSourceId: rec?.id,
+    wornRuleSourceId: wornSource?.id,
+    notes: input.notes?.trim() || undefined,
+  };
+
+  return {
+    ok: true,
+    sheet: {
+      ...sheet,
+      equipment: [...sheet.equipment, formatEquipmentString(newEntry.name, quantity)],
+      inventory: [...items, newEntry],
+    },
+  };
+}
+
+export function removeInventoryItem(sheet: CharacterSheet, itemId: string): CharacterSheet {
+  const items = ensureCharacterInventory(sheet);
+  const target = items.find((i) => i.id === itemId);
+  if (!target || target.linkedWeaponId || target.linkedShield || target.linkedConsumableId) return sheet;
+  const key = normItemName(target.name);
+  let removedOnce = false;
+  const nextEquipment = sheet.equipment.filter((raw) => {
+    if (!removedOnce && normItemName(raw) === key) {
+      removedOnce = true;
+      return false;
+    }
+    return true;
+  });
+  let nextSheet: CharacterSheet = { ...sheet, equipment: nextEquipment, inventory: items.filter((i) => i.id !== itemId) };
+  if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
+    nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false);
+  }
+  return nextSheet;
+}
+
+export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, delta: number): CharacterSheet {
+  const items = ensureCharacterInventory(sheet);
+  const target = items.find((i) => i.id === itemId);
+  if (!target || target.linkedWeaponId || target.linkedShield) return sheet;
+  const nextQty = Math.max(0, target.quantity + delta);
+
+  if (target.linkedConsumableId) {
+    const nextConsumables = sheet.consumables.map((c) =>
+      c.id === target.linkedConsumableId ? { ...c, quantity: Math.max(c.usedThisSession, c.usedThisSession + nextQty) } : c
+    );
+    return { ...sheet, consumables: nextConsumables, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) };
+  }
+
+  if (nextQty === 0) return removeInventoryItem(sheet, itemId);
+  const key = normItemName(target.name);
+  let replaced = false;
+  const nextEquipment = sheet.equipment.map((raw) => {
+    if (!replaced && normItemName(raw) === key) {
+      replaced = true;
+      return formatEquipmentString(target.name, nextQty);
+    }
+    return raw;
+  });
+  return { ...sheet, equipment: nextEquipment, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) };
+}

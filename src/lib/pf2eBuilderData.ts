@@ -50,6 +50,8 @@ import { isMonkStance, monkStanceAttack } from './earlyClassFeatures';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 import { auditDraftArchetypes } from './characterBuilderDefaults';
+import { buildCreationRecordFromDraft, buildInitialLevelHistoryFromDraft } from './characterBuildRecord';
+import { ensureCharacterInventory } from './inventoryState';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { CharacterBuilderDraft } from './characterBuilderDraft';
@@ -609,5 +611,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     sessionsPlayed: [],
   });
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
-  return sheet;
+  const creationRecord = buildCreationRecordFromDraft(draft, sheet);
+  const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
+  const inventory = ensureCharacterInventory(sheet);
+  return { ...sheet, creationRecord, levelHistory, inventory };
 }

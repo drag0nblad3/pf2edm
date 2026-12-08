@@ -1,0 +1,243 @@
+import assert from 'node:assert/strict';
+import {
+  buildCharacterSheetFromDraft,
+  createRecommendedDraft,
+} from '../src/lib/pf2eBuilderData';
+import { parsePathbuilderJson } from '../src/lib/pathbuilderParser';
+import {
+  addInventoryItem,
+  adjustInventoryQuantity,
+  clearDailyInvestments,
+  computeBulkTotals,
+  computeInventorySummary,
+  ensureCharacterInventory,
+  formatBulkValue,
+  initialHeldEquipmentFromSheet,
+  removeInventoryItem,
+  setInventoryItemCarryState,
+  setInventoryItemInvested,
+} from '../src/lib/inventoryState';
+import { resolveWornItemModifier } from '../src/lib/rules/imports/wornItemModifiers';
+import type { InventoryItemEntry } from '../src/types/pf2e';
+
+// 1. Default inventory synthesis & PF2e 2-hand limit enforcement
+{
+  const draft = {
+    ...createRecommendedDraft('Fighter'),
+    name: 'Valen Shieldbearer',
+    level: 1,
+    primaryWeaponId: 'longsword',
+    secondaryWeaponId: 'dagger',
+    armorId: 'half_plate',
+    shieldId: 'steel_shield',
+  };
+  let pc = buildCharacterSheetFromDraft(draft);
+  const summary = computeInventorySummary(pc);
+
+  assert.equal(summary.handsUsed, 2, 'Longsword (1H) + Steel Shield (1H) should occupy 2 hands');
+  assert.equal(summary.freeHands, 0);
+
+  const dagger = summary.items.find((i) => i.name.toLowerCase().includes('dagger'))!;
+  const shield = summary.items.find((i) => i.linkedShield)!;
+  const armor = summary.items.find((i) => i.category === 'armor')!;
+  assert.ok(dagger && shield && armor);
+  assert.equal(dagger.carryState, 'stowed');
+  assert.equal(shield.carryState, 'held');
+  assert.equal(armor.carryState, 'worn');
+
+  // Cannot draw dagger while both hands are occupied
+  const blockedDraw = setInventoryItemCarryState(pc, dagger.id, 'held', 1);
+  assert.equal(blockedDraw.ok, false, 'Drawing a 3rd held hand item must be rejected');
+
+  // Stow shield, then draw dagger -> succeeds with 2/2 hands
+  const stowedShield = setInventoryItemCarryState(pc, shield.id, 'stowed');
+  assert.equal(stowedShield.ok, true);
+  pc = stowedShield.sheet;
+
+  const drewDagger = setInventoryItemCarryState(pc, dagger.id, 'held', 1);
+  assert.equal(drewDagger.ok, true);
+  pc = drewDagger.sheet;
+
+  // Encounter initialization respects saved sheet held loadout (sword + dagger held, shield stowed!)
+  const heldForCombat = initialHeldEquipmentFromSheet(pc, pc.weapons);
+  assert.equal(heldForCombat.shieldHeld, false);
+  assert.equal(heldForCombat.freeHands, 0);
+  assert.equal(heldForCombat.heldWeaponHands[dagger.linkedWeaponId!], 1);
+}
+
+// 2. Worn slot exclusivity & 10-item daily investment (attunement) limit
+{
+  let pc = buildCharacterSheetFromDraft(createRecommendedDraft('Rogue'));
+
+  // Add two cloaks (same specific worn slot: worn cloak)
+  const addCloak1 = addInventoryItem(pc, {
+    name: 'Cloak of Repute',
+    category: 'worn',
+    carryState: 'stowed',
+    wornSlot: 'worn cloak',
+    investable: true,
+    bulk: 0.1,
+  });
+  assert.equal(addCloak1.ok, true);
+  pc = addCloak1.sheet;
+
+  const addCloak2 = addInventoryItem(pc, {
+    name: 'Shadow Cloak',
+    category: 'worn',
+    carryState: 'stowed',
+    wornSlot: 'worn cloak',
+    investable: true,
+    bulk: 0.1,
+  });
+  assert.equal(addCloak2.ok, true);
+  pc = addCloak2.sheet;
+
+  const cloak1 = ensureCharacterInventory(pc).find((i) => i.name === 'Cloak of Repute')!;
+  const cloak2 = ensureCharacterInventory(pc).find((i) => i.name === 'Shadow Cloak')!;
+
+  // Investing a stowed item auto-wears it
+  const invest1 = setInventoryItemInvested(pc, cloak1.id, true);
+  assert.equal(invest1.ok, true);
+  pc = invest1.sheet;
+  assert.equal(ensureCharacterInventory(pc).find((i) => i.id === cloak1.id)?.carryState, 'worn');
+  assert.equal(ensureCharacterInventory(pc).find((i) => i.id === cloak1.id)?.invested, true);
+
+  // Wearing or investing a second cloak in the same slot is blocked
+  const conflictWear = setInventoryItemCarryState(pc, cloak2.id, 'worn');
+  assert.equal(conflictWear.ok, false);
+  const conflictInvest = setInventoryItemInvested(pc, cloak2.id, true);
+  assert.equal(conflictInvest.ok, false);
+
+  // Stowing an invested item automatically uninvests it
+  const stowCloak1 = setInventoryItemCarryState(pc, cloak1.id, 'stowed');
+  assert.equal(stowCloak1.ok, true);
+  pc = stowCloak1.sheet;
+  assert.equal(ensureCharacterInventory(pc).find((i) => i.id === cloak1.id)?.invested, false);
+
+  // Test 10-item daily investment cap using generic 'worn' charms/rings
+  for (let n = 1; n <= 11; n++) {
+    const added = addInventoryItem(pc, {
+      name: `Aeon Ring #${n}`,
+      category: 'worn',
+      carryState: 'worn',
+      wornSlot: 'worn',
+      investable: true,
+      bulk: 0,
+    });
+    assert.equal(added.ok, true);
+    pc = added.sheet;
+  }
+
+  const rings = ensureCharacterInventory(pc).filter((i) => i.name.startsWith('Aeon Ring #'));
+  for (let i = 0; i < 10; i++) {
+    const res = setInventoryItemInvested(pc, rings[i].id, true);
+    assert.equal(res.ok, true, `Investing item #${i + 1} should succeed`);
+    pc = res.sheet;
+  }
+  assert.equal(computeInventorySummary(pc).investedCount, 10);
+
+  const eleventh = setInventoryItemInvested(pc, rings[10].id, true);
+  assert.equal(eleventh.ok, false, 'Investing an 11th item must be blocked by PF2e 10-item limit');
+
+  // Clear daily investments resets count to 0
+  pc = clearDailyInvestments(pc);
+  assert.equal(computeInventorySummary(pc).investedCount, 0);
+}
+
+// 3. Synchronization with verified Pathbuilder wornItemRules & passive skill bonuses
+{
+  const rawPb = {
+    build: {
+      name: 'Nora Scout',
+      class: 'Ranger',
+      level: 3,
+      ancestry: 'Human',
+      heritage: 'Versatile Human',
+      background: 'Scout',
+      keyability: 'dex',
+      abilities: { str: 12, dex: 18, con: 14, int: 10, wis: 14, cha: 10 },
+      attributes: { ancestryhp: 8, classhp: 10, speed: 25 },
+      proficiencies: {
+        perception: 4,
+        fortitude: 4,
+        reflex: 4,
+        will: 2,
+        survival: 2,
+        light: 2,
+        unarmored: 2,
+      },
+      feats: [],
+      specials: ['Precision'],
+      equipment: [['Coyote Cloak', 1], ['Wayfinder', 1]],
+      weapons: [],
+      spellCasters: [],
+    },
+  };
+  let pc = parsePathbuilderJson(rawPb, undefined, undefined, { auditEquipmentWealth: false });
+  const baseSurvival = pc.skills.survival.modifier;
+
+  const cloak = ensureCharacterInventory(pc).find((i) => i.name === 'Coyote Cloak')!;
+  assert.ok(cloak, 'Coyote Cloak should be present in structured inventory');
+  assert.ok(cloak.wornRuleSourceId, 'Coyote Cloak should link to runtime worn-item catalog');
+
+  // Invest Coyote Cloak -> activates wornItemRules and grants +1 item bonus to Survival
+  const invested = setInventoryItemInvested(pc, cloak.id, true);
+  assert.equal(invested.ok, true);
+  pc = invested.sheet;
+  assert.ok(pc.wornItemRules?.some((r) => r.sourceId === cloak.wornRuleSourceId && r.invested));
+  assert.equal(resolveWornItemModifier(pc, 'survival', baseSurvival).total, baseSurvival + 1);
+
+  // Stow Coyote Cloak -> clears investment and removes wornItemRules bonus
+  const stowed = setInventoryItemCarryState(pc, cloak.id, 'stowed');
+  assert.equal(stowed.ok, true);
+  pc = stowed.sheet;
+  assert.equal(pc.wornItemRules?.length ?? 0, 0);
+  assert.equal(resolveWornItemModifier(pc, 'survival', baseSurvival).total, baseSurvival);
+}
+
+// 4. PF2e Bulk math (10L = 1 Bulk, dropped excluded, Encumbered = 5+STR, Max = 10+STR)
+{
+  const items: InventoryItemEntry[] = [
+    { id: '1', name: 'Half Plate', quantity: 1, category: 'armor', carryState: 'worn', bulk: 3 },
+    { id: '2', name: 'Greatsword', quantity: 1, category: 'weapon', carryState: 'held', hands: 2, bulk: 2 },
+    { id: '3', name: 'Daggers', quantity: 9, category: 'weapon', carryState: 'stowed', bulk: 0.1 },
+    { id: '4', name: 'Dropped Barrel', quantity: 1, category: 'other', carryState: 'dropped', bulk: 8 },
+  ];
+  // 3 + 2 + 9L = 5 Bulk, 9L -> NOT encumbered for STR +0 (limit 5)
+  const b1 = computeBulkTotals(items, 0);
+  assert.equal(b1.totalBulk, 5);
+  assert.equal(b1.remainderLight, 9);
+  assert.equal(b1.encumberedLimit, 5);
+  assert.equal(b1.maxBulk, 10);
+  assert.equal(b1.isEncumbered, false);
+
+  // Adding 1 more L tips 10L -> +1 Bulk (6 Bulk > 5 -> Encumbered!)
+  const b2 = computeBulkTotals(
+    [...items, { id: '5', name: 'Torch', quantity: 1, category: 'held', carryState: 'stowed', bulk: 0.1 }],
+    0
+  );
+  assert.equal(b2.totalBulk, 6);
+  assert.equal(b2.remainderLight, 0);
+  assert.equal(b2.isEncumbered, true);
+  assert.equal(b2.isOverloaded, false);
+  assert.equal(formatBulkValue(0.1), 'L');
+  assert.equal(formatBulkValue(0), '-');
+}
+
+// 5. Add, adjust quantity, and remove keep legacy sheet.equipment synchronized
+{
+  let pc = buildCharacterSheetFromDraft(createRecommendedDraft('Cleric'));
+  const added = addInventoryItem(pc, { name: 'Torch', quantity: 2, bulk: 0.1, carryState: 'stowed' });
+  assert.equal(added.ok, true);
+  pc = added.sheet;
+  assert.ok(pc.equipment.some((e) => e.includes('Torch (×2)')));
+
+  const torch = ensureCharacterInventory(pc).find((i) => i.name === 'Torch')!;
+  pc = adjustInventoryQuantity(pc, torch.id, 1);
+  assert.ok(pc.equipment.some((e) => e.includes('Torch (×3)')));
+
+  pc = removeInventoryItem(pc, torch.id);
+  assert.ok(!pc.equipment.some((e) => e.includes('Torch')));
+}
+
+console.log('Character inventory (held / worn / invested / bulk) tests passed');
