@@ -3,9 +3,10 @@ import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {MONSTER_GRAB,monsterGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers} from './monsterGrab';
+import {MONSTER_GRAB,monsterGrabDefinition,improvedGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers} from './monsterGrab';
 import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
-import {STRIKE_FOLLOWUP,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
+import {STRIKE_FOLLOWUP,IMPROVED_GRAB,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
+import {publishedManeuverWeapon} from './publishedManeuverSources';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {getEffectiveSkill,getEffectiveSave} from '../combat/statistics';
 import {addOrUpdateCondition} from '../combat/conditionState';
@@ -21,6 +22,7 @@ type Binding={definition:ActionDefinition;policy:FollowupPolicy;weapon:(a:Combat
  plan:(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry)=>Plan|undefined};
 const binding=new Map<string,Binding>([
  [MONSTER_GRAB,{definition:monsterGrabDefinition,policy:holdPolicy,weapon:reviewedGrabWeapon,plan:readGrab}],
+ [IMPROVED_GRAB,{definition:improvedGrabDefinition,policy:holdPolicy,weapon:(a,w)=>publishedManeuverWeapon(a,w,'improved-grab'),plan:(s,a,t,g)=>readGrab(s,a,t,g,true)}],
  [WOLF_KNOCKDOWN,{definition:wolfKnockdownDefinition,policy:pronePolicy,weapon:reviewedWolfJaws,plan(state,actorId,targetId,g){
    if(wolfKnockdownIssue(state,actorId,targetId,g))return;
    const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId);
@@ -45,6 +47,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
     a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||
     state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon')||
     creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||!withinCreatureReach(a,t,meleeReachFt(a,w)))throw Error('Invalid strike followup receipt');
+ if(b.definition.id===IMPROVED_GRAB&&d.renew||b.definition.id===MONSTER_GRAB&&!d.renew&&publishedManeuverWeapon(a,w,'improved-grab'))throw Error('Wrong initial or renewal followup cost');
  const p=b.policy,holds=t.conditions.filter(c=>c.name==='Grabbed'||c.name==='Restrained'),old=holds.find(c=>c.sourceId===a.id);
  if(d.renew?(!p.renewHold||!old||holds.length!==1||d.degree!=='success'||old.expiresOnId!==a.id||old.expiresAt!=='end'||![1,2].includes(old.durationRounds??0)):
     a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit?.weaponId!==w.id||p.renewHold&&holds.length>0)throw Error('Stale strike followup');
