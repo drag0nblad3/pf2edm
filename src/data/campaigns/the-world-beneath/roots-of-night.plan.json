@@ -1,6 +1,6 @@
 {
   "region": "roots-of-night",
-  "status": "keyed-budget-draft-source-binding-pending",
+  "status": "keyed-creature-source-linked-hazards-unbound-design-only",
   "typicalPartyLevels": [
     16,
     20
@@ -441,20 +441,38 @@
       "intendedLevel": 16,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 16,
-          "count": 2,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.02",
@@ -463,20 +481,37 @@
       "intendedLevel": 16,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 17,
-          "count": 1,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.03",
@@ -485,20 +520,60 @@
       "intendedLevel": 17,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 16,
-          "count": 3,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 90,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:y8bxt4vLmHHy1Xys",
+          "name": "Hyakume",
+          "level": 15,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:G5OY8UMEOrbycZZc",
+          "name": "Quelaunt",
+          "level": 15,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.04",
@@ -507,20 +582,37 @@
       "intendedLevel": 17,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 18,
-          "count": 1,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.05",
@@ -529,20 +621,49 @@
       "intendedLevel": 17,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 17,
-          "count": 2,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.06",
@@ -551,20 +672,37 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 19,
-          "count": 1,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:3IPLvfez8DzwwNqm",
+          "name": "Terotricus",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fungus"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.07",
@@ -573,20 +711,48 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 18,
-          "count": 2,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.08",
@@ -595,20 +761,37 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 20,
-          "count": 1,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw",
+          "name": "Kimenhul",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.09",
@@ -617,20 +800,48 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 19,
-          "count": 2,
-          "ecology": "fiend",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 120,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+          "name": "Obcisidaemon",
+          "level": 19,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "fiend",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 120,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.10",
@@ -639,20 +850,37 @@
       "intendedLevel": 19,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 20,
-          "count": 1,
-          "ecology": "fiend",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:iy5XBb2u4BOVxjtz",
+          "name": "Vrolikai",
+          "level": 20,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "fiend",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.11",
@@ -661,20 +889,60 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 17,
-          "count": 3,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 90,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+          "name": "Thousand Thieves",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration",
+            "swarm"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:y8bxt4vLmHHy1Xys",
+          "name": "Hyakume",
+          "level": 15,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 65,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.12",
@@ -683,42 +951,98 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "conditional hostile splinter; fiend allies of hardliners, never automatically hostile neutral members",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
         {
-          "targetCreatureLevel": 18,
-          "count": 2,
-          "ecology": "humanoid",
-          "compendiumId": null
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
         }
       ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
-      "activation": "conditional hostile splinter",
-      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "humanoid",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.13",
       "locationId": "roots-of-night.siege",
-      "name": "Siege specialists",
+      "name": "Siege specialists' summoned allies",
       "intendedLevel": 19,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 19,
-          "count": 2,
-          "ecology": "humanoid",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+          "name": "Obcisidaemon",
+          "level": 19,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "humanoid",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.14",
@@ -727,20 +1051,59 @@
       "intendedLevel": 19,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 18,
-          "count": 3,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 90,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.15",
@@ -749,42 +1112,88 @@
       "intendedLevel": 19,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 19,
-          "count": 2,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:3IPLvfez8DzwwNqm",
+          "name": "Terotricus",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fungus"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.16",
       "locationId": "roots-of-night.deep-nest",
-      "name": "Apex nest",
+      "name": "Apex nest: imprisoned titan",
       "intendedLevel": 20,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 22,
-          "count": 1,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Ww4WnWmMJcfqZlCX",
+          "name": "Thanatotic Titan",
+          "level": 22,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "humanoid",
+            "titan"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 22,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.17",
@@ -793,20 +1202,48 @@
       "intendedLevel": 20,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 20,
-          "count": 2,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw",
+          "name": "Kimenhul",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:iy5XBb2u4BOVxjtz",
+          "name": "Vrolikai",
+          "level": 20,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "roots-of-night.enc.18",
@@ -815,20 +1252,37 @@
       "intendedLevel": 20,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 21,
-          "count": 1,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T",
+          "name": "Eremite",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 21,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     }
   ],
   "hazards": [
@@ -915,6 +1369,8 @@
   ],
   "notes": [
     "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
-    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal."
-  ]
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review."
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
 }
