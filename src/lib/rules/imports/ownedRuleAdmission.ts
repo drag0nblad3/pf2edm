@@ -8,7 +8,7 @@ import inventory from '../../../data/compendium/owned-rule-inventory.json';
 
 export const SAVE_EFFECT_TRAITS=['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'] as const;
 const registry=new RuleRegistry();
-const catalog:FeatRuleCatalog=inventory;
+const catalog=inventory as unknown as FeatRuleCatalog;
 const records=new Map(catalog.records.map(r=>[r.id,r]));
 const saveSelectors=['saving-throw','fortitude','reflex','will'];
 const saveOptions=effectTraitScope([],SAVE_EFFECT_TRAITS).options;
@@ -25,10 +25,10 @@ const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
 export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
  const issues:RuleIssue[]=[];
  const fail=(code:string,index:number,message:string)=>issues.push({code,ruleId:source.id+'/rule:'+index,message});
- if(source.type!=='feat'||source.parentId!==null||source.system.actionType.value!=='passive'||!['ORC','OGL'].includes(source.publication.license)){
+ if(source.type!=='feat'||source.parentId!==null||source.system.actionType.value!=='passive'||!['ORC','OGL'].includes(source.publication?.license)){
   fail('owned-source-lifecycle',-1,'Only open licensed standalone passive feat/feature lifecycle is connected');return issues;
  }
- if(!source.system.rules.length){fail('owned-source-empty',-1,'No declarative rule elements');return issues;}
+ if(!source.system.rules.some(rule=>rule.ignored!==true)){fail('owned-source-empty',-1,'No declarative rule elements');return issues;}
  for(const [index,rule] of source.system.rules.entries()){
   if(rule.ignored===true)continue;
   const kind=typeof rule.key==='string'?rule.key:'unknown';
@@ -73,7 +73,7 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
   if(!id||seen.has(id)||overrides.has(id))continue;
   const record=records.get(id);if(!record)continue;
   if(feat.sourceLink&&(feat.sourceLink.revision!==revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==id)||
-     norm(feat.name)!==norm(record.name)||feat.sourceBook&&book(feat.sourceBook)!==book(record.publication.title)||
+     norm(feat.name)!==norm(record.name)||feat.sourceBook&&book(feat.sourceBook)!==book(record.publication?.title??'')||
      feat.actions!==undefined&&feat.actions!=='passive'||owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level)){
    issues.push({code:'owned-source-identity',ruleId:id,message:'Acquisition does not match pinned passive source'});continue;
   }
