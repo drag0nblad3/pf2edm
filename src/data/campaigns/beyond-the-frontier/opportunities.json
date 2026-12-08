@@ -12,7 +12,18 @@
           "id": "old-road",
           "kind": "combat",
           "xp": 60,
-          "concept": "Published wolves or bandits"
+          "concept": "Published wolves or bandits",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+              "name": "Bandit",
+              "level": 2,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "damaged-bridge",
@@ -24,7 +35,18 @@
           "id": "fort-infestation",
           "kind": "combat",
           "xp": 80,
-          "concept": "Published rats or centipedes"
+          "concept": "Published rats or centipedes",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+              "name": "Giant Rat",
+              "level": -1,
+              "count": 4,
+              "baselineXpPerCreature": 20
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "command-post",
@@ -35,7 +57,18 @@
           "id": "courtyard",
           "kind": "combat",
           "xp": 80,
-          "concept": "Published low-level occupants"
+          "concept": "Published low-level occupants",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:A4VgQIHsqJKssQOM",
+              "name": "Hunting Spider",
+              "level": 1,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "founding",
@@ -63,7 +96,18 @@
           "id": "seeds-of-survival-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Field vermin"
+          "concept": "Field vermin",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:4SfnQzORMdmBsp49",
+              "name": "Dream Spider",
+              "level": 0,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "seeds-of-survival-2",
@@ -75,7 +119,25 @@
           "id": "seeds-of-survival-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Infested farmhouse"
+          "concept": "Infested farmhouse",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:6wPW2dvpt86Ou6bL",
+              "name": "Rat Swarm",
+              "level": 1,
+              "count": 1,
+              "baselineXpPerCreature": 40
+            },
+            {
+              "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+              "name": "Giant Centipede",
+              "level": -1,
+              "count": 2,
+              "baselineXpPerCreature": 20
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "seeds-of-survival-4",
@@ -106,7 +168,18 @@
           "id": "broken-road-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Road ambush"
+          "concept": "Road ambush",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+              "name": "Guard",
+              "level": 1,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "broken-road-2",
@@ -118,7 +191,18 @@
           "id": "broken-road-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Briar patrol"
+          "concept": "Briar patrol",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+              "name": "Bandit",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "broken-road-4",
@@ -156,13 +240,49 @@
           "id": "first-winter-1",
           "kind": "combat",
           "xp": 80,
-          "concept": "Outer raid"
+          "concept": "Outer raid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+              "name": "Bandit",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            },
+            {
+              "compendiumId": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+              "name": "Guard",
+              "level": 1,
+              "count": 1,
+              "baselineXpPerCreature": 20
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "first-winter-2",
           "kind": "combat",
           "xp": 120,
-          "concept": "Storehouse defense"
+          "concept": "Storehouse defense",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:JwOlSrHk1pkAKMRn",
+              "name": "Hobgoblin Archer",
+              "level": 4,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            },
+            {
+              "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+              "name": "Bandit",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "first-winter-3",
@@ -195,7 +315,25 @@
           "id": "watch-on-the-hill-1",
           "kind": "combat",
           "xp": 80,
-          "concept": "Occupied watch ruin"
+          "concept": "Occupied watch ruin",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:MTEuAbMboUe33rw1",
+              "name": "Wolf Skeleton",
+              "level": 0,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            },
+            {
+              "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+              "name": "Skeleton Guard",
+              "level": -1,
+              "count": 1,
+              "baselineXpPerCreature": 20
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "watch-on-the-hill-2",
@@ -207,7 +345,18 @@
           "id": "watch-on-the-hill-3",
           "kind": "combat",
           "xp": 60,
-          "concept": "Predators on ridge"
+          "concept": "Predators on ridge",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:IyhbcdTVmkV4pSju",
+              "name": "Boar",
+              "level": 2,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "watch-on-the-hill-4",
@@ -243,7 +392,18 @@
           "id": "the-carpenters-debt-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Stranded supply cart"
+          "concept": "Stranded supply cart",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:NcYbJS5PWBGdNDqh",
+              "name": "Spider Swarm",
+              "level": 0,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "the-carpenters-debt-2",
@@ -255,7 +415,18 @@
           "id": "the-carpenters-debt-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Roadside creatures"
+          "concept": "Roadside creatures",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL",
+              "name": "Wolf",
+              "level": 1,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "the-carpenters-debt-4",
@@ -291,7 +462,18 @@
           "id": "quarry-claims-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Quarry approach predators"
+          "concept": "Quarry approach predators",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:A4VgQIHsqJKssQOM",
+              "name": "Hunting Spider",
+              "level": 1,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "quarry-claims-2",
@@ -303,7 +485,18 @@
           "id": "quarry-claims-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Optional defense against tunnel predators"
+          "concept": "Optional defense against tunnel predators",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:xnpuGO8jEMba9wy5",
+              "name": "Giant Bat",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "quarry-claims-4",
@@ -346,13 +539,35 @@
           "id": "clean-water-2",
           "kind": "combat",
           "xp": 80,
-          "concept": "Corrupted animals"
+          "concept": "Corrupted animals",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:VRhTPMegGeeCtAzx",
+              "name": "Rat Snake Swarm",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "clean-water-3",
           "kind": "combat",
           "xp": 60,
-          "concept": "Predators upstream"
+          "concept": "Predators upstream",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+              "name": "Electric Eel",
+              "level": 1,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "clean-water-4",
@@ -388,7 +603,18 @@
           "id": "ferry-rights-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "River predators"
+          "concept": "River predators",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+              "name": "Electric Eel",
+              "level": 1,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "ferry-rights-2",
@@ -400,7 +626,18 @@
           "id": "ferry-rights-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Rescue trapped ferryman"
+          "concept": "Rescue trapped ferryman",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:2rMLYkUR47ZCQMUg",
+              "name": "Crocodile",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "ferry-rights-4",
@@ -437,7 +674,18 @@
           "id": "orchard-at-dusk-1",
           "kind": "combat",
           "xp": 80,
-          "concept": "Orchard creatures"
+          "concept": "Orchard creatures",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:mEZUTqNIgu0ASApu",
+              "name": "Giant Ant",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "orchard-at-dusk-2",
@@ -449,7 +697,18 @@
           "id": "orchard-at-dusk-3",
           "kind": "combat",
           "xp": 60,
-          "concept": "Nest"
+          "concept": "Nest",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:6aaBmiOgqZ5h2IhW",
+              "name": "Giant Wasp",
+              "level": 3,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "orchard-at-dusk-4",
@@ -479,7 +738,18 @@
           "id": "forest-compact-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Predator encounter"
+          "concept": "Predator encounter",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:IyhbcdTVmkV4pSju",
+              "name": "Boar",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "forest-compact-2",
@@ -491,7 +761,18 @@
           "id": "forest-compact-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Blight creatures"
+          "concept": "Blight creatures",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:VQPzDz3xnCQGFOGL",
+              "name": "Sod Hound",
+              "level": 3,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "forest-compact-4",
@@ -529,7 +810,18 @@
           "id": "briar-parley-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Outlying sentries or alternative approach"
+          "concept": "Outlying sentries or alternative approach",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+              "name": "Bandit",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "briar-parley-2",
@@ -541,7 +833,25 @@
           "id": "briar-parley-3",
           "kind": "combat",
           "xp": 120,
-          "concept": "Raider command or equivalent challenge"
+          "concept": "Raider command or equivalent challenge",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:1jMXYVdmSPvnFfxS",
+              "name": "Standard Bearer",
+              "level": 4,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            },
+            {
+              "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+              "name": "Bandit",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "briar-parley-4",
@@ -573,7 +883,25 @@
           "id": "shrine-of-the-lost-1",
           "kind": "combat",
           "xp": 80,
-          "concept": "Shrine undead"
+          "concept": "Shrine undead",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+              "name": "Ghoul Soldier",
+              "level": 2,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            },
+            {
+              "compendiumId": "pathfinder-monster-core:iLkQt8A99nQWUI8k",
+              "name": "Ghoul Stalker",
+              "level": 1,
+              "count": 1,
+              "baselineXpPerCreature": 20
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "shrine-of-the-lost-2",
@@ -585,7 +913,32 @@
           "id": "shrine-of-the-lost-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Crypt guardians"
+          "concept": "Crypt guardians",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:DBTbqI9QQRtlJwWh",
+              "name": "Wight",
+              "level": 3,
+              "count": 1,
+              "baselineXpPerCreature": 40
+            },
+            {
+              "compendiumId": "pathfinder-monster-core:FH58AcRBZIfrHKvv",
+              "name": "Skeletal Champion",
+              "level": 2,
+              "count": 1,
+              "baselineXpPerCreature": 30
+            },
+            {
+              "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+              "name": "Skeleton Guard",
+              "level": -1,
+              "count": 1,
+              "baselineXpPerCreature": 10
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "shrine-of-the-lost-4",
@@ -615,7 +968,18 @@
           "id": "the-rival-charter-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Road creatures"
+          "concept": "Road creatures",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:MkupNnMKqDBElhhp",
+              "name": "Giant Stag Beetle",
+              "level": 4,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "the-rival-charter-2",
@@ -658,7 +1022,18 @@
           "id": "silverfin-rescue-1",
           "kind": "combat",
           "xp": 80,
-          "concept": "Shore predators"
+          "concept": "Shore predators",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:8abNns0wcbPMYpRD",
+              "name": "Giant Dragonfly",
+              "level": 4,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "silverfin-rescue-2",
@@ -670,7 +1045,18 @@
           "id": "silverfin-rescue-3",
           "kind": "combat",
           "xp": 120,
-          "concept": "Lake predator"
+          "concept": "Lake predator",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:k6Qen3uOfNSh4FH9",
+              "name": "Hippopotamus",
+              "level": 5,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "silverfin-rescue-4",
@@ -701,7 +1087,18 @@
           "id": "ridge-prospect-1",
           "kind": "combat",
           "xp": 80,
-          "concept": "Approach creatures"
+          "concept": "Approach creatures",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:TbgHiHtPCK59KStC",
+              "name": "Amphisbaena",
+              "level": 4,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "ridge-prospect-2",
@@ -713,7 +1110,18 @@
           "id": "ridge-prospect-3",
           "kind": "combat",
           "xp": 120,
-          "concept": "Deep chamber creatures"
+          "concept": "Deep chamber creatures",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:4Ejgj6p1LAu1RAN3",
+              "name": "Living Landslide",
+              "level": 5,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "ridge-prospect-4",
@@ -744,7 +1152,18 @@
           "id": "crosswater-compact-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Escort on road"
+          "concept": "Escort on road",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:AFWmiIBJ7ypgydQD",
+              "name": "Dire Wolf",
+              "level": 3,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "crosswater-compact-2",
@@ -756,7 +1175,25 @@
           "id": "crosswater-compact-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Defend merchants"
+          "concept": "Defend merchants",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:JwOlSrHk1pkAKMRn",
+              "name": "Hobgoblin Archer",
+              "level": 4,
+              "count": 1,
+              "baselineXpPerCreature": 40
+            },
+            {
+              "compendiumId": "pathfinder-npc-core:1jMXYVdmSPvnFfxS",
+              "name": "Standard Bearer",
+              "level": 4,
+              "count": 1,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "crosswater-compact-4",
@@ -799,13 +1236,35 @@
           "id": "weir-restoration-2",
           "kind": "combat",
           "xp": 80,
-          "concept": "River creatures"
+          "concept": "River creatures",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:S1OFq9Ywrr4MHMAg",
+              "name": "Brood Leech Swarm",
+              "level": 4,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "weir-restoration-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Occupied control chamber"
+          "concept": "Occupied control chamber",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:UIRu1RDIjv8ueYJr",
+              "name": "Living Thunderclap",
+              "level": 4,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "weir-restoration-4",
@@ -835,7 +1294,18 @@
           "id": "red-banner-crossing-1",
           "kind": "combat",
           "xp": 60,
-          "concept": "Road predator"
+          "concept": "Road predator",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:1AZoRkLec47xrTqY",
+              "name": "Living Waterfall",
+              "level": 5,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "red-banner-crossing-2",
@@ -847,7 +1317,18 @@
           "id": "red-banner-crossing-3",
           "kind": "combat",
           "xp": 80,
-          "concept": "Joint rescue"
+          "concept": "Joint rescue",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:z2qSD3VrlRsXGHT5",
+              "name": "Bison",
+              "level": 4,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "sourceStatus": "pinned-creature-roster; runtime verification pending",
+          "baselinePartySize": 4
         },
         {
           "id": "red-banner-crossing-4",
@@ -908,9 +1389,18 @@
       "objective": "Close breaches while defending settlement"
     }
   ],
-  "verification": "All encounters and outcome descriptions are planning-only; pinned compendium IDs, exact budgets, executable prerequisites and outcome transactions pending.",
+  "verification": "Combat rosters source-bound for levels 1–4; exact baseline combat XP checked. Encounter behavior, maps, hazard sources, accomplishment eligibility, actual route progression and executable outcomes remain pending.",
   "rewardPolicy": {
     "basis": "Provisional four-PC budget at authored party level; recalculate RAW for actual level/party size. Do not treat draft accomplishment targets or hazard XP as approved. Alternate resolutions of same challenge share one reward ID. No repeatable rewards.",
     "routeAudit": "Early content targets 1000 XP per level band plus alternatives; actual encounter/hazard IDs and route audit pending. Some accomplishment totals intentionally provisional and must be replaced by RAW-valid awards or more encounters."
+  },
+  "creatureRosterEvidence": {
+    "snapshotPath": "src/data/compendium/creatures.json",
+    "snapshotBlobSha": "cc59e3a61397673bc14e8ecd6b3c12231143eb45",
+    "sourceCommit": "42ef21ffa34e9f7a5407342e8277a6380ba89f3c",
+    "baselinePartySize": 4,
+    "encounterCount": 38,
+    "uniqueCreatureIds": 35,
+    "note": "Source IDs, levels and four-PC XP arithmetic verified against the repository snapshot. Tactical maps, objective/alternative resolutions, hazard sources and actual abilities/automation remain unverified. NPC statblock use represents a campaign role, not a new creature."
   }
 }
