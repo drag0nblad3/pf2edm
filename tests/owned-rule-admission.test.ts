@@ -146,3 +146,5 @@ const heatSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id==
 assert.ok(defaultOwnedSourceIssues({...heatSource,system:{...heatSource.system,rules:[{...heatSource.system.rules[0],exceptions:['magical']}]}}).some(i=>i.code==='unsupported-defense-shape'));
 assert.ok(defaultOwnedSourceIssues({...heatSource,system:{...heatSource.system,rules:[...heatSource.system.rules,{key:'GrantItem',uuid:'unknown'}]}}).some(i=>i.code==='unsupported-element'));
 console.log('Default owned damage defenses: literal/scaled resistances, combined resistance and weakness, exact acquisition, native mitigation, deduplication and closed source grammar passed');
+
+import './owned-actor-projection.cases';
