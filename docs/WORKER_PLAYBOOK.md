@@ -41,7 +41,7 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 ## 4. Gates (every slice)
 
 - Tests committed with the implementation. Execution probes for anything promoted. Never promote without one.
-- `node --test tests/campaign-census.test.mjs tests/integrability-scan.test.mjs`, the affected bun suites, `node scripts/audit-source-size.mjs`, `node scripts/integrability-scan.mjs --check`.
+- `node --test tests/campaign-census.test.mjs tests/campaign-census-identity.test.mjs tests/integrability-scan.test.mjs`, the affected bun suites, `node scripts/audit-source-size.mjs`, `node scripts/integrability-scan.mjs --check`.
 - `bun run census`, then `node scripts/campaign-census-delta.mjs <base census> campaign-census.json`. Any automated occurrence turned off: fix it, or abandon the slice and close the draft PR with the reason.
 - No GM prompts or manual fallbacks as a final state (AGENTS.md rule 3). No weakened gates, no merges, no force-pushes.
 - Timebox: about 45 minutes. If not finishing, push what is committed, leave the exact next step in the PR, and stop.

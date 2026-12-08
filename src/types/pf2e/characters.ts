@@ -331,6 +331,9 @@ export interface CharacterSheet {
   rituals: string[];
   feats: ImportedFeat[];
   specials: string[];
+  /** Exact published identity of decorated `specials` labels, keyed by the
+   * exact label. Identity and provenance only: grants no rules. */
+  specialSourceIds?: Readonly<Record<string, string>>;
   /** Alchemist formula book: formula families (one formula covers every type). */
   formulaBook?: string[];
   languages: string[];

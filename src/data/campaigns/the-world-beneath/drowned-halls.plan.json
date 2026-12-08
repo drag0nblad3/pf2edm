@@ -1,0 +1,906 @@
+{
+  "region": "drowned-halls",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    4,
+    7
+  ],
+  "locations": [
+    {
+      "id": "drowned-halls.spillway-landing",
+      "region": "drowned-halls",
+      "name": "Spillway Landing",
+      "kind": "route",
+      "hook": "Entry from Waterways above turbulent spill; climb or high service path.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.root-siphon",
+      "region": "drowned-halls",
+      "name": "Root Siphon",
+      "kind": "route",
+      "hook": "High ledge from Rootworks, partially submerged branch.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.flood-stair",
+      "region": "drowned-halls",
+      "name": "Ossuary Landing",
+      "kind": "route",
+      "hook": "Air pocket on old funeral stair.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.harbor",
+      "region": "drowned-halls",
+      "name": "Upper Harbor",
+      "kind": "haven",
+      "hook": "Neutral raftmaster Lio Tern provides boats, rope and rumor; no deep sea access yet.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.market",
+      "region": "drowned-halls",
+      "name": "Sunken Market",
+      "kind": "combat",
+      "hook": "Collapsed stalls and navigable shallow passages.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.customs",
+      "region": "drowned-halls",
+      "name": "Customs House",
+      "kind": "discovery",
+      "hook": "Trade seal and old manifests; route toward Under-Veyr.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.residential",
+      "region": "drowned-halls",
+      "name": "Residential Galleries",
+      "kind": "combat",
+      "hook": "Air-filled upper balconies; optional flooded apartments.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.bathhouse",
+      "region": "drowned-halls",
+      "name": "Drowned Bathhouse",
+      "kind": "combat",
+      "hook": "Separated pools, visible drains and shifting currents.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.temple",
+      "region": "drowned-halls",
+      "name": "Water Temple",
+      "kind": "optional",
+      "hook": "Local guardians defend sacred water; diplomacy possible.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.pressure-lock",
+      "region": "drowned-halls",
+      "name": "Pressure Lock",
+      "kind": "puzzle",
+      "hook": "Two chambers and pressure equalization; manual gates prevent entrapment.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.bell-chamber",
+      "region": "drowned-halls",
+      "name": "Submerged Bell Chamber",
+      "kind": "discovery",
+      "hook": "Old navigation bells and missing expedition equipment.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.warehouse",
+      "region": "drowned-halls",
+      "name": "Freight Warehouse",
+      "kind": "combat",
+      "hook": "Broken cargo winches and dry beams overhead.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.breakwater",
+      "region": "drowned-halls",
+      "name": "Breakwater",
+      "kind": "combat",
+      "hook": "Dangerous current; ropes and high stonework aid traversal.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.reef",
+      "region": "drowned-halls",
+      "name": "Blind Reef",
+      "kind": "combat",
+      "hook": "Aquatic predators in submerged alcoves; observe from above.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.cistern",
+      "region": "drowned-halls",
+      "name": "Deep Cistern",
+      "kind": "optional",
+      "hook": "Larger predators; ancient drainage controls.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.treasury",
+      "region": "drowned-halls",
+      "name": "Dragon's Drowned Treasury",
+      "kind": "optional",
+      "hook": "Heirloom and powerful guardian; warnings well before entry.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.iron-dock",
+      "region": "drowned-halls",
+      "name": "Iron Dock",
+      "kind": "route",
+      "hook": "Rail loading ramp links Iron Roads.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.veyr-road",
+      "region": "drowned-halls",
+      "name": "Sunken Veyr Road",
+      "kind": "route",
+      "hook": "Future route to Under-Veyr; no implementation assumed.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.sluice-vault",
+      "region": "drowned-halls",
+      "name": "Sluice Vault",
+      "kind": "discovery",
+      "hook": "Pressure schematics, redundant puzzle clues, maintenance cache.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "drowned-halls.undertow",
+      "region": "drowned-halls",
+      "name": "Undertow Gallery",
+      "kind": "hazard",
+      "hook": "Powerful water movement; dry maintenance walkway bypass.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "drowned-halls.link.spillway-landing--harbor",
+      "from": "drowned-halls.spillway-landing",
+      "to": "drowned-halls.harbor",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.root-siphon--harbor",
+      "from": "drowned-halls.root-siphon",
+      "to": "drowned-halls.harbor",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.flood-stair--market",
+      "from": "drowned-halls.flood-stair",
+      "to": "drowned-halls.market",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.harbor--market",
+      "from": "drowned-halls.harbor",
+      "to": "drowned-halls.market",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.harbor--customs",
+      "from": "drowned-halls.harbor",
+      "to": "drowned-halls.customs",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.market--residential",
+      "from": "drowned-halls.market",
+      "to": "drowned-halls.residential",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.residential--bathhouse",
+      "from": "drowned-halls.residential",
+      "to": "drowned-halls.bathhouse",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.bathhouse--temple",
+      "from": "drowned-halls.bathhouse",
+      "to": "drowned-halls.temple",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.temple--bell-chamber",
+      "from": "drowned-halls.temple",
+      "to": "drowned-halls.bell-chamber",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.customs--warehouse",
+      "from": "drowned-halls.customs",
+      "to": "drowned-halls.warehouse",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.warehouse--iron-dock",
+      "from": "drowned-halls.warehouse",
+      "to": "drowned-halls.iron-dock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.warehouse--breakwater",
+      "from": "drowned-halls.warehouse",
+      "to": "drowned-halls.breakwater",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.breakwater--reef",
+      "from": "drowned-halls.breakwater",
+      "to": "drowned-halls.reef",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.reef--cistern",
+      "from": "drowned-halls.reef",
+      "to": "drowned-halls.cistern",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.cistern--treasury",
+      "from": "drowned-halls.cistern",
+      "to": "drowned-halls.treasury",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.cistern--sluice-vault",
+      "from": "drowned-halls.cistern",
+      "to": "drowned-halls.sluice-vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.sluice-vault--pressure-lock",
+      "from": "drowned-halls.sluice-vault",
+      "to": "drowned-halls.pressure-lock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.pressure-lock--bell-chamber",
+      "from": "drowned-halls.pressure-lock",
+      "to": "drowned-halls.bell-chamber",
+      "bidirectional": true,
+      "condition": "equalize chambers or use exterior service route",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.bell-chamber--residential",
+      "from": "drowned-halls.bell-chamber",
+      "to": "drowned-halls.residential",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.temple--sluice-vault",
+      "from": "drowned-halls.temple",
+      "to": "drowned-halls.sluice-vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.pressure-lock--undertow",
+      "from": "drowned-halls.pressure-lock",
+      "to": "drowned-halls.undertow",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.undertow--veyr-road",
+      "from": "drowned-halls.undertow",
+      "to": "drowned-halls.veyr-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.customs--veyr-road",
+      "from": "drowned-halls.customs",
+      "to": "drowned-halls.veyr-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.breakwater--undertow",
+      "from": "drowned-halls.breakwater",
+      "to": "drowned-halls.undertow",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.iron-dock--veyr-road",
+      "from": "drowned-halls.iron-dock",
+      "to": "drowned-halls.veyr-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.market--warehouse",
+      "from": "drowned-halls.market",
+      "to": "drowned-halls.warehouse",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "drowned-halls.link.reef--temple",
+      "from": "drowned-halls.reef",
+      "to": "drowned-halls.temple",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "drowned-halls.enc.market-scavengers",
+      "locationId": "drowned-halls.market",
+      "name": "Market scavengers",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Lb11NsmTJpd4YS1p",
+          "name": "Giant Crab",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:Rr1u6WvZEdPw1s6v",
+          "name": "Reefclaw",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.flooded-apartments",
+      "locationId": "drowned-halls.residential",
+      "name": "Flooded apartments",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:lCDygpomjUnutb5b",
+          "name": "Draugr",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+          "name": "Ghoul Soldier",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.bathhouse-elementals",
+      "locationId": "drowned-halls.bathhouse",
+      "name": "Bathhouse elementals",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:vYpuSMLX0yQSDyFn",
+          "name": "Mist Stalker",
+          "level": 4,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.temple-wardens",
+      "locationId": "drowned-halls.temple",
+      "name": "Temple wardens",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:1AZoRkLec47xrTqY",
+          "name": "Living Waterfall",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:IxezJU9rIKKyd3LY",
+          "name": "Merfolk Wavecaller",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.warehouse-infestation",
+      "locationId": "drowned-halls.warehouse",
+      "name": "Warehouse infestation",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:r3EXyntNIazKf2gP",
+          "name": "String Slime",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.breakwater-hunters",
+      "locationId": "drowned-halls.breakwater",
+      "name": "Breakwater hunters",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:uNNOQFvuMq8ZsQkn",
+          "name": "Great White Shark",
+          "level": 4,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.blind-reef-eels",
+      "locationId": "drowned-halls.reef",
+      "name": "Blind reef eels",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:WamGnH8v0QHz8NFr",
+          "name": "Giant Moray Eel",
+          "level": 5,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.cistern-swarm",
+      "locationId": "drowned-halls.cistern",
+      "name": "Cistern swarm",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:E9tiK9bF9de5pf5e",
+          "name": "Fire Jellyfish Swarm",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:Lb11NsmTJpd4YS1p",
+          "name": "Giant Crab",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.treasury-sentinel",
+      "locationId": "drowned-halls.treasury",
+      "name": "Treasury sentinel",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:k5p4mRDT26DrDXPA",
+          "name": "Giant Octopus",
+          "level": 8,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:H7z7VHzlHlEFev1r",
+          "name": "Brine Shark",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.pressure-guardians",
+      "locationId": "drowned-halls.pressure-lock",
+      "name": "Pressure guardians",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:yQ2mosomuAPiLMkU",
+          "name": "Animated Statue",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.bell-chamber-dead",
+      "locationId": "drowned-halls.bell-chamber",
+      "name": "Bell chamber dead",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:N98ug9jQHqeFoK1N",
+          "name": "Ghost Commoner",
+          "level": 4,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:lCDygpomjUnutb5b",
+          "name": "Draugr",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 75,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.undertow-elemental",
+      "locationId": "drowned-halls.undertow",
+      "name": "Undertow elemental",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:dfshMY9yEEXOUoMo",
+          "name": "Quatoid",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:1AZoRkLec47xrTqY",
+          "name": "Living Waterfall",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.dock-raiders",
+      "locationId": "drowned-halls.iron-dock",
+      "name": "Dock raiders",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:IxezJU9rIKKyd3LY",
+          "name": "Merfolk Wavecaller",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:YiGZxwT2xTVYQyTu",
+          "name": "Merfolk Warrior",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 50,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "drowned-halls.enc.siphon-hunters",
+      "locationId": "drowned-halls.root-siphon",
+      "name": "Siphon hunters",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:H7z7VHzlHlEFev1r",
+          "name": "Brine Shark",
+          "level": 3,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:Lb11NsmTJpd4YS1p",
+          "name": "Giant Crab",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 50,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "drowned-halls.haz.spillway-landing.drowning-pit",
+      "locationId": "drowned-halls.spillway-landing",
+      "sourceId": "hazards:OekigjNLNp9XENjx",
+      "sourceFile": "hazards/drowning-pit.json",
+      "name": "Drowning Pit",
+      "level": 3,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.market.hidden-pit",
+      "locationId": "drowned-halls.market",
+      "sourceId": "hazards:BHq5wpQU8hQEke8D",
+      "sourceFile": "hazards/hidden-pit.json",
+      "name": "Hidden Pit",
+      "level": 0,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.bathhouse.steam-vents",
+      "locationId": "drowned-halls.bathhouse",
+      "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+      "sourceFile": "hazards/steam-vents.json",
+      "name": "Steam Vents",
+      "level": 4,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.temple.spectral-reflection",
+      "locationId": "drowned-halls.temple",
+      "sourceId": "hazards:Uw2iVgbbeyn3mOjt",
+      "sourceFile": "hazards/spectral-reflection.json",
+      "name": "Spectral Reflection",
+      "level": 5,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.pressure-lock.scythe-blades",
+      "locationId": "drowned-halls.pressure-lock",
+      "sourceId": "hazards:7VqibTAEXXX6PIhh",
+      "sourceFile": "hazards/scythe-blades.json",
+      "name": "Scythe Blades",
+      "level": 4,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.warehouse.poisonous-mold",
+      "locationId": "drowned-halls.warehouse",
+      "sourceId": "hazards:AqK60DreNDtgDb4o",
+      "sourceFile": "hazards/poisonous-mold.json",
+      "name": "Poisonous Mold",
+      "level": 2,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.breakwater.treacherous-scree",
+      "locationId": "drowned-halls.breakwater",
+      "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+      "sourceFile": "hazards/treacherous-scree.json",
+      "name": "Treacherous Scree",
+      "level": 3,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.undertow.drowning-pit",
+      "locationId": "drowned-halls.undertow",
+      "sourceId": "hazards:OekigjNLNp9XENjx",
+      "sourceFile": "hazards/drowning-pit.json",
+      "name": "Drowning Pit",
+      "level": 3,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "drowned-halls.haz.treasury.fireball-rune",
+      "locationId": "drowned-halls.treasury",
+      "sourceId": "hazards:2GAOUxDfoA48uCWP",
+      "sourceFile": "hazards/fireball-rune.json",
+      "name": "Fireball Rune",
+      "level": 5,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "Local ordinary graph reachable without special link conditions; this is not safe-travel proof.",
+    "Fixed rosters; hazard placements are separate pending map and combined-budget review. No engine integration."
+  ]
+}

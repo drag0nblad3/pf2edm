@@ -1,0 +1,794 @@
+{
+  "region": "heart",
+  "status": "keyed-creature-source-linked-partial-hazards-design-only",
+  "typicalPartyLevels": [
+    19,
+    20
+  ],
+  "locations": [
+    {
+      "id": "heart.archive-entry",
+      "region": "heart",
+      "name": "Archive Vestibule",
+      "kind": "route",
+      "hook": "Service stair; engraved historical warning.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.sun-entry",
+      "region": "heart",
+      "name": "Heatshield Vestibule",
+      "kind": "route",
+      "hook": "Radiant service entrance; no final commitment.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.root-entry",
+      "region": "heart",
+      "name": "Root Vestibule",
+      "kind": "route",
+      "hook": "Alien border entrance; intact fallback trail.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.assembly",
+      "region": "heart",
+      "name": "Assembly Court",
+      "kind": "social",
+      "hook": "Safe deliberation and faction representatives if available.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.refuge",
+      "region": "heart",
+      "name": "Heart Refuge",
+      "kind": "haven",
+      "hook": "Secured recovery alcove, not invulnerable during authored evacuation.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.diagnostic",
+      "region": "heart",
+      "name": "Diagnostic Hall",
+      "kind": "exploration",
+      "hook": "Copies of all essential safety instructions; obtain local substitutes for earlier evidence.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.seal-gallery",
+      "region": "heart",
+      "name": "Seal Gallery",
+      "kind": "combat",
+      "hook": "Ancient guardians protect maintenance access.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.bypass",
+      "region": "heart",
+      "name": "Outer Bypass",
+      "kind": "route",
+      "hook": "Connects vestibules, refuge and escape without final chambers.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.alignment",
+      "region": "heart",
+      "name": "Final Alignment",
+      "kind": "puzzle",
+      "hook": "Reversible dry-run configuration; commit separately with explicit warning.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.repair",
+      "region": "heart",
+      "name": "Repair Platform",
+      "kind": "combat",
+      "hook": "Restoration or New Dominion objective.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.shutdown",
+      "region": "heart",
+      "name": "Shutdown Platform",
+      "kind": "combat",
+      "hook": "Severance objective; local disconnect.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.breach",
+      "region": "heart",
+      "name": "Breach Chamber",
+      "kind": "combat",
+      "hook": "Descent objective and optional deep guardian encounter.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.evacuation",
+      "region": "heart",
+      "name": "Evacuation Junction",
+      "kind": "route",
+      "hook": "Protect residents and leave through multiple earlier exits.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.record",
+      "region": "heart",
+      "name": "Outcome Archive",
+      "kind": "exploration",
+      "hook": "Store consequences and postgame access; no reset.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "heart.link.archive-entry--assembly",
+      "from": "heart.archive-entry",
+      "to": "heart.assembly",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.archive-entry--bypass",
+      "from": "heart.archive-entry",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.sun-entry--assembly",
+      "from": "heart.sun-entry",
+      "to": "heart.assembly",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.sun-entry--bypass",
+      "from": "heart.sun-entry",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.root-entry--assembly",
+      "from": "heart.root-entry",
+      "to": "heart.assembly",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.root-entry--bypass",
+      "from": "heart.root-entry",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.assembly--refuge",
+      "from": "heart.assembly",
+      "to": "heart.refuge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.assembly--diagnostic",
+      "from": "heart.assembly",
+      "to": "heart.diagnostic",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.refuge--bypass",
+      "from": "heart.refuge",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.diagnostic--seal-gallery",
+      "from": "heart.diagnostic",
+      "to": "heart.seal-gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.diagnostic--alignment",
+      "from": "heart.diagnostic",
+      "to": "heart.alignment",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.seal-gallery--repair",
+      "from": "heart.seal-gallery",
+      "to": "heart.repair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.seal-gallery--shutdown",
+      "from": "heart.seal-gallery",
+      "to": "heart.shutdown",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--repair",
+      "from": "heart.alignment",
+      "to": "heart.repair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--shutdown",
+      "from": "heart.alignment",
+      "to": "heart.shutdown",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--breach",
+      "from": "heart.alignment",
+      "to": "heart.breach",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.bypass--evacuation",
+      "from": "heart.bypass",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.repair--record",
+      "from": "heart.repair",
+      "to": "heart.record",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.shutdown--record",
+      "from": "heart.shutdown",
+      "to": "heart.record",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.breach--record",
+      "from": "heart.breach",
+      "to": "heart.record",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.record--evacuation",
+      "from": "heart.record",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--evacuation",
+      "from": "heart.alignment",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.refuge--evacuation",
+      "from": "heart.refuge",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "heart.enc.01",
+      "locationId": "heart.seal-gallery",
+      "name": "Outer seal guardians",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+          "name": "Guthallath",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+          "name": "Adamant Sentinel",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "heart.enc.02",
+      "locationId": "heart.seal-gallery",
+      "name": "Ancient emergency ward",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "bypassable",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+          "name": "Guthallath",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "heart.enc.03",
+      "locationId": "heart.repair",
+      "name": "Containment intruders",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "restoration or dominion",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw",
+          "name": "Kimenhul",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T",
+          "name": "Eremite",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "heart.enc.04",
+      "locationId": "heart.repair",
+      "name": "Contested control: hostile claimant's fiend allies",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "dominion only if hostile",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+          "name": "Obcisidaemon",
+          "level": 19,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 65,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 3,
+            "ecology": "humanoid",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "heart.enc.05",
+      "locationId": "heart.shutdown",
+      "name": "Shutdown guardians",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "severance if negotiations fail",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+          "name": "Guthallath",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+          "name": "Adamant Sentinel",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 50,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 21,
+            "count": 1,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "heart.enc.06",
+      "locationId": "heart.breach",
+      "name": "Breach vanguard",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "descent",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:iy5XBb2u4BOVxjtz",
+          "name": "Vrolikai",
+          "level": 20,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw",
+          "name": "Kimenhul",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "heart.enc.07",
+      "locationId": "heart.breach",
+      "name": "Source guardian: ancient imprisoned titan",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "descent optional confrontation",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Ww4WnWmMJcfqZlCX",
+          "name": "Thanatotic Titan",
+          "level": 22,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "humanoid",
+            "titan"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 22,
+            "count": 1,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    },
+    {
+      "id": "heart.enc.08",
+      "locationId": "heart.evacuation",
+      "name": "Evacuation pursuers",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
+      "activation": "evacuation or breach aftermath",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+          "name": "Obcisidaemon",
+          "level": 19,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
+    }
+  ],
+  "hazards": [
+    {
+      "id": "heart.haz.01",
+      "locationId": "heart.seal-gallery",
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Seal threshold",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Seal threshold",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
+    },
+    {
+      "id": "heart.haz.02",
+      "locationId": "heart.repair",
+      "name": "Maintenance defense",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "heart.haz.03",
+      "locationId": "heart.shutdown",
+      "name": "Isolation machinery",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "heart.haz.04",
+      "locationId": "heart.breach",
+      "name": "Breach ward",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "heart.haz.05",
+      "locationId": "heart.evacuation",
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Obstructed service gate",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Obstructed service gate",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
+    }
+  ],
+  "notes": [
+    "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review.",
+    "Hazard substitutions preserve actual source level and complexity; some lower-level hazards are intentional environmental obstacles, not intended severe encounters. Source binding is not verification of a usable tactical layout. Remaining null IDs explicitly block activation."
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
+}

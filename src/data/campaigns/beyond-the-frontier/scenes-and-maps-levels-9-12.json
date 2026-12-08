@@ -1,0 +1,5186 @@
+{
+  "status": "draft-authoring-only",
+  "scope": "Level 9–12 scene and challenge inventory with tactical anchor layouts, not runtime maps.",
+  "limitations": [
+    "Reusable terrain families, not final individually refined maps.",
+    "Creature footprints, troop/swarm shapes, movement modes, altitude and line of sight remain unverified.",
+    "Hazard activation geometry and exact source routines remain manual.",
+    "DCs and accomplishment significance are provisional; no roster or XP changes."
+  ],
+  "scenes": [
+    {
+      "questId": "ironroot-compact",
+      "level": 9,
+      "openingDialogue": "Borin: 'The deep vein isn't ours merely because our survey reached it.'",
+      "ordering": "Dungeon graph governs traversal; inventory is not mandatory sequence.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "ironroot-compact-combat-1",
+          "areaId": "ironroot-compact-area-1",
+          "mapId": "map-ironroot-compact-combat-1",
+          "briefing": "Stone maulers obstruct the lift; bring miners to the western shelter."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "ironroot-compact-combat-2",
+          "areaId": "ironroot-compact-area-2",
+          "mapId": "map-ironroot-compact-combat-2",
+          "briefing": "Clockwork mages guard an obsolete claim station; preserve its records and test legitimate access."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "ironroot-compact-combat-3",
+          "areaId": "ironroot-compact-area-5",
+          "mapId": "map-ironroot-compact-combat-3",
+          "briefing": "Fire giants control the vein; offer a negotiated boundary or withdraw through the safe lift."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "ironroot-compact-discovery",
+          "areaId": "ironroot-compact-area-3",
+          "skills": [
+            "Society",
+            "Crafting"
+          ],
+          "suggestedDC": 26,
+          "objective": "Compare the old imperial survey with living claim markers; locate the safe lift and ventilation route.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "ironroot-compact-resolution",
+          "areaId": "ironroot-compact-area-5",
+          "skills": [
+            "Society",
+            "Crafting"
+          ],
+          "suggestedDC": 26,
+          "objective": "Obtain a valid shared claim, concession, or agreement to seal the deep passage; record what actually suppresses the threat.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "hazard",
+          "encounterId": "ironroot-compact-site-hazard",
+          "areaId": "ironroot-compact-area-4",
+          "sourceName": "Green Slime",
+          "briefing": "Green Slime in the low fissure passage, separate from the lift fight; detour by survey room.",
+          "resolution": "Use published mechanics only, manual pending verification; no simultaneous combat without rebudgeting."
+        }
+      ],
+      "choices": [
+        "Shared ownership",
+        "Concession",
+        "Seal deep passage"
+      ],
+      "outcomes": [
+        "Advanced metals, suppress Ironridge Below"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "court-of-reeds",
+      "level": 9,
+      "openingDialogue": "Village elder: 'The dead remember a kingdom. We remember the houses they flooded.'",
+      "ordering": "Dungeon graph governs traversal; inventory is not mandatory sequence.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "court-of-reeds-combat-1",
+          "areaId": "court-of-reeds-area-1",
+          "mapId": "map-court-of-reeds-combat-1",
+          "briefing": "Mummy pharaohs dispute entry; protect the interpreters and preserve burial inscriptions."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "court-of-reeds-combat-2",
+          "areaId": "court-of-reeds-area-2",
+          "mapId": "map-court-of-reeds-combat-2",
+          "briefing": "Vampire masterminds may offer coercive terms; protect living witnesses and retain a retreat."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "court-of-reeds-combat-3",
+          "areaId": "court-of-reeds-area-5",
+          "mapId": "map-court-of-reeds-combat-3",
+          "briefing": "Ghost mages protect the old court; use authentic rites or negotiated release where possible."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "court-of-reeds-discovery",
+          "areaId": "court-of-reeds-area-3",
+          "skills": [
+            "Religion",
+            "Society"
+          ],
+          "suggestedDC": 26,
+          "objective": "Compare burial names with village genealogies and the court's promises; preserve contradictory evidence.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "court-of-reeds-resolution",
+          "areaId": "court-of-reeds-area-5",
+          "skills": [
+            "Religion",
+            "Society"
+          ],
+          "suggestedDC": 26,
+          "objective": "Obtain release, a limited pact, or safe containment; village return follows actual threat reduction.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "hazard",
+          "encounterId": "court-of-reeds-site-hazard",
+          "areaId": "court-of-reeds-area-3",
+          "sourceName": "Pharaoh's Ward",
+          "briefing": "Pharaoh's Ward at the ancestral records threshold; use source detection and disable rules before reading the archive.",
+          "resolution": "Use published mechanics only, manual pending verification; no simultaneous combat without rebudgeting."
+        }
+      ],
+      "choices": [
+        "Restful release",
+        "Contain hostile court",
+        "Limited pact with peaceful spirits"
+      ],
+      "outcomes": [
+        "Drowned Court resolution and reclaimed villages"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-northern-charter",
+      "level": 9,
+      "openingDialogue": "Caravan master: 'A winter road is only a road if you can get home.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-northern-charter-combat-1",
+          "areaId": null,
+          "mapId": "map-the-northern-charter-combat-1",
+          "briefing": "Frost giants guard the mountain passage; request safe conduct before engaging."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-northern-charter-combat-2",
+          "areaId": null,
+          "mapId": "map-the-northern-charter-combat-2",
+          "briefing": "Rocs threaten exposed pack animals; seek overhead shelter and evacuate the convoy."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-northern-charter-combat-3",
+          "areaId": null,
+          "mapId": "map-the-northern-charter-combat-3",
+          "briefing": "Mammoths defend their herd; divert the caravan around grazing land rather than require extermination."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-northern-charter-discovery",
+          "areaId": null,
+          "skills": [
+            "Survival",
+            "Diplomacy"
+          ],
+          "suggestedDC": 26,
+          "objective": "Survey avalanche exposure, sheltered camps and seasonal closure markers with clan guides.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-northern-charter-resolution",
+          "areaId": null,
+          "skills": [
+            "Survival",
+            "Diplomacy"
+          ],
+          "suggestedDC": 26,
+          "objective": "Agree a charter or seasonal passage, or establish the southern alternative; no seizure of clan land.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Mountain trade charter",
+        "Seasonal passage",
+        "Independent southern trade"
+      ],
+      "outcomes": [
+        "Frostspine recognition or alternate route"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-ancient-foundry",
+      "level": 10,
+      "openingDialogue": "Veyra: 'A forge that can't be stopped is not a forge we can safely use.'",
+      "ordering": "Dungeon graph governs traversal; inventory is not mandatory sequence.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-ancient-foundry-combat-1",
+          "areaId": "the-ancient-foundry-area-1",
+          "mapId": "map-the-ancient-foundry-combat-1",
+          "briefing": "Champion automatons guard coal intake; seek safe access and protect equipment."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-ancient-foundry-combat-2",
+          "areaId": "the-ancient-foundry-area-2",
+          "mapId": "map-the-ancient-foundry-combat-2",
+          "briefing": "Animated furnaces obstruct the maintenance office; evacuate anyone exposed to heat."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-ancient-foundry-combat-3",
+          "areaId": "the-ancient-foundry-area-5",
+          "mapId": "map-the-ancient-foundry-combat-3",
+          "briefing": "Stone bulwarks block controls; secure or isolate the court without destroying usable tools."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-ancient-foundry-discovery",
+          "areaId": "the-ancient-foundry-area-3",
+          "skills": [
+            "Crafting",
+            "Arcana"
+          ],
+          "suggestedDC": 27,
+          "objective": "Recover original shutoff procedures and verify cooling tunnel pressure before any restart.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-ancient-foundry-resolution",
+          "areaId": "the-ancient-foundry-area-5",
+          "skills": [
+            "Crafting",
+            "Arcana"
+          ],
+          "suggestedDC": 27,
+          "objective": "Restore safely, dismantle, or share the blueprints; Veyra's master-rank path requires actual work and consent.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "hazard",
+          "encounterId": "the-ancient-foundry-site-hazard",
+          "areaId": "the-ancient-foundry-area-6",
+          "sourceName": "Lava Flume Tube",
+          "briefing": "Lava Flume Tube in the gated molten-material chamber off the furnace gallery; never automatically add to combat budget.",
+          "resolution": "Use published mechanics only, manual pending verification; no simultaneous combat without rebudgeting."
+        }
+      ],
+      "choices": [
+        "Restore forge",
+        "Study and dismantle",
+        "Share blueprints"
+      ],
+      "outcomes": [
+        "Veyra master-rank path and advanced construction material"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-red-banner-siege",
+      "level": 10,
+      "openingDialogue": "Red Banner commander: 'We asked for help, not annexation. Will you stand with us?'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-red-banner-siege-combat-1",
+          "areaId": null,
+          "mapId": "map-the-red-banner-siege-combat-1",
+          "briefing": "Troll warleaders threaten relief wagons; screen the evacuation road and protect crews."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-red-banner-siege-combat-2",
+          "areaId": null,
+          "mapId": "map-the-red-banner-siege-combat-2",
+          "briefing": "Mercenary bands block entry; negotiate withdrawal or escort refugees around them."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-red-banner-siege-combat-3",
+          "areaId": null,
+          "mapId": "map-the-red-banner-siege-combat-3",
+          "briefing": "Ash giants threaten the breach; defend escape lanes and withdraw if the position becomes untenable."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-red-banner-siege-discovery",
+          "areaId": null,
+          "skills": [
+            "Warfare Lore",
+            "Crafting"
+          ],
+          "suggestedDC": 27,
+          "objective": "Read siege damage, survivor reports and approaches; identify a viable evacuation route.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-red-banner-siege-resolution",
+          "areaId": null,
+          "skills": [
+            "Warfare Lore",
+            "Crafting"
+          ],
+          "suggestedDC": 27,
+          "objective": "Record mutual defense, independent defense or evacuation and concrete assets saved or lost.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Mutual defense",
+        "Separate defense",
+        "Offer evacuation"
+      ],
+      "outcomes": [
+        "Red Banner alliance or respected rivalry",
+        "defense evidence"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-sunken-gardens",
+      "level": 10,
+      "openingDialogue": "Rootwatch gardener: 'The garden feeds more than people. We need a plan that keeps it alive.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-sunken-gardens-combat-1",
+          "areaId": null,
+          "mapId": "map-the-sunken-gardens-combat-1",
+          "briefing": "Giant flytraps block the terrace route; keep the survey party away from their reach."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-sunken-gardens-combat-2",
+          "areaId": null,
+          "mapId": "map-the-sunken-gardens-combat-2",
+          "briefing": "Mobogos occupy the pools; conduct surveys from dry banks where feasible."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-sunken-gardens-combat-3",
+          "areaId": null,
+          "mapId": "map-the-sunken-gardens-combat-3",
+          "briefing": "Elemental tsunamis threaten water flow; isolate the threatened channel or retreat."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-sunken-gardens-discovery",
+          "areaId": null,
+          "skills": [
+            "Nature",
+            "Survival"
+          ],
+          "suggestedDC": 27,
+          "objective": "Survey intact irrigation beds and wild habitat; separate viable cultivation from protected pools.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-sunken-gardens-resolution",
+          "areaId": null,
+          "skills": [
+            "Nature",
+            "Survival"
+          ],
+          "suggestedDC": 27,
+          "objective": "Agree shared cultivation or preserve the garden; imported food remains an alternative.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Shared cultivation",
+        "Nature preserve",
+        "Import instead"
+      ],
+      "outcomes": [
+        "Advanced food production or Rootwatch goodwill"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "imperial-aqueduct",
+      "level": 11,
+      "openingDialogue": "Corvin: 'The last engineers left warnings at every sluice. We should read them.'",
+      "ordering": "Dungeon graph governs traversal; inventory is not mandatory sequence.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "imperial-aqueduct-combat-1",
+          "areaId": "imperial-aqueduct-area-1",
+          "mapId": "map-imperial-aqueduct-combat-1",
+          "briefing": "Spiral centurions guard the intake; preserve the dry access platform and avoid the separate flood passage."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "imperial-aqueduct-combat-2",
+          "areaId": "imperial-aqueduct-area-2",
+          "mapId": "map-imperial-aqueduct-combat-2",
+          "briefing": "Stone bulwarks occupy the sluice; reach inspection controls without opening an unverified valve."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "imperial-aqueduct-combat-3",
+          "areaId": "imperial-aqueduct-area-5",
+          "mapId": "map-imperial-aqueduct-combat-3",
+          "briefing": "Calikangs protect the headworks; establish safe downstream flow before activating anything."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "imperial-aqueduct-discovery",
+          "areaId": "imperial-aqueduct-area-3",
+          "skills": [
+            "Crafting",
+            "Engineering Lore"
+          ],
+          "suggestedDC": 28,
+          "objective": "Recover flow surveys, trace downstream outlets, and identify a safe dry service route.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "imperial-aqueduct-resolution",
+          "areaId": "imperial-aqueduct-area-5",
+          "skills": [
+            "Crafting",
+            "Engineering Lore"
+          ],
+          "suggestedDC": 28,
+          "objective": "Choose shared restoration, partial restoration or safe decommissioning; record actual supply access and legendary-project clue.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "hazard",
+          "encounterId": "imperial-aqueduct-site-hazard",
+          "areaId": "imperial-aqueduct-area-1",
+          "sourceName": "Perilous Flash Flood",
+          "briefing": "Perilous Flash Flood in a distinct intake side passage, separate encounter; use the dry service gallery when accessible.",
+          "resolution": "Use published mechanics only, manual pending verification; no simultaneous combat without rebudgeting."
+        }
+      ],
+      "choices": [
+        "Restore shared supply",
+        "Partial restoration",
+        "Decommission safely"
+      ],
+      "outcomes": [
+        "Living Aqueduct project clue",
+        "regional water access"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "frostspine-treaty",
+      "level": 11,
+      "openingDialogue": "Clan speaker: 'You call them borders. We call them winter homes.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "frostspine-treaty-combat-1",
+          "areaId": null,
+          "mapId": "map-frostspine-treaty-combat-1",
+          "briefing": "Cloud giants hold the high approach; announce diplomatic intent before using force."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "frostspine-treaty-combat-2",
+          "areaId": null,
+          "mapId": "map-frostspine-treaty-combat-2",
+          "briefing": "Ash giants contest a disputed supply camp; separate noncombatants and offer safe departure."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "frostspine-treaty-combat-3",
+          "areaId": null,
+          "mapId": "map-frostspine-treaty-combat-3",
+          "briefing": "Great cyclopes challenge passage; resolve the actual dispute rather than force universal submission."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "frostspine-treaty-discovery",
+          "areaId": null,
+          "skills": [
+            "Society",
+            "Diplomacy"
+          ],
+          "suggestedDC": 28,
+          "objective": "Reconcile route and pasture records with clan testimony; document attacks by specific warbands.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "frostspine-treaty-resolution",
+          "areaId": null,
+          "skills": [
+            "Society",
+            "Diplomacy"
+          ],
+          "suggestedDC": 28,
+          "objective": "Recognize sovereignty, agree patrols or withdraw claims; do not assume the entire clan is hostile.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Recognize clan sovereignty",
+        "Joint patrols",
+        "Withdraw from disputed claim"
+      ],
+      "outcomes": [
+        "Suppress Frostspine Warbands, enable passage agreements"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-silent-road",
+      "level": 11,
+      "openingDialogue": "Scout: 'The road signs still point home. Nobody who's followed them lately has come back.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-silent-road-combat-1",
+          "areaId": null,
+          "mapId": "map-the-silent-road-combat-1",
+          "briefing": "Skeleton infantry block the road; shepherd the survey team toward a clear exit."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-silent-road-combat-2",
+          "areaId": null,
+          "mapId": "map-the-silent-road-combat-2",
+          "briefing": "Unrisen occupy the relay; retrieve route logs without trapping the expedition in the ruins."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-silent-road-combat-3",
+          "areaId": null,
+          "mapId": "map-the-silent-road-combat-3",
+          "briefing": "Tomb giants guard the causeway; establish safe passage or keep the alternate route."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-silent-road-discovery",
+          "areaId": null,
+          "skills": [
+            "Survival",
+            "Religion"
+          ],
+          "suggestedDC": 28,
+          "objective": "Recover mile markers and missing convoy logs; chart a safer route or warded perimeter.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-silent-road-resolution",
+          "areaId": null,
+          "skills": [
+            "Survival",
+            "Religion"
+          ],
+          "suggestedDC": 28,
+          "objective": "Reopen only cleared sections, reroute or establish warning posts; record persistent danger.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Reopen road",
+        "Reroute",
+        "Set a warded perimeter"
+      ],
+      "outcomes": [
+        "Alternate trade link or warning network"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-brass-message",
+      "level": 12,
+      "openingDialogue": "Nym: 'This isn't a random patrol. Someone is still issuing orders.'",
+      "ordering": "Dungeon graph governs traversal; inventory is not mandatory sequence.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-brass-message-combat-1",
+          "areaId": "the-brass-message-area-1",
+          "mapId": "map-the-brass-message-combat-1",
+          "briefing": "Calikangs guard the outer court; secure approach without damaging signal fixtures."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-brass-message-combat-2",
+          "areaId": "the-brass-message-area-2",
+          "mapId": "map-the-brass-message-combat-2",
+          "briefing": "Spiral centurions defend the antenna; retrieve its operating record rather than improvise a control ability."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-brass-message-combat-3",
+          "areaId": "the-brass-message-area-5",
+          "mapId": "map-the-brass-message-combat-3",
+          "briefing": "Iron wardens guard the dais; isolate the relay and maintain a retreat route."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-brass-message-discovery",
+          "areaId": "the-brass-message-area-3",
+          "skills": [
+            "Arcana",
+            "Crafting"
+          ],
+          "suggestedDC": 30,
+          "objective": "Decode historical command logs and distinguish active commands from obsolete messages.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-brass-message-resolution",
+          "areaId": "the-brass-message-area-5",
+          "skills": [
+            "Arcana",
+            "Crafting"
+          ],
+          "suggestedDC": 30,
+          "objective": "Disable, redirect only with verified means, or preserve the relay under safe restrictions; retain intelligence.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "hazard",
+          "encounterId": "the-brass-message-site-hazard",
+          "areaId": "the-brass-message-area-3",
+          "sourceName": "Telekinetic Swarm Trap",
+          "briefing": "Telekinetic Swarm Trap at historical log archive; three enchanted fixtures remain manual source components.",
+          "resolution": "Use published mechanics only, manual pending verification; no simultaneous combat without rebudgeting."
+        }
+      ],
+      "choices": [
+        "Disable relay",
+        "Redirect commands",
+        "Preserve for research"
+      ],
+      "outcomes": [
+        "Brass Regent intelligence, recruit Nym or contract arcanist"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-river-council",
+      "level": 12,
+      "openingDialogue": "Council clerk: 'Every banner wants the same river, but none wants to sign the same paper.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-river-council-combat-1",
+          "areaId": null,
+          "mapId": "map-the-river-council-combat-1",
+          "briefing": "Crime kingpins threaten or pressure delegates; protect witnesses and expose illicit demands."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-river-council-combat-2",
+          "areaId": null,
+          "mapId": "map-the-river-council-combat-2",
+          "briefing": "Peerless duelists contest safe passage; negotiate or defend the envoys without inventing mandatory duel rules."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-river-council-combat-3",
+          "areaId": null,
+          "mapId": "map-the-river-council-combat-3",
+          "briefing": "Hero hunters threaten the council; evacuate delegates or secure the meeting place."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-river-council-discovery",
+          "areaId": null,
+          "skills": [
+            "Society",
+            "Diplomacy"
+          ],
+          "suggestedDC": 30,
+          "objective": "Corroborate sabotage evidence, record disputed clauses and establish which delegates actually consent.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-river-council-resolution",
+          "areaId": null,
+          "skills": [
+            "Society",
+            "Diplomacy"
+          ],
+          "suggestedDC": 30,
+          "objective": "Secure a multilateral or bilateral agreement, or independent charter; dissent remains recorded.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Shared river council",
+        "Bilateral agreements",
+        "Independent charter"
+      ],
+      "outcomes": [
+        "Accord of Six Banners opportunity, faction outcomes"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-ironwood-line",
+      "level": 12,
+      "openingDialogue": "Ilyra: 'A stronger wall isn't worth a forest that never grows back.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-ironwood-line-combat-1",
+          "areaId": null,
+          "mapId": "map-the-ironwood-line-combat-1",
+          "briefing": "Arboreal archives protect living records; seek permission and preserve the grove."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-ironwood-line-combat-2",
+          "areaId": null,
+          "mapId": "map-the-ironwood-line-combat-2",
+          "briefing": "Grisantian lions threaten the survey crew; avoid their territory or protect retreat."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-ironwood-line-combat-3",
+          "areaId": null,
+          "mapId": "map-the-ironwood-line-combat-3",
+          "briefing": "Ambush copses threaten the boundary; withdraw or resolve the obstacle without clearing the forest."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-ironwood-line-discovery",
+          "areaId": null,
+          "skills": [
+            "Nature",
+            "Society"
+          ],
+          "suggestedDC": 30,
+          "objective": "Survey ancient tree boundaries, distinguish mature harvest candidates from protected trees and map alternate suppliers.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-ironwood-line-resolution",
+          "areaId": null,
+          "skills": [
+            "Nature",
+            "Society"
+          ],
+          "suggestedDC": 30,
+          "objective": "Agree sustainable harvest, boundary protection or imports; record long-term Greenveil outcome.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Sustainable harvest",
+        "Protected boundary",
+        "Import building supplies"
+      ],
+      "outcomes": [
+        "Advanced materials, Greenveil long-term resolution"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "letters-of-credit",
+      "level": 9,
+      "openingDialogue": "Lys: 'Bring the original receipts back. Without them, the poorest merchants pay twice.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "letters-of-credit-combat-1",
+          "areaId": null,
+          "mapId": "map-letters-of-credit-combat-1",
+          "briefing": "Assassins threaten the records courier; escort them to the boat or safe building."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "letters-of-credit-combat-2",
+          "areaId": null,
+          "mapId": "map-letters-of-credit-combat-2",
+          "briefing": "Mercenary bands guard the records; negotiate a handover or recover evidence without harming clerks."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "letters-of-credit-resolution",
+          "areaId": null,
+          "skills": [
+            "Society",
+            "Diplomacy"
+          ],
+          "suggestedDC": 26,
+          "objective": "Recover authenticated records, offer restitution and invite Lys or contract independent administration.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Lys or contract financial administration"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-root-vault",
+      "level": 10,
+      "openingDialogue": "Oren: 'These seeds survived the last empire. Don't make us the reason they disappear.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-root-vault-combat-1",
+          "areaId": null,
+          "mapId": "map-the-root-vault-combat-1",
+          "briefing": "Giant flytraps obstruct access; keep seed carriers on a safe route."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-root-vault-combat-2",
+          "areaId": null,
+          "mapId": "map-the-root-vault-combat-2",
+          "briefing": "Arboreal regents guard the collection; seek permission or withdraw rather than destroy its guardians."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-root-vault-resolution",
+          "areaId": null,
+          "skills": [
+            "Nature",
+            "Crafting"
+          ],
+          "suggestedDC": 27,
+          "objective": "Recover seeds with preservation terms and establish a voluntary agricultural partnership.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Oren or unlock sustainable agriculture contract"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-stone-bridge",
+      "level": 11,
+      "openingDialogue": "Vaska: 'The bridge is a treaty in stone. Both banks have to agree.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-stone-bridge-combat-1",
+          "areaId": null,
+          "mapId": "map-the-stone-bridge-combat-1",
+          "briefing": "Stone bulwarks block the inspection team; secure access without damaging bridge supports."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-stone-bridge-combat-2",
+          "areaId": null,
+          "mapId": "map-the-stone-bridge-combat-2",
+          "briefing": "Fire giants control the stone supply; negotiate rights or use a safe alternate route."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-stone-bridge-resolution",
+          "areaId": null,
+          "skills": [
+            "Crafting",
+            "Diplomacy"
+          ],
+          "suggestedDC": 28,
+          "objective": "Restore or bypass the bridge with both banks' consent and obtain engineering plans.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Vaska or acquire engineering blueprints"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    },
+    {
+      "questId": "the-lantern-hospital",
+      "level": 12,
+      "openingDialogue": "Sera: 'The refuge still has patients. We can move them, but not if the road closes.'",
+      "ordering": "Recommended scene order; alternate access and retreat remain possible.",
+      "sequence": [
+        {
+          "kind": "combat",
+          "encounterId": "the-lantern-hospital-combat-1",
+          "areaId": null,
+          "mapId": "map-the-lantern-hospital-combat-1",
+          "briefing": "Liches obstruct access; protect the evacuation crew and avoid a fight inside the patient ward."
+        },
+        {
+          "kind": "combat",
+          "encounterId": "the-lantern-hospital-combat-2",
+          "areaId": null,
+          "mapId": "map-the-lantern-hospital-combat-2",
+          "briefing": "Unrisen threaten the evacuation route; maintain clear movement for patients and caregivers."
+        },
+        {
+          "kind": "challenge",
+          "encounterId": "the-lantern-hospital-resolution",
+          "areaId": null,
+          "skills": [
+            "Medicine",
+            "Diplomacy"
+          ],
+          "suggestedDC": 30,
+          "objective": "Protect or evacuate patients, restore safe access and negotiate a voluntary medical partnership.",
+          "degrees": {
+            "criticalSuccess": "Achieve goal and gain corroboration or save time when justified; no extra XP.",
+            "success": "Resolve the objective when its independent prerequisites are met.",
+            "failure": "Offer another approach, consultation or later return; no automatic award.",
+            "criticalFailure": "Introduce a specific fictional setback; no invented damage or conditions."
+          },
+          "xpPolicy": "Provisional accomplishment ceiling, not automatic scene reward."
+        }
+      ],
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Sera or form a medical partnership"
+      ],
+      "closure": "Record actual consent, threat resolution, safe access, discoveries and one-time XP separately."
+    }
+  ],
+  "maps": [
+    {
+      "id": "map-ironroot-compact-combat-1",
+      "questId": "ironroot-compact",
+      "encounterId": "ironroot-compact-combat-1",
+      "areaId": "ironroot-compact-area-1",
+      "name": "Main lift",
+      "layoutFamily": "cave",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:ToteDLIM7jCyHwDH",
+          "occurrence": 1,
+          "x": 23,
+          "y": 7
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:ToteDLIM7jCyHwDH",
+          "occurrence": 2,
+          "x": 32,
+          "y": 23
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "rock pillar"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 9,
+          "note": "rock wall"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 13,
+          "w": 3,
+          "h": 2,
+          "note": "lift machinery"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 22,
+          "w": 6,
+          "h": 4,
+          "note": "loose stone"
+        }
+      ],
+      "objective": "Stone maulers obstruct the lift; bring miners to the western shelter.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-ironroot-compact-combat-2",
+      "questId": "ironroot-compact",
+      "encounterId": "ironroot-compact-combat-2",
+      "areaId": "ironroot-compact-area-2",
+      "name": "Claim boundary",
+      "layoutFamily": "cave",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+          "occurrence": 2,
+          "x": 31,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "rock pillar"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 9,
+          "note": "rock wall"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 13,
+          "w": 3,
+          "h": 2,
+          "note": "claim monument"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 22,
+          "w": 6,
+          "h": 4,
+          "note": "loose stone"
+        }
+      ],
+      "objective": "Clockwork mages guard an obsolete claim station; preserve its records and test legitimate access.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-ironroot-compact-combat-3",
+      "questId": "ironroot-compact",
+      "encounterId": "ironroot-compact-combat-3",
+      "areaId": "ironroot-compact-area-5",
+      "name": "Deep vein chamber",
+      "layoutFamily": "cave",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:rEDhI2oI4TqTICN2",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:rEDhI2oI4TqTICN2",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "rock pillar"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 9,
+          "note": "rock wall"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 13,
+          "w": 3,
+          "h": 2,
+          "note": "ore carts"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 22,
+          "w": 6,
+          "h": 4,
+          "note": "loose stone"
+        }
+      ],
+      "objective": "Fire giants control the vein; offer a negotiated boundary or withdraw through the safe lift.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-court-of-reeds-combat-1",
+      "questId": "court-of-reeds",
+      "encounterId": "court-of-reeds-combat-1",
+      "areaId": "court-of-reeds-area-1",
+      "name": "Sunken vestibule",
+      "layoutFamily": "ruin",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:Ro49rEZwBLkkoEKE",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:Ro49rEZwBLkkoEKE",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "collapsed wall"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 13,
+          "w": 3,
+          "h": 2,
+          "note": "stone sarcophagi"
+        },
+        {
+          "type": "cover",
+          "x": 37,
+          "y": 2,
+          "w": 3,
+          "h": 2,
+          "note": "fallen masonry"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 5,
+          "note": "rubble"
+        }
+      ],
+      "objective": "Mummy pharaohs dispute entry; protect the interpreters and preserve burial inscriptions.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-court-of-reeds-combat-2",
+      "questId": "court-of-reeds",
+      "encounterId": "court-of-reeds-combat-2",
+      "areaId": "court-of-reeds-area-2",
+      "name": "Reception gallery",
+      "layoutFamily": "hall",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:TZt3H39oxVdZRKs9",
+          "occurrence": 1,
+          "x": 25,
+          "y": 9
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:TZt3H39oxVdZRKs9",
+          "occurrence": 2,
+          "x": 32,
+          "y": 22
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 0,
+          "w": 2,
+          "h": 8,
+          "note": "stone partition"
+        },
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 25,
+          "w": 2,
+          "h": 7,
+          "note": "stone partition"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "collapsed throne"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 4,
+          "note": "five-foot dais"
+        }
+      ],
+      "objective": "Vampire masterminds may offer coercive terms; protect living witnesses and retain a retreat.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-court-of-reeds-combat-3",
+      "questId": "court-of-reeds",
+      "encounterId": "court-of-reeds-combat-3",
+      "areaId": "court-of-reeds-area-5",
+      "name": "Court chamber",
+      "layoutFamily": "hall",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:LN7MXD38Zs2bDoW6",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:LN7MXD38Zs2bDoW6",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 0,
+          "w": 2,
+          "h": 8,
+          "note": "stone partition"
+        },
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 25,
+          "w": 2,
+          "h": 7,
+          "note": "stone partition"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "ceremonial dais"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 4,
+          "note": "five-foot dais"
+        }
+      ],
+      "objective": "Ghost mages protect the old court; use authentic rites or negotiated release where possible.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-northern-charter-combat-1",
+      "questId": "the-northern-charter",
+      "encounterId": "the-northern-charter-combat-1",
+      "areaId": null,
+      "name": "Clan pass",
+      "layoutFamily": "ridge",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:893mp411SdYren3H",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:893mp411SdYren3H",
+          "occurrence": 2,
+          "x": 35,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "cliff spur"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "boundary cairn"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "scree or snow"
+        },
+        {
+          "type": "elevated",
+          "x": 37,
+          "y": 1,
+          "w": 5,
+          "h": 5,
+          "note": "five-foot shelf; actual access unverified"
+        }
+      ],
+      "objective": "Frost giants guard the mountain passage; request safe conduct before engaging.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-northern-charter-combat-2",
+      "questId": "the-northern-charter",
+      "encounterId": "the-northern-charter-combat-2",
+      "areaId": null,
+      "name": "High nesting shelf",
+      "layoutFamily": "ridge",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:S67oZ1mvVNz9FTUE",
+          "occurrence": 1,
+          "x": 24,
+          "y": 7
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:S67oZ1mvVNz9FTUE",
+          "occurrence": 2,
+          "x": 34,
+          "y": 25
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "cliff spur"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "supply sledge"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "scree or snow"
+        },
+        {
+          "type": "elevated",
+          "x": 37,
+          "y": 1,
+          "w": 5,
+          "h": 5,
+          "note": "five-foot shelf; actual access unverified"
+        }
+      ],
+      "objective": "Rocs threaten exposed pack animals; seek overhead shelter and evacuate the convoy.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-northern-charter-combat-3",
+      "questId": "the-northern-charter",
+      "encounterId": "the-northern-charter-combat-3",
+      "areaId": null,
+      "name": "Winter grazing basin",
+      "layoutFamily": "field",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:jkp7THTZMc0ivN8Y",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:jkp7THTZMc0ivN8Y",
+          "occurrence": 2,
+          "x": 35,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "snowbank shelter"
+        },
+        {
+          "type": "cover",
+          "x": 19,
+          "y": 1,
+          "w": 5,
+          "h": 1,
+          "note": "low boundary"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "uneven ground"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 5,
+          "note": "outcrop"
+        }
+      ],
+      "objective": "Mammoths defend their herd; divert the caravan around grazing land rather than require extermination.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-ancient-foundry-combat-1",
+      "questId": "the-ancient-foundry",
+      "encounterId": "the-ancient-foundry-combat-1",
+      "areaId": "the-ancient-foundry-area-1",
+      "name": "Coal intake",
+      "layoutFamily": "factory",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:8bis5VcFFHugSfK0",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:8bis5VcFFHugSfK0",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "machinery housing"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "coal hoppers"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "scrap"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "note": "five-foot service platform"
+        }
+      ],
+      "objective": "Champion automatons guard coal intake; seek safe access and protect equipment.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-ancient-foundry-combat-2",
+      "questId": "the-ancient-foundry",
+      "encounterId": "the-ancient-foundry-combat-2",
+      "areaId": "the-ancient-foundry-area-2",
+      "name": "Furnace gallery",
+      "layoutFamily": "factory",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd",
+          "occurrence": 2,
+          "x": 33,
+          "y": 23
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "machinery housing"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "furnace baffles"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "scrap"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "note": "five-foot service platform"
+        }
+      ],
+      "objective": "Animated furnaces obstruct the maintenance office; evacuate anyone exposed to heat.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-ancient-foundry-combat-3",
+      "questId": "the-ancient-foundry",
+      "encounterId": "the-ancient-foundry-combat-3",
+      "areaId": "the-ancient-foundry-area-5",
+      "name": "Forge control court",
+      "layoutFamily": "factory",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "machinery housing"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "control console"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "scrap"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "note": "five-foot service platform"
+        }
+      ],
+      "objective": "Stone bulwarks block controls; secure or isolate the court without destroying usable tools.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-red-banner-siege-combat-1",
+      "questId": "the-red-banner-siege",
+      "encounterId": "the-red-banner-siege-combat-1",
+      "areaId": null,
+      "name": "Approach earthworks",
+      "layoutFamily": "field",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:wJH5BXOWZYEyVB3y",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:wJH5BXOWZYEyVB3y",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "relief wagon"
+        },
+        {
+          "type": "cover",
+          "x": 19,
+          "y": 1,
+          "w": 5,
+          "h": 1,
+          "note": "low boundary"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "uneven ground"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 5,
+          "note": "outcrop"
+        }
+      ],
+      "objective": "Troll warleaders threaten relief wagons; screen the evacuation road and protect crews.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-red-banner-siege-combat-2",
+      "questId": "the-red-banner-siege",
+      "encounterId": "the-red-banner-siege-combat-2",
+      "areaId": null,
+      "name": "Gate relief yard",
+      "layoutFamily": "yard",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 5,
+          "h": 7,
+          "note": "outbuilding"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 8,
+          "note": "storehouse"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "gate barricade"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "debris"
+        }
+      ],
+      "objective": "Mercenary bands block entry; negotiate withdrawal or escort refugees around them.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-red-banner-siege-combat-3",
+      "questId": "the-red-banner-siege",
+      "encounterId": "the-red-banner-siege-combat-3",
+      "areaId": null,
+      "name": "Outer breach",
+      "layoutFamily": "yard",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dZEC0cMT0CvCOrl2",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:dZEC0cMT0CvCOrl2",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 5,
+          "h": 7,
+          "note": "outbuilding"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 8,
+          "note": "storehouse"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "broken palisade"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "debris"
+        }
+      ],
+      "objective": "Ash giants threaten the breach; defend escape lanes and withdraw if the position becomes untenable.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-sunken-gardens-combat-1",
+      "questId": "the-sunken-gardens",
+      "encounterId": "the-sunken-gardens-combat-1",
+      "areaId": null,
+      "name": "Flooded terraces",
+      "layoutFamily": "marsh",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "water",
+          "x": 20,
+          "y": 0,
+          "w": 22,
+          "h": 5,
+          "note": "shallow channel; draft depth 5 ft"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "terrace wall"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "mud"
+        },
+        {
+          "type": "water",
+          "x": 38,
+          "y": 10,
+          "w": 4,
+          "h": 8,
+          "note": "pool; draft depth 10 ft"
+        }
+      ],
+      "objective": "Giant flytraps block the terrace route; keep the survey party away from their reach.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-sunken-gardens-combat-2",
+      "questId": "the-sunken-gardens",
+      "encounterId": "the-sunken-gardens-combat-2",
+      "areaId": null,
+      "name": "Deep lily pools",
+      "layoutFamily": "river",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:TQtISRsI3FI2ddBR",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TQtISRsI3FI2ddBR",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "water",
+          "x": 20,
+          "y": 0,
+          "w": 22,
+          "h": 32,
+          "note": "channel; draft depth 10 ft"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "stone landing"
+        },
+        {
+          "type": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 3,
+          "h": 2,
+          "note": "bank rail"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 4,
+          "h": 4,
+          "note": "wet bank"
+        }
+      ],
+      "objective": "Mobogos occupy the pools; conduct surveys from dry banks where feasible.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-sunken-gardens-combat-3",
+      "questId": "the-sunken-gardens",
+      "encounterId": "the-sunken-gardens-combat-3",
+      "areaId": null,
+      "name": "Broken headwater",
+      "layoutFamily": "river",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:R427CMT90S7fv7MY",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:R427CMT90S7fv7MY",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "water",
+          "x": 20,
+          "y": 0,
+          "w": 22,
+          "h": 32,
+          "note": "channel; draft depth 10 ft"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "headgate support"
+        },
+        {
+          "type": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 3,
+          "h": 2,
+          "note": "bank rail"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 4,
+          "h": 4,
+          "note": "wet bank"
+        }
+      ],
+      "objective": "Elemental tsunamis threaten water flow; isolate the threatened channel or retreat.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-imperial-aqueduct-combat-1",
+      "questId": "imperial-aqueduct",
+      "encounterId": "imperial-aqueduct-combat-1",
+      "areaId": "imperial-aqueduct-area-1",
+      "name": "Broken intake",
+      "layoutFamily": "river",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj",
+          "occurrence": 1,
+          "x": 23,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "water",
+          "x": 20,
+          "y": 0,
+          "w": 22,
+          "h": 5,
+          "note": "intake channel; draft depth 10 ft"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "intake rail"
+        },
+        {
+          "type": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 3,
+          "h": 2,
+          "note": "bank rail"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 4,
+          "h": 4,
+          "note": "wet bank"
+        }
+      ],
+      "objective": "Spiral centurions guard the intake; preserve the dry access platform and avoid the separate flood passage.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-imperial-aqueduct-combat-2",
+      "questId": "imperial-aqueduct",
+      "encounterId": "imperial-aqueduct-combat-2",
+      "areaId": "imperial-aqueduct-area-2",
+      "name": "First sluice",
+      "layoutFamily": "factory",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "machinery housing"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "sluice mechanism"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "scrap"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "note": "five-foot service platform"
+        }
+      ],
+      "objective": "Stone bulwarks occupy the sluice; reach inspection controls without opening an unverified valve.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-imperial-aqueduct-combat-3",
+      "questId": "imperial-aqueduct",
+      "encounterId": "imperial-aqueduct-combat-3",
+      "areaId": "imperial-aqueduct-area-5",
+      "name": "Second sluice and headworks",
+      "layoutFamily": "factory",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:FP2JGgFA3NmnXf1o",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FP2JGgFA3NmnXf1o",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "machinery housing"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "valve deck"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "scrap"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "note": "five-foot service platform"
+        }
+      ],
+      "objective": "Calikangs protect the headworks; establish safe downstream flow before activating anything.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-frostspine-treaty-combat-1",
+      "questId": "frostspine-treaty",
+      "encounterId": "frostspine-treaty-combat-1",
+      "areaId": null,
+      "name": "High oath approach",
+      "layoutFamily": "ridge",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:Z5QezXy38ZHyt3O3",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:Z5QezXy38ZHyt3O3",
+          "occurrence": 2,
+          "x": 35,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "cliff spur"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "oath cairn"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "scree or snow"
+        },
+        {
+          "type": "elevated",
+          "x": 37,
+          "y": 1,
+          "w": 5,
+          "h": 5,
+          "note": "five-foot shelf; actual access unverified"
+        }
+      ],
+      "objective": "Cloud giants hold the high approach; announce diplomatic intent before using force.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-frostspine-treaty-combat-2",
+      "questId": "frostspine-treaty",
+      "encounterId": "frostspine-treaty-combat-2",
+      "areaId": null,
+      "name": "Ash camp",
+      "layoutFamily": "field",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dZEC0cMT0CvCOrl2",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:dZEC0cMT0CvCOrl2",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "supply tents"
+        },
+        {
+          "type": "cover",
+          "x": 19,
+          "y": 1,
+          "w": 5,
+          "h": 1,
+          "note": "low boundary"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "uneven ground"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 5,
+          "note": "outcrop"
+        }
+      ],
+      "objective": "Ash giants contest a disputed supply camp; separate noncombatants and offer safe departure.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-frostspine-treaty-combat-3",
+      "questId": "frostspine-treaty",
+      "encounterId": "frostspine-treaty-combat-3",
+      "areaId": null,
+      "name": "Oath hall",
+      "layoutFamily": "hall",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:6mdq7UV9gFXAEOpJ",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:6mdq7UV9gFXAEOpJ",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 0,
+          "w": 2,
+          "h": 8,
+          "note": "stone partition"
+        },
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 25,
+          "w": 2,
+          "h": 7,
+          "note": "stone partition"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "oath stone"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 4,
+          "note": "five-foot dais"
+        }
+      ],
+      "objective": "Great cyclopes challenge passage; resolve the actual dispute rather than force universal submission.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-silent-road-combat-1",
+      "questId": "the-silent-road",
+      "encounterId": "the-silent-road-combat-1",
+      "areaId": null,
+      "name": "Silent mile",
+      "layoutFamily": "road",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:dwPrJjsIA0AEk3vl",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:dwPrJjsIA0AEk3vl",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "roadside outcrop"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "milestone"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "ditch"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 2,
+          "note": "stone wall"
+        }
+      ],
+      "objective": "Skeleton infantry block the road; shepherd the survey team toward a clear exit.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-silent-road-combat-2",
+      "questId": "the-silent-road",
+      "encounterId": "the-silent-road-combat-2",
+      "areaId": null,
+      "name": "Abandoned relay",
+      "layoutFamily": "ruin",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "collapsed wall"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 13,
+          "w": 3,
+          "h": 2,
+          "note": "waystation wall"
+        },
+        {
+          "type": "cover",
+          "x": 37,
+          "y": 2,
+          "w": 3,
+          "h": 2,
+          "note": "fallen masonry"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 5,
+          "note": "rubble"
+        }
+      ],
+      "objective": "Unrisen occupy the relay; retrieve route logs without trapping the expedition in the ruins.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-silent-road-combat-3",
+      "questId": "the-silent-road",
+      "encounterId": "the-silent-road-combat-3",
+      "areaId": null,
+      "name": "Tomb causeway",
+      "layoutFamily": "road",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:XbaIHmvgqjLChTKq",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:XbaIHmvgqjLChTKq",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "roadside outcrop"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "burial markers"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "ditch"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 2,
+          "note": "stone wall"
+        }
+      ],
+      "objective": "Tomb giants guard the causeway; establish safe passage or keep the alternate route.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-brass-message-combat-1",
+      "questId": "the-brass-message",
+      "encounterId": "the-brass-message-combat-1",
+      "areaId": "the-brass-message-area-1",
+      "name": "Outer signal court",
+      "layoutFamily": "yard",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:FP2JGgFA3NmnXf1o",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FP2JGgFA3NmnXf1o",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 5,
+          "h": 7,
+          "note": "outbuilding"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 8,
+          "note": "storehouse"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "signal pylons"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "debris"
+        }
+      ],
+      "objective": "Calikangs guard the outer court; secure approach without damaging signal fixtures.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-brass-message-combat-2",
+      "questId": "the-brass-message",
+      "encounterId": "the-brass-message-combat-2",
+      "areaId": "the-brass-message-area-2",
+      "name": "Command antenna room",
+      "layoutFamily": "factory",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "machinery housing"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "antenna base"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "scrap"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "note": "five-foot service platform"
+        }
+      ],
+      "objective": "Spiral centurions defend the antenna; retrieve its operating record rather than improvise a control ability.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-brass-message-combat-3",
+      "questId": "the-brass-message",
+      "encounterId": "the-brass-message-combat-3",
+      "areaId": "the-brass-message-area-5",
+      "name": "Relay control dais",
+      "layoutFamily": "factory",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "machinery housing"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "control dais"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "scrap"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "note": "five-foot service platform"
+        }
+      ],
+      "objective": "Iron wardens guard the dais; isolate the relay and maintain a retreat route.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-river-council-combat-1",
+      "questId": "the-river-council",
+      "encounterId": "the-river-council-combat-1",
+      "areaId": null,
+      "name": "Delegate approach",
+      "layoutFamily": "yard",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-npc-core:mu8X8nr1HvSfdARc",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:mu8X8nr1HvSfdARc",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 5,
+          "h": 7,
+          "note": "outbuilding"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 8,
+          "note": "storehouse"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "delegate carriage"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "debris"
+        }
+      ],
+      "objective": "Crime kingpins threaten or pressure delegates; protect witnesses and expose illicit demands.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-river-council-combat-2",
+      "questId": "the-river-council",
+      "encounterId": "the-river-council-combat-2",
+      "areaId": null,
+      "name": "Council courtyard",
+      "layoutFamily": "yard",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-npc-core:J6qH183OPXKfZ8qS",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:J6qH183OPXKfZ8qS",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 5,
+          "h": 7,
+          "note": "outbuilding"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 8,
+          "note": "storehouse"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "assembly benches"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "debris"
+        }
+      ],
+      "objective": "Peerless duelists contest safe passage; negotiate or defend the envoys without inventing mandatory duel rules.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-river-council-combat-3",
+      "questId": "the-river-council",
+      "encounterId": "the-river-council-combat-3",
+      "areaId": null,
+      "name": "Treaty hall approach",
+      "layoutFamily": "hall",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-npc-core:qsS9EAPMfav5mmzK",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:qsS9EAPMfav5mmzK",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 0,
+          "w": 2,
+          "h": 8,
+          "note": "stone partition"
+        },
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 25,
+          "w": 2,
+          "h": 7,
+          "note": "stone partition"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "council barricade"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 4,
+          "note": "five-foot dais"
+        }
+      ],
+      "objective": "Hero hunters threaten the council; evacuate delegates or secure the meeting place.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-ironwood-line-combat-1",
+      "questId": "the-ironwood-line",
+      "encounterId": "the-ironwood-line-combat-1",
+      "areaId": null,
+      "name": "Archive grove",
+      "layoutFamily": "wood",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:zs7dPbTetShR8T3D",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:zs7dPbTetShR8T3D",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "dense trunks"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "root markers"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "root mat"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 3,
+          "note": "fallen tree"
+        }
+      ],
+      "objective": "Arboreal archives protect living records; seek permission and preserve the grove.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-ironwood-line-combat-2",
+      "questId": "the-ironwood-line",
+      "encounterId": "the-ironwood-line-combat-2",
+      "areaId": null,
+      "name": "Ironwood trail",
+      "layoutFamily": "wood",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
+          "occurrence": 1,
+          "x": 25,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "dense trunks"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "fallen ironwood"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "root mat"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 3,
+          "note": "fallen tree"
+        }
+      ],
+      "objective": "Grisantian lions threaten the survey crew; avoid their territory or protect retreat.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-ironwood-line-combat-3",
+      "questId": "the-ironwood-line",
+      "encounterId": "the-ironwood-line-combat-3",
+      "areaId": null,
+      "name": "Old forest boundary",
+      "layoutFamily": "wood",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:mUZShqYE6yFl90P3",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:mUZShqYE6yFl90P3",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "dense trunks"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "boundary stones"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "root mat"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 3,
+          "note": "fallen tree"
+        }
+      ],
+      "objective": "Ambush copses threaten the boundary; withdraw or resolve the obstacle without clearing the forest.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-letters-of-credit-combat-1",
+      "questId": "letters-of-credit",
+      "encounterId": "letters-of-credit-combat-1",
+      "areaId": null,
+      "name": "Island dock",
+      "layoutFamily": "yard",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-npc-core:jOASgCgSyk3enLfP",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:jOASgCgSyk3enLfP",
+          "occurrence": 2,
+          "x": 32,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 5,
+          "h": 7,
+          "note": "outbuilding"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 8,
+          "note": "storehouse"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "cargo stack"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "debris"
+        }
+      ],
+      "objective": "Assassins threaten the records courier; escort them to the boat or safe building.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-letters-of-credit-combat-2",
+      "questId": "letters-of-credit",
+      "encounterId": "letters-of-credit-combat-2",
+      "areaId": null,
+      "name": "Ledger warehouse",
+      "layoutFamily": "hall",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+          "occurrence": 1,
+          "x": 24,
+          "y": 7
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+          "occurrence": 2,
+          "x": 34,
+          "y": 17
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+          "occurrence": 3,
+          "x": 25,
+          "y": 26
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 0,
+          "w": 2,
+          "h": 8,
+          "note": "stone partition"
+        },
+        {
+          "type": "blocking",
+          "x": 15,
+          "y": 25,
+          "w": 2,
+          "h": 7,
+          "note": "stone partition"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "ledger cabinets"
+        },
+        {
+          "type": "elevated",
+          "x": 38,
+          "y": 1,
+          "w": 4,
+          "h": 4,
+          "note": "five-foot dais"
+        }
+      ],
+      "objective": "Mercenary bands guard the records; negotiate a handover or recover evidence without harming clerks.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-root-vault-combat-1",
+      "questId": "the-root-vault",
+      "encounterId": "the-root-vault-combat-1",
+      "areaId": null,
+      "name": "Vault approach",
+      "layoutFamily": "wood",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "dense trunks"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "stone planter"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "root mat"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 3,
+          "note": "fallen tree"
+        }
+      ],
+      "objective": "Giant flytraps obstruct access; keep seed carriers on a safe route.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-root-vault-combat-2",
+      "questId": "the-root-vault",
+      "encounterId": "the-root-vault-combat-2",
+      "areaId": null,
+      "name": "Seed vault",
+      "layoutFamily": "wood",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:z2l8K7woKYPkm0qz",
+          "occurrence": 1,
+          "x": 24,
+          "y": 6
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:z2l8K7woKYPkm0qz",
+          "occurrence": 2,
+          "x": 35,
+          "y": 12
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:z2l8K7woKYPkm0qz",
+          "occurrence": 3,
+          "x": 24,
+          "y": 21
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:z2l8K7woKYPkm0qz",
+          "occurrence": 4,
+          "x": 34,
+          "y": 28
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "dense trunks"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "seed repository"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "root mat"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 3,
+          "note": "fallen tree"
+        }
+      ],
+      "objective": "Arboreal regents guard the collection; seek permission or withdraw rather than destroy its guardians.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-stone-bridge-combat-1",
+      "questId": "the-stone-bridge",
+      "encounterId": "the-stone-bridge-combat-1",
+      "areaId": null,
+      "name": "Bridge approach",
+      "layoutFamily": "road",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "occurrence": 2,
+          "x": 33,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 7,
+          "note": "roadside outcrop"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "bridge abutment"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "ditch"
+        },
+        {
+          "type": "cover",
+          "x": 38,
+          "y": 2,
+          "w": 3,
+          "h": 2,
+          "note": "stone wall"
+        }
+      ],
+      "objective": "Stone bulwarks block the inspection team; secure access without damaging bridge supports.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-stone-bridge-combat-2",
+      "questId": "the-stone-bridge",
+      "encounterId": "the-stone-bridge-combat-2",
+      "areaId": null,
+      "name": "Far-bank quarry",
+      "layoutFamily": "ridge",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:rEDhI2oI4TqTICN2",
+          "occurrence": 1,
+          "x": 24,
+          "y": 6
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:rEDhI2oI4TqTICN2",
+          "occurrence": 2,
+          "x": 35,
+          "y": 12
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:rEDhI2oI4TqTICN2",
+          "occurrence": 3,
+          "x": 24,
+          "y": 21
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:rEDhI2oI4TqTICN2",
+          "occurrence": 4,
+          "x": 34,
+          "y": 28
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "cliff spur"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "cut stone blocks"
+        },
+        {
+          "type": "difficult",
+          "x": 15,
+          "y": 24,
+          "w": 6,
+          "h": 4,
+          "note": "scree or snow"
+        },
+        {
+          "type": "elevated",
+          "x": 37,
+          "y": 1,
+          "w": 5,
+          "h": 5,
+          "note": "five-foot shelf; actual access unverified"
+        }
+      ],
+      "objective": "Fire giants control the stone supply; negotiate rights or use a safe alternate route.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-lantern-hospital-combat-1",
+      "questId": "the-lantern-hospital",
+      "encounterId": "the-lantern-hospital-combat-1",
+      "areaId": null,
+      "name": "Refuge approach",
+      "layoutFamily": "ruin",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core:smItqlbr0iuDJ8nL",
+          "occurrence": 1,
+          "x": 24,
+          "y": 8
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:smItqlbr0iuDJ8nL",
+          "occurrence": 2,
+          "x": 34,
+          "y": 24
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 4,
+          "h": 8,
+          "note": "collapsed wall"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 13,
+          "w": 3,
+          "h": 2,
+          "note": "broken refuge wall"
+        },
+        {
+          "type": "cover",
+          "x": 37,
+          "y": 2,
+          "w": 3,
+          "h": 2,
+          "note": "fallen masonry"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 5,
+          "note": "rubble"
+        }
+      ],
+      "objective": "Liches obstruct access; protect the evacuation crew and avoid a fight inside the patient ward.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    },
+    {
+      "id": "map-the-lantern-hospital-combat-2",
+      "questId": "the-lantern-hospital",
+      "encounterId": "the-lantern-hospital-combat-2",
+      "areaId": null,
+      "name": "Evacuation yard",
+      "layoutFamily": "yard",
+      "grid": {
+        "width": 42,
+        "height": 32,
+        "feetPerCell": 5,
+        "origin": "top-left",
+        "coordinates": "zero-based"
+      },
+      "partySpawns": [
+        {
+          "x": 3,
+          "y": 15
+        },
+        {
+          "x": 3,
+          "y": 16
+        },
+        {
+          "x": 4,
+          "y": 15
+        },
+        {
+          "x": 4,
+          "y": 16
+        }
+      ],
+      "enemySpawns": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+          "occurrence": 1,
+          "x": 24,
+          "y": 6
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+          "occurrence": 2,
+          "x": 35,
+          "y": 12
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+          "occurrence": 3,
+          "x": 24,
+          "y": 21
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+          "occurrence": 4,
+          "x": 34,
+          "y": 28
+        }
+      ],
+      "terrain": [
+        {
+          "type": "blocking",
+          "x": 14,
+          "y": 0,
+          "w": 5,
+          "h": 7,
+          "note": "outbuilding"
+        },
+        {
+          "type": "blocking",
+          "x": 39,
+          "y": 23,
+          "w": 3,
+          "h": 8,
+          "note": "storehouse"
+        },
+        {
+          "type": "cover",
+          "x": 11,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "note": "medical wagon"
+        },
+        {
+          "type": "difficult",
+          "x": 16,
+          "y": 24,
+          "w": 5,
+          "h": 4,
+          "note": "debris"
+        }
+      ],
+      "objective": "Unrisen threaten the evacuation route; maintain clear movement for patients and caregivers.",
+      "exits": {
+        "retreat": {
+          "x": 0,
+          "y": 16
+        },
+        "continuation": "Use actual graph edge or verified regional route."
+      },
+      "alternateResolution": "Resolve actual obstacle once; retreat alone is not resolution.",
+      "status": "draft anchor layout; check source footprint, troop/swarm shape, flying/swimming and elevation"
+    }
+  ]
+}

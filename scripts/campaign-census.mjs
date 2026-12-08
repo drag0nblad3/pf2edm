@@ -5,57 +5,17 @@ const key = (...parts) => JSON.stringify(parts);
 const unique = values => [...new Set(values)].sort();
 const sort = (a,b) => a.localeCompare(b,'en');
 
-const nameKey = value => typeof value==='string'?value.trim().toLowerCase().replace(/[’‘`]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' '):'';
-/** Search only pinned, licensed standalone archive roots. A unique display
- * match is a review lead, not proof of the runtime instance's identity. */
-export function createCampaignSourceReview(archiveSources) {
-  const byName=new Map();
-  for(const r of archiveSources){
-    if(r.parentId!==null||!['ORC','OGL'].includes(r.publication?.license)||!['spells','equipment'].includes(r.pack))continue;
-    const k=key(r.pack,nameKey(r.name));
-    const hits=byName.get(k)??[];hits.push(r);byName.set(k,hits);
-  }
-  return (kind,entry,expectedType)=>{
-    if(kind!=='spell'&&kind!=='item')return undefined;
-    const pack=kind==='spell'?'spells':'equipment';
-    const hits=(byName.get(key(pack,nameKey(entry.name)))??[]).filter(r=>{
-      if(kind==='item'&&expectedType&&r.type!==expectedType)return false;
-      if(entry.sourceBook&&nameKey(entry.sourceBook)!==nameKey(r.publication?.title))return false;
-      if(kind==='spell'){
-        if(r.type!=='spell')return false;
-        const isRitual=!!r.system?.ritual||r.file?.split('/').includes('rituals');
-        if(expectedType==='spell'&&isRitual)return false;
-        if(expectedType==='ritual'&&!isRitual)return false;
-        const traits=r.system?.traits?.value??[];
-        if(typeof entry.isCantrip==='boolean'&&entry.isCantrip!==traits.includes('cantrip'))return false;
-        if(entry.rank===0&&!traits.includes('cantrip'))return false;
-        if(Number.isSafeInteger(entry.rank)&&entry.rank>0&&Number.isSafeInteger(r.system?.level?.value)&&r.system.level.value>entry.rank)return false;
-        if(['arcane','divine','occult','primal'].includes(entry.tradition)&&!r.system?.traits?.traditions?.includes(entry.tradition))return false;
-        if(entry.isFocus===true&&!traits.includes('focus'))return false;
-      }
-      return true;
-    }).map(r=>({id:r.id,name:r.name,type:r.type,publication:r.publication?.title??null}));
-    hits.sort((a,b)=>sort(a.id,b.id));
-    return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
-  };
-}
+import {createCampaignSourceReview,nameKey} from './campaign-census-source-review.mjs';
+export {createCampaignSourceReview};
 import {noteCovered,foundryAction} from './campaign-census-enemy.mjs';
+import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
 export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, enemyTurns, enemyArchive, integrability}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
-  // Authored label identities must name the pinned standalone record exactly.
-  const equipmentSources=new Map(archiveSources.filter(r=>r.pack==='equipment').map(r=>[r.id,r]));
-  const labelSource=(pc,label)=>{
-    const id=pc.equipmentSourceIds?.[label];
-    if(id===undefined)return undefined;
-    if(!arr(pc.equipment).some(name=>name.replace(/\s*\(×\d+\)\s*$/,'')===label))throw Error('Equipment source for absent label '+pc.id+': '+label);
-    const r=equipmentSources.get(id);
-    if(equipmentSources.size&&(!r||nameKey(r.name)!==nameKey(label)||!['ORC','OGL'].includes(r.publication?.license)))throw Error('Equipment source mismatch '+pc.id+': '+label+' → '+id);
-    return id;
-  };
+  const identity=createLabelIdentity(archiveSources,nameKey,arr);
   const evidence = new Map();
   for (const row of playerReport.rows) {
     const id = row.archiveSource?.id;
@@ -147,16 +107,19 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const implied=arr(classFeatures?.[pc.id]);
         const names=new Set(arr(pc.feats).map(f=>f.name));
         const labels=arr(pc.specials);
+        identity.validate(pc);
+        const labelOf=(name,edge)=>name===edge.name||name===edge.sourceName||identity.special(pc,name)?.id===edge.id;
         for(const {edge,admission:edgeAdmission} of implied){
-          const matches=labels.filter(name=>name===edge.name||name===edge.sourceName);
-          const exactLabels=matches.filter(name=>implied.filter(row=>name===row.edge.name||name===row.edge.sourceName).length===1);
+          const matches=labels.filter(name=>labelOf(name,edge));
+          const exactLabels=matches.filter(name=>implied.filter(row=>labelOf(name,row.edge)).length===1);
           for(const name of exactLabels)names.add(name);
           player(where,'feature','class-edge:'+edge.classId+':'+edge.edge,{name:edge.sourceName},edge.id,edgeAdmission,
             {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels});
         }
-        // Decorated/unmatched specials stay unresolved.
+        // Decorated specials need an exact authored identity.
         for (const [i,name] of labels.entries()) {
-          if (!names.has(name)) player(where,'feature','special:'+i,{name},null);
+          const linked=identity.special(pc,name);
+          if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{});
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
           for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
@@ -173,10 +136,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,typeof item.damageDie==='number'?'weapon':item.quantity!==undefined?'consumable':undefined)});
           for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
         }
-        for (const label of Object.keys(pc.equipmentSourceIds??{})) labelSource(pc,label);
         for (const [i,name] of arr(pc.equipment).entries()) {
           const label=name.replace(/\s*\(×\d+\)\s*$/,'');
-          const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??labelSource(pc,label);
+          const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??identity.equipment(pc,label);
           if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,'manual',[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
             exactSource?{}:{sourceReview:sourceReview('item',{name:label})});
         }

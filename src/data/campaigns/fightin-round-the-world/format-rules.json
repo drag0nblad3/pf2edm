@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "status": "design-contract",
+  "formats": [
+    {
+      "id": "elimination",
+      "objective": "Defeat or agreed surrender of every eligible opponent",
+      "procedure": "Native defeat/incapacitation and referee-approved surrender; evaluate both teams after the same settled action",
+      "roundLimit": "12",
+      "tie": "Draw if both simultaneously eliminated or still active at time limit. In a bracket one non-paying replay, then pre-match seed. Never end active dying/death resolution by silently restoring HP.",
+      "eligibility": "A team is eliminated only when every registered competitor is terminally unable to compete; controlled minions do not keep a defeated team active.",
+      "blocker": "native termination/settlement",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "capture-flag",
+      "objective": "Retrieve opposing flag and return it to own base",
+      "procedure": "One flag per team; Interact with adjacent flag using a free hand; carrier is visible if ordinary detection allows. Deposit in own base via Interact while own flag is at base. Dropped flags may be retrieved or returned by either side with legal Interact.",
+      "roundLimit": "8",
+      "tie": "First legal capture wins. At timeout compare captures (usually 0), otherwise draw. Simultaneous terminal defeat overrides objective only under disclosed settlement ordering.",
+      "eligibility": "One carried flag per registered competitor; drop at last valid square on incapacitation; no teleporting objects unless existing rules permit.",
+      "blocker": "carried object, legal Interact, return/deposit",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "territory",
+      "objective": "Accumulate points from uncontested zones",
+      "procedure": "At each completed round, each zone occupied by active registered competitors of exactly one side grants that side one point. Multiple allies do not multiply points.",
+      "roundLimit": "8+2",
+      "tie": "Unique leader at seven points or after round eight wins; tied at threshold or timeout continue at most two additional rounds, then draw.",
+      "eligibility": "Minions and nonregistered actors cannot score; each team may contest any number of zones with its own active competitors.",
+      "blocker": "authoritative round snapshot, eligibility, bounded scoring",
+      "status": "isolated-score-projection-exists",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "relic-scramble",
+      "objective": "Secure three of five loose relics or lead on deposits at timeout",
+      "procedure": "Each registered competitor can carry one relic. Legal adjacent Interact with free hand to pick up, Interact in own base to deposit. Secured relics cannot be stolen. Incapacitation drops loose relic at last legal square.",
+      "roundLimit": "8",
+      "tie": "First to three secured wins; otherwise most deposits at round eight, tie draw.",
+      "eligibility": "Only registered competitors carry/secure. Unique receipt per relic deposit; no score from mere possession.",
+      "blocker": "carried objects, authoritative deposit receipts",
+      "status": "isolated-score-projection-exists",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "escort",
+      "objective": "Deliver assigned official to far gate",
+      "procedure": "Mirrored officials move only via disclosed native movement and action rules; one official per side; guard, clear lanes, and use legal healing/protection. Score only when official reaches designated destination alive and active.",
+      "roundLimit": "10",
+      "tie": "First valid delivery wins; if neither delivered, compare completed route checkpoints, then draw. If both deliver on same settled event, draw. Incapacitated official can recover through normal rules.",
+      "eligibility": "Officials are noncombatant protected NPCs, not extra scoring competitors. Declare legal enemy interaction and include any independent hostile combatants in XP.",
+      "blocker": "protected actor, movement, zone receipt, incapacitation",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "siege",
+      "objective": "Break the opposing objective object or defend own until time limit",
+      "procedure": "Mirrored objects with native published material/object statistics, hardness and HP. Legal actions and damage determine destruction; no invented damage immunity or scripted phase.",
+      "roundLimit": "10",
+      "tie": "First opponent object destroyed wins; simultaneous destruction draw; at timeout compare fraction of original object HP remaining, using exact integer cross-multiplication, tie draw.",
+      "eligibility": "Only legal damage to target objects; multiple hits use normal MAP and object rules. Do not substitute terrain art for object statblock.",
+      "blocker": "object damage, destruction receipts",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "monster-hunt",
+      "objective": "Complete a published creature encounter",
+      "procedure": "Default authored exhibition is party vs released creatures. Future head-to-head hunt uses separate matched arenas and identical fixed source rosters; each team's elapsed rounds and objective kills compared, never fake shared hostility.",
+      "roundLimit": "12",
+      "tie": "Single-team exhibition succeeds only if designated creatures defeated; withdrawal or timeout is failure. Parallel competition: completion first, then elapsed rounds; tie draw. No title points for ordinary exhibition.",
+      "eligibility": "Count only declared target creatures; summoned creatures do not score or grant prize XP. Preserve actual damage/conditions and source abilities.",
+      "blocker": "native encounter results, independent parallel score",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "survival",
+      "objective": "Remain able to compete through a fixed number of waves",
+      "procedure": "Three disclosed waves or a stated round limit; each wave separately budgeted; new wave starts only at authoritative completed boundary. No free recovery between waves unless disclosed.",
+      "roundLimit": "12",
+      "tie": "Complete required waves and remain active to succeed. If unable to continue or withdraw, failure. Optional extreme exhibition cannot gate campaign advancement.",
+      "eligibility": "Wave triggers, XP and resource expenditure are per encounter or sequential stage; simultaneous active waves counted together.",
+      "blocker": "wave scheduling, native lifecycle",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "gauntlet",
+      "objective": "Complete two or more separately budgeted fights",
+      "procedure": "Resolve each stage exactly once. Default two low-threat stages with 10-minute interval, actual game clock, Treat Wounds/Refocus as legal. No implicit full heal, spell reset or extra award.",
+      "roundLimit": "per-stage 12",
+      "tie": "Completion requires all stages; failed stage records failure or withdrawal without forcing replay. Competitive ranking compares stages completed, then rounds among successful teams.",
+      "eligibility": "Stage-specific roster; use each stage's party size budget, never sum sequential XP as simultaneous threat.",
+      "blocker": "stage results, resource carryover",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "relay-duels",
+      "objective": "Win paired bouts and team finale under fixed series scoring",
+      "procedure": "Two 2v2 paired bouts, each PC participates in one; then full team bout. Each stage independently budgeted. Pair order and recovery disclosed before entry; no one-character build exclusion.",
+      "roundLimit": "per-stage 8/12",
+      "tie": "Paired bouts award one series point, team finale two; draw half of stated points to each side. Use integer doubled units. Higher total wins, tie draw; bracket tie policy applies.",
+      "eligibility": "Only selected competitors active in paired bouts; persistent resources and conditions carry to finale. No forced healer exclusion; rest rules explicit.",
+      "blocker": "subparty selection, stage settlement",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "three-way",
+      "objective": "Outscore two other independent teams on territory",
+      "procedure": "Three factions, each objective scores one only when exactly one eligible faction occupies it. No shared enemy hostility, no forced alliance. All teams' actual action economies considered in balance review.",
+      "roundLimit": "8+2",
+      "tie": "Unique highest score at threshold or timeout wins; unresolved tie after two additional rounds draw among leaders. Eliminated sides stop scoring; sole active team wins.",
+      "eligibility": "Require explicit faction-aware targeting, relations and objective eligibility; independent teams' simultaneous XP is only a nominal estimate.",
+      "blocker": "multi-faction engine and score receipts",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    },
+    {
+      "id": "hazard-course",
+      "objective": "Clear ordered checkpoints while opposing team contests routes",
+      "procedure": "Three declared checkpoints. Active competitor uses legal Interact within zone in order; normal movement, saves and published hazards apply. No bonus actions or automatic hazard damage.",
+      "roundLimit": "10",
+      "tie": "First team to clear all checkpoints wins. At timeout most checkpoints cleared, tie draw. Elimination policy disclosed per event.",
+      "eligibility": "Checkpoint order and IDs fixed; no repeated awards. Each hazard budget/source explicitly reviewed; course terrain not a substitute for actual hazard.",
+      "blocker": "checkpoint receipts, native hazards and movement",
+      "status": "design-contract-only",
+      "matchTermination": "Authoritative native terminal result takes precedence over later objective receipts; simultaneous outcomes use disclosed rule; do not grant rewards or erase injuries from scoring projections."
+    }
+  ],
+  "globalRules": {
+    "roundLimit": "Each format declares a bounded limit before initiative. Exact round boundary is authoritative native event; no timer from UI.",
+    "scoring": "Do not derive victory from hidden dice or client-side UI. Accept only committed native receipts in eventual integration.",
+    "registeredCompetitors": "Scoring eligibility scoped to registered competitor identity; summons, familiars and companions may act through existing rules but cannot independently award score unless explicitly registered and budgeted.",
+    "medical": "Normal PF2E nonlethal, dying, wounded and recovery remain; GM/referee ends match only via authoritative settlement. No instant resurrection.",
+    "ranking": "Only scheduled competitive rounds grant ranking; exhibition and consolation events never alter standings.",
+    "ties": "Group draws 1 point, elimination bracket at most one non-paying replay then seed tie policy; double withdrawal awards neither title."
+  }
+}

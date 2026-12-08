@@ -1,0 +1,151 @@
+{
+  "status": "design-only",
+  "bridges": [
+    {
+      "id": "bridge.sporewild--inverted-keep",
+      "fromRegion": "sporewild",
+      "toRegion": "inverted-keep",
+      "from": "sporewild.gravity-ridge",
+      "to": "inverted-keep.ridge-gate",
+      "bidirectional": true,
+      "condition": "anchored stair and gravity warning",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.under-veyr--inverted-keep",
+      "fromRegion": "under-veyr",
+      "toRegion": "inverted-keep",
+      "from": "under-veyr.keep-road",
+      "to": "inverted-keep.veyr-gate",
+      "bidirectional": true,
+      "condition": "ordinary fortified road",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.under-veyr--blackwater",
+      "fromRegion": "under-veyr",
+      "toRegion": "blackwater",
+      "from": "under-veyr.sea-stairs",
+      "to": "blackwater.veyr-landing",
+      "bidirectional": true,
+      "condition": "ordinary land stair independent of ferry",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.glass-wastes--engineworks",
+      "fromRegion": "glass-wastes",
+      "toRegion": "engineworks",
+      "from": "glass-wastes.conduit",
+      "to": "engineworks.glass-inlet",
+      "bidirectional": true,
+      "condition": "insulated service walkway",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.inverted-keep--blackwater",
+      "fromRegion": "inverted-keep",
+      "toRegion": "blackwater",
+      "from": "inverted-keep.sea-stair",
+      "to": "blackwater.keep-landing",
+      "bidirectional": true,
+      "condition": "stable stair to shore",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.blackwater--engineworks",
+      "fromRegion": "blackwater",
+      "toRegion": "engineworks",
+      "from": "blackwater.engine-dock",
+      "to": "engineworks.sea-dock",
+      "bidirectional": true,
+      "condition": "dry freight landing",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.ossuary--inverted-keep",
+      "fromRegion": "ossuary",
+      "toRegion": "inverted-keep",
+      "from": "ossuary.lower-stair",
+      "to": "inverted-keep.pilgrim-gate",
+      "bidirectional": true,
+      "condition": "resolve religious mystery and concealed lock; shortcut",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.inverted-keep--engineworks",
+      "fromRegion": "inverted-keep",
+      "toRegion": "engineworks",
+      "from": "inverted-keep.gravity-shaft",
+      "to": "engineworks.gravity-landing",
+      "bidirectional": true,
+      "condition": "stabilize gravity and test transit; shortcut",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.iron-roads--engineworks",
+      "fromRegion": "iron-roads",
+      "toRegion": "engineworks",
+      "from": "iron-roads.station-nine",
+      "to": "engineworks.rail-terminal",
+      "bidirectional": true,
+      "condition": "restore power and repair transit segments; shortcut",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.under-veyr--blackwater.ferry",
+      "fromRegion": "under-veyr",
+      "toRegion": "blackwater",
+      "from": "under-veyr.sea-stairs",
+      "to": "blackwater.ferry-quay",
+      "bidirectional": true,
+      "condition": "establish ferry service and dock access; parallel shortcut",
+      "status": "planned cross-region route"
+    }
+  ],
+  "futureStubs": [],
+  "surfaceAccess": [
+    {
+      "location": "blackwater.sinkhole",
+      "condition": "chart navigable shaft and establish bidirectional service",
+      "status": "planned"
+    }
+  ],
+  "resolvedStubs": [
+    {
+      "from": "inverted-keep.vault-road",
+      "destinationRegion": "memory-vault",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.inverted-keep--memory-vault",
+      "destinationLocation": "memory-vault.keep-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
+    },
+    {
+      "from": "blackwater.sun-road",
+      "destinationRegion": "hollow-sun",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.blackwater--hollow-sun",
+      "destinationLocation": "hollow-sun.sea-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
+    },
+    {
+      "from": "engineworks.roots-gate",
+      "destinationRegion": "roots-of-night",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.engineworks--roots-of-night",
+      "destinationLocation": "roots-of-night.engine-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
+    },
+    {
+      "from": "engineworks.sun-passage",
+      "destinationRegion": "hollow-sun",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.engineworks--hollow-sun",
+      "destinationLocation": "hollow-sun.keeper-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
+    }
+  ]
+}

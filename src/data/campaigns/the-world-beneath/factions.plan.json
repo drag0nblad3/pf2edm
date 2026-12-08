@@ -1,0 +1,271 @@
+{
+  "status": "campaign-only faction and event design",
+  "standingScale": {
+    "min": -3,
+    "max": 3,
+    "labels": [
+      "hostile",
+      "opposed",
+      "wary",
+      "neutral",
+      "cordial",
+      "allied",
+      "trusted"
+    ],
+    "note": "Only explicit authored consequences change standing; bounded, idempotent; no global moral alignment."
+  },
+  "factions": [
+    {
+      "id": "lantern-company",
+      "name": "Lantern Company",
+      "homeRegion": "gateworks",
+      "leader": "Mara Flint",
+      "goal": "Recover missing expeditions; safe routes and reliable refuge.",
+      "interests": "Survey maps, rescued scouts, supplies",
+      "conflicts": "Wants affordable access to restored lift; opposes Iron Compact exclusivity.",
+      "initialPartyStanding": 0
+    },
+    {
+      "id": "iron-compact",
+      "name": "Iron Compact",
+      "homeRegion": "iron-roads",
+      "leader": "Jorek Slate",
+      "goal": "Restore freight infrastructure and regain mining access.",
+      "interests": "Repair materials, machinery, negotiated access",
+      "conflicts": "Expansion threatens fungal growth and water quality.",
+      "initialPartyStanding": 0
+    },
+    {
+      "id": "sepulchral-court",
+      "name": "Sepulchral Court",
+      "homeRegion": "ossuary",
+      "leader": "Regent Istrava",
+      "goal": "Protect burial sovereignty and establish true royal succession.",
+      "interests": "Historical records, restitution, passage rights",
+      "conflicts": "Royal claim disputed; trades with Blackwater.",
+      "initialPartyStanding": 0
+    },
+    {
+      "id": "mycelial-concord",
+      "name": "Mycelial Concord",
+      "homeRegion": "sporewild",
+      "leader": "Speaker of Threads",
+      "goal": "Preserve colony connectivity, clean runoff and living paths.",
+      "interests": "Nature expertise, clean water, controlled growth",
+      "conflicts": "Opposes polluting industrial restoration and alien encroachment.",
+      "initialPartyStanding": 0
+    },
+    {
+      "id": "free-houses",
+      "name": "Free Houses of Veyr",
+      "homeRegion": "under-veyr",
+      "leader": "Councilor Damas Venn",
+      "goal": "Preserve independence and open trade.",
+      "interests": "Diplomatic concessions, shared infrastructure",
+      "conflicts": "Mediates access; distrusts monopoly.",
+      "initialPartyStanding": 0
+    },
+    {
+      "id": "blackwater-league",
+      "name": "Blackwater League",
+      "homeRegion": "blackwater",
+      "leader": "Harbor-Master Tel Anris",
+      "goal": "Secure ferry routes and protect shipping.",
+      "interests": "Charted waterways, cleared ports, trade terms",
+      "conflicts": "Cooperates with Court; taxes competing trade.",
+      "initialPartyStanding": 0
+    },
+    {
+      "id": "keepers",
+      "name": "Keepers of the Seal",
+      "homeRegion": "engineworks",
+      "leader": "Custodian Serat",
+      "goal": "Keep ancient containment operational.",
+      "interests": "Source parts, verified archives, energy rerouting",
+      "conflicts": "Need aid from surface and Free Houses; conflict with Unbound.",
+      "initialPartyStanding": 0
+    },
+    {
+      "id": "unbound",
+      "name": "The Unbound",
+      "homeRegion": "roots-of-night",
+      "leader": "The Aperture",
+      "goal": "Break the seal and establish access to the source.",
+      "interests": "Stolen components, compromised gateways",
+      "conflicts": "Rejects Keepers; some followers can defect after discovering truth.",
+      "initialPartyStanding": 0
+    }
+  ],
+  "npcs": [
+    {
+      "id": "sella-marr",
+      "name": "Sella Marr",
+      "locationId": "first-descent.camp",
+      "role": "Expedition quartermaster",
+      "faction": "neutral",
+      "interaction": "Offer supplies; records missing expeditions; alternative source of survey clue if refuge hostile.",
+      "status": "narrative-only; mechanical stat block not assigned"
+    },
+    {
+      "id": "mara-flint",
+      "name": "Mara Flint",
+      "locationId": "first-descent.refuge",
+      "role": "Lantern Company expedition leader",
+      "faction": "lantern-company",
+      "interaction": "Shelter after rescued scout, authenticated log, or paid supply contract; never requires a specific surviving NPC.",
+      "status": "narrative-only; mechanical stat block not assigned"
+    },
+    {
+      "id": "oren-bale",
+      "name": "Oren Bale",
+      "locationId": "first-descent.refuge",
+      "role": "Lantern scout",
+      "faction": "lantern-company",
+      "interaction": "Captured in Silken Nest; rescue gives intelligence about grove and Root Shaft; can be replaced by independent map evidence.",
+      "status": "narrative-only; mechanical stat block not assigned"
+    },
+    {
+      "id": "jorek-slate",
+      "name": "Jorek Slate",
+      "locationId": "first-descent.prospectors",
+      "role": "Iron Compact survey foreman",
+      "faction": "iron-compact",
+      "interaction": "Offer joint survey agreement; supplies and salvage; refuses destruction of machinery.",
+      "status": "narrative-only; mechanical stat block not assigned"
+    },
+    {
+      "id": "moss-on-stone",
+      "name": "Moss-on-Stone",
+      "locationId": "first-descent.grove",
+      "role": "Local leshy spokesperson",
+      "faction": "independent",
+      "interaction": "Offer passage if growth respected; if hostile, alternate route around grove exists. Later introduces Concord if alive and willing.",
+      "status": "narrative-only; mechanical stat block not assigned"
+    },
+    {
+      "id": "veyla-rusk",
+      "name": "Veyla Rusk",
+      "locationId": "first-descent.toll",
+      "role": "Bandit negotiator",
+      "faction": "independent",
+      "interaction": "Accept toll or durable truce; defeated survivors can leave; no regenerated crew.",
+      "status": "narrative-only; mechanical stat block not assigned"
+    }
+  ],
+  "events": [
+    {
+      "id": "refuge-access",
+      "when": "authenticated expedition log OR returned rescued scout OR paid supply contract",
+      "effect": "Lantern Refuge unlocks rest and basic stock; Lantern standing +1 once",
+      "fallback": "Sella Marr's surface camp always offers basic recovery; later neutral havens available.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "joint-survey",
+      "when": "Jorek and Mara agree to nonexclusive routes; or independent neutral agreement if either absent",
+      "effect": "Shared route flags; Lantern and Compact +1 each once; survey reward unlocks",
+      "fallback": "Independent maps and alternate paths remain usable.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "toll-truce",
+      "when": "Negotiate lasting agreement with toll crew",
+      "effect": "Toll post safe transit while agreement honored; one-time accomplishment",
+      "fallback": "If hostilities resume, existing surviving crew reacts; culvert and sally paths remain.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "grove-passage",
+      "when": "Respect grove borders and complete passage negotiation",
+      "effect": "Grove nonhostile; local leshy grant gift; later Concord introduction",
+      "fallback": "Rootworks routes through burrows and fen bypass grove.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "scout-rescue",
+      "when": "Recover Oren alive and return him to refuge or prospectors",
+      "effect": "Lantern standing +1 once; nest rescue accomplishment and gift",
+      "fallback": "If scout dies, expedition record and root-shaft clues still exist independently.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "sump-flood",
+      "when": "Three Cisterns sump reaches capacity 3",
+      "effect": "Maintenance edge flooded; high shrine ledge unchanged; reverses when sump drops",
+      "fallback": "High route and manual recovery pump always available.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "spring-secured",
+      "when": "Spring predators resolved AND one approach secured",
+      "effect": "Hidden Spring rest access; no shop; local fauna not regenerated",
+      "fallback": "Surface routes and Lantern remain separate rest options.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "shaft-open",
+      "when": "Repair ladder or establish safe climb and chart return route",
+      "effect": "Root Shaft becomes bidirectional surface route; accomplishment once",
+      "fallback": "Expedition Gate remains available.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "industrial-dispute",
+      "when": "Later Iron Roads restoration plus polluted runoff reaches Sporewild",
+      "effect": "Concord standing falls; route tension; negotiate filters or alternate drainage",
+      "fallback": "Reversible environmental remedy and non-Concord bypasses; no automatic war.",
+      "status": "condition/effect design, not executable",
+      "clock": "player action / state transition"
+    },
+    {
+      "id": "refuge-supply",
+      "when": "In-game seven days after meaningful supply route changes",
+      "effect": "Resolve authored supply update once; replenish only declared merchant stock, not cleared enemies",
+      "fallback": "Persistent spent rewards; no offline progression.",
+      "status": "condition/effect design, not executable",
+      "clock": "in-game days"
+    }
+  ],
+  "havens": [
+    {
+      "locationId": "first-descent.camp",
+      "access": "start; always recoverable",
+      "services": [
+        "basic recovery",
+        "basic supplies"
+      ]
+    },
+    {
+      "locationId": "first-descent.refuge",
+      "access": "refuge-access event",
+      "services": [
+        "rest",
+        "repair",
+        "healing",
+        "limited merchant"
+      ]
+    },
+    {
+      "locationId": "first-descent.spring",
+      "access": "spring-secured",
+      "services": [
+        "rest",
+        "water"
+      ]
+    }
+  ],
+  "persistence": [
+    "Stable faction and NPC IDs; source-backed stat blocks required before combat.",
+    "Track living/dead/captured/displaced NPCs, agreements, territory and event receipts separately.",
+    "No NPC resurrection or enemy respawn to make a quest work. Provide clue redundancy and alternative settlement access.",
+    "Event processing is deterministic and save-scoped; no offscreen mandatory route destruction."
+  ]
+}

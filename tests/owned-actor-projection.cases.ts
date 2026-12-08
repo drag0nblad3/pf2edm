@@ -75,3 +75,44 @@ assert.equal(translateVitalityRule({...tough.system.rules[1],predicate:['feat:to
 // Native HP and recovery consumers now share the whole-source gate.
 assert.deepEqual(defaultOwnedRuleDisposition(tough.id),[]);
 console.log('Vitality root candidates: actual Toughness and Timelessness, bounded actor-level HP and recovery subtraction, whole-root rejection and exact admission passed');
+
+// Gang Up: Foundry ActiveEffectLike `flanking.canGangUp` add true, admitted
+// by the shared default-on gate (no per-item list) and consumed by flanking.
+import {ownedGangUp} from '../src/lib/rules/imports/ownedActorValues';
+import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
+const gangUpId='feats:XRahcvEPEAEdGUn8';
+assert.deepEqual(defaultOwnedRuleDisposition(gangUpId),[]);
+// Narrower partner lists (Pack Tactics: 2, Side by Side: animal companion) have no consumer yet.
+for(const name of ['Pack Tactics','Side by Side (Ranger)']){
+ const rec=(inventory.records as unknown as SourceRecord[]).find(r=>r.name===name)!;
+ assert.ok(defaultOwnedRuleDisposition(rec.id)!.some(i=>i.code==='unbound-actor-value'),name);
+}
+const blade={id:'blade',name:'Shortsword',isRanged:false,reachFt:5,traits:[]};
+const gangFeat={id:'gang',name:'Gang Up',level:6,actions:'passive',publishedFeatSourceId:gangUpId};
+const ganger={id:'ganger',side:'pc',className:'Rogue',level:6,size:'Medium',conditions:[],x:4,y:1,zFt:0,weapons:[blade],feats:[gangFeat]} as unknown as Combatant;
+const ally={...ganger,id:'ally',className:'Fighter',feats:[],x:5,y:2} as unknown as Combatant;
+const foe={...ganger,id:'foe',side:'enemy',className:undefined,feats:[],x:5,y:1} as unknown as Combatant;
+assert.equal(ownedGangUp(ganger),true);
+assert.equal(ownedGangUp({...ganger,feats:[]}),false);
+assert.equal(ownedGangUp({...ganger,level:5}),false,'acquisition above owner level is not admitted');
+assert.equal(ownedGangUp({...ganger,feats:[{...gangFeat,publishedFeatSourceId:undefined,id:'gang'}]} as unknown as Combatant),false,'name alone never admits');
+assert.equal(ownedGangUp({...ganger,side:'enemy'}),false);
+const field2=[ganger,ally,foe];
+assert.equal(isFlankedBy(foe,ganger,field2),true,'adjacent ally threatening the foe is enough with Gang Up');
+assert.equal(isFlankedBy(foe,{...ganger,feats:[]},field2),false,'without Gang Up the ally must be opposite');
+assert.equal(isFlankedBy(foe,{...ganger,feats:[],hasGangUp:true} as Combatant,field2),false,'legacy name flag no longer grants Gang Up');
+const farAlly={...ally,x:8,y:8};
+assert.equal(isFlankedBy(foe,ganger,[ganger,farAlly,foe]),false,'ally must threaten the foe');
+const reg2=new RuleRegistry();
+const gangCtx:RuleContext={...context,roll:{id:'g',kind:'other',selector:'flanking-gang-up',subjectId:'a'}};
+const gangEl:RuleElement={id:'g1',type:'ActiveEffectLike',source:{id:gangUpId,name:'Gang Up',kind:'feat'},data:{selector:'flanking-gang-up',mode:'add',value:1}};
+assert.equal(reg2.collect([gangEl],gangCtx).actorValues.length,1);
+assert.equal(reg2.collect([{...gangEl,data:{...gangEl.data,value:2}}],gangCtx).actorValues.length,0);
+assert.equal(reg2.collect([gangEl],{...gangCtx,targetIds:['x']}).actorValues.length,0);
+console.log('Gang Up: default-on ActiveEffectLike binding, flanking consumer, narrower partner lists blocked');
+// Allies benefit only when flanking with the Gang Up owner, not each other.
+const plainAttacker={...ally,id:'plain',x:5,y:0} as unknown as Combatant;
+assert.equal(isFlankedBy(foe,plainAttacker,[plainAttacker,ganger,foe]),true,'ally flanks with the Gang Up owner');
+const other={...ally,id:'other',x:4,y:0} as unknown as Combatant;
+assert.equal(isFlankedBy(foe,plainAttacker,[plainAttacker,other,foe]),false,'allies do not gang up with each other');
+console.log('Gang Up: allies flank with the owner, not with each other');

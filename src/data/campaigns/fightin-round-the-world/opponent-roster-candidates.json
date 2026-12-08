@@ -1,0 +1,6451 @@
+{
+  "schemaVersion": 1,
+  "status": "source-backed-proxy-candidates-not-class-builds",
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": "Exact imported NPC combat level only. Proxies have distinct source IDs within a team; source mechanics are unmodified. Roles describe intended tactical resemblance, not class access or equivalence. Every proxy needs thematic, nonlethal and automation review; some have dangerous or deity-specific mechanics. Never automatically activate or use a proxy as a legal PC build.",
+  "rolePool": {
+    "0": {
+      "front": [
+        "pathfinder-npc-core:Wv4jaiD6X8negvH2",
+        "pathfinder-npc-core:GKDMvepxkEsUnN5d",
+        "pathfinder-npc-core:rY3uqGq5QyvNOU91"
+      ],
+      "guard": [
+        "pathfinder-npc-core:rY3uqGq5QyvNOU91",
+        "pathfinder-npc-core:GKDMvepxkEsUnN5d"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:aq5spzk2UZrI0ZwK",
+        "pathfinder-npc-core:LbSA6uGVafcosT0X"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:aq5spzk2UZrI0ZwK",
+        "pathfinder-npc-core:LbSA6uGVafcosT0X"
+      ],
+      "tech": [
+        "pathfinder-npc-core:rY3uqGq5QyvNOU91"
+      ]
+    },
+    "1": {
+      "front": [
+        "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+        "pathfinder-npc-core:oIHp4amcx8ecZRwM"
+      ],
+      "guard": [
+        "pathfinder-npc-core:3jkmJgV4zwygUqLy",
+        "pathfinder-npc-core:Aktz95gNNzfAiTzk"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:r7nprCpuqhEulxjD",
+        "pathfinder-npc-core:oIHp4amcx8ecZRwM",
+        "pathfinder-npc-core:XfK0MATlH2WDNhAA"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+        "pathfinder-npc-core:XfK0MATlH2WDNhAA"
+      ],
+      "tech": [
+        "pathfinder-npc-core:szslWxJGvht4aM3j",
+        "pathfinder-npc-core:Koz2GhqliCU5sIJl",
+        "pathfinder-npc-core:GuYToKMrt5mxxZW6"
+      ],
+      "nature": [
+        "pathfinder-npc-core:J0JoIeg82JCQj3Fm"
+      ],
+      "support": [
+        "pathfinder-npc-core:oAKCSQ9z2bLTO9sr",
+        "pathfinder-npc-core:dwzAEnCBpDWnZBWr"
+      ]
+    },
+    "2": {
+      "front": [
+        "pathfinder-npc-core:55Hb1FTqRGtoGuJt",
+        "pathfinder-npc-core:MNb1Hjd2gKimnfvV",
+        "pathfinder-npc-core:8ZkfzgUmN06j4jIu",
+        "pathfinder-npc-core:lhhdqML98o90gXqO"
+      ],
+      "guard": [
+        "pathfinder-npc-core:8ZkfzgUmN06j4jIu"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:5KojtpJA0T5xoum4",
+        "pathfinder-npc-core:TXu9W2jQezwQNT5k",
+        "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+        "pathfinder-npc-core:KVJYvqx9xEXuG4cP"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:fpwpA2JmpbwREa5a",
+        "pathfinder-npc-core:6CRUvM2p9csP735v",
+        "pathfinder-npc-core:OB4x3FBwjJBfOsi3"
+      ],
+      "tech": [
+        "pathfinder-npc-core:nDVrJFeatah7dtvy",
+        "pathfinder-npc-core:qQzry7keeMVUzfpt"
+      ],
+      "control": [
+        "pathfinder-npc-core:f6NqtcB94r3S7LCn"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:f6NqtcB94r3S7LCn"
+      ],
+      "support": [
+        "pathfinder-npc-core:mbuHsZrLEieLEES0",
+        "pathfinder-npc-core:srsib4P14wAYv4pS"
+      ]
+    },
+    "3": {
+      "front": [
+        "pathfinder-npc-core:XrXTfNGxEWLE9Qqb",
+        "pathfinder-npc-core:4okKASZDvBWTSu1U",
+        "pathfinder-npc-core:O0n4NLOuY3ZkEKbF",
+        "pathfinder-npc-core:13mJkhzJX1jt5aPF"
+      ],
+      "guard": [
+        "pathfinder-npc-core:thDJ5N0wUvI1JOa6",
+        "pathfinder-npc-core:4okKASZDvBWTSu1U"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:13mJkhzJX1jt5aPF",
+        "pathfinder-npc-core:BfuYoV5mQVc0DrzO",
+        "pathfinder-npc-core:tGndoQjOV5Mj5Foh",
+        "pathfinder-npc-core:Z5MNKwVxTNilWRT4"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:CFBDZzfWCANLJcpF",
+        "pathfinder-npc-core:tGndoQjOV5Mj5Foh",
+        "pathfinder-npc-core:D3SJlR6iZYMgL2s8"
+      ],
+      "tech": [
+        "pathfinder-npc-core:BqRb7ESpqPEQ4rVr",
+        "pathfinder-npc-core:D3SJlR6iZYMgL2s8"
+      ],
+      "control": [
+        "pathfinder-npc-core:qtD7Xa8Mgl0Y63os",
+        "pathfinder-npc-core:x7Mnb3F4r6JvXD9C",
+        "pathfinder-npc-core:gJDjwGcTryITVTTo"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:x7Mnb3F4r6JvXD9C",
+        "pathfinder-npc-core:qtD7Xa8Mgl0Y63os"
+      ],
+      "support": [
+        "pathfinder-npc-core:55t4OPNXDx6fAeZd",
+        "pathfinder-npc-core:BcJ36KvuUysWW3BD",
+        "pathfinder-npc-core:uCZmZ9wCwvLA57cp",
+        "pathfinder-npc-core:XrXTfNGxEWLE9Qqb"
+      ],
+      "heal": [
+        "pathfinder-npc-core:7qpH6PeW97Bjrxox"
+      ],
+      "spellblade": [
+        "pathfinder-npc-core:O0n4NLOuY3ZkEKbF"
+      ]
+    },
+    "4": {
+      "front": [
+        "pathfinder-npc-core:94fOoBeUT8PgTywH",
+        "pathfinder-npc-core:dNATu2RQLFYY3hYn",
+        "pathfinder-npc-core:3Hv0EXBkCOcSOTfp"
+      ],
+      "guard": [
+        "pathfinder-npc-core:94fOoBeUT8PgTywH",
+        "pathfinder-npc-core:3Hv0EXBkCOcSOTfp"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:sSa18Ra6zGc4Mp71",
+        "pathfinder-npc-core:dNATu2RQLFYY3hYn",
+        "pathfinder-npc-core:fBd8Cfe7fRtF8HoJ",
+        "pathfinder-npc-core:l5QgLQKKxM2pqcSl"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:dNATu2RQLFYY3hYn",
+        "pathfinder-npc-core:sSa18Ra6zGc4Mp71",
+        "pathfinder-npc-core:ndCqM6yNTg2QPZwK"
+      ],
+      "tech": [
+        "pathfinder-npc-core:ICvWcraGWylA1k9d",
+        "pathfinder-npc-core:Vi0Ydmt5JGqjWhpA"
+      ],
+      "control": [
+        "pathfinder-npc-core:7A0foSLz3KU3G4jL",
+        "pathfinder-npc-core:mYbZJQPzpXx9DfIq",
+        "pathfinder-npc-core:fBd8Cfe7fRtF8HoJ"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:7A0foSLz3KU3G4jL",
+        "pathfinder-npc-core:fBd8Cfe7fRtF8HoJ"
+      ],
+      "support": [
+        "pathfinder-npc-core:1jMXYVdmSPvnFfxS",
+        "pathfinder-npc-core:ndCqM6yNTg2QPZwK"
+      ],
+      "nature": [
+        "pathfinder-npc-core:mkyMSRTbDV4lho2o",
+        "pathfinder-npc-core:eF87AWFclYpu1cgD"
+      ],
+      "summon": [
+        "pathfinder-npc-core:mkyMSRTbDV4lho2o",
+        "pathfinder-npc-core:eF87AWFclYpu1cgD"
+      ],
+      "spellblade": [
+        "pathfinder-npc-core:0iyGP5rLXE6NxdRr"
+      ]
+    },
+    "5": {
+      "front": [
+        "pathfinder-npc-core:EiRyw8CAoZoEZVbt",
+        "pathfinder-npc-core:62L0yQBRKjnsDmzH",
+        "pathfinder-npc-core:CCxgC3FIPsEZqZEo"
+      ],
+      "guard": [
+        "pathfinder-npc-core:CCxgC3FIPsEZqZEo"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:EiRyw8CAoZoEZVbt",
+        "pathfinder-npc-core:HBcKkBXyGaWXZxSs",
+        "pathfinder-npc-core:Yl6pxCXAoFECt89L",
+        "pathfinder-npc-core:lX6pkCTREEzPzmuY"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:liMzj39g48s8ZtIf",
+        "pathfinder-npc-core:CCxgC3FIPsEZqZEo"
+      ],
+      "tech": [
+        "pathfinder-npc-core:iJSCvkA3XQgO8GjG"
+      ],
+      "control": [
+        "pathfinder-npc-core:t3z2RrO7pirntByc",
+        "pathfinder-npc-core:SK7BA4K7ALWtfNBe",
+        "pathfinder-npc-core:hZ2ch39MaaKFKgtJ"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:SK7BA4K7ALWtfNBe"
+      ],
+      "heal": [
+        "pathfinder-npc-core:txVORfqTxVCMD75C"
+      ],
+      "support": [
+        "pathfinder-npc-core:msItO7UjfQfWe9nZ",
+        "pathfinder-npc-core:wuniRDzgL6STnyPa",
+        "pathfinder-npc-core:txVORfqTxVCMD75C"
+      ],
+      "spellblade": [
+        "pathfinder-npc-core:SK7BA4K7ALWtfNBe",
+        "pathfinder-npc-core:62L0yQBRKjnsDmzH"
+      ]
+    },
+    "6": {
+      "front": [
+        "pathfinder-npc-core:WzBMIigC3lfvZyhJ",
+        "pathfinder-npc-core:3qDYEHtyAobpCg5r",
+        "pathfinder-npc-core:YBNskadw9c8n1E21",
+        "pathfinder-npc-core:e4f7h4XJ6Hmm8jZl",
+        "pathfinder-npc-core:UTDcZPzjM6D26MZK"
+      ],
+      "guard": [
+        "pathfinder-npc-core:vEdg4AXGWfet1Cgy",
+        "pathfinder-npc-core:UcyRCjAUf7mijca0"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:bMKM6SKTBN8M4I8K",
+        "pathfinder-npc-core:PXukrrvpLA40chXN",
+        "pathfinder-npc-core:GPRL88DEmTVn0jkY"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:3qDYEHtyAobpCg5r",
+        "pathfinder-npc-core:UcyRCjAUf7mijca0",
+        "pathfinder-npc-core:SHQHNG2o1T172Qm4",
+        "pathfinder-npc-core:RQTIsAmhiMkfcgsb"
+      ],
+      "tech": [
+        "pathfinder-npc-core:jx5KZC2tbgJIJnOq",
+        "pathfinder-npc-core:zqesJ7AlPM39Qqcw",
+        "pathfinder-npc-core:SHQHNG2o1T172Qm4"
+      ],
+      "control": [
+        "pathfinder-npc-core:mD4gjp3Yus8TXGUs",
+        "pathfinder-npc-core:dgKQirSInfVaPMYq",
+        "pathfinder-npc-core:AMkz31YZPeFVdOVR"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:dgKQirSInfVaPMYq"
+      ],
+      "heal": [
+        "pathfinder-npc-core:DYqFgKrgZBf07NZS"
+      ],
+      "support": [
+        "pathfinder-npc-core:DYqFgKrgZBf07NZS",
+        "pathfinder-npc-core:e4f7h4XJ6Hmm8jZl",
+        "pathfinder-npc-core:vEdg4AXGWfet1Cgy"
+      ],
+      "nature": [
+        "pathfinder-npc-core:V2wfIJdGvD4mQ1pU",
+        "pathfinder-npc-core:RQTIsAmhiMkfcgsb"
+      ],
+      "summon": [
+        "pathfinder-npc-core:1GVm2vOnSKHTIvGA",
+        "pathfinder-npc-core:RQTIsAmhiMkfcgsb"
+      ]
+    },
+    "7": {
+      "front": [
+        "pathfinder-npc-core:fSwCwS75z9FeUazU",
+        "pathfinder-npc-core:2hBS767YPGZwXeiP",
+        "pathfinder-npc-core:w7mf2yC3rE3CjGD5"
+      ],
+      "guard": [
+        "pathfinder-npc-core:fSwCwS75z9FeUazU",
+        "pathfinder-npc-core:RSwVjNvidoFL7SaJ"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:2hBS767YPGZwXeiP",
+        "pathfinder-npc-core:AdZ4EklEmpHViycl",
+        "pathfinder-npc-core:w7mf2yC3rE3CjGD5"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:XqIKuHK4R6yFOKbs",
+        "pathfinder-npc-core:ow76NqtsZUhZMf9f",
+        "pathfinder-npc-core:w7mf2yC3rE3CjGD5"
+      ],
+      "control": [
+        "pathfinder-npc-core:FTqAUF89sIKC0qPm",
+        "pathfinder-npc-core:MxcprNbX7hcpAU8p",
+        "pathfinder-npc-core:ow76NqtsZUhZMf9f"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:MxcprNbX7hcpAU8p",
+        "pathfinder-npc-core:ow76NqtsZUhZMf9f"
+      ],
+      "heal": [
+        "pathfinder-npc-core:fh7fcZjLGqih2m9J",
+        "pathfinder-npc-core:RSwVjNvidoFL7SaJ",
+        "pathfinder-npc-core:FTqAUF89sIKC0qPm"
+      ],
+      "support": [
+        "pathfinder-npc-core:9EzCOBw3rMsyfr5Q",
+        "pathfinder-npc-core:fh7fcZjLGqih2m9J",
+        "pathfinder-npc-core:RSwVjNvidoFL7SaJ"
+      ],
+      "nature": [
+        "pathfinder-npc-core:FTqAUF89sIKC0qPm"
+      ],
+      "spellblade": [
+        "pathfinder-npc-core:ow76NqtsZUhZMf9f",
+        "pathfinder-npc-core:RSwVjNvidoFL7SaJ"
+      ]
+    },
+    "8": {
+      "front": [
+        "pathfinder-npc-core:PoH1pKba7YEqgWVn",
+        "pathfinder-npc-core:T5WxYghxUxqHgyl4",
+        "pathfinder-npc-core:P8Rd7OxbsyH9GmNM"
+      ],
+      "guard": [
+        "pathfinder-npc-core:T5WxYghxUxqHgyl4",
+        "pathfinder-npc-core:bzRxQ0Z317yeCUE5",
+        "pathfinder-npc-core:g4SvRClK7ftg3kSD"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:P8Rd7OxbsyH9GmNM",
+        "pathfinder-npc-core:NKSglx8RnXfuhb3m",
+        "pathfinder-npc-core:3edjm6pFh3JhZHah"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:bzRxQ0Z317yeCUE5",
+        "pathfinder-npc-core:iexsv5iflfbqj8po",
+        "pathfinder-npc-core:NKSglx8RnXfuhb3m"
+      ],
+      "tech": [
+        "pathfinder-npc-core:3edjm6pFh3JhZHah",
+        "pathfinder-npc-core:iexsv5iflfbqj8po"
+      ],
+      "support": [
+        "pathfinder-npc-core:g4SvRClK7ftg3kSD",
+        "pathfinder-npc-core:T5WxYghxUxqHgyl4",
+        "pathfinder-npc-core:fadWrz7SnifBx4yz"
+      ],
+      "nature": [
+        "pathfinder-npc-core:OF4s2rErk7xHgZU1"
+      ],
+      "control": [
+        "pathfinder-npc-core:P8Rd7OxbsyH9GmNM",
+        "pathfinder-npc-core:gIjhrY21iwTApvXT"
+      ]
+    },
+    "9": {
+      "front": [
+        "pathfinder-npc-core:Dd7E7pMKxPhrXaa8"
+      ],
+      "guard": [
+        "pathfinder-npc-core:Dd7E7pMKxPhrXaa8"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:u1coIGvOeO8XZjKu",
+        "pathfinder-npc-core:Dd7E7pMKxPhrXaa8"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:Dd7E7pMKxPhrXaa8"
+      ],
+      "control": [
+        "pathfinder-npc-core:JfAyvn0mKWptD9xr",
+        "pathfinder-npc-core:XmWD4T7LcpvNkq6b"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:JfAyvn0mKWptD9xr"
+      ],
+      "heal": [
+        "pathfinder-npc-core:deQ6Vg46CS6GTu7J",
+        "pathfinder-npc-core:XmWD4T7LcpvNkq6b"
+      ],
+      "support": [
+        "pathfinder-npc-core:8LPVBXx8oIdXiNYQ",
+        "pathfinder-npc-core:deQ6Vg46CS6GTu7J"
+      ],
+      "nature": [
+        "pathfinder-npc-core:XmWD4T7LcpvNkq6b"
+      ]
+    },
+    "10": {
+      "front": [
+        "pathfinder-npc-core:A4XWtiK4iStEDAUu",
+        "pathfinder-npc-core:KJ4faFTpKHVhAqFR",
+        "pathfinder-npc-core:oTKuWWYyWyfy599O"
+      ],
+      "guard": [
+        "pathfinder-npc-core:0cj7cQhgNnLxbUmR",
+        "pathfinder-npc-core:A4XWtiK4iStEDAUu"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:A4XWtiK4iStEDAUu",
+        "pathfinder-npc-core:xvZvI0oFFOTaBO6L"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:KJ4faFTpKHVhAqFR",
+        "pathfinder-npc-core:oTKuWWYyWyfy599O",
+        "pathfinder-npc-core:A4XWtiK4iStEDAUu"
+      ],
+      "control": [
+        "pathfinder-npc-core:0cj7cQhgNnLxbUmR",
+        "pathfinder-npc-core:ADbAoVOiHrRFYtkW"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:0cj7cQhgNnLxbUmR"
+      ],
+      "support": [
+        "pathfinder-npc-core:oTKuWWYyWyfy599O"
+      ],
+      "spellblade": [
+        "pathfinder-npc-core:0cj7cQhgNnLxbUmR"
+      ],
+      "summon": [
+        "pathfinder-npc-core:ADbAoVOiHrRFYtkW"
+      ]
+    },
+    "11": {
+      "mobile": [
+        "pathfinder-npc-core:VYO4XEO6mHw8bfS4"
+      ],
+      "front": [
+        "pathfinder-npc-core:VYO4XEO6mHw8bfS4"
+      ],
+      "support": [
+        "pathfinder-npc-core:1wk2fBlDuHLRYfJW"
+      ],
+      "control": [
+        "pathfinder-npc-core:6OtvMTyXhxUdZI44",
+        "pathfinder-npc-core:1wk2fBlDuHLRYfJW"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:6OtvMTyXhxUdZI44"
+      ],
+      "summon": [
+        "pathfinder-npc-core:6OtvMTyXhxUdZI44"
+      ]
+    },
+    "12": {
+      "front": [
+        "pathfinder-npc-core:YnUDViAV0M2FMG3M",
+        "pathfinder-npc-core:mu8X8nr1HvSfdARc"
+      ],
+      "guard": [
+        "pathfinder-npc-core:NZOqqzi4ThvJfpm8"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:YnUDViAV0M2FMG3M",
+        "pathfinder-npc-core:J6qH183OPXKfZ8qS"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:J6qH183OPXKfZ8qS"
+      ],
+      "heal": [
+        "pathfinder-npc-core:NZOqqzi4ThvJfpm8"
+      ],
+      "support": [
+        "pathfinder-npc-core:NZOqqzi4ThvJfpm8"
+      ]
+    },
+    "13": {
+      "front": [
+        "pathfinder-npc-core:1K6Zl3EGIRZvC3TO",
+        "pathfinder-npc-core:qsS9EAPMfav5mmzK"
+      ],
+      "guard": [
+        "pathfinder-npc-core:1K6Zl3EGIRZvC3TO"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:qsS9EAPMfav5mmzK",
+        "pathfinder-npc-core:1K6Zl3EGIRZvC3TO"
+      ],
+      "control": [
+        "pathfinder-npc-core:atFtrrjwkTiFm6hJ",
+        "pathfinder-npc-core:gJBsgTZnZnImelP2"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:gJBsgTZnZnImelP2"
+      ],
+      "nature": [
+        "pathfinder-npc-core:atFtrrjwkTiFm6hJ"
+      ],
+      "heal": [
+        "pathfinder-npc-core:atFtrrjwkTiFm6hJ"
+      ]
+    },
+    "14": {
+      "tech": [
+        "pathfinder-npc-core:yU434Ugr11tvU7TS"
+      ],
+      "ranged": [
+        "pathfinder-npc-core:yU434Ugr11tvU7TS"
+      ],
+      "control": [
+        "pathfinder-npc-core:lqlrpoxzBoBH6Hw8"
+      ]
+    },
+    "15": {
+      "front": [
+        "pathfinder-npc-core:FHVUrSWouQtE208v"
+      ],
+      "guard": [
+        "pathfinder-npc-core:FHVUrSWouQtE208v"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:dkUu1Ua71kWcZBMd"
+      ],
+      "heal": [
+        "pathfinder-npc-core:02hCP1sCfUXXjW5B"
+      ],
+      "support": [
+        "pathfinder-npc-core:02hCP1sCfUXXjW5B"
+      ]
+    },
+    "16": {
+      "arcane": [
+        "pathfinder-npc-core:Vp2PPBttJl1h8iZe"
+      ],
+      "control": [
+        "pathfinder-npc-core:Vp2PPBttJl1h8iZe"
+      ]
+    },
+    "17": {
+      "front": [
+        "pathfinder-npc-core:iOAX2QVvgaBdGc0B"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:iOAX2QVvgaBdGc0B"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:SlabO2qbzHYS3kA6"
+      ],
+      "control": [
+        "pathfinder-npc-core:SlabO2qbzHYS3kA6"
+      ]
+    },
+    "18": {
+      "control": [
+        "pathfinder-npc-core:ZlA2Cp5e62nE16gD"
+      ],
+      "support": [
+        "pathfinder-npc-core:ZlA2Cp5e62nE16gD"
+      ]
+    },
+    "19": {
+      "control": [
+        "pathfinder-npc-core:rxBaSTbWJflJPfz5"
+      ],
+      "arcane": [
+        "pathfinder-npc-core:rxBaSTbWJflJPfz5"
+      ]
+    },
+    "-1": {
+      "front": [
+        "pathfinder-npc-core:APn9B54hhRtr0oCQ"
+      ],
+      "guard": [
+        "pathfinder-npc-core:mgEMfxh0VUbBepc2"
+      ],
+      "mobile": [
+        "pathfinder-npc-core:a36bfgbqp1lt2bik"
+      ],
+      "support": [
+        "pathfinder-npc-core:PBb2WprHhEIQE9jN"
+      ],
+      "heal": [
+        "pathfinder-npc-core:h4gPulyY9uzkAbyo"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "sourceId": "pathfinder-npc-core:Wv4jaiD6X8negvH2",
+      "name": "Dockhand",
+      "level": 0,
+      "strikeNames": [
+        "Fist"
+      ],
+      "abilityNames": [
+        "Heft Crate",
+        "Swig"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Bottle",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:GKDMvepxkEsUnN5d",
+      "name": "Miner",
+      "level": 0,
+      "strikeNames": [
+        "Pick",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Piton Pin"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:rY3uqGq5QyvNOU91",
+      "name": "Dwarf Smith",
+      "level": 0,
+      "strikeNames": [
+        "Clan Dagger",
+        "Light Hammer",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Blacksmithing Specialist",
+        "Temper Armament",
+        "Crack the Shell"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Light Hammer",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:aq5spzk2UZrI0ZwK",
+      "name": "Drover",
+      "level": 0,
+      "strikeNames": [
+        "Whip",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Whistling",
+        "Hogtie",
+        "Lasso"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:LbSA6uGVafcosT0X",
+      "name": "Fisher",
+      "level": 0,
+      "strikeNames": [
+        "Spear",
+        "Fist"
+      ],
+      "abilityNames": [
+        "+2 Bonus on Perception to Spot Fish",
+        "Fishhooked"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Spear",
+        "Unsupported strike: Fishing Line",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+      "name": "Guard",
+      "level": 1,
+      "strikeNames": [
+        "Fist",
+        "Sap",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "+1 Bonus on Perception to Find Concealed Objects",
+        "Reactive Strike"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:oIHp4amcx8ecZRwM",
+      "name": "Prisoner",
+      "level": 1,
+      "strikeNames": [
+        "Shiv",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Sneak Attack",
+        "Surprise Attack",
+        "You're Next"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:3jkmJgV4zwygUqLy",
+      "name": "Bodyguard",
+      "level": 1,
+      "strikeNames": [
+        "Fist",
+        "Greatclub",
+        "Sap",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Bodyguard's Reprisal",
+        "Bodyguard's Defense"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:r7nprCpuqhEulxjD",
+      "name": "Dancer",
+      "level": 1,
+      "strikeNames": [
+        "Dagger",
+        "Foot"
+      ],
+      "abilityNames": [
+        "Dance Specialist",
+        "Fascinating Dance"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:XfK0MATlH2WDNhAA",
+      "name": "Tripkee Scout",
+      "level": 1,
+      "strikeNames": [
+        "Hand Adze",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Forest Passage",
+        "Hurl Net"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Unsupported strike: Dart",
+        "Unsupported strike: Hand Adze",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:szslWxJGvht4aM3j",
+      "name": "Combat Engineer",
+      "level": 1,
+      "strikeNames": [
+        "Entrenching Tool",
+        "Fist",
+        "Heavy Crossbow"
+      ],
+      "abilityNames": [
+        "Logistics Specialist",
+        "Fortify",
+        "Improvised Barricade"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:Koz2GhqliCU5sIJl",
+      "name": "Mechanic",
+      "level": 1,
+      "strikeNames": [
+        "Heavy Wrench",
+        "Fist",
+        "Arbalest"
+      ],
+      "abilityNames": [
+        "Mechanical Repair",
+        "Mechanical Specialist",
+        "Risky Upgrade"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:GuYToKMrt5mxxZW6",
+      "name": "Gunsmith",
+      "level": 1,
+      "strikeNames": [
+        "Fist",
+        "Dueling Pistol"
+      ],
+      "abilityNames": [
+        "Firearm Specialist",
+        "Misfires",
+        "Crafty Reload",
+        "Firearm Sabotage"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:J0JoIeg82JCQj3Fm",
+      "name": "Druid Initiate",
+      "level": 1,
+      "strikeNames": [
+        "Staff",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Plant Empathy"
+      ],
+      "spellNames": [
+        "Cornucopia",
+        "Detect Magic",
+        "Heal",
+        "Ignition",
+        "Know the Way",
+        "Light",
+        "Tangle Vine",
+        "Thunderstrike"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 17, attack 0).",
+        "Manual spellcasting: Druid Order Spells (DC 17, attack 0).",
+        "Review additional damage/effects on Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:oAKCSQ9z2bLTO9sr",
+      "name": "Abbot of Abadar",
+      "level": 1,
+      "strikeNames": [
+        "Griffon Cane",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Religious Specialist",
+        "True Faith",
+        "Divine Protection"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Griffon Cane.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:dwzAEnCBpDWnZBWr",
+      "name": "Acolyte of Iomedae",
+      "level": 1,
+      "strikeNames": [
+        "Longsword",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [],
+      "spellNames": [
+        "Detect Magic",
+        "Heal",
+        "Light",
+        "Read Aura",
+        "Sanctuary",
+        "Shield",
+        "Sure Strike",
+        "Void Warp",
+        "Weapon Surge"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Prepared Spells (DC 17, attack 9).",
+        "Manual spellcasting: Cleric Domain Spells (DC 17, attack 9)."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:55Hb1FTqRGtoGuJt",
+      "name": "Pirate",
+      "level": 2,
+      "strikeNames": [
+        "Cutlass",
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Bravery",
+        "Reactive Strike",
+        "Boarding Action"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:MNb1Hjd2gKimnfvV",
+      "name": "Ruffian",
+      "level": 2,
+      "strikeNames": [
+        "Club",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Reactive Strike",
+        "Brutal Beating",
+        "Combat Grab",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Club",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:8ZkfzgUmN06j4jIu",
+      "name": "Infantry Soldier",
+      "level": 2,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Reactive Strike",
+        "Shield Block",
+        "Guardian Shield"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Review additional damage/effects on Shortsword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:lhhdqML98o90gXqO",
+      "name": "Construction Worker",
+      "level": 2,
+      "strikeNames": [
+        "Maul",
+        "Fist"
+      ],
+      "abilityNames": [
+        "By Design",
+        "Specialty Contractor",
+        "Demolishing Swing"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Brick",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:5KojtpJA0T5xoum4",
+      "name": "Acrobat",
+      "level": 2,
+      "strikeNames": [
+        "Dagger",
+        "Foot"
+      ],
+      "abilityNames": [
+        "Acrobatic Specialist",
+        "Steady Balance",
+        "Cat Fall",
+        "Nimble Dodge",
+        "Sneak Attack",
+        "Swinging Strike"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:TXu9W2jQezwQNT5k",
+      "name": "Gnome Daredevil",
+      "level": 2,
+      "strikeNames": [
+        "Gnome Flickmace",
+        "Fist",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "Daredevil Strike"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Gnome Flickmace.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+      "name": "Bandit",
+      "level": 2,
+      "strikeNames": [
+        "Machete",
+        "Dagger",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Bandit's Ambush",
+        "Dread Striker",
+        "Forest Passage"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:KVJYvqx9xEXuG4cP",
+      "name": "Bleachling Survivor",
+      "level": 2,
+      "strikeNames": [
+        "Dagger",
+        "Fist",
+        "Longbow"
+      ],
+      "abilityNames": [
+        "Unflappable",
+        "Flinch Back",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:fpwpA2JmpbwREa5a",
+      "name": "Archer Sentry",
+      "level": 2,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Sentry's Aim"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:6CRUvM2p9csP735v",
+      "name": "Poacher",
+      "level": 2,
+      "strikeNames": [
+        "Light Mace",
+        "Fist",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "Expert Subsistence",
+        "Snare Crafting",
+        "On the Hunt"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:OB4x3FBwjJBfOsi3",
+      "name": "Arms Dealer",
+      "level": 2,
+      "strikeNames": [
+        "Sword Cane",
+        "Fist",
+        "Flintlock Musket",
+        "Hand Cannon"
+      ],
+      "abilityNames": [
+        "Arms Dealing Specialist",
+        "Take Stock",
+        "You Call That a Gun?",
+        "+2 to Sense Motive"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:nDVrJFeatah7dtvy",
+      "name": "Kobold Trapper",
+      "level": 2,
+      "strikeNames": [
+        "Light Hammer",
+        "Claw",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "+2 to Seek for Traps",
+        "Booby-Trapped",
+        "+1 Circumstance to All Defenses vs. Traps",
+        "Construct Trap"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Unsupported strike: Light Hammer",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:qQzry7keeMVUzfpt",
+      "name": "Saboteur",
+      "level": 2,
+      "strikeNames": [
+        "Sap",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "Snare Crafting",
+        "Perception +10 to Find Traps",
+        "Reflex +11 and AC 19 vs. Traps",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:f6NqtcB94r3S7LCn",
+      "name": "Coven Aspirant",
+      "level": 2,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Shared Confidence",
+        "Forge Pact"
+      ],
+      "spellNames": [
+        "Daze",
+        "Fear",
+        "Figment",
+        "Grim Tendrils",
+        "Ill Omen",
+        "Light",
+        "Needle of Vengeance",
+        "Prestidigitation",
+        "Shroud of Night",
+        "Void Warp"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Occult Prepared Spells (DC 18, attack 10).",
+        "Manual spellcasting: Witch Hex Spells (DC 18, attack 10).",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dart",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:mbuHsZrLEieLEES0",
+      "name": "Prophet",
+      "level": 2,
+      "strikeNames": [
+        "Flail",
+        "Fist"
+      ],
+      "abilityNames": [],
+      "spellNames": [
+        "Bless",
+        "Daze",
+        "Detect Magic",
+        "Enfeeble",
+        "Guidance",
+        "Heal",
+        "Know the Way",
+        "Light",
+        "Read Aura",
+        "Read Fate",
+        "Sanctuary"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Spontaneous Spells (DC 18, attack 10).",
+        "Manual spellcasting: Cleric Domain Spells (DC 18, attack 10).",
+        "Unsupported strike: Rock"
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:srsib4P14wAYv4pS",
+      "name": "Street Musician",
+      "level": 2,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Distracting Drone",
+        "Sneak Attack"
+      ],
+      "spellNames": [
+        "Charm",
+        "Daze",
+        "Figment",
+        "Force Barrage",
+        "Light",
+        "Summon Instrument",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 18, attack 10).",
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:XrXTfNGxEWLE9Qqb",
+      "name": "Bosun",
+      "level": 3,
+      "strikeNames": [
+        "Fist",
+        "Naval Pike",
+        "Dagger"
+      ],
+      "abilityNames": [
+        "Bosun's Command",
+        "Pike and Strike"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Naval Pike",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:4okKASZDvBWTSu1U",
+      "name": "Jailer",
+      "level": 3,
+      "strikeNames": [
+        "Club",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "+1 Bonus on Perception to Find Concealed Objects",
+        "Reactive Strike",
+        "Efficient Capture",
+        "Intimidating Strike",
+        "Subdue Prisoners"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Club",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:O0n4NLOuY3ZkEKbF",
+      "name": "Hobgoblin Spellbreaker",
+      "level": 3,
+      "strikeNames": [
+        "Breaching Pike",
+        "Shortsword",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Arcane Magic Sense",
+        "Shatter Spell",
+        "Spellbreaking Reactive Strike"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:13mJkhzJX1jt5aPF",
+      "name": "Martial Student",
+      "level": 3,
+      "strikeNames": [
+        "Fist"
+      ],
+      "abilityNames": [
+        "Fancy Footwork",
+        "Flurry of Blows",
+        "Powerful Fists"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:thDJ5N0wUvI1JOa6",
+      "name": "Watch Officer",
+      "level": 3,
+      "strikeNames": [
+        "Warhammer",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "+1 to Sense Motive",
+        "Air of Authority",
+        "Bravery",
+        "Reactive Strike",
+        "Shield Block",
+        "Sudden Charge"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:BfuYoV5mQVc0DrzO",
+      "name": "Leaping Thief",
+      "level": 3,
+      "strikeNames": [
+        "Claw Blade",
+        "Claw"
+      ],
+      "abilityNames": [
+        "Coiled Leap",
+        "Sneak Attack",
+        "Stealthy Pad",
+        "Unexpected Angle"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:tGndoQjOV5Mj5Foh",
+      "name": "Musketeer",
+      "level": 3,
+      "strikeNames": [
+        "Rapier",
+        "Fist",
+        "Flintlock Musket"
+      ],
+      "abilityNames": [
+        "Musketeer's Advance",
+        "One for All",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:Z5MNKwVxTNilWRT4",
+      "name": "Diver",
+      "level": 3,
+      "strikeNames": [
+        "Trident",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Adjusted Eyes",
+        "Diving Specialist",
+        "Skilled Diver",
+        "Strong Lungs",
+        "Underwater Fighter",
+        "Underwater Awareness",
+        "Dive"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Unsupported strike: Trident",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:CFBDZzfWCANLJcpF",
+      "name": "Tracker",
+      "level": 3,
+      "strikeNames": [
+        "Dagger",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Expert Subsistence",
+        "Master Tracker",
+        "On the Hunt"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:D3SJlR6iZYMgL2s8",
+      "name": "Artillerist",
+      "level": 3,
+      "strikeNames": [
+        "Fist",
+        "Light Hammer",
+        "Dueling Pistol"
+      ],
+      "abilityNames": [
+        "Siege Acumen",
+        "Siege Shield",
+        "Siege Weapons Expert",
+        "Bombard"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Light Hammer",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:BqRb7ESpqPEQ4rVr",
+      "name": "Toymaker",
+      "level": 3,
+      "strikeNames": [
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "Punchout Bolts",
+        "Scatter Blocks",
+        "Wind-Up Soldier"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Hand Crossbow.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:qtD7Xa8Mgl0Y63os",
+      "name": "Chronicler",
+      "level": 3,
+      "strikeNames": [
+        "Staff",
+        "Dagger",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Live to Tell the Tale",
+        "Scroll Mastery"
+      ],
+      "spellNames": [
+        "Entangling Flora",
+        "Floating Flame",
+        "Fleet Step",
+        "Frostbite",
+        "Know the Way",
+        "Light",
+        "Sigil",
+        "Tailwind",
+        "Tangle Vine",
+        "Vanishing Tracks"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 20, attack 12).",
+        "Review additional damage/effects on Staff.",
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:x7Mnb3F4r6JvXD9C",
+      "name": "Mage for Hire",
+      "level": 3,
+      "strikeNames": [
+        "Staff"
+      ],
+      "abilityNames": [],
+      "spellNames": [
+        "Floating Flame",
+        "Knock",
+        "See the Unseen",
+        "Daze",
+        "Detect Magic",
+        "Electric Arc",
+        "Force Barrage",
+        "Grease",
+        "Light",
+        "Message",
+        "Mystic Armor",
+        "Shield",
+        "Sure Strike",
+        "Telekinetic Hand"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Arcane Prepared Spells (DC 20, attack 12).",
+        "Review additional damage/effects on Staff."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:gJDjwGcTryITVTTo",
+      "name": "Sibyl",
+      "level": 3,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Induce Awe",
+        "Foresight",
+        "Divine Frenzy"
+      ],
+      "spellNames": [
+        "Augury",
+        "Darkness",
+        "Sudden Blight",
+        "Brain Drain",
+        "Command",
+        "Concordant Choir",
+        "Detect Magic",
+        "Divine Lance",
+        "Fear",
+        "Guidance",
+        "Haunting Hymn",
+        "Know the Way",
+        "Mindlink"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Spontaneous Spells (DC 19, attack 11).",
+        "Manual spellcasting: Oracle Focus Spells (DC 19, attack 11).",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Fist.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:55t4OPNXDx6fAeZd",
+      "name": "Troubadour",
+      "level": 3,
+      "strikeNames": [
+        "Rapier",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Bardic Lore"
+      ],
+      "spellNames": [
+        "Calm",
+        "Embed Message",
+        "Charm",
+        "Counter Performance",
+        "Courageous Anthem",
+        "Daze",
+        "Figment",
+        "Illusory Disguise",
+        "Lingering Composition",
+        "Message",
+        "Prestidigitation",
+        "Read Aura",
+        "Soothe",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 20, attack 12).",
+        "Manual spellcasting: Bard Composition Spells (DC 20, attack 12).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:BcJ36KvuUysWW3BD",
+      "name": "Charlatan",
+      "level": 3,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Whip"
+      ],
+      "abilityNames": [
+        "Versatile Performance",
+        "Sneak Attack"
+      ],
+      "spellNames": [
+        "Invisibility",
+        "Charm",
+        "Counter Performance",
+        "Courageous Anthem",
+        "Daze",
+        "Disguise Magic",
+        "Figment",
+        "Illusory Disguise",
+        "Message",
+        "Prestidigitation",
+        "Telekinetic Hand",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 20, attack 12).",
+        "Manual spellcasting: Bard Composition Spells (DC 19, attack 11).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:uCZmZ9wCwvLA57cp",
+      "name": "Propagandist",
+      "level": 3,
+      "strikeNames": [
+        "Dagger",
+        "Shortsword",
+        "Fist"
+      ],
+      "abilityNames": [
+        "+2 to Sense Motive",
+        "Nuanced Spin",
+        "No Hard Feelings"
+      ],
+      "spellNames": [
+        "Blistering Invective",
+        "Paranoia",
+        "Rallying Anthem",
+        "Bullhorn",
+        "Concordant Choir",
+        "Courageous Anthem",
+        "Detect Magic",
+        "Fear",
+        "Haunting Hymn",
+        "Hymn of Healing",
+        "Lingering Composition",
+        "Message",
+        "Sanctuary",
+        "Summon Instrument"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 21, attack 13).",
+        "Manual spellcasting: Bard Composition Spells (DC 21, attack 13).",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Shortsword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:7qpH6PeW97Bjrxox",
+      "name": "Tonic Merchant",
+      "level": 3,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Healing Bomb"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Acid Flask (Moderate)",
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:94fOoBeUT8PgTywH",
+      "name": "Palace Guard",
+      "level": 4,
+      "strikeNames": [
+        "Halberd",
+        "Fist"
+      ],
+      "abilityNames": [
+        "+2 to Perception to Initiative",
+        "Guard's Parry",
+        "Reactive Strike",
+        "Crowd Control"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:dNATu2RQLFYY3hYn",
+      "name": "Bounty Hunter",
+      "level": 4,
+      "strikeNames": [
+        "Falchion",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Hunt Prey",
+        "Posse's Edge",
+        "Precision Edge",
+        "Running Reload"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:3Hv0EXBkCOcSOTfp",
+      "name": "Tidewater Guard",
+      "level": 4,
+      "strikeNames": [
+        "Trident",
+        "Claw"
+      ],
+      "abilityNames": [
+        "Deep Breath",
+        "Tethered Tridents",
+        "Reactive Strike",
+        "Reel In",
+        "Terrain Advantage"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Unsupported strike: Trident",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:sSa18Ra6zGc4Mp71",
+      "name": "Burglar",
+      "level": 4,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "+1 Bonus on Perception to Find Traps",
+        "+1 Circumstance to All Saves vs. Traps",
+        "+1 AC vs. Traps",
+        "Deny Advantage",
+        "Nimble Dodge",
+        "Mobility",
+        "Sneak Attack",
+        "Surprise Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:fBd8Cfe7fRtF8HoJ",
+      "name": "Mastermind",
+      "level": 4,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "+7 to Sense Motive",
+        "Manipulation Specialist",
+        "Versatile Performance",
+        "Scoundrel's Feint",
+        "Sneak Attack"
+      ],
+      "spellNames": [
+        "Blur",
+        "Invisibility",
+        "Paranoia",
+        "Charm",
+        "Charm",
+        "Courageous Anthem",
+        "Daze",
+        "Detect Magic",
+        "Illusory Disguise",
+        "Illusory Object",
+        "Message",
+        "Prestidigitation",
+        "Sigil",
+        "Uplifting Overture"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 22, attack 14).",
+        "Manual spellcasting: Bard Composition Spells (DC 22, attack 14).",
+        "Review additional damage/effects on Shortsword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:l5QgLQKKxM2pqcSl",
+      "name": "Jinx Eater",
+      "level": 4,
+      "strikeNames": [
+        "Tengu Gale Blade",
+        "Beak"
+      ],
+      "abilityNames": [
+        "Eat Fortune",
+        "Jinxed Call",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:ndCqM6yNTg2QPZwK",
+      "name": "Guide",
+      "level": 4,
+      "strikeNames": [
+        "Greataxe",
+        "Fist",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "Guide's Warning",
+        "Guiding Words"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:ICvWcraGWylA1k9d",
+      "name": "Demolitionist",
+      "level": 4,
+      "strikeNames": [
+        "Light Mace",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Explosive Demise",
+        "Replenish Explosives",
+        "Plant Mine",
+        "Toss Dynamite",
+        "Wall Charge"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:Vi0Ydmt5JGqjWhpA",
+      "name": "Goblin Scavenger",
+      "level": 4,
+      "strikeNames": [
+        "Dogslicer",
+        "Jaws",
+        "Big Boom Gun"
+      ],
+      "abilityNames": [
+        "Big Boom Gun",
+        "Finders Keepers",
+        "Fireworks Barrage",
+        "One Person's Junk"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:7A0foSLz3KU3G4jL",
+      "name": "Exuberant Apprentice",
+      "level": 4,
+      "strikeNames": [
+        "Textbook",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Overambitious Spell"
+      ],
+      "spellNames": [
+        "Acid Grip",
+        "Darkvision",
+        "Revealing Light",
+        "Detect Magic",
+        "Force Barrage",
+        "Frostbite",
+        "Grease",
+        "Gust of Wind",
+        "Phantasmal Minion",
+        "Prestidigitation",
+        "Read Aura",
+        "Telekinetic Hand"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Arcane Prepared Spells (DC 21, attack 13).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:mYbZJQPzpXx9DfIq",
+      "name": "Kobold Earth Diver",
+      "level": 4,
+      "strikeNames": [
+        "Pick",
+        "Claw",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Sinkhole",
+        "Pick Smash"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:1jMXYVdmSPvnFfxS",
+      "name": "Standard Bearer",
+      "level": 4,
+      "strikeNames": [
+        "Ranseur",
+        "Shortsword",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Inspiring Aura",
+        "Signal the Advance!",
+        "Stay in the Fight!"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Shortsword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:mkyMSRTbDV4lho2o",
+      "name": "Pack Leader",
+      "level": 4,
+      "strikeNames": [
+        "Sickle",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Animal Empathy",
+        "Stay Strong!",
+        "Timely Trick"
+      ],
+      "spellNames": [
+        "Animal Messenger",
+        "Enlarge",
+        "Gentle Landing",
+        "Gouging Claw",
+        "Guidance",
+        "Heal",
+        "Heal Animal",
+        "Ignition",
+        "Pet Cache",
+        "Stabilize",
+        "Summon Animal",
+        "Tangle Vine"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 20, attack 12).",
+        "Manual spellcasting: Druid Order Spells (DC 20, attack 0).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:eF87AWFclYpu1cgD",
+      "name": "Beast Tamer",
+      "level": 4,
+      "strikeNames": [
+        "Whip",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Wild Empathy",
+        "Animal Trick"
+      ],
+      "spellNames": [
+        "Animal Form",
+        "Animal Messenger",
+        "Speak with Animals",
+        "Grease",
+        "Guidance",
+        "Heal Animal",
+        "Ignition",
+        "Jump",
+        "Light",
+        "Runic Body",
+        "Stabilize",
+        "Tangle Vine"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 22, attack 13).",
+        "Manual spellcasting: Druid Order Spells (DC 22, attack 13).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:0iyGP5rLXE6NxdRr",
+      "name": "Zealot of Asmodeus",
+      "level": 4,
+      "strikeNames": [
+        "Mace",
+        "Fist",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "Shield Block",
+        "Swear Vengeance",
+        "Channel Smite",
+        "Deadly Simplicity"
+      ],
+      "spellNames": [
+        "Cleanse Affliction",
+        "See the Unseen",
+        "Share Life",
+        "Command",
+        "Detect Magic",
+        "Divine Lance",
+        "Forbidding Ward",
+        "Harm",
+        "Read Aura",
+        "Runic Weapon",
+        "Sigil",
+        "Spirit Link"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Divine Prepared Spells (DC 19, attack 11).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:EiRyw8CAoZoEZVbt",
+      "name": "Tournament Combatant",
+      "level": 5,
+      "strikeNames": [
+        "Fist",
+        "Nunchaku"
+      ],
+      "abilityNames": [
+        "Work the Crowd",
+        "Flying Attack",
+        "Powerful Fists",
+        "Somersault Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Shuriken",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:62L0yQBRKjnsDmzH",
+      "name": "Demonbane Warrior",
+      "level": 5,
+      "strikeNames": [
+        "Cold Iron Elven Branched Spear",
+        "Fist",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "Sin Sense",
+        "Demonbane",
+        "Imbue Righteousness"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:CCxgC3FIPsEZqZEo",
+      "name": "Unsanctioned Sheriff",
+      "level": 5,
+      "strikeNames": [
+        "Sap",
+        "Fist",
+        "Dueling Pistol"
+      ],
+      "abilityNames": [
+        "Greased Palms",
+        "+2 to Sense Motive",
+        "Reactive Strike",
+        "Lay Down the Law"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:HBcKkBXyGaWXZxSs",
+      "name": "Fence",
+      "level": 5,
+      "strikeNames": [
+        "Dagger",
+        "Shortsword",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Fence's Eye",
+        "Fence's Feint",
+        "Quick Rummage",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:Yl6pxCXAoFECt89L",
+      "name": "Tomb Raider",
+      "level": 5,
+      "strikeNames": [
+        "Kukri",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "Hazard Spotter",
+        "Trick Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:lX6pkCTREEzPzmuY",
+      "name": "Mountaineer",
+      "level": 5,
+      "strikeNames": [
+        "Pick",
+        "Hatchet",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Chasm Crossing",
+        "Experienced Steps",
+        "Lost My Footing",
+        "Professional Climber",
+        "Team Awareness",
+        "Tuck and Roll",
+        "Arctic Passage",
+        "Quick Draw"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Hatchet",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:liMzj39g48s8ZtIf",
+      "name": "Sniper",
+      "level": 5,
+      "strikeNames": [
+        "Dagger",
+        "Fist",
+        "Arquebus"
+      ],
+      "abilityNames": [
+        "Silencer",
+        "Concussive Shot",
+        "Full Bore",
+        "Sniper's Edge",
+        "Surprise Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:iJSCvkA3XQgO8GjG",
+      "name": "Subaquatic Marauder",
+      "level": 5,
+      "strikeNames": [
+        "Gauntlet"
+      ],
+      "abilityNames": [
+        "Sealed Diving Suit",
+        "Depth Charge",
+        "Retract"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Unsupported strike: Javelin",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:t3z2RrO7pirntByc",
+      "name": "Razzle Dazzler",
+      "level": 5,
+      "strikeNames": [
+        "Dagger",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "Daunting Charisma",
+        "Dazzling Duplicate"
+      ],
+      "spellNames": [
+        "Enthrall",
+        "Hypnotize",
+        "Illusory Creature",
+        "Laughing Fit",
+        "Revealing Light",
+        "Dizzying Colors",
+        "Figment",
+        "Illusory Disguise",
+        "Illusory Disguise",
+        "Illusory Object",
+        "Illusory Object",
+        "Light",
+        "Prestidigitation",
+        "Telekinetic Hand",
+        "Telekinetic Projectile",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Arcane Spontaneous Spells (DC 22, attack 15).",
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:SK7BA4K7ALWtfNBe",
+      "name": "Watchmage",
+      "level": 5,
+      "strikeNames": [
+        "Fist",
+        "Shortbow"
+      ],
+      "abilityNames": [
+        "Arcane Watch",
+        "Counter Escape",
+        "Eldritch Arms",
+        "Spellbound Strike"
+      ],
+      "spellNames": [
+        "Haste",
+        "Slow",
+        "Dispel Magic",
+        "See the Unseen",
+        "Command",
+        "Detect Magic",
+        "Force Barrage",
+        "Frostbite",
+        "Ignition",
+        "Read Aura",
+        "Sure Strike",
+        "Tangle Vine"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Arcane Prepared Spells (DC 20, attack 12).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:hZ2ch39MaaKFKgtJ",
+      "name": "Avuncular Professor",
+      "level": 5,
+      "strikeNames": [
+        "Sword Cane",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Academic Politics Specialist",
+        "Duelist of Wits"
+      ],
+      "spellNames": [
+        "Enthrall",
+        "Hypnotize",
+        "Calm",
+        "Laughing Fit",
+        "Translate",
+        "Command",
+        "Detect Magic",
+        "Fear",
+        "Figment",
+        "Light",
+        "Prestidigitation",
+        "Sigil",
+        "Uplifting Overture",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 22, attack 14).",
+        "Manual spellcasting: Bard Composition Spells (DC 22, attack 14).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:txVORfqTxVCMD75C",
+      "name": "Plague Doctor",
+      "level": 5,
+      "strikeNames": [
+        "Staff",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "+2 Circumstance Bonus on Saves vs. Disease",
+        "Healing Hands",
+        "Improved Communal Healing"
+      ],
+      "spellNames": [
+        "Cleanse Affliction",
+        "Clear Mind",
+        "Peaceful Rest",
+        "Cleanse Cuisine",
+        "Detect Poison",
+        "Guidance",
+        "Heal",
+        "Healer's Blessing",
+        "Light",
+        "Message",
+        "Sigil",
+        "Stabilize"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Divine Prepared Spells (DC 23, attack 15).",
+        "Manual spellcasting: Cleric Domain Spells (DC 23, attack 15).",
+        "Review additional damage/effects on Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:msItO7UjfQfWe9nZ",
+      "name": "Dromaar Lorekeeper",
+      "level": 5,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Spotlight Ready",
+        "Final Tale"
+      ],
+      "spellNames": [
+        "Enthrall",
+        "Heroism",
+        "Laughing Fit",
+        "Noise Blast",
+        "Translate",
+        "Bless",
+        "Daze",
+        "Figment",
+        "Message",
+        "Phantasmal Minion",
+        "Summon Instrument",
+        "Telekinetic Projectile",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 22, attack 14).",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Fist.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:wuniRDzgL6STnyPa",
+      "name": "Spirit Priest",
+      "level": 5,
+      "strikeNames": [
+        "Clan Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Spirit's Interference",
+        "Spiritual Edge"
+      ],
+      "spellNames": [
+        "Safe Passage",
+        "Augury",
+        "Noise Blast",
+        "Noise Blast",
+        "See the Unseen",
+        "Spiritual Armament",
+        "Bless",
+        "Detect Magic",
+        "Divine Lance",
+        "Fear",
+        "Guidance",
+        "Heal",
+        "Infuse Vitality",
+        "Shield",
+        "Spirit Link",
+        "Stabilize"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Spontaneous Spells (DC 22, attack 14).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:WzBMIigC3lfvZyhJ",
+      "name": "Legbreaker",
+      "level": 6,
+      "strikeNames": [
+        "Maul",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Reactive Strike",
+        "Break Legs!",
+        "Rushing Strike",
+        "Stampeding Shove"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:3qDYEHtyAobpCg5r",
+      "name": "Monster Hunter",
+      "level": 6,
+      "strikeNames": [
+        "Greataxe",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Favored Game",
+        "Reactive Strike",
+        "Hunter's Onslaught",
+        "Primal Fear",
+        "Sudden Charge"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Greataxe.",
+        "Review additional damage/effects on Composite Longbow.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:YBNskadw9c8n1E21",
+      "name": "Tengu Bladesmith",
+      "level": 6,
+      "strikeNames": [
+        "Cold Iron Wakizashi",
+        "Katana",
+        "Beak"
+      ],
+      "abilityNames": [
+        "Reactive Strike",
+        "Feinting Failure",
+        "Swirling Blade"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Katana.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:e4f7h4XJ6Hmm8jZl",
+      "name": "Veteran Noble",
+      "level": 6,
+      "strikeNames": [
+        "Longsword",
+        "Dagger",
+        "Gauntlet"
+      ],
+      "abilityNames": [
+        "Battle Scarred",
+        "Noble Pride",
+        "Tactical Command"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:UTDcZPzjM6D26MZK",
+      "name": "Ocean Nomad",
+      "level": 6,
+      "strikeNames": [
+        "Trident",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Master Sailor",
+        "Practiced Swimmer",
+        "Strong Lungs",
+        "Tidal Pressure",
+        "Stab and Twist"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Unsupported strike: Trident",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:vEdg4AXGWfet1Cgy",
+      "name": "Captain Of The Guard",
+      "level": 6,
+      "strikeNames": [
+        "Longsword",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Aura of Command",
+        "Bravery",
+        "Reactive Strike",
+        "Shield Block",
+        "Shield Warden",
+        "Shielded Advance"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:UcyRCjAUf7mijca0",
+      "name": "Warden",
+      "level": 6,
+      "strikeNames": [
+        "Bastard Sword",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Warding Strike",
+        "Warden's Protection"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Bastard Sword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:bMKM6SKTBN8M4I8K",
+      "name": "Ship Captain",
+      "level": 6,
+      "strikeNames": [
+        "Rapier",
+        "Main-Gauche",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "Bravery",
+        "Dual Disarm",
+        "No Quarter!"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:PXukrrvpLA40chXN",
+      "name": "Spy",
+      "level": 6,
+      "strikeNames": [
+        "Rapier",
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Noble's Ally",
+        "Hidden Blade",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:GPRL88DEmTVn0jkY",
+      "name": "Halfling Smuggler",
+      "level": 6,
+      "strikeNames": [
+        "Filcher's Fork",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Grease Some Palms",
+        "Keen Eyes",
+        "Distracting Escape",
+        "Hidden Pockets",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Filcher's Fork",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:SHQHNG2o1T172Qm4",
+      "name": "Rocketeer",
+      "level": 6,
+      "strikeNames": [
+        "Heavy Wrench",
+        "Fist",
+        "Slide Pistol"
+      ],
+      "abilityNames": [
+        "Fuel Tank Vulnerability",
+        "Explosive Liftoff",
+        "Mid-air Collision",
+        "Rocketing Strafe"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:RQTIsAmhiMkfcgsb",
+      "name": "Gamekeeper",
+      "level": 6,
+      "strikeNames": [
+        "Fist",
+        "Club",
+        "Arbalest"
+      ],
+      "abilityNames": [
+        "Keeper's Revenge",
+        "Move It!",
+        "Sic 'Em!",
+        "Leader of the Pack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:jx5KZC2tbgJIJnOq",
+      "name": "Gadgeteer",
+      "level": 6,
+      "strikeNames": [
+        "Fist",
+        "Heavy Wrench",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Gadget Specialist",
+        "Create Gadget"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:zqesJ7AlPM39Qqcw",
+      "name": "Reckless Scientist",
+      "level": 6,
+      "strikeNames": [
+        "Sickle",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Unstable Collection",
+        "+1 Status to All Saves vs. Poison",
+        "Unstable Explosion",
+        "Quick Grenadier",
+        "Reckless Alchemy"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Unsupported strike: Alchemical Grenade",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:mD4gjp3Yus8TXGUs",
+      "name": "Mountain Guardian",
+      "level": 6,
+      "strikeNames": [
+        "Elemental Blast",
+        "Fist",
+        "Elemental Blast"
+      ],
+      "abilityNames": [
+        "+2 to Reflex vs. Damaging Effects",
+        "Kinetic Aura",
+        "Weight of Stone",
+        "Base Kinesis",
+        "Channel Elements",
+        "Empowered Blast",
+        "Tremor"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:dgKQirSInfVaPMYq",
+      "name": "Gourd Leshy Witch",
+      "level": 6,
+      "strikeNames": [
+        "Broom",
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Verdant Burst",
+        "Change Shape",
+        "Short Flight",
+        "Sweeping Spell"
+      ],
+      "spellNames": [
+        "Slow",
+        "Speak with Plants (Gourds Only) (Constant)",
+        "Vampiric Feast",
+        "Paranoia",
+        "Daze",
+        "Detect Magic",
+        "Fear",
+        "Figment",
+        "Force Barrage",
+        "Grim Tendrils",
+        "Ill Omen",
+        "Shield",
+        "Void Warp",
+        "Wilding Word"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Prepared Spells (DC 24, attack 16).",
+        "Manual spellcasting: Primal Innate Spells (DC 24, attack 0).",
+        "Manual spellcasting: Witch Hex Spells (DC 24, attack 0).",
+        "Review additional damage/effects on Broom.",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Fist.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:AMkz31YZPeFVdOVR",
+      "name": "Bone Mother",
+      "level": 6,
+      "strikeNames": [
+        "Dagger",
+        "Jaws"
+      ],
+      "abilityNames": [
+        "Rattling Bones",
+        "Swarming"
+      ],
+      "spellNames": [
+        "Enthrall",
+        "Haste",
+        "Paralyze",
+        "Ring of Truth",
+        "Augury",
+        "Cleanse Affliction",
+        "Dispel Magic",
+        "Translate",
+        "Bless",
+        "Command",
+        "Daze",
+        "Detect Magic",
+        "Guidance",
+        "Light",
+        "Mindlink",
+        "Sanctuary",
+        "Telekinetic Projectile"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 24, attack 16).",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Jaws.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:DYqFgKrgZBf07NZS",
+      "name": "Priest of Sarenrae",
+      "level": 6,
+      "strikeNames": [
+        "Scimitar",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Healing Hands",
+        "Steady Spellcasting"
+      ],
+      "spellNames": [
+        "Fireball",
+        "Holy Light",
+        "Consecrate",
+        "Resist Energy",
+        "Revealing Light",
+        "Spiritual Armament",
+        "Breathe Fire",
+        "Dazzling Flash",
+        "Detect Magic",
+        "Divine Lance",
+        "Heal",
+        "Infuse Vitality",
+        "Light",
+        "Read Aura",
+        "Spirit Link",
+        "Vitality Lash"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Prepared Spells (DC 24, attack 16).",
+        "Manual spellcasting: Cleric Domain Spells (DC 24, attack 16).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:V2wfIJdGvD4mQ1pU",
+      "name": "Gnome Conservationist",
+      "level": 6,
+      "strikeNames": [
+        "Trowel",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Animal Elocutionist",
+        "Wild Leadership"
+      ],
+      "spellNames": [
+        "Mad Monkeys",
+        "Safe Passage",
+        "Animal Messenger",
+        "Darkvision",
+        "Entangling Flora",
+        "Oaken Resilience",
+        "Charm",
+        "Detect Magic",
+        "Gentle Landing",
+        "Gouging Claw",
+        "Grease",
+        "Know the Way",
+        "Light",
+        "Runic Body",
+        "Spider Sting",
+        "Tangle Vine"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 24, attack 17).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:1GVm2vOnSKHTIvGA",
+      "name": "Puppeteer",
+      "level": 6,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Puppets",
+        "Manipulate Puppets"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:fSwCwS75z9FeUazU",
+      "name": "Knight",
+      "level": 7,
+      "strikeNames": [
+        "Bastard Sword",
+        "Spear",
+        "Gauntlet"
+      ],
+      "abilityNames": [
+        "Knight's Courage",
+        "Reactive Strike",
+        "Shield Block",
+        "Intimidating Strike",
+        "Rearming Advance",
+        "Warding Shift"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Review additional damage/effects on Bastard Sword.",
+        "Unsupported strike: Spear",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:2hBS767YPGZwXeiP",
+      "name": "Mixed Martial Artist",
+      "level": 7,
+      "strikeNames": [
+        "Fist"
+      ],
+      "abilityNames": [
+        "Powerful Fists",
+        "Stance Shift",
+        "Takedown Fluidity"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:w7mf2yC3rE3CjGD5",
+      "name": "Kholo Outrider",
+      "level": 7,
+      "strikeNames": [
+        "Hatchet",
+        "Jaws",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "Bloody Flurry",
+        "Reactive Strike",
+        "Rugged Travel",
+        "Solo Hunter"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Hatchet",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:RSwVjNvidoFL7SaJ",
+      "name": "Champion of Shelyn",
+      "level": 7,
+      "strikeNames": [
+        "Glaive",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Champion's Aura",
+        "Champion's Courage",
+        "Liberating Step",
+        "Blessed Weapon",
+        "Smite"
+      ],
+      "spellNames": [
+        "Lay on Hands",
+        "Protector's Sacrifice"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Champion Devotion Spells (DC 22, attack 14).",
+        "Review additional damage/effects on Glaive.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:AdZ4EklEmpHViycl",
+      "name": "Gang Leader",
+      "level": 7,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Sling"
+      ],
+      "abilityNames": [
+        "Deny Advantage",
+        "Evasive Reflexes",
+        "Nimble Dodge",
+        "Surprise Attacker",
+        "Brutal Rally",
+        "Gang Up",
+        "Quick Draw",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Shortsword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:XqIKuHK4R6yFOKbs",
+      "name": "Hunter",
+      "level": 7,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Dagger",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Expert Subsistence",
+        "Forest Walker",
+        "On the Hunt"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:ow76NqtsZUhZMf9f",
+      "name": "Gunwitch",
+      "level": 7,
+      "strikeNames": [
+        "Musket Staff",
+        "Fist",
+        "Musket Staff"
+      ],
+      "abilityNames": [
+        "Firearm Familiar",
+        "Acrobatic Dodge",
+        "Betwitched Shot",
+        "Bullet Storm",
+        "Hex Bullet",
+        "Recall Firearm"
+      ],
+      "spellNames": [
+        "Confusion",
+        "Flicker",
+        "Haste",
+        "Paralyze",
+        "Slow",
+        "Invisibility",
+        "Telekinetic Maneuver",
+        "Daze",
+        "Detect Magic",
+        "Enfeeble",
+        "Light",
+        "Needle of Vengeance",
+        "Nudge Fate",
+        "Phantom Pain",
+        "Read Aura",
+        "Sure Strike",
+        "Telekinetic Projectile"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Prepared Spells (DC 25, attack 17).",
+        "Manual spellcasting: Witch Hex Spells (DC 25, attack 17).",
+        "Review additional damage/effects on Musket Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:FTqAUF89sIKC0qPm",
+      "name": "Dedicated Druid",
+      "level": 7,
+      "strikeNames": [
+        "Spear",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Plant Empathy",
+        "Shield Block",
+        "Nature's Patient Healing"
+      ],
+      "spellNames": [
+        "Fly",
+        "Earthbind",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Thorns",
+        "Entangling Flora",
+        "Mist",
+        "One with Plants",
+        "Air Bubble",
+        "Cornucopia",
+        "Electric Arc",
+        "Gentle Landing",
+        "Gust of Wind",
+        "Ignition",
+        "Know the Way",
+        "Tangle Vine",
+        "Vitality Lash"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 25, attack 17).",
+        "Manual spellcasting: Druid Order Spells (DC 25, attack 0).",
+        "Unsupported strike: Spear",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:MxcprNbX7hcpAU8p",
+      "name": "Departmental Chair",
+      "level": 7,
+      "strikeNames": [
+        "Staff",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Veteran Researcher",
+        "Paper Pusher"
+      ],
+      "spellNames": [
+        "Mountain Resilience",
+        "Wall of Fire",
+        "Fireball",
+        "Haste",
+        "Lightning Bolt",
+        "Detect Magic",
+        "Ignition",
+        "Prestidigitation",
+        "Telekinetic Hand"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Arcane Prepared Spells (DC 25, attack 17).",
+        "Review additional damage/effects on Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:fh7fcZjLGqih2m9J",
+      "name": "Therapeutic Healer",
+      "level": 7,
+      "strikeNames": [
+        "Staff",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Doctor's Hand",
+        "Emotionally Invested",
+        "Therapeutic Care",
+        "+2 to Sense Motive"
+      ],
+      "spellNames": [
+        "Veil of Privacy",
+        "Cleanse Affliction",
+        "Clear Mind",
+        "Clear Mind",
+        "Status",
+        "Translate",
+        "Guidance",
+        "Hymn of Healing",
+        "Message",
+        "Prestidigitation",
+        "Protection",
+        "Sanctuary",
+        "Shield",
+        "Soothe",
+        "Soothe",
+        "Soothe",
+        "Soothe",
+        "Telekinetic Projectile"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 25, attack 17).",
+        "Manual spellcasting: Bard Composition Spells (DC 25, attack 17).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:9EzCOBw3rMsyfr5Q",
+      "name": "Halfling Yarnspinner",
+      "level": 7,
+      "strikeNames": [
+        "Shortsword",
+        "Fist",
+        "Halfling Sling Staff"
+      ],
+      "abilityNames": [
+        "Keen Eyes",
+        "Tale Specialist",
+        "Guidance Through Tales",
+        "Mesmerizing Tale",
+        "Resonant Weapons"
+      ],
+      "spellNames": [
+        "Confusion",
+        "Honeyed Words",
+        "Translocate",
+        "Haste",
+        "Heroism",
+        "Ring of Truth",
+        "Invisibility",
+        "Laughing Fit",
+        "Revealing Light",
+        "Daze",
+        "Detect Magic",
+        "Figment",
+        "Illusory Disguise",
+        "Illusory Object",
+        "Light",
+        "Mindlink",
+        "Read Aura",
+        "Soothe",
+        "Soothe",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 26, attack 18).",
+        "Review additional damage/effects on Shortsword.",
+        "Review additional damage/effects on Halfling Sling Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:PoH1pKba7YEqgWVn",
+      "name": "Hobgoblin Vanguard",
+      "level": 8,
+      "strikeNames": [
+        "Maul",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Shock and Awe"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Maul.",
+        "Unsupported strike: Alchemical Grenade",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:T5WxYghxUxqHgyl4",
+      "name": "Dwarf General",
+      "level": 8,
+      "strikeNames": [
+        "Clan Dagger",
+        "Warhammer",
+        "Fist",
+        "Arbalest"
+      ],
+      "abilityNames": [
+        "Opening Orders",
+        "Dwarven Doughtiness",
+        "Reactive Strike",
+        "Shield Block",
+        "Advancing Orders",
+        "Hammer Critical Specialization",
+        "Sudden Charge"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:P8Rd7OxbsyH9GmNM",
+      "name": "Mage Killer",
+      "level": 8,
+      "strikeNames": [
+        "Dagger",
+        "Rapier",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Spell Dodge",
+        "Spell Interception",
+        "Magical Static",
+        "Shift Energy Runes",
+        "Sudden Charge"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Rapier.",
+        "Review additional damage/effects on Fist.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:bzRxQ0Z317yeCUE5",
+      "name": "Gendarme",
+      "level": 8,
+      "strikeNames": [
+        "Flail",
+        "Gauntlet",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Nerves of Steel",
+        "Reactive Strike",
+        "Shoot Down",
+        "Stop in the Name of the Law!"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Review additional damage/effects on Flail.",
+        "Review additional damage/effects on Gauntlet.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:g4SvRClK7ftg3kSD",
+      "name": "Drill Sergeant",
+      "level": 8,
+      "strikeNames": [
+        "Longsword",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Commanding Aura",
+        "You Don't Have My Permission to Die!",
+        "Chastising Enforcement",
+        "Keep Up With Me!"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Javelin",
+        "Review additional damage/effects on Longsword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:NKSglx8RnXfuhb3m",
+      "name": "Lucky Courser",
+      "level": 8,
+      "strikeNames": [
+        "Whip",
+        "Claw",
+        "Arbalest"
+      ],
+      "abilityNames": [
+        "Scent (Imprecise) 30 feet",
+        "Warning Ears",
+        "Guide to Fortune",
+        "Elusive Hunter",
+        "Feline Skirmish",
+        "Head Shot"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Arbalest.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:3edjm6pFh3JhZHah",
+      "name": "Dynamo",
+      "level": 8,
+      "strikeNames": [
+        "Modular Prosthesis",
+        "Dragon Mouth Pistol"
+      ],
+      "abilityNames": [
+        "Extend Arms",
+        "Extend Legs",
+        "Modular Prostheses"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:iexsv5iflfbqj8po",
+      "name": "Wealthy Vigilante",
+      "level": 8,
+      "strikeNames": [
+        "Longsword",
+        "Fist",
+        "Flintlock Musket"
+      ],
+      "abilityNames": [
+        "Custom Gear",
+        "Talisman Prepper",
+        "Quick Replace",
+        "Calculated Strike"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:fadWrz7SnifBx4yz",
+      "name": "Guildmaster",
+      "level": 8,
+      "strikeNames": [
+        "Light Hammer",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Craft Specialist",
+        "Call to Action",
+        "Sworn Duty"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Light Hammer",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:OF4s2rErk7xHgZU1",
+      "name": "Skin Shifter",
+      "level": 8,
+      "strikeNames": [
+        "Spiked Gauntlet",
+        "Longbow"
+      ],
+      "abilityNames": [
+        "Animal Empathy",
+        "Gift of the Wild Spirits"
+      ],
+      "spellNames": [
+        "Gouging Claw",
+        "Know the Way"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Primal Innate Spells (DC 26, attack 18).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:gIjhrY21iwTApvXT",
+      "name": "Woolly Wrangler",
+      "level": 8,
+      "strikeNames": [
+        "Greatclub",
+        "Whip",
+        "Fist"
+      ],
+      "abilityNames": [
+        "In Balance",
+        "Reactive Strike",
+        "Uneven Footing",
+        "Wrangling Whip"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:Dd7E7pMKxPhrXaa8",
+      "name": "Expedition Leader",
+      "level": 9,
+      "strikeNames": [
+        "Machete",
+        "Fist",
+        "Shortbow"
+      ],
+      "abilityNames": [
+        "Familiarity with the Land",
+        "Memories of Expeditions Past",
+        "On Guard",
+        "Reactive Strike",
+        "Quick Draw",
+        "Think Fast!"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:u1coIGvOeO8XZjKu",
+      "name": "Accuser Agent",
+      "level": 9,
+      "strikeNames": [
+        "Fist",
+        "Dagger",
+        "Sword Cane"
+      ],
+      "abilityNames": [
+        "+2 to Sense Motive",
+        "Insightful",
+        "Objection!",
+        "Debilitating Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:JfAyvn0mKWptD9xr",
+      "name": "Mirror Seer",
+      "level": 9,
+      "strikeNames": [
+        "Dagger",
+        "Staff",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Looking Glass Magic",
+        "Rightfully Mine",
+        "A Fairer Face",
+        "Hall of Mirrors"
+      ],
+      "spellNames": [
+        "Scrying",
+        "Illusory Scene",
+        "Shadow Blast",
+        "Clairvoyance",
+        "Detect Scrying",
+        "Peaceful Bubble",
+        "Clairaudience",
+        "Hypnotize",
+        "Locate",
+        "Invisibility",
+        "Revealing Light",
+        "Status",
+        "Alarm",
+        "Daze",
+        "Fear",
+        "Figment",
+        "Illusory Disguise (Self Only)",
+        "Item Facade",
+        "Prestidigitation",
+        "Telekinetic Projectile",
+        "Void Warp"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 29, attack 21).",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:XmWD4T7LcpvNkq6b",
+      "name": "Humanitarian Hermit",
+      "level": 9,
+      "strikeNames": [
+        "Staff",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Plant Empathy",
+        "Cleansing Earth",
+        "Primal Staff",
+        "Steady Spellcasting"
+      ],
+      "spellNames": [
+        "Mountain Resilience",
+        "Vital Beacon",
+        "Earthbind",
+        "Haste",
+        "Reincarnate",
+        "Safe Passage",
+        "Cleanse Affliction",
+        "Create Food",
+        "Environmental Endurance",
+        "Peaceful Rest",
+        "Cleanse Cuisine",
+        "Create Water",
+        "Electric Arc",
+        "Heal",
+        "Know the Way",
+        "Light",
+        "Stabilize",
+        "Vanishing Tracks",
+        "Vitality Lash"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 27, attack 19).",
+        "Review additional damage/effects on Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:deQ6Vg46CS6GTu7J",
+      "name": "High Priest of Pharasma",
+      "level": 9,
+      "strikeNames": [
+        "Dagger",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "Religious Specialist",
+        "Steward of the Faithful",
+        "Unshakable Faith",
+        "Healing Hands",
+        "Restorative Channel"
+      ],
+      "spellNames": [
+        "Breath of Life",
+        "Resurrect",
+        "Atone",
+        "Eradicate Undeath",
+        "Rest Eternal",
+        "Vision of Death",
+        "Vital Beacon",
+        "Ghostly Weapon",
+        "Heroism",
+        "Holy Light",
+        "Augury",
+        "Consecrate",
+        "Darkvision",
+        "Heartbond",
+        "Status",
+        "Command",
+        "Daze",
+        "Death's Call",
+        "Detect Magic",
+        "Fear",
+        "Heal",
+        "Message",
+        "Mindlink",
+        "Read Aura",
+        "Spirit Link",
+        "Vitality Lash"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Prepared Spells (DC 28, attack 20).",
+        "Manual spellcasting: Cleric Domain Spells (DC 28, attack 20).",
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Fist.",
+        "Review additional damage/effects on Hand Crossbow.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:8LPVBXx8oIdXiNYQ",
+      "name": "Traveling Priest of Desna",
+      "level": 9,
+      "strikeNames": [
+        "Starknife",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Path of the Faithful",
+        "Traveler's Lesson",
+        "Messenger's Amnesty",
+        "Blessing of Travel",
+        "Zealous Rush"
+      ],
+      "spellNames": [
+        "Sending",
+        "Translocate",
+        "Traveler's Transit",
+        "Unfettered Movement",
+        "Dream Message",
+        "Holy Light",
+        "Safe Passage",
+        "Create Food",
+        "Environmental Endurance",
+        "Silence",
+        "Spiritual Armament",
+        "Agile Feet",
+        "Alarm",
+        "Create Water",
+        "Detect Magic",
+        "Divine Lance",
+        "Heal",
+        "Know the Way",
+        "Light",
+        "Read Aura",
+        "Sleep",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Prepared Spells (DC 27, attack 19).",
+        "Manual spellcasting: Cleric Domain Spells (DC 27, attack 19).",
+        "Unsupported strike: Starknife",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:A4XWtiK4iStEDAUu",
+      "name": "Orc Veteran Master",
+      "level": 10,
+      "strikeNames": [
+        "Bo Staff",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Fly Through Battle",
+        "Reactive Pursuit",
+        "Reactive Strike",
+        "Reshape the Battle",
+        "Staff Swipe"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:KJ4faFTpKHVhAqFR",
+      "name": "Warmonger",
+      "level": 10,
+      "strikeNames": [
+        "Battle Axe",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "War Ready",
+        "Pain Training",
+        "Reactive Strike",
+        "Patch and Set",
+        "Power Through",
+        "Sight Prey",
+        "War Cry"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:oTKuWWYyWyfy599O",
+      "name": "Exiled Revolutionary",
+      "level": 10,
+      "strikeNames": [
+        "Longsword",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "+3 to Sense Motive",
+        "Former Courtier",
+        "Follow Me",
+        "It's... You!",
+        "Reactive Strike",
+        "Darting Feint",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Longsword.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:0cj7cQhgNnLxbUmR",
+      "name": "Mage Knight",
+      "level": 10,
+      "strikeNames": [
+        "Fist",
+        "Mace"
+      ],
+      "abilityNames": [
+        "Reflex +16 Against Damaging Effects",
+        "Shield Block",
+        "Bespell Strikes",
+        "Drain Bonded Item"
+      ],
+      "spellNames": [
+        "Impaling Spike",
+        "Toxic Cloud",
+        "Energy Absorption",
+        "Fly",
+        "Weapon Storm",
+        "Earthbind",
+        "Fireball",
+        "Vampiric Feast",
+        "Wall of Thorns",
+        "Invisibility",
+        "Mist",
+        "Detect Magic",
+        "Electric Arc",
+        "Enfeeble",
+        "Fleet Step",
+        "Force Barrage",
+        "Force Bolt",
+        "Frostbite",
+        "Light",
+        "Read Aura",
+        "Sure Strike",
+        "Telekinetic Hand",
+        "Telekinetic Projectile"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Arcane Prepared Spells (DC 28, attack 20).",
+        "Manual spellcasting: Wizard Focus Spells (DC 28, attack 20).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:xvZvI0oFFOTaBO6L",
+      "name": "Court Jester",
+      "level": 10,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Pointed Joke",
+        "No Peeking!",
+        "Poisoned Blade"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Dagger",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:ADbAoVOiHrRFYtkW",
+      "name": "God Caller",
+      "level": 10,
+      "strikeNames": [
+        "Fist",
+        "War Flail"
+      ],
+      "abilityNames": [
+        "Bonded Eidolon",
+        "Beseech the Spirits",
+        "Manifest Eidolon",
+        "Tandem Trick"
+      ],
+      "spellNames": [
+        "Howling Blizzard",
+        "Impaling Spike",
+        "Wall of Fire",
+        "Weapon Storm",
+        "Electric Arc",
+        "Gouging Claw",
+        "Guidance",
+        "Light",
+        "Tangle Vine"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Spontaneous Spells (DC 29, attack 21).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:VYO4XEO6mHw8bfS4",
+      "name": "High Roller",
+      "level": 11,
+      "strikeNames": [
+        "Rapier",
+        "Fist",
+        "Card"
+      ],
+      "abilityNames": [
+        "Gaming Arsenal",
+        "+4 to Sense Motive",
+        "Tip the Scales",
+        "Lucky Momentum",
+        "Royal Flush Flurry"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Card",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:1wk2fBlDuHLRYfJW",
+      "name": "Maestro",
+      "level": 11,
+      "strikeNames": [
+        "Rapier",
+        "Fist",
+        "Composite Shortbow"
+      ],
+      "abilityNames": [
+        "Bardic Lore",
+        "Performing Specialist",
+        "+1 circumstance bonus to saves vs. auditory, illusion, linguistic, sonic, or visual",
+        "Resolve",
+        "Resonating Weaponry"
+      ],
+      "spellNames": [
+        "Spirit Blast",
+        "Vibrant Pattern",
+        "Illusory Scene",
+        "Truespeech",
+        "Wave of Despair",
+        "Fly",
+        "Translocate",
+        "Dirge of Doom",
+        "Shatter",
+        "Counter Performance",
+        "Courageous Anthem",
+        "Figment",
+        "Light",
+        "Message",
+        "Summon Instrument",
+        "Telekinetic Projectile"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Occult Spontaneous Spells (DC 30, attack 22).",
+        "Manual spellcasting: Bard Composition Spells (DC 30, attack 22).",
+        "Review additional damage/effects on Rapier.",
+        "Review additional damage/effects on Composite Shortbow.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:6OtvMTyXhxUdZI44",
+      "name": "Spirit Binder",
+      "level": 11,
+      "strikeNames": [
+        "Ghost Claw"
+      ],
+      "abilityNames": [
+        "Spiritsense",
+        "Haunting Spirits",
+        "Spirit Scrying",
+        "Succumb to the Void"
+      ],
+      "spellNames": [
+        "Interplanar Teleport (to or from the Ethereal Plane only)",
+        "Dominate",
+        "Spirit Blast",
+        "Invoke Spirits",
+        "Spiritual Guardian",
+        "Wave of Despair",
+        "Clairvoyance",
+        "Fly",
+        "Talking Corpse",
+        "Clairaudience",
+        "Ghostly Weapon",
+        "Levitate",
+        "Darkness",
+        "Ghostly Carrier",
+        "Peaceful Rest",
+        "Bane",
+        "Command",
+        "Detect Magic",
+        "Fear",
+        "Figment",
+        "Telekinetic Hand",
+        "Telekinetic Projectile",
+        "Void Warp"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 31, attack 23).",
+        "Review additional damage/effects on Ghost Claw.",
+        "Unsupported strike: Spirit Pitch",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:YnUDViAV0M2FMG3M",
+      "name": "Black Belt",
+      "level": 12,
+      "strikeNames": [
+        "Bo Staff",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Blocking Counterattack",
+        "Flurry of Blows",
+        "Powerful Fists",
+        "Rapid Barrage"
+      ],
+      "spellNames": [
+        "Inner Upheaval",
+        "Qi Rush"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Monk Focus Spells (DC 32, attack 23).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:mu8X8nr1HvSfdARc",
+      "name": "Crime Kingpin",
+      "level": 12,
+      "strikeNames": [
+        "Rapier",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "+2 to Sense Motive",
+        "Deny Advantage",
+        "Kingpin's Presence",
+        "Reactive Strike",
+        "You'll Pay for That",
+        "Fencing Brawl",
+        "Kick Away",
+        "Kingpin's Command",
+        "Sneak Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:NZOqqzi4ThvJfpm8",
+      "name": "Deific Champion of Iomedae",
+      "level": 12,
+      "strikeNames": [
+        "Longsword",
+        "Fist",
+        "Crossbow"
+      ],
+      "abilityNames": [
+        "Blessed Shield",
+        "Deific Reactions",
+        "Champion's Aura",
+        "Champion's Courage",
+        "Exalted Retributive Strike",
+        "Reactive Strike",
+        "Shield Block",
+        "Will Not Fall",
+        "Will Not Falter"
+      ],
+      "spellNames": [
+        "Champion's Sacrifice",
+        "Lay on Hands"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Divine Focus Spells (DC 30, attack 22).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:J6qH183OPXKfZ8qS",
+      "name": "Peerless Duelist",
+      "level": 12,
+      "strikeNames": [
+        "Fist",
+        "Dueling Pistol"
+      ],
+      "abilityNames": [
+        "I See You",
+        "+3 to Initiative with Perception",
+        "Shoot First",
+        "Threatening Aura",
+        "Ace Shooter",
+        "Disarming Shot",
+        "Double Reload"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:1K6Zl3EGIRZvC3TO",
+      "name": "Elven Court Guard",
+      "level": 13,
+      "strikeNames": [
+        "Elven Curve Blade",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Vigilance",
+        "+1 Status vs. mental effects",
+        "Interposition",
+        "Avenge the Fallen",
+        "Dancing Blade"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:qsS9EAPMfav5mmzK",
+      "name": "Hero Hunter",
+      "level": 13,
+      "strikeNames": [
+        "Greataxe",
+        "Fist",
+        "Hand Crossbow"
+      ],
+      "abilityNames": [
+        "Prepared Trapper",
+        "Nimble Dodge",
+        "Reactive Strike",
+        "Deadly Snares",
+        "Felling Shot",
+        "Hunter's Precision"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Review additional damage/effects on Greataxe.",
+        "Review additional damage/effects on Fist.",
+        "Review additional damage/effects on Hand Crossbow.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:atFtrrjwkTiFm6hJ",
+      "name": "Tree Singer",
+      "level": 13,
+      "strikeNames": [
+        "Longspear",
+        "Fist",
+        "Composite Longbow"
+      ],
+      "abilityNames": [
+        "Plant Empathy",
+        "Bloodthirsty Plants",
+        "Verdant Aria"
+      ],
+      "spellNames": [
+        "Regenerate",
+        "Tangling Creepers",
+        "Tree of Seasons",
+        "Elemental Form (Wood Only)",
+        "Nature's Pathway",
+        "Plant Form",
+        "Vapor Form",
+        "Earthbind",
+        "Slow",
+        "Wall of Thorns",
+        "Entangling Flora",
+        "Oaken Resilience",
+        "One with Plants",
+        "Resist Energy",
+        "Cornucopia",
+        "Detect Magic",
+        "Gentle Landing",
+        "Light",
+        "Prestidigitation",
+        "Stabilize",
+        "Tangle Vine",
+        "Ventriloquism"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 33, attack 25).",
+        "Manual spellcasting: Druid Order Spells (DC 33, attack 25).",
+        "Review additional damage/effects on Longspear.",
+        "Review additional damage/effects on Fist.",
+        "Review additional damage/effects on Composite Longbow.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:gJBsgTZnZnImelP2",
+      "name": "Globetrotting Scholar",
+      "level": 13,
+      "strikeNames": [
+        "Frost Dagger",
+        "Fist",
+        "Flintlock Pistol"
+      ],
+      "abilityNames": [
+        "Following Spell",
+        "Magnificent…!"
+      ],
+      "spellNames": [
+        "Project Image",
+        "Disintegrate",
+        "Mislead",
+        "Detect Magic",
+        "Figment",
+        "Gouging Claw",
+        "Ignition",
+        "Sure Strike",
+        "Tangle Vine",
+        "Thunderstrike"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Arcane Prepared Spells (DC 30, attack 22).",
+        "Review additional damage/effects on Flintlock Pistol.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:yU434Ugr11tvU7TS",
+      "name": "Siegebreaker",
+      "level": 14,
+      "strikeNames": [
+        "Light Mace",
+        "Fist",
+        "Alchemical Grenade"
+      ],
+      "abilityNames": [
+        "Alchemical Grenades",
+        "Explosive Compounds",
+        "Resistance 10 to Alchemical Items",
+        "Expanded Splash",
+        "Quick Grenadier",
+        "The Wall Must Fall"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Alchemical Grenade.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:lqlrpoxzBoBH6Hw8",
+      "name": "Curse Monger",
+      "level": 14,
+      "strikeNames": [
+        "Sickle",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Incurable Curse",
+        "–2 To All Saves vs. Curses",
+        "Cursed Aura",
+        "Share Burden"
+      ],
+      "spellNames": [
+        "Possession",
+        "Cursed Metamorphosis",
+        "Dominate",
+        "Never Mind",
+        "Phantasmal Calamity",
+        "Spellwrack",
+        "False Vision",
+        "Mariner's Curse",
+        "Wave of Despair",
+        "Outcast's Curse",
+        "Vision of Death",
+        "Hypercognition",
+        "Mind Reading",
+        "Slow",
+        "Blood Vendetta",
+        "Darkness",
+        "Laughing Fit",
+        "Paranoia",
+        "Bane",
+        "Daze",
+        "Fear",
+        "Figment",
+        "Ill Omen",
+        "Message",
+        "Telekinetic Hand",
+        "Void Warp"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Occult Spontaneous Spells (DC 37, attack 29).",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:FHVUrSWouQtE208v",
+      "name": "Grand Inquisitor",
+      "level": 15,
+      "strikeNames": [
+        "Scimitar",
+        "Starknife",
+        "Fist"
+      ],
+      "abilityNames": [
+        "+3 to Sense Motive",
+        "+3 to Reflex vs. Damaging Effects",
+        "Reactive Strike",
+        "Searching Gaze",
+        "Symbol of Loyalty",
+        "Condemn",
+        "I Am the Law!",
+        "Twisting Fear"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Unsupported strike: Starknife",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:dkUu1Ua71kWcZBMd",
+      "name": "Flamboyant Thief",
+      "level": 15,
+      "strikeNames": [
+        "Dagger",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Flamboyant Performance",
+        "Vanishing Act",
+        "Dramatic Entrance",
+        "I Say When I'm Here",
+        "Nimble Dodge",
+        "Dancing Dagger",
+        "Dramatic Exit",
+        "Spectacular Attack"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Review additional damage/effects on Dagger.",
+        "Unsupported strike: Dagger",
+        "Review additional damage/effects on Fist.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:02hCP1sCfUXXjW5B",
+      "name": "Peerless Healer",
+      "level": 15,
+      "strikeNames": [
+        "Fist",
+        "Staff"
+      ],
+      "abilityNames": [
+        "Doctor's Hand",
+        "Healing Echo",
+        "Medical Specialist",
+        "+2 Status vs. Poison and Disease",
+        "Community Healer",
+        "Healing Hands"
+      ],
+      "spellNames": [
+        "Moment of Renewal",
+        "Regenerate",
+        "Field of Life",
+        "Breath of Life",
+        "Resurrect",
+        "Sending",
+        "Truespeech",
+        "Creation",
+        "Fly",
+        "Talking Corpse",
+        "Unfettered Movement",
+        "Vital Beacon",
+        "Heroism",
+        "Locate",
+        "Locate",
+        "Ring of Truth",
+        "Safe Passage",
+        "Cleanse Affliction",
+        "Clear Mind",
+        "Everlight",
+        "Resist Energy",
+        "Revealing Light",
+        "Share Life",
+        "Sound Body",
+        "Sure Footing",
+        "Water Breathing",
+        "Air Bubble",
+        "Cleanse Cuisine",
+        "Create Water",
+        "Detect Magic",
+        "Divine Lance",
+        "Heal",
+        "Heal",
+        "Message",
+        "Sanctuary",
+        "Shield",
+        "Stabilize"
+      ],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Manual spellcasting: Divine Spontaneous Spells (DC 37, attack 29).",
+        "Review additional damage/effects on Fist.",
+        "Review additional damage/effects on Staff.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:Vp2PPBttJl1h8iZe",
+      "name": "World Ender",
+      "level": 16,
+      "strikeNames": [
+        "Fist",
+        "Staff of Fire"
+      ],
+      "abilityNames": [
+        "Unyielding Purpose",
+        "Monologue",
+        "Overwhelming Energy"
+      ],
+      "spellNames": [
+        "Desiccate",
+        "Punishing Winds",
+        "Fiery Body",
+        "Sunburst",
+        "Volcanic Eruption",
+        "Chain Lightning",
+        "Magic Passage",
+        "Wall of Stone",
+        "Fly",
+        "Unfettered Movement",
+        "Wall of Fire",
+        "Earthbind",
+        "Fireball",
+        "Haste",
+        "Slow",
+        "Blazing Bolt",
+        "Darkvision",
+        "Enlarge",
+        "Floating Flame",
+        "Revealing Light",
+        "Water Walk",
+        "Air Bubble",
+        "Caustic Blast",
+        "Electric Arc",
+        "Fleet Step",
+        "Gentle Landing",
+        "Gouging Claw",
+        "Gust of Wind",
+        "Ignition",
+        "Light"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Primal Prepared Spells (DC 41, attack 33).",
+        "Review additional damage/effects on Fist.",
+        "Review additional damage/effects on Staff of Fire.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:iOAX2QVvgaBdGc0B",
+      "name": "Grandmaster",
+      "level": 17,
+      "strikeNames": [
+        "Temple Sword",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Disrupt Qi",
+        "Flurry of Blows",
+        "Forbidden Palm",
+        "One-Millimeter Punch",
+        "Powerful Fists"
+      ],
+      "spellNames": [
+        "Touch of Death",
+        "Wind Jump",
+        "Qi Blast",
+        "Harmonize Self"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Monk Focus Spells (DC 38, attack 34).",
+        "Unsupported strike: Shuriken",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:SlabO2qbzHYS3kA6",
+      "name": "Eldritch Emeritus",
+      "level": 17,
+      "strikeNames": [
+        "Fist",
+        "Staff",
+        "Arcane Beam"
+      ],
+      "abilityNames": [
+        "Constant Spells",
+        "Counterspell",
+        "Third Contingent Sequencer",
+        "Didactic Arcanism",
+        "Steady Spellcasting"
+      ],
+      "spellNames": [
+        "Detonate Magic",
+        "Falling Stars",
+        "Earthquake",
+        "Quandary",
+        "Energy Aegis (Constant)",
+        "Project Image",
+        "Chain Lightning",
+        "Disintegrate",
+        "Teleport",
+        "Wall of Force",
+        "Banishment",
+        "Howling Blizzard",
+        "Slither",
+        "Creation",
+        "Fly",
+        "Earthbind",
+        "Haste",
+        "Locate",
+        "Dispel Magic",
+        "Gecko Grip",
+        "Translate",
+        "Water Walk",
+        "Detect Magic",
+        "Fleet Step",
+        "Light",
+        "Prestidigitation",
+        "Sigil",
+        "Sure Strike",
+        "Telekinetic Hand"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Arcane Prepared Spells (DC 38, attack 30).",
+        "Review additional damage/effects on Staff.",
+        "Review fixed maximum range on Arcane Beam.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:ZlA2Cp5e62nE16gD",
+      "name": "Enchanting Ritualist",
+      "level": 18,
+      "strikeNames": [
+        "Club",
+        "Fist",
+        "Enchanting Wisps"
+      ],
+      "abilityNames": [
+        "+2 Circumstance to Skill Checks for Rituals",
+        "Aura of Contentment",
+        "Fool's Feast"
+      ],
+      "spellNames": [
+        "Fantastic Facade",
+        "Foresight",
+        "Overwhelming Presence",
+        "Telepathic Demand",
+        "Canticle of Everlasting Grief",
+        "Quandary",
+        "Spirit Song",
+        "Uncontrollable Dance",
+        "Collective Memories",
+        "Mask of Terror",
+        "Planar Displacement",
+        "Project Image",
+        "Binding Circle",
+        "Commune",
+        "Mislead",
+        "Repulsion",
+        "Truesight",
+        "Zealous Conviction",
+        "Astral Projection",
+        "Call Spirit",
+        "Dreaming Potential",
+        "Fortifying Brew",
+        "Hallucination",
+        "Planar Servitor",
+        "Resurrect",
+        "Scouting Eye",
+        "Sending",
+        "Synesthesia",
+        "Truespeech",
+        "Wave of Despair",
+        "Atone",
+        "Confusion",
+        "Fly",
+        "Honeyed Words",
+        "Rest Eternal",
+        "Translocate",
+        "Dream Message",
+        "Geas",
+        "Hypnotize",
+        "Levitate",
+        "Augury",
+        "Darkvision",
+        "Heartbond",
+        "See the Unseen",
+        "Status",
+        "Alarm",
+        "Daze",
+        "Detect Magic",
+        "Fear",
+        "Ill Omen",
+        "Illusory Disguise",
+        "Illusory Object",
+        "Light",
+        "Read Aura",
+        "Telekinetic Hand"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spontaneous Spells (DC 42, attack 34).",
+        "Review additional damage/effects on Club.",
+        "Unsupported strike: Club",
+        "Review additional damage/effects on Fist.",
+        "Review additional damage/effects on Enchanting Wisps.",
+        "Review fixed maximum range on Enchanting Wisps.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:rxBaSTbWJflJPfz5",
+      "name": "Tempest Incarnate",
+      "level": 19,
+      "strikeNames": [
+        "Fist"
+      ],
+      "abilityNames": [
+        "Wind Rider",
+        "Earthbound Vulnerability",
+        "Hurricane Cloak",
+        "Intimidating Storm",
+        "Swiftness",
+        "Push 10 Feet"
+      ],
+      "spellNames": [
+        "Cataclysm",
+        "Detonate Magic (Items That Grant Flight Only)",
+        "Wrathful Storm",
+        "Arctic Rift",
+        "Unfettered Pack",
+        "Chain Lightning",
+        "Field of Life",
+        "Truesight",
+        "Control Water",
+        "Fly",
+        "Hydraulic Torrent",
+        "Unfettered Movement",
+        "Haste",
+        "Wall of Wind",
+        "Environmental Endurance",
+        "Mist",
+        "Water Breathing",
+        "Air Bubble",
+        "Caustic Blast",
+        "Electric Arc",
+        "Frostbite",
+        "Gust of Wind",
+        "Know the Way",
+        "Sigil"
+      ],
+      "reviewNotes": [
+        "Alternate movement modes require adjudication.",
+        "Manual spellcasting: Primal Spontaneous Spells (DC 44, attack 37).",
+        "Review additional damage/effects on Fist.",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:APn9B54hhRtr0oCQ",
+      "name": "Commoner",
+      "level": -1,
+      "strikeNames": [
+        "Sickle",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Power of the Mob"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Rock",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:mgEMfxh0VUbBepc2",
+      "name": "Servant",
+      "level": -1,
+      "strikeNames": [
+        "Cutlery",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Protective Platter",
+        "Quick Catch",
+        "Raise a Shield"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Unsupported strike: Cutlery",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:a36bfgbqp1lt2bik",
+      "name": "Urchin",
+      "level": -1,
+      "strikeNames": [
+        "Shiv",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Collaborative Thievery",
+        "Pickpocket"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Unsupported strike: Rock",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:PBb2WprHhEIQE9jN",
+      "name": "Adept",
+      "level": -1,
+      "strikeNames": [
+        "Fist"
+      ],
+      "abilityNames": [
+        "Focused Thinker"
+      ],
+      "spellNames": [
+        "Daze",
+        "Detect Magic",
+        "Telekinetic Hand"
+      ],
+      "reviewNotes": [
+        "Manual spellcasting: Occult Spells Known (DC 15, attack 7).",
+        "Unsupported strike: Journal",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    },
+    {
+      "sourceId": "pathfinder-npc-core:h4gPulyY9uzkAbyo",
+      "name": "Apothecary",
+      "level": -1,
+      "strikeNames": [
+        "Stone Pestle",
+        "Fist"
+      ],
+      "abilityNames": [
+        "Medical Specialist",
+        "Medical Wisdom",
+        "+1 Circumstance Bonus on Saves vs. Poisons"
+      ],
+      "spellNames": [],
+      "reviewNotes": [
+        "Conditional AC/save modifiers require adjudication.",
+        "Unsupported strike: Acid Flask",
+        "Special abilities are reference-only; manual adjudication required."
+      ],
+      "automationStatus": "unreviewed"
+    }
+  ],
+  "teams": [
+    {
+      "teamId": "iron-wall",
+      "introducedAt": 1,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "borin-ironmantle",
+          "name": "Borin Ironmantle",
+          "classTheme": "fighter",
+          "role": "frontline captain",
+          "acceptedSourceRoles": [
+            "front",
+            "guard"
+          ]
+        },
+        {
+          "memberId": "alessa-vane",
+          "name": "Ser Alessa Vane",
+          "classTheme": "champion",
+          "role": "protection",
+          "acceptedSourceRoles": [
+            "guard",
+            "front"
+          ]
+        },
+        {
+          "memberId": "hedra-stonevoice",
+          "name": "Hedra Stonevoice",
+          "classTheme": "cleric",
+          "role": "warpriest healing",
+          "acceptedSourceRoles": [
+            "heal",
+            "support"
+          ]
+        },
+        {
+          "memberId": "korr-deepdelver",
+          "name": "Korr Deepdelver",
+          "classTheme": "kineticist",
+          "role": "earth control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "scrapyard-saints",
+      "introducedAt": 1,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "nix-rattle",
+          "name": "Nix Rattle",
+          "classTheme": "rogue",
+          "role": "flanker",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "pippa-cog",
+          "name": "Pippa Cog",
+          "classTheme": "inventor",
+          "role": "gadgeteer",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "brakka-fizz",
+          "name": "Brakka Fizz",
+          "classTheme": "alchemist",
+          "role": "bombs",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "joss-quickstep",
+          "name": "Joss Quickstep",
+          "classTheme": "swashbuckler",
+          "role": "mobile duelist",
+          "acceptedSourceRoles": [
+            "mobile",
+            "front"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "red-tide",
+      "introducedAt": 2,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "rakka-redhand",
+          "name": "Rakka Redhand",
+          "classTheme": "barbarian",
+          "role": "rush captain",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "doran-ash",
+          "name": "Doran Ash",
+          "classTheme": "fighter",
+          "role": "maneuvers",
+          "acceptedSourceRoles": [
+            "front",
+            "guard"
+          ]
+        },
+        {
+          "memberId": "suri-stone",
+          "name": "Suri Stone",
+          "classTheme": "monk",
+          "role": "mobile pressure",
+          "acceptedSourceRoles": [
+            "mobile",
+            "front"
+          ]
+        },
+        {
+          "memberId": "veska-omen",
+          "name": "Veska Omen",
+          "classTheme": "oracle",
+          "role": "battle support",
+          "acceptedSourceRoles": [
+            "support",
+            "heal"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "long-hunt",
+      "introducedAt": 3,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "elan-thorn",
+          "name": "Elan Thorn",
+          "classTheme": "ranger",
+          "role": "archer",
+          "acceptedSourceRoles": [
+            "ranged",
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "mira-reed",
+          "name": "Mira Reed",
+          "classTheme": "druid",
+          "role": "primal control",
+          "acceptedSourceRoles": [
+            "nature",
+            "control"
+          ]
+        },
+        {
+          "memberId": "sable-fox",
+          "name": "Sable Fox",
+          "classTheme": "rogue",
+          "role": "scout",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "tavin-flint",
+          "name": "Tavin Flint",
+          "classTheme": "gunslinger",
+          "role": "ranged pressure",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "gilded-corsairs",
+      "introducedAt": 3,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "maris-voss",
+          "name": "Maris Voss",
+          "classTheme": "swashbuckler",
+          "role": "captain",
+          "acceptedSourceRoles": [
+            "mobile",
+            "front"
+          ]
+        },
+        {
+          "memberId": "ren-tide",
+          "name": "Ren Tide",
+          "classTheme": "rogue",
+          "role": "runner",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "nalu-wave",
+          "name": "Nalu Wave",
+          "classTheme": "kineticist",
+          "role": "water control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "fenn-gold",
+          "name": "Fenn Gold",
+          "classTheme": "bard",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "arcane-assembly",
+      "introducedAt": 5,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "orren-quill",
+          "name": "Orren Quill",
+          "classTheme": "wizard",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "arcane",
+            "control"
+          ]
+        },
+        {
+          "memberId": "lysa-ink",
+          "name": "Lysa Ink",
+          "classTheme": "witch",
+          "role": "hexes",
+          "acceptedSourceRoles": [
+            "control",
+            "arcane"
+          ]
+        },
+        {
+          "memberId": "soren-glass",
+          "name": "Soren Glass",
+          "classTheme": "sorcerer",
+          "role": "area damage",
+          "acceptedSourceRoles": [
+            "arcane",
+            "control"
+          ]
+        },
+        {
+          "memberId": "vey-rune",
+          "name": "Vey Rune",
+          "classTheme": "magus",
+          "role": "melee threat",
+          "acceptedSourceRoles": [
+            "spellblade"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "dawn-company",
+      "introducedAt": 5,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "celia-dawn",
+          "name": "Celia Dawn",
+          "classTheme": "champion",
+          "role": "protection",
+          "acceptedSourceRoles": [
+            "guard",
+            "front"
+          ]
+        },
+        {
+          "memberId": "aeron-lumen",
+          "name": "Aeron Lumen",
+          "classTheme": "cleric",
+          "role": "healing",
+          "acceptedSourceRoles": [
+            "heal",
+            "support"
+          ]
+        },
+        {
+          "memberId": "jin-sun",
+          "name": "Jin Sun",
+          "classTheme": "monk",
+          "role": "interception",
+          "acceptedSourceRoles": [
+            "mobile",
+            "front"
+          ]
+        },
+        {
+          "memberId": "tess-hymn",
+          "name": "Tess Hymn",
+          "classTheme": "bard",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "unseen-hand",
+      "introducedAt": 7,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "shade-merrow",
+          "name": "Shade Merrow",
+          "classTheme": "rogue",
+          "role": "ambush",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "ira-clue",
+          "name": "Ira Clue",
+          "classTheme": "investigator",
+          "role": "analysis",
+          "acceptedSourceRoles": [
+            "mobile",
+            "support"
+          ]
+        },
+        {
+          "memberId": "moth-veil",
+          "name": "Moth Veil",
+          "classTheme": "psychic",
+          "role": "mental effects",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "nyra-dusk",
+          "name": "Nyra Dusk",
+          "classTheme": "witch",
+          "role": "debuffs",
+          "acceptedSourceRoles": [
+            "control",
+            "arcane"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "clockwork-collective",
+      "introducedAt": 7,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "otto-rivet",
+          "name": "Otto Rivet",
+          "classTheme": "inventor",
+          "role": "construct specialist",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "greta-lock",
+          "name": "Greta Lock",
+          "classTheme": "gunslinger",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "bex-spark",
+          "name": "Bex Spark",
+          "classTheme": "alchemist",
+          "role": "persistent damage",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "klem-gear",
+          "name": "Klem Gear",
+          "classTheme": "summoner",
+          "role": "eidolon",
+          "acceptedSourceRoles": [
+            "summon"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "cataclysm",
+      "introducedAt": 11,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "ash-cinder",
+          "name": "Ash Cinder",
+          "classTheme": "kineticist",
+          "role": "fire",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "syl-wind",
+          "name": "Syl Wind",
+          "classTheme": "kineticist",
+          "role": "air",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "briar-storm",
+          "name": "Briar Storm",
+          "classTheme": "druid",
+          "role": "terrain",
+          "acceptedSourceRoles": [
+            "nature",
+            "control"
+          ]
+        },
+        {
+          "memberId": "vasha-ember",
+          "name": "Vasha Ember",
+          "classTheme": "sorcerer",
+          "role": "elemental damage",
+          "acceptedSourceRoles": [
+            "arcane",
+            "control"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "fourfold-path",
+      "introducedAt": 13,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "mei-lin",
+          "name": "Mei Lin",
+          "classTheme": "monk",
+          "role": "mobile captain",
+          "acceptedSourceRoles": [
+            "mobile",
+            "front"
+          ]
+        },
+        {
+          "memberId": "ren-jade",
+          "name": "Ren Jade",
+          "classTheme": "fighter",
+          "role": "precision",
+          "acceptedSourceRoles": [
+            "front",
+            "guard"
+          ]
+        },
+        {
+          "memberId": "kaoru-moon",
+          "name": "Kaoru Moon",
+          "classTheme": "magus",
+          "role": "spellstrike",
+          "acceptedSourceRoles": [
+            "spellblade"
+          ]
+        },
+        {
+          "memberId": "sai-river",
+          "name": "Sai River",
+          "classTheme": "swashbuckler",
+          "role": "duelist",
+          "acceptedSourceRoles": [
+            "mobile",
+            "front"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "sovereigns",
+      "introducedAt": 17,
+      "kind": "recurring-rival",
+      "members": [
+        {
+          "memberId": "valerius-unbroken",
+          "name": "Valerius the Unbroken",
+          "classTheme": "fighter",
+          "role": "captain",
+          "acceptedSourceRoles": [
+            "front",
+            "guard"
+          ]
+        },
+        {
+          "memberId": "ilyana-starweaver",
+          "name": "Ilyana Starweaver",
+          "classTheme": "wizard",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "arcane",
+            "control"
+          ]
+        },
+        {
+          "memberId": "aurel",
+          "name": "Brother Aurel",
+          "classTheme": "cleric",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "heal",
+            "support"
+          ]
+        },
+        {
+          "memberId": "kestrel-windwalker",
+          "name": "Kestrel Windwalker",
+          "classTheme": "ranger",
+          "role": "mobile damage",
+          "acceptedSourceRoles": [
+            "ranged",
+            "mobile"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "foundry-four",
+      "introducedAt": 1,
+      "kind": "regional-team",
+      "homeRegionId": "rust-belt-rumble",
+      "members": [
+        {
+          "memberId": "foundry-four-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "foundry-four-member-2",
+          "role": "tech",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "foundry-four-member-3",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "foundry-four-member-4",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "copper-rats",
+      "introducedAt": 1,
+      "kind": "regional-team",
+      "homeRegionId": "rust-belt-rumble",
+      "members": [
+        {
+          "memberId": "copper-rats-member-1",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "copper-rats-member-2",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "copper-rats-member-3",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "copper-rats-member-4",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "coal-yard-crew",
+      "introducedAt": 1,
+      "kind": "regional-team",
+      "homeRegionId": "rust-belt-rumble",
+      "members": [
+        {
+          "memberId": "coal-yard-crew-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "coal-yard-crew-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "coal-yard-crew-member-3",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "coal-yard-crew-member-4",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "brass-buccaneers",
+      "introducedAt": 3,
+      "kind": "regional-team",
+      "homeRegionId": "free-captains-cup",
+      "members": [
+        {
+          "memberId": "brass-buccaneers-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "brass-buccaneers-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "brass-buccaneers-member-3",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "brass-buccaneers-member-4",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "saltwatch-four",
+      "introducedAt": 3,
+      "kind": "regional-team",
+      "homeRegionId": "free-captains-cup",
+      "members": [
+        {
+          "memberId": "saltwatch-four-member-1",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "saltwatch-four-member-2",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "saltwatch-four-member-3",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "saltwatch-four-member-4",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "reef-runners",
+      "introducedAt": 3,
+      "kind": "regional-team",
+      "homeRegionId": "free-captains-cup",
+      "members": [
+        {
+          "memberId": "reef-runners-member-1",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "reef-runners-member-2",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "reef-runners-member-3",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "reef-runners-member-4",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "saffron-lances",
+      "introducedAt": 5,
+      "kind": "regional-team",
+      "homeRegionId": "golden-gauntlet",
+      "members": [
+        {
+          "memberId": "saffron-lances-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "saffron-lances-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "saffron-lances-member-3",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "saffron-lances-member-4",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "coinbound-four",
+      "introducedAt": 5,
+      "kind": "regional-team",
+      "homeRegionId": "golden-gauntlet",
+      "members": [
+        {
+          "memberId": "coinbound-four-member-1",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "coinbound-four-member-2",
+          "role": "tech",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "coinbound-four-member-3",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "coinbound-four-member-4",
+          "role": "heal",
+          "acceptedSourceRoles": [
+            "heal"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "glass-jackals",
+      "introducedAt": 5,
+      "kind": "regional-team",
+      "homeRegionId": "golden-gauntlet",
+      "members": [
+        {
+          "memberId": "glass-jackals-member-1",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "glass-jackals-member-2",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "glass-jackals-member-3",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "glass-jackals-member-4",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "garnet-lancers",
+      "introducedAt": 7,
+      "kind": "regional-team",
+      "homeRegionId": "crowns-challenge",
+      "members": [
+        {
+          "memberId": "garnet-lancers-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "garnet-lancers-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "garnet-lancers-member-3",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "garnet-lancers-member-4",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "laurel-guard",
+      "introducedAt": 7,
+      "kind": "regional-team",
+      "homeRegionId": "crowns-challenge",
+      "members": [
+        {
+          "memberId": "laurel-guard-member-1",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "laurel-guard-member-2",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "laurel-guard-member-3",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "laurel-guard-member-4",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "velvet-blades",
+      "introducedAt": 7,
+      "kind": "regional-team",
+      "homeRegionId": "crowns-challenge",
+      "members": [
+        {
+          "memberId": "velvet-blades-member-1",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "velvet-blades-member-2",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "velvet-blades-member-3",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "velvet-blades-member-4",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "bonebanner",
+      "introducedAt": 9,
+      "kind": "regional-team",
+      "homeRegionId": "trial-of-ancestors",
+      "members": [
+        {
+          "memberId": "bonebanner-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "bonebanner-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "bonebanner-member-3",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "bonebanner-member-4",
+          "role": "heal",
+          "acceptedSourceRoles": [
+            "heal"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "white-wolves",
+      "introducedAt": 9,
+      "kind": "regional-team",
+      "homeRegionId": "trial-of-ancestors",
+      "members": [
+        {
+          "memberId": "white-wolves-member-1",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "white-wolves-member-2",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "white-wolves-member-3",
+          "role": "nature",
+          "acceptedSourceRoles": [
+            "nature"
+          ]
+        },
+        {
+          "memberId": "white-wolves-member-4",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "tundra-wardens",
+      "introducedAt": 9,
+      "kind": "regional-team",
+      "homeRegionId": "trial-of-ancestors",
+      "members": [
+        {
+          "memberId": "tundra-wardens-member-1",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "tundra-wardens-member-2",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "tundra-wardens-member-3",
+          "role": "heal",
+          "acceptedSourceRoles": [
+            "heal"
+          ]
+        },
+        {
+          "memberId": "tundra-wardens-member-4",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "prism-syndicate",
+      "introducedAt": 11,
+      "kind": "regional-team",
+      "homeRegionId": "five-winds",
+      "members": [
+        {
+          "memberId": "prism-syndicate-member-1",
+          "role": "arcane",
+          "acceptedSourceRoles": [
+            "arcane"
+          ]
+        },
+        {
+          "memberId": "prism-syndicate-member-2",
+          "role": "arcane",
+          "acceptedSourceRoles": [
+            "arcane"
+          ]
+        },
+        {
+          "memberId": "prism-syndicate-member-3",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "prism-syndicate-member-4",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "brass-orbit",
+      "introducedAt": 11,
+      "kind": "regional-team",
+      "homeRegionId": "five-winds",
+      "members": [
+        {
+          "memberId": "brass-orbit-member-1",
+          "role": "tech",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "brass-orbit-member-2",
+          "role": "tech",
+          "acceptedSourceRoles": [
+            "tech"
+          ]
+        },
+        {
+          "memberId": "brass-orbit-member-3",
+          "role": "summon",
+          "acceptedSourceRoles": [
+            "summon"
+          ]
+        },
+        {
+          "memberId": "brass-orbit-member-4",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "aether-riders",
+      "introducedAt": 11,
+      "kind": "regional-team",
+      "homeRegionId": "five-winds",
+      "members": [
+        {
+          "memberId": "aether-riders-member-1",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "aether-riders-member-2",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "aether-riders-member-3",
+          "role": "arcane",
+          "acceptedSourceRoles": [
+            "arcane"
+          ]
+        },
+        {
+          "memberId": "aether-riders-member-4",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "root-and-spear",
+      "introducedAt": 13,
+      "kind": "regional-team",
+      "homeRegionId": "emerald-crucible",
+      "members": [
+        {
+          "memberId": "root-and-spear-member-1",
+          "role": "nature",
+          "acceptedSourceRoles": [
+            "nature"
+          ]
+        },
+        {
+          "memberId": "root-and-spear-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "root-and-spear-member-3",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "root-and-spear-member-4",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "canopy-echo",
+      "introducedAt": 13,
+      "kind": "regional-team",
+      "homeRegionId": "emerald-crucible",
+      "members": [
+        {
+          "memberId": "canopy-echo-member-1",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "canopy-echo-member-2",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "canopy-echo-member-3",
+          "role": "nature",
+          "acceptedSourceRoles": [
+            "nature"
+          ]
+        },
+        {
+          "memberId": "canopy-echo-member-4",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "emerald-lions",
+      "introducedAt": 13,
+      "kind": "regional-team",
+      "homeRegionId": "emerald-crucible",
+      "members": [
+        {
+          "memberId": "emerald-lions-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "emerald-lions-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "emerald-lions-member-3",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "emerald-lions-member-4",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "jade-cranes",
+      "introducedAt": 15,
+      "kind": "regional-team",
+      "homeRegionId": "celestial-masters",
+      "members": [
+        {
+          "memberId": "jade-cranes-member-1",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "jade-cranes-member-2",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "jade-cranes-member-3",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "jade-cranes-member-4",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "thunder-school",
+      "introducedAt": 15,
+      "kind": "regional-team",
+      "homeRegionId": "celestial-masters",
+      "members": [
+        {
+          "memberId": "thunder-school-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "thunder-school-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "thunder-school-member-3",
+          "role": "mobile",
+          "acceptedSourceRoles": [
+            "mobile"
+          ]
+        },
+        {
+          "memberId": "thunder-school-member-4",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "lotus-guard",
+      "introducedAt": 15,
+      "kind": "regional-team",
+      "homeRegionId": "celestial-masters",
+      "members": [
+        {
+          "memberId": "lotus-guard-member-1",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "lotus-guard-member-2",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "lotus-guard-member-3",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "lotus-guard-member-4",
+          "role": "heal",
+          "acceptedSourceRoles": [
+            "heal"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "bastion-oath",
+      "introducedAt": 17,
+      "kind": "regional-team",
+      "homeRegionId": "dragons-crown",
+      "members": [
+        {
+          "memberId": "bastion-oath-member-1",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "bastion-oath-member-2",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "bastion-oath-member-3",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        },
+        {
+          "memberId": "bastion-oath-member-4",
+          "role": "support",
+          "acceptedSourceRoles": [
+            "support"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "wyrmwardens",
+      "introducedAt": 17,
+      "kind": "regional-team",
+      "homeRegionId": "dragons-crown",
+      "members": [
+        {
+          "memberId": "wyrmwardens-member-1",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "wyrmwardens-member-2",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "wyrmwardens-member-3",
+          "role": "nature",
+          "acceptedSourceRoles": [
+            "nature"
+          ]
+        },
+        {
+          "memberId": "wyrmwardens-member-4",
+          "role": "heal",
+          "acceptedSourceRoles": [
+            "heal"
+          ]
+        }
+      ]
+    },
+    {
+      "teamId": "argent-vanguard",
+      "introducedAt": 17,
+      "kind": "regional-team",
+      "homeRegionId": "dragons-crown",
+      "members": [
+        {
+          "memberId": "argent-vanguard-member-1",
+          "role": "front",
+          "acceptedSourceRoles": [
+            "front"
+          ]
+        },
+        {
+          "memberId": "argent-vanguard-member-2",
+          "role": "guard",
+          "acceptedSourceRoles": [
+            "guard"
+          ]
+        },
+        {
+          "memberId": "argent-vanguard-member-3",
+          "role": "ranged",
+          "acceptedSourceRoles": [
+            "ranged"
+          ]
+        },
+        {
+          "memberId": "argent-vanguard-member-4",
+          "role": "control",
+          "acceptedSourceRoles": [
+            "control"
+          ]
+        }
+      ]
+    }
+  ]
+}
