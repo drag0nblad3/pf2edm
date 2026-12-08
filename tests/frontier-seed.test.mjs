@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateFrontierSeed, readFrontierSeed } from '../scripts/validate-frontier-seed.mjs';
+
+test('frontier draft cross references and draft XP supply',()=>assert.deepEqual(validateFrontierSeed(...readFrontierSeed()).errors,[]));
+const cases=[
+ ['bad edge', (m,r,s,o)=>{r.edges[0].to='missing'}, /invalid endpoints/],
+ ['disconnected site', (m,r,s,o)=>{r.sites.push({...r.sites[0],id:'orphan'})}, /unreachable site orphan/],
+ ['bad capability',(m,r,s,o)=>{s.buildingFamilies[0].requiredCapability='missing'}, /unavailable capability/],
+ ['negative stock',(m,r,s,o)=>{s.initialStock.materials=-1}, /invalid resource/],
+ ['cyclic quest',(m,r,s,o)=>{o.opening[0].prerequisiteIds=[o.opening[1].id]}, /unreachable opportunity/],
+ ['selectable placeholder',(m,r,s,o)=>{m.selectable=true}, /non-selectable/],
+];
+for(const [name,mutate,expected] of cases)test(name,()=>{const data=readFrontierSeed();mutate(...data);assert.ok(validateFrontierSeed(...data).errors.some(e=>expected.test(e)))});
