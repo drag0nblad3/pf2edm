@@ -16,6 +16,7 @@ import {BUILDER_CLASSES} from '../src/data/characterBuilder/classes';
 import {classStanceDefinitions} from '../src/lib/rules/integration/classStanceActions';
 import {classify, summarize, summarizeMechanicalDependencies, exactPlayerSourceFingerprint, type Status, type Evidence, type Row, type ArchivedRoot} from './player-automation-summary';
 import type {ImportedFeat,SpellEntry} from '../src/types/pf2e';
+import {ownedRuleReadinessReport} from './owned-rule-readiness';
 
 const root=process.cwd();
 const read=(path:string)=>readFileSync(join(root,path),'utf8');
@@ -115,8 +116,11 @@ const unmatched=reviewed.filter(e=>!usedReviews.has(e.kind+'|'+norm(e.name)+'|'+
 rows.sort((a,b)=>a.id.localeCompare(b.id,'en'));
 const summary=summarize(rows);
 const mechanicalDependencies=summarizeMechanicalDependencies(rows);
-const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','scripts/audit-content-fidelity.mjs','tests'],{encoding:'utf8'}).trim();
-const result={schemaVersion:1,sourceCommit,archiveRevision:archiveManifest.revision,scope:'Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.',summary,mechanicalDependencies,unmatchedReviews:unmatched,rows};
+const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/owned-rule-readiness.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','scripts/audit-content-fidelity.mjs','tests'],{encoding:'utf8'}).trim();
+const readiness=ownedRuleReadinessReport(sourceCommit,archiveManifest.revision);
+const registryReadiness={rootCount:readiness.rootCount,activeRuleCount:readiness.activeRuleCount,ignoredRuleCount:readiness.ignoredRuleCount,
+ byStatus:readiness.byStatus,byHandler:readiness.byHandler,priorities:readiness.priorities.map(({rootIds,...p})=>p)};
+const result={schemaVersion:1,sourceCommit,archiveRevision:archiveManifest.revision,registryReadiness,scope:'Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.',summary,mechanicalDependencies,unmatchedReviews:unmatched,rows};
 const esc=(s:string)=>s.replace(/\|/g,'\\|').replace(/\r?\n/g,' ');
 const table=(items:typeof summary.byCategory)=>['| Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |','|---|---:|---:|---:|---:|---:|---:|---:|',...items.map(x=>'| '+esc(x.group)+' | '+x.total+' | '+['engine','legacy','partial','manual','unimplemented','unverified'].map(k=>x.counts[k as Status]).join(' | ')+' |')].join('\n');
 const md=[
@@ -139,6 +143,16 @@ const md=[
  '',
  '## Runtime metadata signals (not coverage)',
  ...Object.entries(summary.signals).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>'- '+k+': '+v),
+ '',
+ '## Catalog-wide rule registry structural readiness (not coverage)',
+ '',
+ 'Pinned rule-bearing roots: '+readiness.rootCount+'; shape-admissible '+readiness.byStatus.admissible+'; shape-blocked '+readiness.byStatus.blocked+'. '+readiness.activeRuleCount+' active declarative elements. Runtime ownership and actual execution evidence remain separate.',
+ '',
+ '| Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |',
+ '|---|---|---:|---:|---:|',
+ ...readiness.byHandler.map(h=>'| '+esc(h.key)+' | '+(h.registered?'yes':'no')+' | '+h.roots+' | '+h.admissibleRoots+' | '+h.soleBlockingRoots+' |'),
+ '',
+ 'The CI artifact owned-rule-readiness.json includes exact source IDs and preflight issues. A sole blocking key is a prioritization hint, not a guaranteed whole-entry unlock.',
  '',
  '## Mechanical dependency priorities (independent of coverage status)',
  '',
@@ -164,4 +178,5 @@ const out=process.argv[2]??'docs';
 mkdirSync(out,{recursive:true});
 writeFileSync(join(out,'PLAYER_AUTOMATION_REPORT.md'),md);
 writeFileSync(join(out,'player-automation-report.json'),JSON.stringify(result,null,2)+'\n');
+writeFileSync(join(out,'owned-rule-readiness.json'),JSON.stringify(readiness,null,2)+'\n');
 console.log(md);
