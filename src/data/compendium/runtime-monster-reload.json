@@ -798,6 +798,146 @@
           "initialHands": 0
         }
       ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:lpDE9fesv4uLKUQK",
+      "weaponId": "iWBX0AcnEeA6RsLC",
+      "carriedId": "jKUL7YvyHvqi8Y3i",
+      "ammoId": "aSSn8s9roOZQtfCP",
+      "quantity": 20,
+      "hands": 2,
+      "stowedOnly": [
+        {
+          "itemId": "clOhexpfmFY32V3g",
+          "name": "Acid Flask (Lesser)",
+          "quantity": 4,
+          "hands": 1
+        }
+      ],
+      "physicalItems": [
+        {
+          "itemId": "clOhexpfmFY32V3g",
+          "strikeId": null,
+          "hands": 1,
+          "initialHands": 0
+        },
+        {
+          "itemId": "jKUL7YvyHvqi8Y3i",
+          "strikeId": "iWBX0AcnEeA6RsLC",
+          "hands": 2,
+          "initialHands": 0
+        },
+        {
+          "itemId": "msYrUnRia3P1Zfsr",
+          "strikeId": "OndSHyGpTtmCCk44",
+          "hands": 2,
+          "initialHands": 0
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:thDJ5N0wUvI1JOa6",
+      "weaponId": "pZfnSGB52sgqtEKM",
+      "carriedId": "afc6NDTT0B7KKWQ5",
+      "ammoId": "bZFu2ofUZ4PYyiKR",
+      "quantity": 20,
+      "hands": 2,
+      "shield": {
+        "itemId": "DuWmAFZSpsFya68c",
+        "name": "Steel Shield",
+        "acBonus": 2,
+        "hardness": 5,
+        "maxHp": 20,
+        "currentHp": 20,
+        "brokenThreshold": 10,
+        "initialHands": 1
+      },
+      "stowedOnly": [
+        {
+          "itemId": "k5xLbzZXOZJJflD0",
+          "name": "Dagger",
+          "quantity": 1,
+          "hands": 1
+        }
+      ],
+      "physicalItems": [
+        {
+          "itemId": "DuWmAFZSpsFya68c",
+          "strikeId": null,
+          "hands": 1,
+          "initialHands": 1
+        },
+        {
+          "itemId": "afc6NDTT0B7KKWQ5",
+          "strikeId": "pZfnSGB52sgqtEKM",
+          "hands": 2,
+          "initialHands": 0
+        },
+        {
+          "itemId": "k5xLbzZXOZJJflD0",
+          "strikeId": null,
+          "hands": 1,
+          "initialHands": 0
+        },
+        {
+          "itemId": "wIm21lyRJvI09Drz",
+          "strikeId": "qu7Gla2a7DxXInkc",
+          "hands": 1,
+          "initialHands": 0
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:vEdg4AXGWfet1Cgy",
+      "weaponId": "3k43BvFaLIDzoL5a",
+      "carriedId": "l2i7aOSZ1o0FbLUP",
+      "ammoId": "sH9wjvFFWdNhYpVU",
+      "quantity": 20,
+      "hands": 2,
+      "shield": {
+        "itemId": "TKT45YKDBK7C1DIF",
+        "name": "Steel Shield",
+        "acBonus": 2,
+        "hardness": 5,
+        "maxHp": 20,
+        "currentHp": 20,
+        "brokenThreshold": 10,
+        "initialHands": 1
+      },
+      "stowedOnly": [
+        {
+          "itemId": "TCDCbHDHjLorCHLx",
+          "name": "Dagger",
+          "quantity": 1,
+          "hands": 1
+        }
+      ],
+      "physicalItems": [
+        {
+          "itemId": "EYXqnzW1WGw1aWCa",
+          "strikeId": "J0gZtGInMyuCyCuB",
+          "hands": 1,
+          "initialHands": 0
+        },
+        {
+          "itemId": "TCDCbHDHjLorCHLx",
+          "strikeId": null,
+          "hands": 1,
+          "initialHands": 0
+        },
+        {
+          "itemId": "TKT45YKDBK7C1DIF",
+          "strikeId": null,
+          "hands": 1,
+          "initialHands": 1
+        },
+        {
+          "itemId": "l2i7aOSZ1o0FbLUP",
+          "strikeId": "3k43BvFaLIDzoL5a",
+          "hands": 2,
+          "initialHands": 0
+        }
+      ]
     }
   ]
 }
