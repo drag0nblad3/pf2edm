@@ -62,3 +62,36 @@ assert.equal(resolveHazardCheck(pit.disable[1],thief,true,()=>9)?.degree,'failur
 assert.equal(resolveHazardCheck(pit.disable[0],thief,true,()=>1)?.degree,'criticalFailure');
 assert.ok(spear.unresolved.length&&pit.unresolved.length);
 console.log('Published hazard check evidence: exact identities, detection ranks, distinct disable clauses and native check outcomes; no execution promotion');
+
+import {bindSimpleStrikeHazard,initialSimpleHazardState,detectSimpleHazard,disableSimpleHazard,reserveSimpleHazardTrigger,restoreSimpleHazardState} from '../src/lib/rules/exploration/hazardState';
+const spearPlacement=sessions.flatMap(s=>Object.values(s.nodes)).flatMap(n=>n.type==='exploration'?n.hazardPlacements??[]:[]).find(h=>h.sourceId===spearId)!;
+const pitPlacement=sessions.flatMap(s=>Object.values(s.nodes)).flatMap(n=>n.type==='exploration'?n.hazardPlacements??[]:[]).find(h=>h.sourceId===pitId)!;
+const binding={sourceId:spearId,triggerItemId:spearId+'/item:0KrOaCLFSEcIdcej',strikeItemId:spearId+'/item:B486xwl3ZYYCqNyw',
+ triggerDescription:'<p><strong>Trigger</strong> Pressure is applied to the floor tile.</p>\n<hr />\n<p><strong>Effect</strong> The trap shoots a spear, making a Strike against the creature or object on the floor tile.</p>',
+ disableClause:'@Check[thievery|dc:18|name:Disable Thievery] (trained) on the floor tile or wall socket'};
+const bound=bindSimpleStrikeHazard(spearPlacement,sourceRecords[spearId],binding)!;
+assert.deepEqual(bound.strike,{sourceId:binding.strikeItemId,triggerId:binding.triggerItemId,bonus:14,formula:'2d6+6',damageType:'piercing'});
+assert.equal(bindSimpleStrikeHazard(pitPlacement,sourceRecords[pitId],binding),undefined);
+assert.equal(bindSimpleStrikeHazard(spearPlacement,sourceRecords[spearId],{...binding,triggerDescription:'Changed'}),undefined);
+const hidden=initialSimpleHazardState(bound);
+assert.equal(disableSimpleHazard(bound,hidden,thief,true,'disable-1',never),undefined);
+assert.equal(detectSimpleHazard(bound,hidden,scout,true,()=>2)?.state.phase,'hidden');
+const discovered=detectSimpleHazard(bound,hidden,scout,true,()=>12)!.state;
+assert.equal(discovered.phase,'discovered');
+assert.equal(detectSimpleHazard(bound,discovered,scout,true,never),undefined);
+const disabled=disableSimpleHazard(bound,discovered,thief,true,'disable-1',()=>9)!.state;
+assert.equal(disabled.phase,'disabled');
+assert.equal(reserveSimpleHazardTrigger(bound,disabled,scout.id,'entry-1',true),undefined);
+assert.equal(disableSimpleHazard(bound,discovered,thief,true,'disable-2',()=>2)?.state.phase,'discovered');
+const pending=disableSimpleHazard(bound,discovered,thief,true,'disable-3',()=>1)!.state;
+assert.equal(pending.phase,'trigger-pending');
+assert.deepEqual(pending,{...hidden,phase:'trigger-pending',targetId:thief.id,transactionId:'disable-3'});
+const restored=restoreSimpleHazardState(bound,JSON.parse(JSON.stringify(pending)))!;
+assert.deepEqual(restored,pending);
+assert.equal(reserveSimpleHazardTrigger(bound,restored,scout.id,'entry-2',true),undefined);
+assert.equal(disableSimpleHazard(bound,restored,thief,true,'disable-4',never),undefined);
+assert.equal(restoreSimpleHazardState(bound,{...pending,sourceId:pitId}),undefined);
+assert.equal(restoreSimpleHazardState(bound,{...pending,transactionId:''}),undefined);
+assert.equal(reserveSimpleHazardTrigger(bound,hidden,scout.id,'entry-1',false),undefined);
+assert.equal(reserveSimpleHazardTrigger(bound,hidden,scout.id,'entry-1',true)?.phase,'trigger-pending');
+console.log('Simple published hazard: exact Strike binding, detection/disable transitions and serializable one-use trigger reservation');
