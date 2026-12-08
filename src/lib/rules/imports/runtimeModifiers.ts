@@ -9,7 +9,7 @@ import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
-import {defaultOwnedRules,inspectOwnedFeat} from './ownedRuleAdmission';
+import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions} from './ownedRuleAdmission';
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
@@ -226,11 +226,24 @@ export interface NativeInitiativeObservation {
  readonly result:ReturnType<typeof resolveInitiativeModifier>;
 }
 const initiativeCatalog:FeatRuleCatalog={...catalog,records:[...new Map([...catalog.records,...contextualCatalog.records].map(r=>[r.id,r])).values()]};
+/** Legacy identity fallback stays confined to exception catalogs.
+ * Exact default-on contributions stack once with existing native candidates. */
+function resolveDefaultScopedStatistic(owner:FeatOwner,binding:SelectorBinding,base:number,existing:readonly NumericModifier[],legacy:FeatRuleCatalog){
+ if(!Number.isSafeInteger(base))throw Error('Invalid base statistic');
+ const old=collectFeatModifiers(owner,binding,legacy);
+ const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
+ const flatIds=new Set(automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key==='FlatModifier'&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[])));
+ const next=collectFeatModifiers(owner,{...binding,requireCompendiumId:true,allowDisplayLabel:true,ruleIds:flatIds},
+   {...combatFeatCatalog,records:automatic.records});
+ const modifiers=[...old.modifiers,...next.modifiers];
+ const stacked=stackModifiers([...existing,...modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))]);
+ return {total:base+stacked.total,base,modifiers,issues:[...old.issues,...next.issues],trace:stacked.trace};
+}
 export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
  // Both Foundry spellings describe the base statistic used for initiative.
  // Do not infer a complete option domain if the caller cannot establish it.
- const options=statistic?new Map([['perception','initiative:perception'],['stealth','initiative:stealth'],['deception','initiative:deception'],['check:statistic:base:deception','initiative:deception'],['check:statistic:base:perception','initiative:perception'],['check:statistic:base:stealth','initiative:stealth']]):new Map<string,string>();
- return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
+ const options=statistic?initiativeOptions():new Map<string,string>();
+ return resolveDefaultScopedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
 }
 
 export type ContextualFeatAction='climb'|'tumble-through'|'escape'|'aid';
@@ -248,9 +261,8 @@ const reviewedCheckRules=new Set([
 /** These reviewed action-specific bonuses are not included in ordinary sheet
  * skill modifiers. Bind only the executing check, not all its sibling domains. */
 export function resolveContextualFeatCheck(owner:FeatOwner,action:ContextualFeatAction,selector:SkillKey|'attack',base:number,existing:readonly NumericModifier[]=[]){
- const actions:ContextualFeatAction[]=['climb','tumble-through','escape','aid'];
- const options=new Map(actions.map(a=>['action:'+a,'action:'+a]));
- return resolveInheritedStatistic(owner,{
+ const options=contextualActionOptions();
+ return resolveDefaultScopedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],
    sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
    ruleIds:reviewedCheckRules,allowDisplayLabel:true

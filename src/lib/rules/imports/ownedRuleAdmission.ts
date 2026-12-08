@@ -14,6 +14,15 @@ const saveSelectors=['saving-throw','fortitude','reflex','will'];
 const saveOptions=effectTraitScope([],SAVE_EFFECT_TRAITS).options;
 const attackOptions=new Map(['strike','aid','escape'].map(a=>['action:'+a,'action:'+a]));
 const acOptions=new Map([['self:effect:rage','self:effect:rage']]);
+export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid'] as const;
+export const contextualActionOptions=()=>new Map<string,string>(CONTEXTUAL_ACTIONS.map(a=>['action:'+a,'action:'+a]));
+export const initiativeOptions=()=>new Map<string,string>(['perception','stealth','deception'].flatMap<[string,string]>(s=>[
+ [s,'initiative:'+s],['check:statistic:base:'+s,'initiative:'+s]
+]));
+const contextualSkillSelectors=['skill-check','athletics','acrobatics'];
+// An explicit positive action conjunct confines the broad skill domain to
+// a connected native roll consumer.
+const scopedSkillPredicate=(p:unknown)=>Array.isArray(p)&&p.some(x=>typeof x==='string'&&contextualActionOptions().has(x));
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
 
@@ -40,7 +49,8 @@ export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:R
 /** Whole-root preflight. A registered handler alone does not establish
  * selector, predicate, acquisition or base-stat ownership. All occurrences
  * must have a complete currently native consumer before any is enabled.
- * Conditional typed FlatModifier and save degree checks are connected.
+ * Typed initiative and action-scoped skill modifiers join conditional
+ * combat modifiers and save degree checks.
  * Other registered keys still need their complete source translators/consumers. */
 export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
  const issues:RuleIssue[]=[];
@@ -61,15 +71,18 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
   // Unconditional bonuses may already be included in authored/imported
   // sheet bases. Do not blindly add them a second time.
-  if(!Array.isArray(rule.predicate)||!rule.predicate.length||!['circumstance','status','item'].includes(String(rule.type))){
-   fail('unbound-base-statistic',index,'Conditional typed modifier required until base ownership is known');continue;
-  }
   const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
+  const initiativeOnly=selectors.length===1&&selectors[0]==='initiative';
+  if((!initiativeOnly&&(!Array.isArray(rule.predicate)||!rule.predicate.length))||!['circumstance','status','item'].includes(String(rule.type))){
+   fail('unbound-base-statistic',index,'Conditional typed modifier required except for separate initiative rolls');continue;
+  }
   if(!selectors.length||selectors.some(s=>typeof s!=='string')){fail('unsupported-selector',index,'Invalid selector');continue;}
   for(const selector of selectors as string[]){
    const route=saveSelectors.includes(selector)?{selector:'save',options:saveOptions}:
      selector==='strike-attack-roll'?{selector:'attack',options:attackOptions}:
-     selector==='ac'?{selector:'ac',options:acOptions}:undefined;
+     selector==='ac'?{selector:'ac',options:acOptions}:
+     selector==='initiative'?{selector:'initiative',options:initiativeOptions()}:
+     contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(rule.predicate)?{selector:'skill-check',options:contextualActionOptions()}:undefined;
    if(!route){fail('unbound-selector',index,'No complete consumer for '+selector);continue;}
    const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,allowDisplayLabel:true});
    if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier||!Number.isSafeInteger(translated.modifier.value)||!isPredicate(translated.modifier.predicate)){
