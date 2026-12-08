@@ -171,6 +171,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Adamantine Bastion project clue; Rusk's master career; one reward across all branches."
+        },
+        {
+          "id": "the-buried-bastion-site-hazard",
+          "kind": "hazard",
+          "xp": 4,
+          "concept": "Published entrance hazard in the sealed engineer archive.",
+          "hazard": {
+            "sourceId": "hazards:tbwGr6FIr5WpvQ6l",
+            "name": "Hammer Of Forbiddance",
+            "level": 11,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -255,6 +269,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Rare stone and metal, lasting Ironridge Below resolution; one reward across all branches."
+        },
+        {
+          "id": "ironroot-descent-site-hazard",
+          "kind": "hazard",
+          "xp": 2,
+          "concept": "A magical pit beneath an old trapdoor in the deep survey shaft; distinct from the natural fault.",
+          "hazard": {
+            "sourceId": "hazards:xkqjwu1ox0pQLOnb",
+            "name": "Bottomless Pit",
+            "level": 9,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -762,6 +790,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Thalia or equivalent research contract; Worldwatch clue; one reward across all branches."
+        },
+        {
+          "id": "the-lost-observatory-site-hazard",
+          "kind": "hazard",
+          "xp": 8,
+          "concept": "Vengeful spirits haunt an exposed 120-foot cliff near the broken telescope deck.",
+          "hazard": {
+            "sourceId": "hazards:gB9WkJtH88jJQa5Z",
+            "name": "Plummeting Doom",
+            "level": 15,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },

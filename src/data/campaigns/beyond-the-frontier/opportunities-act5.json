@@ -87,6 +87,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Brass Regent resolution branch; no compulsory destruction; one reward across all branches."
+        },
+        {
+          "id": "the-regents-citadel-site-hazard",
+          "kind": "hazard",
+          "xp": 8,
+          "concept": "Time ward guards the command archive; use the published hazard manually.",
+          "hazard": {
+            "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+            "name": "Frozen Moment",
+            "level": 17,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -762,6 +776,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Finale access and weakened incursion; no required legendary project; one reward across all branches."
+        },
+        {
+          "id": "the-final-rift-site-hazard",
+          "kind": "hazard",
+          "xp": 4,
+          "concept": "Condemned spirits haunt the ancient evacuation tunnel; use source behavior.",
+          "hazard": {
+            "sourceId": "hazards:siylw0zIh1g4VnCW",
+            "name": "Grasp Of The Damned",
+            "level": 17,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -930,6 +958,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Existential threat resolution and campaign ending eligibility; one reward across all branches."
+        },
+        {
+          "id": "the-hollow-star-site-hazard",
+          "kind": "hazard",
+          "xp": 12,
+          "concept": "A powerful ward on the core approach; optional published hazard, no required aging effect in every ending.",
+          "hazard": {
+            "sourceId": "hazards:8ewUvJlvn6LVjoXJ",
+            "name": "Second Chance",
+            "level": 21,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },

@@ -86,6 +86,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Advanced metals, suppress Ironridge Below; one reward across all resolution branches."
+        },
+        {
+          "id": "ironroot-compact-site-hazard",
+          "kind": "hazard",
+          "xp": 8,
+          "concept": "Caustic slime hangs in a low fissure; do not invent effects for it.",
+          "hazard": {
+            "sourceId": "hazards:LLPsEKLoVmoPleJS",
+            "name": "Green Slime",
+            "level": 9,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -170,6 +184,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Drowned Court resolution and reclaimed villages; one reward across all resolution branches."
+        },
+        {
+          "id": "court-of-reeds-site-hazard",
+          "kind": "hazard",
+          "xp": 4,
+          "concept": "An old cursed threshold protects burial records.",
+          "hazard": {
+            "sourceId": "hazards:m4PRYxFq9ojcwesh",
+            "name": "Pharaoh's Ward",
+            "level": 7,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -338,6 +366,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Veyra master-rank path and advanced construction material; one reward across all resolution branches."
+        },
+        {
+          "id": "the-ancient-foundry-site-hazard",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Published complex hazard in separate gated molten-material chamber.",
+          "hazard": {
+            "sourceId": "hazards:oNLgR1iq6MVvNRWo",
+            "name": "Lava Flume Tube",
+            "level": 10,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -592,6 +634,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Living Aqueduct project clue; regional water access; one reward across all resolution branches."
+        },
+        {
+          "id": "imperial-aqueduct-site-hazard",
+          "kind": "hazard",
+          "xp": 30,
+          "concept": "A distinct released-water hazard; party can avoid by safe routing or published disable options.",
+          "hazard": {
+            "sourceId": "hazards:lgyGhpyPosriQUzE",
+            "name": "Perilous Flash Flood",
+            "level": 10,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -844,6 +900,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Brass Regent intelligence, recruit Nym or contract arcanist; one reward across all resolution branches."
+        },
+        {
+          "id": "the-brass-message-site-hazard",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Three enchanted fixtures guard the relay archive; use source mechanics.",
+          "hazard": {
+            "sourceId": "hazards:AM3YY2Zfe2ChJHd7",
+            "name": "Telekinetic Swarm Trap",
+            "level": 12,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },

@@ -448,6 +448,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Suppress Greenveil Blight, reopen affected locations; one reward across all resolution branches."
+        },
+        {
+          "id": "crown-of-roots-site-hazard",
+          "kind": "hazard",
+          "xp": 16,
+          "concept": "Spores colonize the withered cistern; use actual hazard and leave healthy grove alone.",
+          "hazard": {
+            "sourceId": "hazards:A93flWUsot3FmC7t",
+            "name": "Yellow Mold",
+            "level": 8,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -629,6 +643,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Reveal Drowned Court, recruit Aldren's successor if needed; one reward across all resolution branches."
+        },
+        {
+          "id": "drowned-bells-site-hazard",
+          "kind": "hazard",
+          "xp": 6,
+          "concept": "Lost souls haunt the nave; resolve the source's published abilities manually.",
+          "hazard": {
+            "sourceId": "hazards:d3YklujLpBFC5HfB",
+            "name": "Ghostly Choir",
+            "level": 6,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
@@ -798,6 +826,20 @@
           "kind": "accomplishment",
           "xp": 80,
           "concept": "Achieve a major durable resolution: Recruit Corvin or obtain research contract; reveal aqueduct; one reward across all resolution branches."
+        },
+        {
+          "id": "archive-of-water-site-hazard",
+          "kind": "hazard",
+          "xp": 30,
+          "concept": "Old magical access wheel is a separate complex hazard guarding the archive.",
+          "hazard": {
+            "sourceId": "hazards:H2GX04CQXLPQHT8h",
+            "name": "Wheel Of Misery",
+            "level": 6,
+            "complex": true,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
         }
       ]
     },
