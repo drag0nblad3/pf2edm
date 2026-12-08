@@ -212,7 +212,7 @@
       "name": "Broken Pick Mine",
       "regionId": "ironridge",
       "level": 5,
-      "kind": "resource",
+      "kind": "dungeon",
       "initialDiscovery": "rumored",
       "weeklyYield": {
         "industry": 3
@@ -236,7 +236,9 @@
       "level": 7,
       "kind": "resource",
       "initialDiscovery": "hidden",
-      "weeklyYield": {},
+      "weeklyYield": {
+        "industry": 2
+      },
       "challenge": "Rare reagents and toxic hazards"
     },
     {
@@ -244,7 +246,7 @@
       "name": "Ironroot Deep Mine",
       "regionId": "ironridge",
       "level": 9,
-      "kind": "resource",
+      "kind": "dungeon",
       "initialDiscovery": "hidden",
       "weeklyYield": {
         "industry": 5
@@ -256,7 +258,7 @@
       "name": "Imperial Aqueduct",
       "regionId": "empire-ruins",
       "level": 11,
-      "kind": "resource",
+      "kind": "dungeon",
       "initialDiscovery": "hidden",
       "weeklyYield": {},
       "challenge": "Ancient guardians"
@@ -416,6 +418,214 @@
         "materials": 2
       },
       "challenge": "Broken waterworks and river hazard"
+    },
+    {
+      "id": "rootwatch-grove",
+      "name": "The Greenveil Pact",
+      "regionId": "greenveil",
+      "level": 5,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "provisions": 4
+      },
+      "challenge": "Protect a meeting between Rootwatch and harvesters; blight creatures attack the grove."
+    },
+    {
+      "id": "longmile-station",
+      "name": "The Merchant Road",
+      "regionId": "southern-reach",
+      "level": 5,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "treasury": 3
+      },
+      "challenge": "Escort wagons, recover the toll ledger and confront the extortion captain; stop stolen wagons escaping."
+    },
+    {
+      "id": "crownroot-sanctuary",
+      "name": "Crown of Roots",
+      "regionId": "greenveil",
+      "level": 6,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Find the blight's source in three root chambers; protect healthy roots during combat."
+    },
+    {
+      "id": "slagworks",
+      "name": "Ironhold Smoke",
+      "regionId": "ironridge",
+      "level": 6,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 4
+      },
+      "challenge": "Prevent overheating furnaces from ruining workers' tools; repair or shut down the old machines."
+    },
+    {
+      "id": "drowned-chapel",
+      "name": "The Drowned Bells",
+      "regionId": "blackwater",
+      "level": 7,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Find bell inscriptions and recover the dead's names; stop the flooded crypt's undead while rescuing descendants."
+    },
+    {
+      "id": "bannerfield-fort",
+      "name": "Red Banner Truce",
+      "regionId": "southern-reach",
+      "level": 7,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Defend a neutral meeting from renegade mercenaries; capture their orders instead of pursuing fleeing soldiers."
+    },
+    {
+      "id": "sluice-vault",
+      "name": "Archive of Water",
+      "regionId": "empire-ruins",
+      "level": 7,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Route water through three controls and preserve fragile records; stop guardians from destroying the central valve."
+    },
+    {
+      "id": "fen-causeway",
+      "name": "The Fen Causeway",
+      "regionId": "blackwater",
+      "level": 8,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Lead evacuees across a raised road while avoiding unstable banks and defending the last wagon."
+    },
+    {
+      "id": "ironroot-approach",
+      "name": "Deep Iron Survey",
+      "regionId": "ironridge",
+      "level": 8,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 4
+      },
+      "challenge": "Map underground claims, retrieve survey stakes and protect explorers against stone creatures."
+    },
+    {
+      "id": "crosswater-docks",
+      "name": "The Crosswater Ledger",
+      "regionId": "southern-reach",
+      "level": 8,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "treasury": 4
+      },
+      "challenge": "Recover evidence of forged cargo manifests; keep civilians out of a dockside confrontation."
+    },
+    {
+      "id": "reedcourt-palace",
+      "name": "Court of Reeds",
+      "regionId": "blackwater",
+      "level": 9,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Return burial records and protect witnesses during a dispute between undead nobles."
+    },
+    {
+      "id": "northern-caravanserai",
+      "name": "The Northern Charter",
+      "regionId": "frostspine",
+      "level": 9,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "treasury": 3
+      },
+      "challenge": "Guide delegates through a disputed pass and preserve ceremonial gifts; deter raiders without violating clan law."
+    },
+    {
+      "id": "imperial-smeltery",
+      "name": "The Ancient Foundry",
+      "regionId": "empire-ruins",
+      "level": 10,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 5
+      },
+      "challenge": "Capture a forge control station while avoiding destruction of the ancient tools; recover maintenance protocols."
+    },
+    {
+      "id": "sunken-gardens",
+      "name": "The Sunken Gardens",
+      "regionId": "blackwater",
+      "level": 10,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "provisions": 5
+      },
+      "challenge": "Rescue gatherers and isolate invasive growth; keep the waterway open for local fishers."
+    },
+    {
+      "id": "clan-oath-hall",
+      "name": "Frostspine Treaty",
+      "regionId": "frostspine",
+      "level": 11,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Escort witnesses to the oath hall and stop oathbreakers from killing delegates."
+    },
+    {
+      "id": "silent-mile",
+      "name": "The Silent Road",
+      "regionId": "southern-reach",
+      "level": 11,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Recover missing road crews and carry a warning to the next village; stop undead pursuit."
+    },
+    {
+      "id": "regent-relay",
+      "name": "The Brass Message",
+      "regionId": "empire-ruins",
+      "level": 12,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Read the Regent's transmission and shut off a relay without destroying its stored history."
+    },
+    {
+      "id": "six-banners-hall",
+      "name": "The River Council",
+      "regionId": "southern-reach",
+      "level": 12,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Secure evidence at a council and stop hired attackers from disrupting votes; combatants are separate hostile agents, not the council."
+    },
+    {
+      "id": "ironwood-border",
+      "name": "The Ironwood Line",
+      "regionId": "greenveil",
+      "level": 12,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "materials": 6
+      },
+      "challenge": "Find the source of aggressive growth and escort Rootwatch surveyors; preserve nonhostile trees."
     }
   ],
   "edges": [
@@ -718,6 +928,293 @@
       "from": "ashwater-weir",
       "to": "fort-wayfarer",
       "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "rootwatch--rootwatch-grove",
+      "from": "rootwatch",
+      "to": "rootwatch-grove",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "mossbridge--rootwatch-grove",
+      "from": "mossbridge",
+      "to": "rootwatch-grove",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater--longmile-station",
+      "from": "crosswater",
+      "to": "longmile-station",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "red-banner-crossing--longmile-station",
+      "from": "red-banner-crossing",
+      "to": "longmile-station",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "silverfin-landing--witchreed-marsh",
+      "from": "silverfin-landing",
+      "to": "witchreed-marsh",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "rootwatch-grove--crownroot-sanctuary",
+      "from": "rootwatch-grove",
+      "to": "crownroot-sanctuary",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "greenveil-logging--crownroot-sanctuary",
+      "from": "greenveil-logging",
+      "to": "crownroot-sanctuary",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "ironhold--slagworks",
+      "from": "ironhold",
+      "to": "slagworks",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "broken-pick-mine--slagworks",
+      "from": "broken-pick-mine",
+      "to": "slagworks",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "witchreed-marsh--drowned-chapel",
+      "from": "witchreed-marsh",
+      "to": "drowned-chapel",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "southgate--drowned-chapel",
+      "from": "southgate",
+      "to": "drowned-chapel",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "red-banner-camp--bannerfield-fort",
+      "from": "red-banner-camp",
+      "to": "bannerfield-fort",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "longmile-station--bannerfield-fort",
+      "from": "longmile-station",
+      "to": "bannerfield-fort",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater--sluice-vault",
+      "from": "crosswater",
+      "to": "sluice-vault",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-aqueduct--sluice-vault",
+      "from": "imperial-aqueduct",
+      "to": "sluice-vault",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "drowned-chapel--fen-causeway",
+      "from": "drowned-chapel",
+      "to": "fen-causeway",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "witchreed-marsh--fen-causeway",
+      "from": "witchreed-marsh",
+      "to": "fen-causeway",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "broken-pick-mine--ironroot-approach",
+      "from": "broken-pick-mine",
+      "to": "ironroot-approach",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "first-ridge-outpost--ironroot-approach",
+      "from": "first-ridge-outpost",
+      "to": "ironroot-approach",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater--crosswater-docks",
+      "from": "crosswater",
+      "to": "crosswater-docks",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "reedbank-ferry--crosswater-docks",
+      "from": "reedbank-ferry",
+      "to": "crosswater-docks",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "ironroot-approach--ironroot-deep",
+      "from": "ironroot-approach",
+      "to": "ironroot-deep",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "ironhold--ironroot-deep",
+      "from": "ironhold",
+      "to": "ironroot-deep",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "drowned-chapel--reedcourt-palace",
+      "from": "drowned-chapel",
+      "to": "reedcourt-palace",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "fen-causeway--reedcourt-palace",
+      "from": "fen-causeway",
+      "to": "reedcourt-palace",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "ironhold--northern-caravanserai",
+      "from": "ironhold",
+      "to": "northern-caravanserai",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "frostspine-pass--northern-caravanserai",
+      "from": "frostspine-pass",
+      "to": "northern-caravanserai",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "sluice-vault--imperial-smeltery",
+      "from": "sluice-vault",
+      "to": "imperial-smeltery",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-aqueduct--imperial-smeltery",
+      "from": "imperial-aqueduct",
+      "to": "imperial-smeltery",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "reedcourt-palace--sunken-gardens",
+      "from": "reedcourt-palace",
+      "to": "sunken-gardens",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "witchreed-marsh--sunken-gardens",
+      "from": "witchreed-marsh",
+      "to": "sunken-gardens",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "northern-caravanserai--clan-oath-hall",
+      "from": "northern-caravanserai",
+      "to": "clan-oath-hall",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "frostspine-pass--clan-oath-hall",
+      "from": "frostspine-pass",
+      "to": "clan-oath-hall",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater-docks--silent-mile",
+      "from": "crosswater-docks",
+      "to": "silent-mile",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "northern-caravanserai--silent-mile",
+      "from": "northern-caravanserai",
+      "to": "silent-mile",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-smeltery--regent-relay",
+      "from": "imperial-smeltery",
+      "to": "regent-relay",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-aqueduct--regent-relay",
+      "from": "imperial-aqueduct",
+      "to": "regent-relay",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater--six-banners-hall",
+      "from": "crosswater",
+      "to": "six-banners-hall",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "bannerfield-fort--six-banners-hall",
+      "from": "bannerfield-fort",
+      "to": "six-banners-hall",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "rootwatch-grove--ironwood-border",
+      "from": "rootwatch-grove",
+      "to": "ironwood-border",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "crownroot-sanctuary--ironwood-border",
+      "from": "crownroot-sanctuary",
+      "to": "ironwood-border",
+      "days": 2,
       "bidirectional": true
     }
   ],

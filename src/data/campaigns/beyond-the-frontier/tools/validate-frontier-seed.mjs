@@ -50,14 +50,16 @@ export function validateFrontierSeed(manifest, regions, settlement, opportunitie
   if(e.kind==="accomplishment")check([10,30,80].includes(e.xp),`invalid accomplishment budget ${e.id}`);
  }
  // This is draft supply, NOT a proof of legal PF2e progression.
- for(let l=1;l<=4;l++)check((xp[l]??0)>=1000,`draft XP supply below 1000 at level ${l}`);
+ for(let l=1;l<=(manifest.detailedThroughLevel??4);l++)check((xp[l]??0)>=1000,`draft XP supply below 1000 at level ${l}`);
  return {errors,counts:{regions:regionIds.size,sites:siteIds.size,edges:edgeIds.size,factions:factionIds.size,threats:regions.threats.length,specialists:settlement.specialists.length,buildingTiers:settlement.buildingFamilies.reduce((a,f)=>a+f.tiers.length,0),opportunities:all.length},draftXpByLevel:xp};
 }
 
 export function readFrontierSeed(){
  const read = name => JSON.parse(readFileSync(new URL('../'+name, import.meta.url),'utf8'));
  const sources={creatures:JSON.parse(readFileSync(new URL('../../../compendium/creatures.json',import.meta.url),'utf8')),hazards:JSON.parse(readFileSync(new URL('../../../compendium/source-databases/hazards-001.json',import.meta.url),'utf8')).records};
- return [...['manifest.json','regions.json','settlement.json','opportunities.json'].map(read),sources];
+ const manifest=read('manifest.json'),regions=read('regions.json'),settlement=read('settlement.json'),opportunities=read('opportunities.json');
+ for(const name of manifest.contentFiles.filter(n=>/^opportunities-act[2-5]\.json$/.test(n)))opportunities.sideOpportunities.push(...read(name).opportunities);
+ return [manifest,regions,settlement,opportunities,sources];
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const result=validateFrontierSeed(...readFrontierSeed());
