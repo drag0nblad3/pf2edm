@@ -38,7 +38,8 @@ export function physicalModeGripIssue(actor:Combatant,b:PhysicalThrowBinding):st
  if(!owned)return 'Exact source-owned physical weapon modes unavailable';
  if(!b.explicitGrip)return;
  const map=actor.heldWeaponHands,canonical=physicalGripKey(b);
- if(!map||typeof actor.shieldHeld!=='boolean'||map[canonical]!==1||
+ const p=byRoot.get(b.parentId);
+ if(!map||p?.initialHands!==undefined&&!standaloneGripValid(actor,p)||typeof actor.shieldHeld!=='boolean'||map[canonical]!==1||
   (b.meleeId&&Object.hasOwn(map,b.thrownId))||
   Object.entries(map).some(([id,h])=>!actor.weapons.some(w=>w.id===id)||![0,1,2].includes(h))||
   Object.values(map).reduce((n,h)=>n+h,0)+Number(actor.shieldHeld)+(actor.combatGrabHands??0)>2)
@@ -69,7 +70,8 @@ export function spendPhysicalThrow(actor:Combatant,b:PhysicalThrowBinding,clock:
 }
 
 type Profile=Omit<WeaponAttack,'group'|'propertyRunes'|'loaded'>;
-type PublishedPair={parentId:string;itemId:string;quantity:number;initialHands?:0|1;melee:Profile;thrown:Profile};
+type ExtraPhysicalItem={itemId:string;hands:1|2;initialHands:0|1|2;profile:Profile};
+type PublishedPair={parentId:string;itemId:string;quantity:number;initialHands?:0|1;melee:Profile;thrown:Profile;extraItems?:ExtraPhysicalItem[]};
 const pairs=catalog.records as unknown as readonly PublishedPair[];
 const byRoot=new Map(pairs.map(p=>[p.parentId,p]));
 export const isPublishedPhysicalThrowId=(id:string)=>pairs.some(p=>p.thrown.id===id);
@@ -85,7 +87,7 @@ function sameProfile(source:Profile,w:WeaponAttack){
  JSON.stringify(source.attackEffects??[])===JSON.stringify(w.attackEffects??[]);
 }
 function exactPair(weapons:readonly WeaponAttack[],p:PublishedPair){
- return [p.melee,p.thrown].every(s=>{
+ return [p.melee,p.thrown,...(p.extraItems??[]).map(i=>i.profile)].every(s=>{
   const rows=weapons.filter(w=>w.id===s.id);
   return rows.length===1&&sameProfile(s,rows[0]);
  });
@@ -105,13 +107,34 @@ export function standalonePhysicalBinding(actor:Combatant):PhysicalThrowBinding|
  const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
  return p&&[0,1].includes(p.initialHands??-1)?publishedPhysicalThrowBinding(actor):undefined;
 }
-/** Standalone declarations are limited to one exact carried physical item,
- * independently rederived from the complete source inventory by fixtures. */
+export function ownsStandalonePhysicalRoot(actor:Combatant):boolean{
+ const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
+ return !!p&&[0,1].includes(p.initialHands??-1)&&ownsPhysicalRoot(actor,{parentId:p.parentId,revision:catalog.revision});
+}
+export function standaloneExtraPhysicalItem(actor:Combatant,weaponId:string):ExtraPhysicalItem|undefined{
+ const b=standalonePhysicalBinding(actor),p=b&&byRoot.get(b.parentId);
+ return p?.extraItems?.find(i=>i.profile.id===weaponId);
+}
+export function standaloneExtraPhysicalId(actor:Combatant,weaponId:string):boolean{
+ const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
+ return ownsStandalonePhysicalRoot(actor)&&!!p?.extraItems?.some(i=>i.profile.id===weaponId);
+}
+function standaloneGripValid(actor:Combatant,p:PublishedPair):boolean{
+ const held=actor.heldWeaponHands,allowed=new Map([[p.melee.id,1],...(p.extraItems??[]).map(i=>[i.profile.id,i.hands] as const)]);
+ return !!held&&actor.shieldHeld===false&&!actor.shield&&Object.entries(held).every(([id,h])=>allowed.get(id)===h)&&Object.values(held).reduce((n,h)=>n+h,0)+(actor.combatGrabHands??0)<=2;
+}
+/** Full reviewed physical inventory, independently rederived by fixtures. */
 export function projectStandalonePhysicalGrip(actor:Combatant,encounter:CombatEncounterData):Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>|undefined{
  const b=standalonePhysicalBinding(actor),p=b&&byRoot.get(b.parentId);
  if(!b||!p||actor.heldWeaponHands!==undefined||actor.shield||publishedPhysicalThrowPlacementIssue(actor,b,encounter))return;
  const held:Record<string,number>=p.initialHands===1?{[physicalGripKey(b)]:1}:{};
- return {heldWeaponHands:held,shieldHeld:false,freeHands:2-(p.initialHands??0)};
+ const items=new Set([p.itemId]),profiles=new Set([p.melee.id,p.thrown.id]);
+ for(const i of p.extraItems??[]){
+  if(!i.itemId||items.has(i.itemId)||profiles.has(i.profile.id)||i.profile.isRanged||i.profile.reload!==0||![1,2].includes(i.hands)||![0,i.hands].includes(i.initialHands))return;
+  items.add(i.itemId);profiles.add(i.profile.id);if(i.initialHands)held[i.profile.id]=i.initialHands;
+ }
+ const used=Object.values(held).reduce((n,h)=>n+h,0);if(used>2)return;
+ return {heldWeaponHands:held,shieldHeld:false,freeHands:2-used};
 }
 export function publishedPhysicalThrowWeapon(actor:Combatant){
  const b=publishedPhysicalThrowBinding(actor);return b&&actor.weapons.find(w=>w.id===b.thrownId);
@@ -163,7 +186,7 @@ export function publishedPhysicalThrowHistoryIssue(snapshot:RuleSnapshot<Combata
    if(!b||publishedPhysicalThrowPlacementIssue(actor,b,encounter!))return 'Unbound physical weapon history';
    const w=actor.weapons.find(w=>w.id===b.thrownId)!;
    const held=actor.heldWeaponHands;
-   if(!held||Object.hasOwn(held,b.thrownId)||typeof actor.shieldHeld!=='boolean')return 'Invalid shared physical grip history';
+   if(!held||Object.hasOwn(held,b.thrownId)||typeof actor.shieldHeld!=='boolean'||p.initialHands!==undefined&&!standaloneGripValid(actor,p))return 'Invalid shared physical grip history';
    if(!use){
     if(entries.length||w.loaded!==true)return 'Unexpected physical throw ledger or readiness';
    }else{

@@ -1468,6 +1468,175 @@
         ],
         "attackEffects": []
       }
+    },
+    {
+      "parentId": "pathfinder-npc-core:rY3uqGq5QyvNOU91",
+      "itemId": "uGmwdPPyafJLQcL5",
+      "quantity": 1,
+      "initialHands": 0,
+      "melee": {
+        "id": "lXUhXugLQkYnWJZI",
+        "name": "Light Hammer",
+        "attackBonus": 6,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 2,
+        "damageType": "bludgeoning",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+2",
+            "type": "bludgeoning"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "UO3iFvf2kglC8TB4",
+        "name": "Light Hammer",
+        "attackBonus": 4,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 2,
+        "damageType": "bludgeoning",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+2",
+            "type": "bludgeoning"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "qnoD4KQbDEy3XOTo",
+          "hands": 1,
+          "initialHands": 0,
+          "profile": {
+            "id": "LmYnArn9UBqT2XK6",
+            "name": "Clan Dagger",
+            "attackBonus": 6,
+            "damageDice": 1,
+            "damageDie": 4,
+            "damageBonus": 2,
+            "damageType": "piercing",
+            "isRanged": false,
+            "reachFt": 5,
+            "reload": 0,
+            "traits": [
+              "agile",
+              "parry",
+              "versatile-b"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d4+2",
+                "type": "piercing"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:uTGGtpKUotQep27v",
+      "itemId": "CoHDk1SkUNJubpif",
+      "quantity": 1,
+      "initialHands": 0,
+      "melee": {
+        "id": "eSb7q6xRTICLmlx8",
+        "name": "Dagger",
+        "attackBonus": 6,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 2,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+2",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "lkLn9RkIMnlJMB0W",
+        "name": "Dagger",
+        "attackBonus": 5,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 2,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 10,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown-10",
+          "versatile-s"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+2",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "SlvQypCLjAVMqHb3",
+          "hands": 1,
+          "initialHands": 1,
+          "profile": {
+            "id": "mRm4pp1jOLiFsv2f",
+            "name": "Whip",
+            "attackBonus": 6,
+            "damageDice": 1,
+            "damageDie": 4,
+            "damageBonus": 2,
+            "damageType": "slashing",
+            "isRanged": false,
+            "reachFt": 10,
+            "reload": 0,
+            "traits": [
+              "disarm",
+              "nonlethal",
+              "reach",
+              "trip"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d4+2",
+                "type": "slashing"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
     }
   ]
 }
