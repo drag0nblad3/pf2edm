@@ -150,7 +150,7 @@ assert.equal(planGroundMovement(threatened.state,'hero','stride',3,0,geometry).r
 assert.equal(executeBasicAction(threatened,stride,0,geometry),threatened);
 assert.equal(planGroundMovement(threatened.state,'hero','step',1,0,geometry).route,'resolver');
 const hazardGeometry={...geometry,tileMap:buildTileMap([{x:1,y:0,terrain:'hazard'} as GridTile])};
-assert.equal(planGroundMovement(movement.state,'hero','step',1,0,hazardGeometry).route,'legacy');
+assert.equal(planGroundMovement(movement.state,'hero','step',1,0,hazardGeometry).route,'rejected');
 const ledgeGeometry={...geometry,tileMap:buildTileMap([{x:0,y:0,elevationFt:10} as GridTile])};
 assert.equal(planGroundMovement(movement.state,'hero','step',1,0,ledgeGeometry).route,'rejected');
 const corridor={encounter:{gridWidth:4,gridHeight:1} as CombatEncounterData,tileMap:ledgeGeometry.tileMap};
