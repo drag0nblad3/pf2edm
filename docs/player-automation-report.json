@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "36caad18391babddc03b5cec8593235412f6dc7d",
+  "sourceCommit": "d1a9cf700e0c092ef7fc0d4b29c6d13b98a4ce35",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -51988,7 +51988,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
         "direct": "aef18e86ce842f54726005c77ab05fc373fbcbdb4a312d0c8a782817e84c791f",
@@ -131335,7 +131335,7 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a6682995df187cfefece2892a94475fda04b76a61cebfdaf2357d260249dfcd8",
         "direct": "3ff233c6e5177e947d95685d3897682dffd60ffcb1355865450a7853e2a50c25",
@@ -140862,7 +140862,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "83730743b42429ff5441d51fa578e26e2a1423a21f6aeec8efb2886bfef5feb5",
         "direct": "6227940afacb150dd9f35ea7dd04114f9ef8fdfabc8a9d37d6ae03308de51f35",
@@ -141630,7 +141630,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "cc7185b5095c8a8041912f70dac438c1b0679602503d9cce94b3e958bdfaf1a2",
         "direct": "8d08e51f27df1a2cb3753362de6ea2567e74464346ef7e00710215940a5e0453",
@@ -159737,7 +159737,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4317a920895f4a57bc190311fe1052ff38a7668c1fbe06e3381beb42e717b59b",
         "direct": "21e826cfe7270034f65127556db05e9d84ed3c2a60a0ca527572421cb6382746",
@@ -162753,7 +162753,7 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4cb5d14cac7f0f93a856a1ab4fb4ee1a618447b3e2826184b0a814d7e1e594b6",
         "direct": "e1b8f3433b096a082d83fca4a045afcd0567907db2cb9e4c23fc387fa21b2885",
@@ -162803,7 +162803,7 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ee92799676b34fc4c58ff2f3f1e44b295210e1abe740f9c2994bf31cfdaec13d",
         "direct": "b6bc83789c1a738504ca947416863fbc222fc8a83bd6990772d3786ea333830c",
@@ -165610,18 +165610,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
+    "sharedFingerprint": "83bb6c31ee661bf4b87d82141d7c9413d5dad042d69a873578d577dfb2f487a2",
     "counts": {
       "never": 969,
-      "stale": 3633,
-      "fresh": 7
+      "stale": 3640
     },
     "outcomes": {
       "never": 969,
-      "stale": 3633,
-      "scoped-pass-needs-case": 1,
-      "baseline-pass-needs-case": 5,
-      "failed": 1
+      "stale": 3640
     },
     "byScope": {
       "archive": {
@@ -165630,16 +165626,11 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3519,
-        "scoped-pass-needs-case": 1,
-        "baseline-pass-needs-case": 5,
-        "failed": 1
+        "stale": 3526
       }
     },
-    "selected": 7,
-    "suites": [
-      "tests/level1-ancestry-rules.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
