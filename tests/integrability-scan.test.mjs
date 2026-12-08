@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {classifyText,statusOf} from '../scripts/integrability-scan.mjs';
+import {buildCampaignCensus} from '../scripts/campaign-census.mjs';
+
+const tier=(html,opts)=>{const f=classifyText(html,opts);return statusOf(f,!f.some(x=>x.code==='no-modeled-effect'));};
+
+test('strong text marks published mechanics outside game state',()=>{
+ assert.equal(tier('<p>You take command of the target, forcing it to obey your orders. The target follows your command.</p>'),'not-integrable');
+ assert.equal(tier('<p>You magically spy on a creature of your choice.</p>'),'not-integrable');
+ assert.equal(tier('<p>You and the targets travel to another plane.</p>'),'not-integrable');
+ assert.equal(tier('<p>Ask the GM a question about a course of action.</p>'),'not-integrable');
+ assert.equal(tier('<p>You see as if using your normal senses.</p>',{traits:['scrying']}),'not-integrable');
+});
+
+test('a GM clause in otherwise modeled content needs a ruling, not removal',()=>{
+ assert.equal(tier('<p>The target takes 2d6 fire damage. The object lands in an adjacent square of the GM\'s choice.</p>'),'needs-ruling');
+ assert.equal(tier('<p>You gain a +1 circumstance bonus to saving throws against fire effects.</p>'),'integrable');
+});
+
+test('weak signals only corroborate; structured mechanics skip the text heuristic',()=>{
+ assert.equal(tier('<p>You create enough food to feed six Medium creatures for a day. It is bland but nourishing.</p>',{type:'spell'}),'suspect');
+ assert.equal(tier('<p>You can ask questions of animals and they communicate simple ideas telepathically.</p>',{type:'spell'}),'likely-not-integrable');
+ assert.equal(tier('<p>A favored bow of hunters everywhere.</p>',{type:'weapon',structured:true}),'integrable');
+});
+
+test('census blocks automation of strongly marked sources and records the mark',()=>{
+ const pc={id:'pc',name:'Hero',level:1,feats:[{name:'Odd Feat',publishedFeatSourceId:'feats:odd'}],spellcasters:[{spells:[{name:'Spy',rank:1,publishedSpellSourceId:'spells:spy'}]}]};
+ const integrability={rows:[{id:'feats:odd',status:'needs-ruling',flags:[{code:'gm-adjudication',confidence:'not-integrable'}]},{id:'spells:spy',status:'suspect',codes:['remote-sensing']}]};
+ const census=buildCampaignCensus({sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:1,characters:[pc]}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',integrability});
+ const feat=census.entries.find(e=>e.sourceId==='feats:odd'),spell=census.entries.find(e=>e.sourceId==='spells:spy');
+ assert.ok(feat.blockers.includes('integrability:needs-ruling'));
+ assert.deepEqual(feat.integrability,{status:'needs-ruling',codes:['gm-adjudication']});
+ assert.ok(!spell.blockers.some(b=>b.startsWith('integrability:')),'suspect is recorded, not blocking');
+ assert.deepEqual(census.integrabilityCounts,{'needs-ruling':1,suspect:1});
+});

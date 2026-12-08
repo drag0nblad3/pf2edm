@@ -29,7 +29,21 @@ test('census preserves exact owners, placements, ranks, conditional hazards and 
  ]}}]});
  assert.deepEqual(diagnosed.registryAdmission,{admitted:1,blocked:1});
  assert.ok(diagnosed.entries.find(e=>e.sourceId==='feats:wrong').blockers.includes('registry:GrantItem:unsupported-element'));
- assert.equal(diagnosed.entries.find(e=>e.sourceId==='feats:good').status,'partial');
+ // Without the published description the encoding cannot be shown complete.
+ const unseen=diagnosed.entries.find(e=>e.sourceId==='feats:good');
+ assert.equal(unseen.status,'partial');
+ assert.deepEqual(unseen.blockers,['text-coverage:source-unavailable']);
+ const feat=(description,rules)=>({id:'feats:good',pack:'feats',name:'Feat',parentId:null,publication:{license:'ORC'},system:{description:{value:description},rules}});
+ const bonus=[{key:'FlatModifier',selector:'will',type:'circumstance',value:1,predicate:['fear']}];
+ const covered=buildCampaignCensus({...inputs,archiveSources:[feat('<p>Stay calm.</p><p>You gain a +1 circumstance bonus to Will saves against fear.</p>',bonus)],parties:diagnosed.parties??[{...inputs.parties[0],admission:{pc1:[{status:'admitted',sourceId:'feats:good',blockers:[]},{status:'blocked',sourceId:'feats:wrong',blockers:[{key:'GrantItem',code:'unsupported-element'}]}]}}]});
+ const good=covered.entries.find(e=>e.sourceId==='feats:good');
+ assert.equal(good.status,'automated');
+ assert.deepEqual(good.blockers,[]);
+ assert.equal(covered.counts.automated,1);
+ const gap=buildCampaignCensus({...inputs,archiveSources:[feat('<p>You gain a +1 circumstance bonus to Will saves against fear. When you become frightened, reduce its value by 1.</p>',bonus)],parties:[{...inputs.parties[0],admission:{pc1:[{status:'admitted',sourceId:'feats:good',blockers:[]}]}}]}).entries.find(e=>e.sourceId==='feats:good');
+ assert.equal(gap.status,'partial');
+ assert.deepEqual(gap.blockers,['text-coverage:uncovered']);
+ assert.deepEqual(gap.textGaps,['When you become frightened, reduce its value by 1.']);
  assert.equal(diagnosed.counts.total,report.counts.total);
  assert.deepEqual(buildCampaignCensus(inputs),report);
  assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
@@ -95,4 +109,97 @@ test('implicit progression edges use source identity, deduplicate exact labels a
  assert.equal(census.entries.find(e=>e.sourceId===edge.id).authoredLabels[0],'Deny Advantage');
  assert.equal(census.registryRootWorklist[0].sourceId,other.id);
  assert.equal(census.entries.filter(e=>e.name==='Deny Advantage').length,1);
+});
+
+test('placed enemy Strikes follow static native capability when supplied',()=>{
+ const enemy={id:'e1',name:'Thug',compendiumId:'npc:thug',abilities:[],weapons:[{name:'Club'},{name:'Barbed Net'}]};
+ const encounter={id:'fight',enemies:[enemy],terrainTiles:[]};
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter}}}];
+ const enemyAudit={roots:[{id:'root',requirements:[]}],placements:[{placement:JSON.stringify([1,'fight','e1']),rootId:'root'}],findings:[]};
+ const inputs={sessions,parties:[],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit,revision:'rev'};
+ const legacy=buildCampaignCensus(inputs);
+ assert.ok(legacy.entries.filter(e=>e.occurrence.startsWith('strike:')).every(e=>e.status==='manual'&&e.blockers.includes('strike-campaign-route-verification-required')));
+ const enemyStrikes=[{session:1,nodeId:'fight',enemyId:'e1',index:0,issues:[]},{session:1,nodeId:'fight',enemyId:'e1',index:1,issues:['On-hit effect not migrated']}];
+ const census=buildCampaignCensus({...inputs,enemyStrikes});
+ const club=census.entries.find(e=>e.occurrence==='strike:0'),net=census.entries.find(e=>e.occurrence==='strike:1');
+ assert.equal(club.status,'automated');
+ assert.deepEqual(club.blockers,[]);
+ assert.equal(net.status,'manual');
+ assert.deepEqual(net.blockers,['strike:on-hit-effect-not-migrated']);
+ assert.throws(()=>buildCampaignCensus({...inputs,enemyStrikes:enemyStrikes.slice(0,1)}),/Missing strike capability/);
+});
+
+test('census delta lists turned-on occurrences and flags any automated occurrence turned off',async()=>{
+ const {censusDelta}=await import('../scripts/campaign-census-delta.mjs');
+ const entry=(id,status,blockers=[])=>({id,kind:'ability',name:'Jaws',session:1,status,blockers});
+ const report=(revision,entries)=>({revision,entries,counts:{total:entries.length,automated:entries.filter(e=>e.status==='automated').length,partial:0,manual:entries.filter(e=>e.status==='manual').length},byKind:{}});
+ const base=report('base',[entry('a','manual',['x']),entry('b','automated')]);
+ const on=censusDelta(base,report('head',[entry('a','automated'),entry('b','automated')]));
+ assert.equal(on.turnedOn,1);assert.equal(on.turnedOff,0);
+ assert.match(on.markdown,/Turned on \(1\)/);
+ const off=censusDelta(base,report('head',[entry('a','manual',['x']),entry('b','manual',['strike:range'])]));
+ assert.equal(off.turnedOff,1);
+ assert.match(off.markdown,/Turned off \(1\).*\n\n- ability: Jaws \(session 1\) → manual: strike:range/);
+});
+
+test('text coverage holds partially encoded published sources at partial',async()=>{
+ const {textCoverage}=await import('../scripts/owned-text-coverage.mjs');
+ const {readSourcePacks}=await import('../scripts/audit-content-fidelity.mjs');
+ const {readFileSync}=await import('node:fs');
+ const dir=new URL('../data/pf2e-source/',import.meta.url).pathname;
+ const rows=readSourcePacks(dir,JSON.parse(readFileSync(dir+'manifest.json','utf8')),['feats','class-features','ancestry-features']);
+ const get=id=>rows.find(r=>r.id===id);
+ // Fully encoded: Healing Hands (die size), Deny Advantage (off-guard), Surprise Attack.
+ for(const id of ['feats:zYhcEX4JnrZ08HfV','class-features:PNpmVmD21zViDtGC','class-features:w6rMqmGzhUahdnA7'])
+  assert.equal(textCoverage(get(id)).status,'covered',id);
+ // Bravery encodes the fear degree but not the Frightened reduction; Clever
+ // Improviser grants a feat but not untrained skill actions.
+ assert.deepEqual(textCoverage(get('class-features:GJKJafDGuX4BeAeN')).uncovered,['In addition, anytime you gain the Frightened condition, reduce its value by 1.']);
+ assert.equal(textCoverage(get('feats:KcbSxOPYC5CUqbZQ')).status,'uncovered');
+ // Clause-level: one sentence carrying two mechanics; ally bonuses; the
+ // conditional critical-failure step is not the encoded success step.
+ for(const id of ['feats:X7s1EtZBb6m4w9u1','feats:aGpH394T1xr2ey88','feats:h11M3QrIHKLj2ezy'])assert.equal(textCoverage(get(id)).status,'uncovered',id);
+ assert.deepEqual(textCoverage(get('feats:X7s1EtZBb6m4w9u1')).uncovered,['You only take half the normal damage from falling']);
+ assert.equal(textCoverage(get('ancestry-features:gZvgt5n5OYO3av2V')).status,'covered');
+ assert.equal(textCoverage({system:{rules:[]}}).status,'source-unavailable');
+});
+
+test('spell occurrences follow native execution probes when supplied',()=>{
+ const pc={id:'pc',name:'Caster',level:5,feats:[],spellcasters:[{spells:[{name:'Fear',rank:1,publishedSpellSourceId:'spells:fear'},{name:'Heal',rank:1,publishedSpellSourceId:'spells:heal'},{name:'Odd',rank:1,publishedSpellSourceId:'spells:odd'}]}]};
+ const spellProbes={pc:[{name:'Fear',route:'direct-save',issues:[]},{name:'Heal',issues:['bind:no-native-route:healing']}]};
+ const census=buildCampaignCensus({sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:5,characters:[pc],spellProbes}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'});
+ const get=n=>census.entries.find(e=>e.name===n);
+ assert.equal(get('Fear').status,'automated');assert.equal(get('Fear').spellRoute,'direct-save');
+ assert.equal(get('Heal').status,'manual');assert.deepEqual(get('Heal').blockers,['bind:no-native-route:healing']);
+ assert.deepEqual(get('Odd').blockers,['bind:not-castable']);
+});
+
+test('worklist ranks blockers by direct unlocks and marks claims',async()=>{
+ const {buildWorklist,classifyBlocker}=await import('../scripts/worklist.mjs');
+ assert.equal(classifyBlocker('bind:no-native-route:healing').slug,'spell-route-healing');
+ assert.equal(classifyBlocker('registry:ChoiceSet:unsupported-element').slug,'handler-choiceset-unsupported-element');
+ assert.equal(classifyBlocker('manual-ability').type,'enemy ability route');
+ const e=(id,name,blockers,status='manual')=>({id,kind:'spell',name,session:1,sourceId:'spells:'+name,status,blockers});
+ const census={revision:'rev',counts:{total:4,automated:1,partial:0,manual:3},entries:[
+  e('1','Heal',['bind:no-native-route:healing']),e('2','Heal',['bind:no-native-route:healing']),
+  e('3','Bless',['bind:no-native-route:condition-effect','integrability:needs-ruling']),e('4','Fear',[],'automated')]};
+ const w=buildWorklist(census,{claims:[{ref:'#9',text:'[worker] spell-route-healing'}]});
+ assert.deepEqual(w.items.map(i=>i.slug),['spell-route-healing','integrability-needs-ruling','spell-route-condition-effect']);
+ assert.equal(w.items[0].soleOccurrences,2);assert.equal(w.items[0].claimedBy,'#9');
+ assert.equal(w.items[1].claimedBy,null);
+});
+
+test('foundry shape follows linked effect items and inline roll macros',async()=>{
+ const {effectIndex,foundryShape}=await import('../scripts/foundry-shape.mjs');
+ const {readSourcePacks}=await import('../scripts/audit-content-fidelity.mjs');
+ const {readFileSync}=await import('node:fs');
+ const dir=new URL('../data/pf2e-source/',import.meta.url).pathname;
+ const manifest=JSON.parse(readFileSync(dir+'manifest.json','utf8'));
+ const index=effectIndex(dir,manifest);
+ const feats=readSourcePacks(dir,manifest,['feats']);
+ const get=n=>feats.find(r=>r.name===n);
+ const ghost=foundryShape(get('Ghost Wrangler'),index);
+ assert.equal(ghost.ownRules,0);
+ assert.ok(ghost.linkedEffects.some(e=>e.name==='Effect: Ghost Wrangler'&&e.ruleKeys.length>0));
+ assert.ok(foundryShape(get('Polished Distraction'),index).inline.includes('Check'));
 });
