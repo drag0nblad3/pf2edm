@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDamageDefense, Predicate } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDiceSizeOverride, RuleDamageDefense, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
 import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
@@ -55,6 +55,15 @@ const damageDice: RuleElementHandler = {
   type: 'DamageDice',
   collect(element, context) {
     const { selector, count, sides, type, category, criticalOnly, doubleOnCritical } = element.data;
+    if(Object.hasOwn(element.data,'overrideSides')){
+      const overrideSides=element.data.overrideSides;
+      if(Object.keys(element.data).some(k=>!['selector','overrideSides'].includes(k))||
+         typeof selector!=='string'||!context.roll||context.roll.selector!==selector||
+         !['damage','other'].includes(context.roll.kind)||context.roll.subjectId!==context.actorId||
+         typeof overrideSides!=='number'||![4,6,8,10,12].includes(overrideSides))
+        return invalid(element,'Expected one bound base die-size override');
+      return {diceSizeOverrides:[{id:element.id,source:element.source,selector,sides:overrideSides}]};
+    }
     if (Object.keys(element.data).some(k => !['selector','count','sides','type','category','criticalOnly','doubleOnCritical'].includes(k)) ||
         !context.roll || context.roll.kind !== 'damage' || context.roll.selector !== selector ||
         context.roll.subjectId !== context.actorId || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > 10 ||
@@ -152,13 +161,13 @@ export class RuleRegistry {
     this.handlers.set(handler.type, handler);
   }
   collect(elements: readonly RuleElement[], context: RuleContext, knownDerivedOptions: readonly string[] = []): {
-    damageDice: readonly RuleDamageDice[]; damageDefenses: readonly RuleDamageDefense[];
+    damageDice: readonly RuleDamageDice[]; diceSizeOverrides: readonly RuleDiceSizeOverride[]; damageDefenses: readonly RuleDamageDefense[];
     rollOptions: readonly RuleRollOption[]; options: readonly string[];
     degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
-    const damageDefenses: RuleDamageDefense[] = [];
+    const damageDefenses: RuleDamageDefense[] = [], diceSizeOverrides: RuleDiceSizeOverride[] = [];
     const seen = new Set<string>(), valid: RuleElement[] = [];
     const signatures=new Map<string,string|undefined>(), conflicts=new Set<string>();
     const rollOptions: RuleRollOption[] = [];
@@ -236,11 +245,12 @@ export class RuleRegistry {
       modifiers.push(...(result.modifiers ?? []));
       degreeAdjustments.push(...(result.degreeAdjustments ?? []));
       dice.push(...(result.damageDice ?? []));
+      diceSizeOverrides.push(...(result.diceSizeOverrides ?? []));
       damageDefenses.push(...(result.damageDefenses ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, degreeAdjustments, damageDice: dice, damageDefenses, exceptions, requirements, issues, rollOptions, options: effective.options };
+    return { modifiers, degreeAdjustments, damageDice: dice, diceSizeOverrides, damageDefenses, exceptions, requirements, issues, rollOptions, options: effective.options };
   }
 }
