@@ -187,6 +187,7 @@ export function setInventoryItemInvested(
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
 
   if (invested) {
+    if (!target.investable && !target.invested) return { ok: false, reason: 'Item has no recorded investment eligibility.' };
     if (target.carryState === 'dropped') {
       return { ok: false, reason: 'Cannot invest a dropped item. Pick it up and wear it first.' };
     }
@@ -255,7 +256,8 @@ export interface AddInventoryItemInput {
 export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemInput): InventoryMutationResult {
   const cleanName = input.name.trim();
   if (!cleanName) return { ok: false, reason: 'Item name is required.' };
-  const quantity = Math.max(1, Math.floor(input.quantity ?? 1));
+  const quantity = input.quantity ?? 1;
+  if (!Number.isSafeInteger(quantity) || quantity < 1) return { ok: false, reason: 'Quantity must be a positive integer.' };
   const rec = lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
   const category = input.category ?? inferCategoryFromRecord(cleanName, rec);
   const carryState = input.carryState ?? (category === 'armor' || category === 'worn' ? 'worn' : 'stowed');
@@ -267,6 +269,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const investable = input.investable ?? Boolean(rec?.t?.includes('invested'));
 
   const items = ensureCharacterInventory(sheet);
+  if (carryState === 'worn' && isSpecificWornSlot(wornSlot) && items.some(item => item.carryState === 'worn' && item.wornSlot?.toLowerCase() === wornSlot?.toLowerCase())) return { ok: false, reason: 'Worn slot is already occupied.' };
   if (carryState === 'held' && (hands ?? 1) > 0) {
     const heldNow = items.filter((i) => i.carryState === 'held').reduce((sum, i) => sum + (i.hands ?? 1), 0);
     if (heldNow + (hands ?? 1) > MAX_HELD_HANDS) {
@@ -308,18 +311,12 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
 }
 
 export function removeInventoryItem(sheet: CharacterSheet, itemId: string): CharacterSheet {
-  const items = ensureCharacterInventory(sheet);
+  const indices = new Map<string, number>();
+  const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
   if (!target || target.linkedWeaponId || target.linkedShield || target.linkedConsumableId) return sheet;
-  const key = normItemName(target.name);
-  let removedOnce = false;
-  const nextEquipment = sheet.equipment.filter((raw) => {
-    if (!removedOnce && normItemName(raw) === key) {
-      removedOnce = true;
-      return false;
-    }
-    return true;
-  });
+  const index = indices.get(itemId);
+  const nextEquipment = sheet.equipment.filter((_, n) => n !== index);
   let nextSheet: CharacterSheet = { ...sheet, equipment: nextEquipment, inventory: items.filter((i) => i.id !== itemId) };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
     nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false);
@@ -328,7 +325,9 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
 }
 
 export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, delta: number): CharacterSheet {
-  const items = ensureCharacterInventory(sheet);
+  if (!Number.isSafeInteger(delta)) return sheet;
+  const indices = new Map<string, number>();
+  const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
   if (!target || target.linkedWeaponId || target.linkedShield) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
@@ -341,14 +340,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   }
 
   if (nextQty === 0) return removeInventoryItem(sheet, itemId);
-  const key = normItemName(target.name);
-  let replaced = false;
-  const nextEquipment = sheet.equipment.map((raw) => {
-    if (!replaced && normItemName(raw) === key) {
-      replaced = true;
-      return formatEquipmentString(target.name, nextQty);
-    }
-    return raw;
-  });
+  const index = indices.get(itemId);
+  const nextEquipment = sheet.equipment.map((raw, n) => n === index ? formatEquipmentString(target.name, nextQty) : raw);
   return { ...sheet, equipment: nextEquipment, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) };
 }
