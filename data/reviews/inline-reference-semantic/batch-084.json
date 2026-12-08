@@ -1,0 +1,998 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1123,
+        1124
+      ],
+      [
+        1130,
+        1131
+      ],
+      [
+        1172,
+        1173
+      ],
+      [
+        1445,
+        1446
+      ],
+      [
+        1448,
+        1449
+      ],
+      [
+        1609,
+        1611
+      ],
+      [
+        1613,
+        1615
+      ],
+      [
+        1663,
+        1664
+      ],
+      [
+        1668,
+        1669
+      ],
+      [
+        1824,
+        1827
+      ],
+      [
+        1851,
+        1852
+      ],
+      [
+        1858,
+        1864
+      ],
+      [
+        1866,
+        1867
+      ],
+      [
+        1868,
+        1874
+      ],
+      [
+        2113,
+        2115
+      ],
+      [
+        2118,
+        2119
+      ],
+      [
+        2123,
+        2124
+      ],
+      [
+        2141,
+        2144
+      ],
+      [
+        2176,
+        2181
+      ],
+      [
+        2201,
+        2205
+      ],
+      [
+        2208,
+        2211
+      ],
+      [
+        2212,
+        2214
+      ],
+      [
+        2224,
+        2225
+      ],
+      [
+        2229,
+        2231
+      ],
+      [
+        2232,
+        2233
+      ],
+      [
+        2288,
+        2289
+      ],
+      [
+        2306,
+        2307
+      ],
+      [
+        2319,
+        2320
+      ],
+      [
+        2322,
+        2325
+      ],
+      [
+        2343,
+        2345
+      ],
+      [
+        2968,
+        2969
+      ],
+      [
+        3133,
+        3135
+      ],
+      [
+        3195,
+        3196
+      ],
+      [
+        3360,
+        3362
+      ],
+      [
+        3634,
+        3635
+      ],
+      [
+        4278,
+        4279
+      ],
+      [
+        4709,
+        4712
+      ],
+      [
+        4734,
+        4737
+      ],
+      [
+        4773,
+        4775
+      ],
+      [
+        4791,
+        4792
+      ],
+      [
+        4803,
+        4805
+      ],
+      [
+        4809,
+        4810
+      ],
+      [
+        4818,
+        4820
+      ],
+      [
+        4828,
+        4831
+      ],
+      [
+        4846,
+        4847
+      ],
+      [
+        4853,
+        4855
+      ],
+      [
+        4862,
+        4865
+      ],
+      [
+        4872,
+        4875
+      ],
+      [
+        4877,
+        4879
+      ],
+      [
+        4893,
+        4896
+      ],
+      [
+        4897,
+        4900
+      ],
+      [
+        4903,
+        4904
+      ],
+      [
+        4926,
+        4927
+      ],
+      [
+        4933,
+        4935
+      ],
+      [
+        4936,
+        4939
+      ],
+      [
+        4959,
+        4962
+      ],
+      [
+        4973,
+        4974
+      ],
+      [
+        4976,
+        4977
+      ],
+      [
+        4981,
+        4983
+      ],
+      [
+        4985,
+        4987
+      ]
+    ],
+    "occurrences": 124,
+    "lowOccurrences": 122,
+    "definitions": 79,
+    "groupManifestSha256": "87a894597fe3166d9064f9b07181ba37ad472bbab65857bb3b56c9b511801d7b"
+  },
+  "decisions": [
+    [
+      [
+        1123
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.choice",
+      "Leader's Command linked child ChoiceSet and FlatModifier represent same selected +2 status attack or +10 status all Speeds; preserve leader's choice, ally recipient, once/round and next ally turn end, no duplicate bonus."
+    ],
+    [
+      [
+        1130
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Elixir child explicitly includes Minor origin with +1 item saving-throw modifier versus disease or poison; corroborates ten-minute defense benefit only, not immediate 1d6 healing."
+    ],
+    [
+      [
+        1172
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.choice",
+      "Bosun's Command child choice and FlatModifier match Plunderer's Command attack or speed bonus; preserve plunderer choice, ally owner, once/round and next ally turn end."
+    ],
+    [
+      [
+        1445
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Cognitive Mutagen moderate child FlatModifiers, degree adjustment and bulk mutations match benefit and drawback; retain ten-minute duration and activation, no extra stack."
+    ],
+    [
+      [
+        1448
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Soothe child FlatModifier matches +2 status saves against mental effects only, not immediate or heightened healing."
+    ],
+    [
+      [
+        1609
+      ],
+      "mechanical-constraint",
+      "composition.immunity-window / composition.event-trigger",
+      "Uncanny Tinker healing recipient cannot regain HP from same ability until repaired; do not automatically Repair."
+    ],
+    [
+      [
+        1610
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Uncanny Tinker child attack FlatModifier matches +1 circumstance bonus for healing outcome; parent determines recipient, success degree and minute duration, no duplicate heal."
+    ],
+    [
+      [
+        1613
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Gauntlight Beam failed save Dazzled one round in addition to damage."
+    ],
+    [
+      [
+        1614
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure Blinded one round then Dazzled one round; sequential not simultaneous."
+    ],
+    [
+      [
+        1663,
+        1668
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Living non-elf hit by respective cultist or Augrael attack Fort20 failure Paralyzed; new save each turn end cumulatively DC-1."
+    ],
+    [
+      [
+        1824,
+        1861
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Pitfall victims falling into shaft land Prone; retain 40-foot versus 30-foot fall and damage."
+    ],
+    [
+      [
+        1825,
+        1862
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Grab an Edge reaction may avoid respective fall, DC20 or DC22."
+    ],
+    [
+      [
+        1826,
+        1863
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / movement.footprint",
+      "Climb shaft walls DC22; not automatic movement."
+    ],
+    [
+      [
+        1851
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Grick critical hit target Off-Guard against grick attacks through next grick turn end."
+    ],
+    [
+      [
+        1858,
+        1859
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.event-trigger",
+      "Prove Peace activity permanently destroys siege shard in structure or reverts creature to ordinary stone; actual activity outcome required."
+    ],
+    [
+      [
+        1860
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.action-adjustment",
+      "One with Stone while embedded makes structure and objects within take twice as long to repair."
+    ],
+    [
+      [
+        1866
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Agonizing Wail failure Slowed1 and no reactions for minute, repeat Will end turns to end."
+    ],
+    [
+      [
+        1868,
+        1869,
+        1870,
+        1871,
+        1872,
+        1873
+      ],
+      "mechanical-constraint",
+      "condition.suppress / composition.event-trigger",
+      "Delay Condition suppresses incoming listed condition until binumir next turn end, not immunity or application; retain each exact condition and common timing."
+    ],
+    [
+      [
+        2113
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Stink Sap aura Fort16 failure Sickened1; -2 circumstance recovery saves while inside, successful save immunity minute."
+    ],
+    [
+      [
+        2114
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Stink Sap critical failure additionally Stunned1."
+    ],
+    [
+      [
+        2118
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Snake Form tail Strike gains Grab rider and reach10; jaws loses bleed."
+    ],
+    [
+      [
+        2123
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Call to Blood +2 status attack rolls against existing Off-Guard targets."
+    ],
+    [
+      [
+        2141,
+        2142
+      ],
+      "mechanical-dependency",
+      "composition.attitude / composition.branch",
+      "Charm failure changes attitude toward caster to Friendly, or Helpful if already Friendly; prohibits hostile actions against caster."
+    ],
+    [
+      [
+        2143
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Courageous Anthem child FlatModifiers match Inspire Courage +1 status attack, damage and fear saves; do not import Discordant Voice without separate ownership and predicate proof."
+    ],
+    [
+      [
+        2176,
+        2177
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Skull fairy death pop within5 feet Fort18 failure Sickened2, critical failure3."
+    ],
+    [
+      [
+        2178,
+        2179
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Skull Twist failed Fort20 Stunned1, critical failure3."
+    ],
+    [
+      [
+        2180
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Terminal Tug requires adjacent creature already Dying; source outcome determines death and temporary HP."
+    ],
+    [
+      [
+        2201,
+        2202
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Putrid Blast basic Fort20 failure Sickened1 or crit2 with sonic damage, cooldown."
+    ],
+    [
+      [
+        2203
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Piping Dirge living creatures entering or starting in 30-foot aura Frightened1, floor1 while inside."
+    ],
+    [
+      [
+        2204
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Shambler's Lament other zombies within10ft Quickened1 round; extra Grab/Stride/Strike only."
+    ],
+    [
+      [
+        2208
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Draining Peek Fort17 failure Drained1, Opkherab heals3."
+    ],
+    [
+      [
+        2209
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Death Grip Grab living target failed Fort17 increases Drained by1 maximum4; owner gains3 temp HP."
+    ],
+    [
+      [
+        2210
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.predicate",
+      "Sunlight exposure Slowed1 increasing each turn end in direct sun, prohibits death trait actions; destroyed if all actions lost."
+    ],
+    [
+      [
+        2212,
+        2213
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Piercing damage to snag triggers Fort20 within10ft, failure Sickened1 crit2, immunity hour after save attempt."
+    ],
+    [
+      [
+        2224
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "+5 circumstance Athletics Force Open secret doors."
+    ],
+    [
+      [
+        2229
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crescendo of Claws failure Frightened2."
+    ],
+    [
+      [
+        2230
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Failure also Off-Guard while frightened."
+    ],
+    [
+      [
+        2232
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure Frightened3 and Grabbed while frightened."
+    ],
+    [
+      [
+        2288
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Capture failure Clumsy1 alongside Off-Guard until manacles removed as three-action activity."
+    ],
+    [
+      [
+        2306
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shove hazard critical failure pushed15ft; wall collision inflicts damage and Prone."
+    ],
+    [
+      [
+        2319
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ground Slam critical failed Fort20 Stunned1; critical success releases grab/restrain."
+    ],
+    [
+      [
+        2322,
+        2323
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Horrifying Screech critical failure Fleeing round and Frightened3."
+    ],
+    [
+      [
+        2324,
+        4734
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Zombie owlbear or bear permanently Slowed1 and no reactions."
+    ],
+    [
+      [
+        2343
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Water damage to combusted Stunned1; flames cannot be doused by water."
+    ],
+    [
+      [
+        2344
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Blazing Howl critical failed Will17 Frightened1, emotion fear mental."
+    ],
+    [
+      [
+        2968
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Shifting is one eligible selected property rune for devoted armament; daily reselect, not automatic grant of all listed runes."
+    ],
+    [
+      [
+        3133,
+        3134
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "After Spark Transcendence choose Create Diversion or Feint as free action."
+    ],
+    [
+      [
+        3195,
+        4278
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Explicitly grants named reaction Opportune Riposte or Inevitable Return; not immediate execution."
+    ],
+    [
+      [
+        3360,
+        3361
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Second Doctrine depends on selected Cloistered Cleric or Warpriest doctrine, not both."
+    ],
+    [
+      [
+        3634
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.target-eligibility",
+      "Warfare Lore Recall Knowledge on most creatures regardless of type but limited to reasonability, notable offense and weak save information."
+    ],
+    [
+      [
+        4709,
+        4710
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Despairing Whispers failed Will22 Frightened1, crit2."
+    ],
+    [
+      [
+        4711
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Despairing Whispers frightened creatures Immobilized while frightened."
+    ],
+    [
+      [
+        4735
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Zombie bear +2 circumstance damage against targets it has grabbed."
+    ],
+    [
+      [
+        4736
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Swarming Hunger critical failed Reflex20 Blinded1d4 rounds."
+    ],
+    [
+      [
+        4773
+      ],
+      "mechanical-dependency",
+      "condition.apply / movement.footprint",
+      "Rotating room makes creatures fall Prone and slide west."
+    ],
+    [
+      [
+        4774
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Adjacent north/south wall creatures may Grab an Edge DC20 to arrest fall."
+    ],
+    [
+      [
+        4791
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moderate Mud Bomb crit Dazzled until next thrower turn start."
+    ],
+    [
+      [
+        4803
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.predicate",
+      "Jolt Coil armor child origin ChoiceSet and resistance2 electricity match armor branch; not weapon damage or separate activation."
+    ],
+    [
+      [
+        4804
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Jolt Coil weapon child origin-specific DamageDice1d4 electricity to chosen weapon matches electricity-spell activation rider through next turn end; preserve owner and affixed weapon."
+    ],
+    [
+      [
+        4809
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Corpse Compass +2 item Survival Track known dead creature; otherwise ordinary compass."
+    ],
+    [
+      [
+        4818,
+        4819
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / detection.observer-state",
+      "After light spell activation All-Seeing Eye weapon rerolls failed targeting flat check for concealed or hidden opponent, fortune and next turn end."
+    ],
+    [
+      [
+        4828
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Ventriloquist Ring activation applies Ventriloquism effect Perception DC19."
+    ],
+    [
+      [
+        4829,
+        4830
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.choice",
+      "Dawnlight casts rank1 Vitality Lash or Light, not both; +7 spell attack/counteract, light spell counteract rank+1 against darkness."
+    ],
+    [
+      [
+        4846
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Bullhook produces rank1 Command DC18 only animals, removes linguistic."
+    ],
+    [
+      [
+        4853
+      ],
+      "mechanical-dependency",
+      "composition.resource-cost / composition.item-mutation",
+      "Attach lesser Glue Bomb to extruder via Interact; consumed by activation to create temporary object."
+    ],
+    [
+      [
+        4854
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / condition.remove",
+      "Escape from created rope/net uses consumed glue bomb DC and destroys object."
+    ],
+    [
+      [
+        4862
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate Sulfur Bomb critical hit Sickened1 instead of hit penalty, immunity minute."
+    ],
+    [
+      [
+        4863
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Sulfur Bomb child FlatModifier matches ordinary hit -1 status perception/attack through next target turn end, not critical hit sickened."
+    ],
+    [
+      [
+        4864
+      ],
+      "corroborating-rule-reference",
+      "sense.illumination / effect.check-modifier",
+      "Release Lantern child TokenLight and +1 item Diplomacy match activation branch; preserve once/day, one-hour duration, dismissal and mutual exclusion with umbrella."
+    ],
+    [
+      [
+        4872,
+        4873,
+        4874
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Quotidian Staff provides listed cantrip and first-rank staff spell options, subject to staff preparation/charges; no automatic cast."
+    ],
+    [
+      [
+        4877,
+        4878
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Aerial Cloak +1 item Athletics Leap and Acrobatics Balance; preserve separately linked Maneuver in Flight."
+    ],
+    [
+      [
+        4893,
+        4894
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Diplomat's Charcuterie +1 item Make Impression Diplomacy and Sense Motive Perception through 24h or next preparation."
+    ],
+    [
+      [
+        4895
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Charcuterie child explicitly granted by same item, FlatModifier +1 item on corresponding actions corroborates bonuses, not additional stack."
+    ],
+    [
+      [
+        4897,
+        4898
+      ],
+      "mechanical-constraint",
+      "damage.iwr / composition.predicate",
+      "Channel Protection Amulet resistance5 against Harm if living, Heal if undead; no spell grants."
+    ],
+    [
+      [
+        4899
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Deathbane Crescent weapon child origin-specific vitality DamageDice1d4 on chosen weapon matches vitality-spell activation rider, not armor resistance."
+    ],
+    [
+      [
+        4903
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.damage-adjustment",
+      "Frigid Rebuke catalyst changes Blistering Invective fire damage to cold, not separate casting."
+    ],
+    [
+      [
+        4926
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Tallow Bomb moderate crit living target taking persistent fire Sickened1 floor1 while fire persists."
+    ],
+    [
+      [
+        4933
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.choice",
+      "Morph Jewel child weapon ChoiceSet, damage-type choice and ItemAlteration override match activated weapon damage type replacement for minute; no duplicate change."
+    ],
+    [
+      [
+        4934
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Soldier's Syrup lesser unactivated within hour spoils, Enfeebled1 for24h."
+    ],
+    [
+      [
+        4936
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Hoax-Hunter kit +1 item Recall Knowledge on studied creature or Track; ordinary failed RK eliminates one common-animal possibility."
+    ],
+    [
+      [
+        4937,
+        4938
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Snapleaf activation applies Gentle Landing and rank2 Invisibility effects until minute or stop falling, no separate casting."
+    ],
+    [
+      [
+        4959
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Wine Fort18 failure Off-Guard10min."
+    ],
+    [
+      [
+        4960
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Wine critical failure additionally Clumsy1 for10min."
+    ],
+    [
+      [
+        4961
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Wine child +2 item Fortitude vs disease/poison matches benefit independent of save result, 24h; does not apply intoxication conditions."
+    ],
+    [
+      [
+        4973
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Moderate Bendy-Arm +2 item Acrobatics Escape, alongside other specified checks and reach benefit."
+    ],
+    [
+      [
+        4976
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Bendy-Arm child reach mutation and scoped FlatModifiers match moderate benefit/drawback, retain ten minutes and per-die penalty; no extra application."
+    ],
+    [
+      [
+        4981
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.event-trigger",
+      "Magnetic Bola child explicit reverse provenance and -10 circumstance speed FlatModifier match metal-target hit until Interact removes bola; independent overcharge not included."
+    ],
+    [
+      [
+        4982
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Overcharged hit Reflex18 failure Clumsy1 round or critical failure2; metal armor -2 circumstance to save."
+    ],
+    [
+      [
+        4985,
+        4986
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.requirement",
+      "Infiltrator toolkit +1 item Pick Lock/Disable Device checks and satisfies toolkit requirement where applicable."
+    ]
+  ]
+}
