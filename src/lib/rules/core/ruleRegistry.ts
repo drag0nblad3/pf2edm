@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDiceSizeOverride, RuleDamageDefense, RuleActorValue, Predicate } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDiceSizeOverride, RuleDamageDefense, RuleActorValue, RuleItemGrant, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
 import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
@@ -109,6 +109,18 @@ function damageDefense(kind: RuleDamageDefense['kind']): RuleElementHandler {
   };
 }
 
+const itemGrant: RuleElementHandler = {
+  type: 'GrantItem',
+  collect(element, context) {
+    const { targetId } = element.data;
+    if (Object.keys(element.data).length !== 1 || typeof targetId !== 'string' ||
+        !/^feats:[A-Za-z0-9]+$/.test(targetId) || targetId === element.source.id ||
+        context.actionId !== 'owned:acquisition' || context.roll || context.targetIds.length !== 0)
+      return invalid(element, 'Expected a pinned feat grant in acquisition scope');
+    return { itemGrants: [{ id: element.id, source: element.source, targetId }] };
+  },
+};
+
 // The derived namespace is reserved for registry output, never for raw
 // activation facts. Derived dependencies use the shared scheduler.
 const ownedOptionPrefix = 'owned-option:';
@@ -147,6 +159,7 @@ export class RuleRegistry {
     this.registerElement(damageDice);
     this.registerElement(damageDefense('resistance'));
     this.registerElement(damageDefense('weakness'));
+    this.registerElement(itemGrant);
     this.registerElement(actorValue);
   }
 
@@ -176,6 +189,7 @@ export class RuleRegistry {
   }
   collect(elements: readonly RuleElement[], context: RuleContext, knownDerivedOptions: readonly string[] = []): {
     damageDice: readonly RuleDamageDice[]; diceSizeOverrides: readonly RuleDiceSizeOverride[]; damageDefenses: readonly RuleDamageDefense[];
+    itemGrants: readonly RuleItemGrant[];
     actorValues: readonly RuleActorValue[];
     rollOptions: readonly RuleRollOption[]; options: readonly string[];
     degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
@@ -183,6 +197,7 @@ export class RuleRegistry {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
     const damageDefenses: RuleDamageDefense[] = [], diceSizeOverrides: RuleDiceSizeOverride[] = [], actorValues: RuleActorValue[] = [];
+    const itemGrants: RuleItemGrant[] = [];
     const seen = new Set<string>(), valid: RuleElement[] = [];
     const signatures=new Map<string,string|undefined>(), conflicts=new Set<string>();
     const rollOptions: RuleRollOption[] = [];
@@ -262,11 +277,12 @@ export class RuleRegistry {
       dice.push(...(result.damageDice ?? []));
       diceSizeOverrides.push(...(result.diceSizeOverrides ?? []));
       damageDefenses.push(...(result.damageDefenses ?? []));
+      itemGrants.push(...(result.itemGrants ?? []));
       actorValues.push(...(result.actorValues ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { actorValues, modifiers, degreeAdjustments, damageDice: dice, diceSizeOverrides, damageDefenses, exceptions, requirements, issues, rollOptions, options: effective.options };
+    return { actorValues, modifiers, degreeAdjustments, damageDice: dice, diceSizeOverrides, damageDefenses, itemGrants, exceptions, requirements, issues, rollOptions, options: effective.options };
   }
 }
