@@ -1,4 +1,5 @@
 // Campaign occurrence inventory. This report never authorizes runtime content.
+import {textCoverage} from './owned-text-coverage.mjs';
 const arr = value => Array.isArray(value) ? value : [];
 const key = (...parts) => JSON.stringify(parts);
 const unique = values => [...new Set(values)].sort();
@@ -38,9 +39,10 @@ export function createCampaignSourceReview(archiveSources) {
     return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
   };
 }
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[]}) {
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, integrability}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
+  const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
   const evidence = new Map();
   for (const row of playerReport.rows) {
     const id = row.archiveSource?.id;
@@ -50,17 +52,36 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   const roots = new Map(enemyAudit.roots.map(r=>[r.id,r]));
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
+  const strikeCapability = enemyStrikes ? new Map(enemyStrikes.map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues])) : undefined;
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  // Integrability marks from the whole-archive scan. Strong tiers block
+  // automation: the mechanic needs a redesigned alternative or removal.
+  const STRONG_INTEGRABILITY=new Set(['not-integrable','needs-ruling','likely-not-integrable']);
+  const integrabilityById=new Map(), integrabilityByAbility=new Map();
+  for (const r of integrability?.rows??[]) {
+    if (r.root) integrabilityByAbility.set(key(r.root,String(r.ability).toLowerCase()),r);
+    else integrabilityById.set(r.id,r);
+  }
   const add = (where,kind,occurrence,name,sourceId,status,blockers,details={}) => {
+    const mark=details.integrabilityRoot?integrabilityByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):sourceId?integrabilityById.get(sourceId):undefined;
+    delete details.integrabilityRoot;
+    if (mark) {
+      details={...details,integrability:{status:mark.status,codes:mark.codes??mark.flags.map(f=>f.code)}};
+      if (STRONG_INTEGRABILITY.has(mark.status)) { blockers=[...blockers,'integrability:'+mark.status]; if (status==='automated') status='partial'; }
+    }
     const id = key(where.session,where.nodeId??null,where.ownerId??null,where.level??null,kind,occurrence);
     if (seen.has(id)) throw Error('Duplicate campaign occurrence '+id);
     if (!name || !blockers.length && status!=='automated') throw Error('Missing census disposition '+id);
     seen.add(id);
     entries.push({id,...where,kind,occurrence,name,sourceId:sourceId??null,status,blockers:unique(blockers),...details});
   };
-  function player(where,kind,occurrence,entry,sourceId,admission,details={}) {
+  // Spell greenlight results are per character and campaign level; undefined
+  // when probes were not supplied (older inputs keep evidence-only status).
+  const spellProbe=(probes,pcId,name)=>probes?arr(probes[pcId]).find(p=>p.name===name)??{issues:['bind:not-castable']}:undefined;
+  function player(where,kind,occurrence,entry,sourceId,admission,details={},probe) {
     const row = sourceId ? evidence.get(sourceId) : undefined;
     const valid = row && row.name===entry.name && (kind==='spell' ? row.kind==='spell' : row.kind==='feat'||row.kind==='archive');
-    let status='manual', blockers=[];
+    let status='manual', blockers=[], textGaps;
     if (!sourceId) blockers.push('missing-exact-source-identity');
     else if (!valid) blockers.push('no-matching-player-evidence');
     else if (row.status==='engine'||row.status==='legacy'||row.status==='partial') {
@@ -71,24 +92,37 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     } else blockers.push('player-evidence:'+row.status);
     if(admission&&admission.sourceId===sourceId){
       if(admission.status==='admitted'){
-        status='partial';
-        blockers=blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence');
-        blockers.push('campaign-route-verification-required');
+        // Default-on (AGENTS.md top priority): every rule element of this
+        // exact source has a production RuleRegistry handler proven by
+        // handler tests plus published samples, and runtime admission runs
+        // the whole source. No per-item route review is required.
+        // Rule elements are often a partial encoding of the published text:
+        // every mechanical sentence must be claimed by an element.
+        const coverage=textCoverage(ownedSources.get(sourceId));
+        if(coverage.status==='covered'){status='automated';blockers=[];}
+        else{status='partial';blockers=['text-coverage:'+coverage.status];textGaps=coverage.uncovered;}
       }else if(admission.status==='blocked'||admission.status==='implicit-unbound'){
         for(const b of admission.blockers??[])blockers.push('registry:'+b.key+':'+b.code);
       }else if(admission.status==='transitional-override')blockers.push('registry:transitional-override');
       else if(admission.status==='no-rule-inventory')blockers.push('registry:no-rule-inventory');
     }
+    if (probe) {
+      // Proof by execution replaces evidence review for spells.
+      if (!probe.issues.length) { status='automated'; blockers=[]; }
+      else { status=status==='partial'?'partial':'manual'; blockers=[...blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence'),...probe.issues]; }
+      details={...details,spellRoute:probe.route??null};
+    }
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
+    if (status==='automated'&&blockers.length) status='partial';
     add(where,kind,occurrence,entry.name,sourceId,status,blockers,{
       ...(!sourceId&&kind==='spell'?{sourceReview:sourceReview(kind,entry,occurrence.startsWith('ritual:')?'ritual':'spell')}:{}),
-      ...details,registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
+      ...details,...(textGaps?{textGaps}:{}),registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
       evidenceTest:valid?row.review?.test??null:null, ...(kind==='spell'?{rank:entry.rank}:{}),
     });
   }
   for (const session of sessions) {
     const sn=session.sessionNumber;
-    for (const {level, characters,admission,classFeatures} of parties.filter(p=>p.session===sn)) {
+    for (const {level, characters,admission,classFeatures,spellProbes} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level};
@@ -110,9 +144,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           if (!names.has(name)) player(where,'feature','special:'+i,{name},null);
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
-          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId);
+          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
         }
-        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId);
+        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
         for (const [i,name] of arr(pc.rituals).entries()) player(where,'spell','ritual:'+i,{name},null);
         // Prefer structured inventory records. The equipment array is a display
         // inventory; retain unmatched labels without pretending they have IDs.
@@ -155,9 +189,16 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           const variation=root.requirements.some(q=>q.domain==='placement-variation'&&q.detail?.placement===placement.placement&&q.occurrence.endsWith(':ability:'+i));
           add(where,'ability','ability:'+i,a.name,a.publishedSaveSourceId??a.spell?.publishedSpellSourceId,
             q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(variation?['placement-variation']:[])],
-            {abilityType:a.type,ruleSlug:a.ruleSlug??null});
+            {abilityType:a.type,ruleSlug:a.ruleSlug??null,integrabilityRoot:enemy.compendiumId??null});
         }
-        for (const [i,w] of arr(enemy.weapons).entries()) add(where,'ability','strike:'+i,w.name,w.equipmentSourceId,'manual',['strike-campaign-route-verification-required'],{abilityType:'strike'});
+        for (const [i,w] of arr(enemy.weapons).entries()) {
+          // Default-on: a placed Strike whose weapon passes every static native
+          // gate runs through the native resolver in an ordinary context.
+          const issues=strikeCapability?.get(key(sn,nodeId,enemy.id,i));
+          if (strikeCapability && !issues) throw Error('Missing strike capability '+key(sn,nodeId,enemy.id,i));
+          add(where,'ability','strike:'+i,w.name,w.equipmentSourceId,issues&&!issues.length?'automated':'manual',
+            issues?issues.map(x=>'strike:'+slug(x)):['strike-campaign-route-verification-required'],{abilityType:'strike'});
+        }
       }
       const hazards=(tiles,origin,flag=null)=>{
         for (const [i,t] of arr(tiles).entries()) if(t.terrain==='hazard'||t.hazardKind) {
@@ -212,8 +253,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   const sourceReviewWorklist=[...unresolvedSourceWorklist.values()].map(r=>({...r,sessions:[...r.sessions].sort((a,b)=>a-b)})).sort((a,b)=>b.occurrences-a.occurrences||sort(a.name,b.name)||sort(a.kind,b.kind));
   const implicitClassFeatures=counts(entries.filter(e=>e.implicitClassFeature));
-  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
+  const integrabilityCounts=Object.fromEntries(unique(entries.filter(e=>e.integrability).map(e=>e.integrability.status)).map(st=>[st,entries.filter(e=>e.integrability?.status===st).length]));
+  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,integrabilityCounts,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
 }

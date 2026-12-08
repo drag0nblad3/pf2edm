@@ -7,7 +7,7 @@ import {ownedVitality,ownedMaximumHpDelta,ownedRecoveryDcReduction} from '../src
 import {inspectCombatOwnedFeats} from '../src/lib/rules/imports/runtimeModifiers';
 import {ownedRecoveryCheckDC} from '../src/lib/rules/integration/dyingState';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
+import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
 
 const draft=createRecommendedDraft('Fighter',3);
 const base=buildCharacterSheetFromDraft({...draft,selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
@@ -50,7 +50,7 @@ for(const start of createStarterRoster().filter(pc=>pc.level<3)){
   found++;
   const next=applyPf2eLevelUp(pc);
   assert.equal(ownedVitality(next).hp,4);
-  const removed={...pc,feats:pc.feats.filter(f=>f.publishedFeatSourceId!==feat?.publishedFeatSourceId),maxHp:pc.maxHp-3,currentHp:pc.maxHp-3};
+  const removed:CharacterSheet={...pc,feats:pc.feats.filter(f=>f.publishedFeatSourceId!==feat?.publishedFeatSourceId),maxHp:pc.maxHp-3,currentHp:pc.maxHp-3};
   assert.equal(next.maxHp-applyPf2eLevelUp(removed).maxHp,4);
  }
 }
