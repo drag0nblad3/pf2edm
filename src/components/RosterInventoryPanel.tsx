@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Backpack, Hand, Plus, RotateCcw, Sparkles, Trash2, Weight } from 'lucide-react';
+import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
 import type { CharacterSheet, InventoryItemEntry, ItemCarryState } from '../types/pf2e';
 import {
   adjustInventoryQuantity,
-  clearDailyInvestments,
   computeInventorySummary,
   formatBulkValue,
   removeInventoryItem,
@@ -111,29 +110,16 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             </span>
             <span
               className={`font-mono font-bold tabular-nums ${
-                summary.investedCount >= summary.investedLimit ? 'text-amber-300' : 'text-[#62C38E]'
+                summary.investmentsUsed >= summary.investedLimit ? 'text-amber-300' : 'text-[#62C38E]'
               }`}
             >
-              {summary.investedCount}/{summary.investedLimit} daily
+              {summary.investmentsUsed}/{summary.investedLimit} used today
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[#F3F4F6]">{summary.counts.worn} worn · {summary.investedCount} attuned</span>
-            {summary.investedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setNotice(null);
-                  onUpdateCharacter(clearDailyInvestments(selected));
-                }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-[#B4BAC6] cursor-pointer"
-              >
-                <RotateCcw className="w-2.5 h-2.5" />
-                Reset Daily
-              </button>
-            )}
           </div>
-          <div className="text-[11px] text-[#9CA3AF]">Must be worn · Max 10 invested/day</div>
+          <div className="text-[11px] text-[#9CA3AF]">Removing an investment does not refund it today.</div>
         </div>
 
         <div
@@ -258,7 +244,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
             const canHold = item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring';
             const canWear = item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot);
-            const canInvest = Boolean(item.investable || item.invested || item.category === 'worn' || item.category === 'armor' || wornRule?.invested);
+            const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);
             const linked = Boolean(item.linkedWeaponId || item.linkedShield || item.linkedConsumableId);
             const isWeaponTwoHandOption = item.category === 'weapon' && (item.hands === 1 || item.hands === 2);
 

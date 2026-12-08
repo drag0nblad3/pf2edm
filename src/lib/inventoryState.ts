@@ -2,6 +2,8 @@ import { equipmentUnitPrice, lookupEquipmentByName } from './equipmentCompendium
 import {
   ownedWornItemSources,
   reviewedInvestmentUsage,
+  investmentBudgetUsed,
+  recordInvestmentSpend,
   setWornItemRule,
 } from './rules/imports/wornItemModifiers';
 import {
@@ -46,6 +48,7 @@ export interface InventorySummary {
   freeHands: number;
   maxHands: number;
   investedCount: number;
+  investmentsUsed: number;
   investedLimit: number;
   bulk: InventoryBulkSummary;
   occupiedSlots: Record<string, string[]>;
@@ -104,6 +107,7 @@ export function computeInventorySummary(sheet: CharacterSheet): InventorySummary
     freeHands: Math.max(0, MAX_HELD_HANDS - handsUsed),
     maxHands: MAX_HELD_HANDS,
     investedCount,
+    investmentsUsed: investmentBudgetUsed(sheet, investedCount),
     investedLimit: MAX_INVESTED_ITEMS,
     bulk: computeBulkTotals(items, sheet.attributes?.str ?? 0),
     occupiedSlots,
@@ -171,10 +175,10 @@ export function setInventoryItemCarryState(
 
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
-    if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false);
-    else if (!target.investable) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true);
+    if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
+    else if (!target.investable) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true, false);
   }
-  return { ok: true, sheet: nextSheet };
+  return { ok: true, sheet: recordInvestmentSpend(sheet,nextSheet,0,computeInventorySummary(sheet).investedCount) };
 }
 
 export function setInventoryItemInvested(
@@ -192,10 +196,10 @@ export function setInventoryItemInvested(
       return { ok: false, reason: 'Cannot invest a dropped item. Pick it up and wear it first.' };
     }
     const alreadyInvested = Boolean(target.invested && target.carryState === 'worn');
-    if (!alreadyInvested && summary.investedCount >= MAX_INVESTED_ITEMS) {
+    if (!alreadyInvested && summary.investmentsUsed >= MAX_INVESTED_ITEMS) {
       return {
         ok: false,
-        reason: `Daily investment limit reached (${summary.investedCount}/${MAX_INVESTED_ITEMS}). Uninvest another item first.`,
+        reason: `Daily investment limit reached (${summary.investmentsUsed}/${MAX_INVESTED_ITEMS}). Available again after daily preparations.`,
       };
     }
     if (target.carryState !== 'worn' && isSpecificWornSlot(target.wornSlot)) {
@@ -229,16 +233,17 @@ export function setInventoryItemInvested(
 
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
-    const synced = setWornItemRule(nextSheet, target.wornRuleSourceId, invested);
+    const synced = setWornItemRule(nextSheet, target.wornRuleSourceId, invested, false);
     nextSheet = { ...synced, inventory: nextItems };
   }
-  return { ok: true, sheet: nextSheet };
+  const spend = Number(invested && !target.invested);
+  return { ok: true, sheet: recordInvestmentSpend(sheet,nextSheet,spend,summary.investedCount) };
 }
 
 export function clearDailyInvestments(sheet: CharacterSheet): CharacterSheet {
   const items = ensureCharacterInventory(sheet).map((i) => (i.invested ? { ...i, invested: false } : i));
   const nextRules = (sheet.wornItemRules ?? []).filter((r) => !r.invested);
-  return { ...sheet, inventory: items, ...(sheet.wornItemRules ? { wornItemRules: nextRules } : {}) };
+  return { ...sheet, inventory: items, eidolonInvestedWeaponId:undefined, eidolonInvestedHandwraps:undefined, daily:{...sheet.daily,investmentsUsed:0}, ...(sheet.wornItemRules ? { wornItemRules: nextRules } : {}) };
 }
 
 export interface AddInventoryItemInput {
@@ -319,9 +324,9 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   const nextEquipment = sheet.equipment.filter((_, n) => n !== index);
   let nextSheet: CharacterSheet = { ...sheet, equipment: nextEquipment, inventory: items.filter((i) => i.id !== itemId) };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
-    nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false);
+    nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
   }
-  return nextSheet;
+  return recordInvestmentSpend(sheet,nextSheet,0,computeInventorySummary(sheet).investedCount);
 }
 
 export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, delta: number): CharacterSheet {

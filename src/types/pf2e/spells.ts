@@ -198,6 +198,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Investments spent today, including items no longer invested. Reset only at daily preparation. */
+  investmentsUsed?: number;
   /** Once-per-day ancestry abilities, shared across encounters. */
   ancestryUses?: import('../../lib/ancestryReactions').AncestryDailyUse[];
   /** Explicitly selected bonded item; its possession is confirmed by the player/GM. */
