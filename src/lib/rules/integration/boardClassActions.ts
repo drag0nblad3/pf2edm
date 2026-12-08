@@ -23,7 +23,7 @@ import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOv
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
 import { scamperReachableCells } from './ancestryActions';
-import { graspingReachWeaponEligible } from '../../ancestryFeatEffects';
+import { graspingReachWeaponEligible, graspingReachSelection } from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
 import { recordWeaponAttempt, countsAsWeaponStrike } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
@@ -183,7 +183,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       return;
     }
     if(key==='grasping_reach'){
-      const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.graspingReachWeaponId)??activeCombatant.weapons.find(w=>graspingReachWeaponEligible(activeCombatant,w));
+      const weapon=activeCombatant.weapons.find(w=>w.id===graspingReachSelection(activeCombatant))??activeCombatant.weapons.find(w=>graspingReachWeaponEligible(activeCombatant,w));
       if(weapon&&canPay(activeCombatant,1))dispatchBoardTransaction(graspingReachRequest('board:grasping-reach:'+(++pilotSequence.current),activeCombatant.id,weapon.id),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Grasping Reach',detail:'Requires a wielded two-handed melee weapon (d6+) without reach.'});
       return;

@@ -213,7 +213,7 @@ export function ancestrySpeedPenalties(actor:Combatant,penalties:readonly number
 /** Level-one ancestry effect helpers restored after a reconciliation dropped
  * their definitions but retained the resolver imports. Native, slotted feats
  * and exact ancestry identity only; opaque imported bonuses are not inferred. */
-type AncestryActor = Partial<Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'graspingReachWeaponId'>>;
+type AncestryActor = Partial<Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'>>;
 export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
   !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&
@@ -284,15 +284,7 @@ export function stepDamageDie(die:number,step:number):number{
 export function titanSlingerApplies(actor:AncestryActor,target:Pick<Combatant,'size'>,weapon:Pick<WeaponAttack,'group'>):boolean{
  return ownsAncestryFeat(actor,'halfling','Titan Slinger')&&weapon.group==='sling'&&['Large','Huge','Gargantuan'].includes(target.size??'');
 }
-type GraspWeapon=Pick<WeaponAttack,'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'>;
-export function graspingReachWeaponEligible(actor:AncestryActor,weapon:GraspWeapon):boolean{
- return ownsAncestryFeat(actor,'leshy','Grasping Reach')&&!weapon.isRanged&&weapon.handsRequired===2&&
-  actor.heldWeaponHands?.[weapon.id]===2&&weapon.damageDie>=6&&weapon.reachFt<=5&&
-  !weapon.traits.some(t=>normalizeRulesName(t)==='reach');
-}
-export function graspingReachActive(actor:AncestryActor,weapon:GraspWeapon):boolean{
- return actor.graspingReachWeaponId===weapon.id&&graspingReachWeaponEligible(actor,weapon);
-}
+export {GRASPING_REACH_SOURCE,ownsGraspingReach,graspingReachWeaponEligible,graspingReachSelection,graspingReachActive,selectGraspingReachWeapon,reconcileGraspingReach} from './rules/integration/equipmentModeState';
 export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  const base=Math.max(0,Math.floor(speed/10)*5);
  return ownsAncestryFeat(actor,'goblin','Very Sneaky')?Math.min(speed,base+5):base;

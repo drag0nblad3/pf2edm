@@ -41,6 +41,20 @@ export function refreshScopedEffect(effects:readonly SourceScopedEffect[],scope:
  const id=scopedEffectId(scope),next={...scope,id,duration:{...duration}};
  return [...effects.filter(e=>e.id!==id),next];
 }
+/** Single-selection source state: a reviewed source occurrence owns at most
+ * one active selection, independent of target or option identity. */
+export function exclusiveScopedEffect(effects:readonly SourceScopedEffect[],ownerId:string,sourceId:string):SourceScopedEffect|undefined{
+ if(!nonempty(ownerId)||!nonempty(sourceId)||scopedInventoryIssue(effects,ownerId))throw Error('Invalid exclusive source inventory');
+ const rows=effects.filter(e=>e.sourceId===sourceId);
+ if(rows.length>1)throw Error('Ambiguous exclusive source selection');
+ return rows[0];
+}
+export function replaceExclusiveScopedEffect(effects:readonly SourceScopedEffect[],ownerId:string,sourceId:string,
+ next?:Pick<SourceScopedEffect,'targetId'|'option'|'duration'>):SourceScopedEffect[]{
+ exclusiveScopedEffect(effects,ownerId,sourceId);
+ const remaining=removeScopedSource(effects,ownerId,sourceId);
+ return next?refreshScopedEffect(remaining,{ownerId,sourceId,targetId:next.targetId,option:next.option},next.duration):remaining;
+}
 export function hasScopedEffect(effects:readonly SourceScopedEffect[],scope:Scope):boolean{
  const id=scopedEffectId(scope);
  return effects.some(e=>isValidScopedEffect(e)&&e.id===id&&e.ownerId===scope.ownerId&&e.sourceId===scope.sourceId&&e.targetId===scope.targetId&&e.option===scope.option);
