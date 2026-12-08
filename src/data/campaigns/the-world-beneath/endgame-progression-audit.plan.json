@@ -1,0 +1,5220 @@
+{
+  "status": "incremental opportunity-budget audit, not legal itinerary",
+  "source": "prior nine-region broad/nonhostile estimates plus fresh last seven region and reward files",
+  "method": "Assume earlier nine-region opportunities exhausted. Gate by nominal region minimum and intended level minus one only for simulation, not gameplay. Recompute encounter XP at current level, cap individual site at 120 XP, award zero for >4 below (conservative modeling choice), treat hazards separately. Accomplishment eligibility assumed at region minimum. Filter mutually exclusive finale sites and optional/conditional late combat in selective run. No path, exact prerequisites, survival or equipment simulation.",
+  "totals": {
+    "combatSites": 98,
+    "boundHazards": 47,
+    "accomplishments": 70
+  },
+  "runs": [
+    {
+      "startXp": 11447,
+      "ending": "restoration",
+      "selective": false,
+      "finalXp": 20392,
+      "endLevel": 20,
+      "resolvedOrAssumed": 206,
+      "remaining": [],
+      "levelUps": [
+        {
+          "level": 13,
+          "totalXp": 12061,
+          "after": "inverted-keep.accomplishment.gravity-shaft"
+        },
+        {
+          "level": 14,
+          "totalXp": 13052,
+          "after": "blackwater.accomplishment.expedition-cargo"
+        },
+        {
+          "level": 15,
+          "totalXp": 14008,
+          "after": "engineworks.enc.transformer-sentinels"
+        },
+        {
+          "level": 16,
+          "totalXp": 15012,
+          "after": "engineworks.enc.foundry-constructs"
+        },
+        {
+          "level": 17,
+          "totalXp": 16040,
+          "after": "memory-vault.accomplishment.05"
+        },
+        {
+          "level": 18,
+          "totalXp": 17033,
+          "after": "hollow-sun.enc.06"
+        },
+        {
+          "level": 19,
+          "totalXp": 18022,
+          "after": "hollow-sun.accomplishment.09"
+        },
+        {
+          "level": 20,
+          "totalXp": 19002,
+          "after": "memory-vault.enc.12"
+        }
+      ],
+      "xpBeforeFirstHeart": 19766,
+      "assumedReceipts": [
+        {
+          "id": "inverted-keep.enc.armory-defenders",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.barracks-dead",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.bridge-sentinels",
+          "xp": 45,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.outer-wall-sentries",
+          "xp": 20,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.parapet-guardians",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.tower-spirits",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.ceiling-barracks.hammer-of-forbiddance",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.crypt.ghostly-choir",
+          "xp": 0,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.outer-wall.bottomless-pit",
+          "xp": 3,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.siege-yard.bloodthirsty-urge",
+          "xp": 4,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.signal-tower.jealous-abjurer",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.anchor-refuge",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.archive-road",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.bridge-aligned",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-charter",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-orders",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.gravity-shaft",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.parapet-map",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.pilgrim-stair",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.reference-plate",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.sea-route",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.breakwater-predators",
+          "xp": 20,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.kelp-predators",
+          "xp": 55,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.narrows-elementals",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.privateer-ambush",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.reef-hunters",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.shipyard-intruders",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.temple-guardians",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.trench-hunters",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.wreck-scavengers",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.breakwater.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.drowned-temple.jealous-abjurer",
+          "xp": 4,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.narrows.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.wreck.bottomless-pit",
+          "xp": 2,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.archive-road-guard",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.observatory-defenders",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.officer-guard",
+          "xp": 60,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.shaft-sentries",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.siege-custodians",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.armory.flensing-blades",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.counterweight.telekinetic-swarm-trap",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.cargo-manifest",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.expedition-cargo",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.ferry-charter",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.port-charter",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.privateer-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.safe-channel",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.storm-refuge",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.sun-chart",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.surface-sinkhole",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.temple-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.dock-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.isle-aberrations",
+          "xp": 60,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.lighthouse-guardians",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.sealed-cargo-hold",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.haz.deep-sink.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.capacitor-sentries",
+          "xp": 15,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.coolant-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.intake-wardens",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.switchyard-guardians",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.transformer-sentinels",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.capacitor.telekinetic-swarm-trap",
+          "xp": 15,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.coolant.perilous-flash-flood",
+          "xp": 0,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.intake.lava-flume-tube",
+          "xp": 0,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.overflow.green-slime",
+          "xp": 0,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.seal-relay.planar-rift",
+          "xp": 4,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.switchyard.flensing-blades",
+          "xp": 15,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.test-bay.hammer-of-forbiddance",
+          "xp": 2,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.transformer.polymorph-trap",
+          "xp": 3,
+          "partyLevel": 15
+        },
+        {
+          "id": "inverted-keep.enc.bastion-command",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "inverted-keep.enc.inner-siege-emplacement",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.containment-schema",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.custodian-authorization",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.keeper-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.overflow-bypass",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.reserve-module",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.rest-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.roots-warning",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.seal-diagnostics",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.station-confirmation",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.transit-network",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.causeway-ambush",
+          "xp": 50,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.inner-island-pool",
+          "xp": 60,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.shaft-predators",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.sink-predator",
+          "xp": 55,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.foundry-constructs",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.inner-intake-breach",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.overflow-elementals",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.reserve-wardens",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.test-bay-prototypes",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.transfer-guard",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.foundry.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.inner-bastion.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.enc.abyssal-enclave",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.haz.sinkhole.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.gate-contamination",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.inner-assembly",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.relay-custodians",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.transfer.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.parapet.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.01",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.02",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.03",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.04",
+          "xp": 40,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.05",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.01",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.03",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.06",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.core-custodians",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.passage-sentinel",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.reserve.dance-of-death",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.06",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.07",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.08",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.10",
+          "xp": 35,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.05",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.core-plant.frozen-moment",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.01",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.02",
+          "xp": 40,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.03",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.04",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.05",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.06",
+          "xp": 120,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.01",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.02",
+          "xp": 0,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.04",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.05",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.07",
+          "xp": 3,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.enc.09",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.enc.11",
+          "xp": 60,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.02",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.04",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.07",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.01",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.02",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.03",
+          "xp": 50,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.04",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.05",
+          "xp": 50,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.02",
+          "xp": 20,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.05",
+          "xp": 0,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.01",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.08",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.07",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.08",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.09",
+          "xp": 50,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.10",
+          "xp": 50,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.11",
+          "xp": 40,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.enc.12",
+          "xp": 40,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.06",
+          "xp": 20,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.06",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.07",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.08",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.09",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.11",
+          "xp": 25,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.12",
+          "xp": 35,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.enc.12",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.enc.13",
+          "xp": 55,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.haz.08",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.haz.10",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "memory-vault.haz.08",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.10",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.13",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.14",
+          "xp": 55,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.15",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.haz.06",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.01",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.02",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.03",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.haz.01",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.16",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.17",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.18",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.03",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.09",
+          "xp": 80,
+          "partyLevel": 20
+        }
+      ]
+    },
+    {
+      "startXp": 11392,
+      "ending": "restoration",
+      "selective": true,
+      "finalXp": 19839,
+      "endLevel": 20,
+      "resolvedOrAssumed": 191,
+      "remaining": [],
+      "levelUps": [
+        {
+          "level": 13,
+          "totalXp": 12006,
+          "after": "inverted-keep.accomplishment.gravity-shaft"
+        },
+        {
+          "level": 14,
+          "totalXp": 13032,
+          "after": "blackwater.accomplishment.ferry-charter"
+        },
+        {
+          "level": 15,
+          "totalXp": 14031,
+          "after": "inverted-keep.enc.bastion-command"
+        },
+        {
+          "level": 16,
+          "totalXp": 15006,
+          "after": "engineworks.enc.inner-intake-breach"
+        },
+        {
+          "level": 17,
+          "totalXp": 16004,
+          "after": "memory-vault.accomplishment.05"
+        },
+        {
+          "level": 18,
+          "totalXp": 17055,
+          "after": "memory-vault.enc.11"
+        },
+        {
+          "level": 19,
+          "totalXp": 18013,
+          "after": "roots-of-night.accomplishment.02"
+        },
+        {
+          "level": 20,
+          "totalXp": 19012,
+          "after": "roots-of-night.enc.10"
+        }
+      ],
+      "xpBeforeFirstHeart": 19243,
+      "assumedReceipts": [
+        {
+          "id": "inverted-keep.enc.armory-defenders",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.barracks-dead",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.bridge-sentinels",
+          "xp": 45,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.outer-wall-sentries",
+          "xp": 20,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.parapet-guardians",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.tower-spirits",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.ceiling-barracks.hammer-of-forbiddance",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.crypt.ghostly-choir",
+          "xp": 0,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.outer-wall.bottomless-pit",
+          "xp": 3,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.siege-yard.bloodthirsty-urge",
+          "xp": 4,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.signal-tower.jealous-abjurer",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.anchor-refuge",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.archive-road",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.bridge-aligned",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-charter",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-orders",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.gravity-shaft",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.parapet-map",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.pilgrim-stair",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.reference-plate",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.sea-route",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.breakwater-predators",
+          "xp": 20,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.kelp-predators",
+          "xp": 55,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.narrows-elementals",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.reef-hunters",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.shipyard-intruders",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.temple-guardians",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.trench-hunters",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.wreck-scavengers",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.breakwater.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.drowned-temple.jealous-abjurer",
+          "xp": 4,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.narrows.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.wreck.bottomless-pit",
+          "xp": 2,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.archive-road-guard",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.observatory-defenders",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.officer-guard",
+          "xp": 60,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.shaft-sentries",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.siege-custodians",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.armory.flensing-blades",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.counterweight.telekinetic-swarm-trap",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.cargo-manifest",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.expedition-cargo",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.ferry-charter",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.port-charter",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.privateer-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.safe-channel",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.storm-refuge",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.sun-chart",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.surface-sinkhole",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.temple-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.dock-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.isle-aberrations",
+          "xp": 60,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.lighthouse-guardians",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.sealed-cargo-hold",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.haz.deep-sink.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.capacitor-sentries",
+          "xp": 15,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.coolant-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.intake-wardens",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.switchyard-guardians",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.transformer-sentinels",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.capacitor.telekinetic-swarm-trap",
+          "xp": 20,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.coolant.perilous-flash-flood",
+          "xp": 10,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.intake.lava-flume-tube",
+          "xp": 10,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.overflow.green-slime",
+          "xp": 0,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.seal-relay.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.switchyard.flensing-blades",
+          "xp": 20,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.test-bay.hammer-of-forbiddance",
+          "xp": 3,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.transformer.polymorph-trap",
+          "xp": 4,
+          "partyLevel": 14
+        },
+        {
+          "id": "inverted-keep.enc.bastion-command",
+          "xp": 50,
+          "partyLevel": 14
+        },
+        {
+          "id": "inverted-keep.enc.inner-siege-emplacement",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.containment-schema",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.custodian-authorization",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.keeper-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.overflow-bypass",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.reserve-module",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.rest-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.roots-warning",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.seal-diagnostics",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.station-confirmation",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.transit-network",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.causeway-ambush",
+          "xp": 50,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.inner-island-pool",
+          "xp": 60,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.shaft-predators",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.sink-predator",
+          "xp": 55,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.foundry-constructs",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.inner-intake-breach",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.overflow-elementals",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.reserve-wardens",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.test-bay-prototypes",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.transfer-guard",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.foundry.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.inner-bastion.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.enc.abyssal-enclave",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.haz.sinkhole.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.gate-contamination",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.inner-assembly",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.relay-custodians",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.transfer.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.parapet.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.01",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.02",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.03",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.04",
+          "xp": 40,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.05",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.01",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.03",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.06",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.core-custodians",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.passage-sentinel",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.reserve.dance-of-death",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.06",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.07",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.10",
+          "xp": 35,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.05",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.core-plant.frozen-moment",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.01",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.02",
+          "xp": 40,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.03",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.04",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.05",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.06",
+          "xp": 120,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.01",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.02",
+          "xp": 0,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.04",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.05",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.07",
+          "xp": 4,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.11",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.02",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.04",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.07",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.01",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.02",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.03",
+          "xp": 50,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.04",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.02",
+          "xp": 20,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.05",
+          "xp": 0,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.01",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.08",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.07",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.10",
+          "xp": 50,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.11",
+          "xp": 40,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.06",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.09",
+          "xp": 70,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.11",
+          "xp": 45,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.13",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.haz.08",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.haz.10",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.08",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.10",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.13",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.14",
+          "xp": 55,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.haz.06",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.01",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.03",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.haz.01",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.17",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.18",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.03",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.09",
+          "xp": 80,
+          "partyLevel": 20
+        }
+      ]
+    },
+    {
+      "startXp": 11392,
+      "ending": "severance",
+      "selective": true,
+      "finalXp": 19809,
+      "endLevel": 20,
+      "resolvedOrAssumed": 191,
+      "remaining": [],
+      "levelUps": [
+        {
+          "level": 13,
+          "totalXp": 12006,
+          "after": "inverted-keep.accomplishment.gravity-shaft"
+        },
+        {
+          "level": 14,
+          "totalXp": 13032,
+          "after": "blackwater.accomplishment.ferry-charter"
+        },
+        {
+          "level": 15,
+          "totalXp": 14031,
+          "after": "inverted-keep.enc.bastion-command"
+        },
+        {
+          "level": 16,
+          "totalXp": 15006,
+          "after": "engineworks.enc.inner-intake-breach"
+        },
+        {
+          "level": 17,
+          "totalXp": 16004,
+          "after": "memory-vault.accomplishment.05"
+        },
+        {
+          "level": 18,
+          "totalXp": 17055,
+          "after": "memory-vault.enc.11"
+        },
+        {
+          "level": 19,
+          "totalXp": 18013,
+          "after": "roots-of-night.accomplishment.02"
+        },
+        {
+          "level": 20,
+          "totalXp": 19012,
+          "after": "roots-of-night.enc.10"
+        }
+      ],
+      "xpBeforeFirstHeart": 19243,
+      "assumedReceipts": [
+        {
+          "id": "inverted-keep.enc.armory-defenders",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.barracks-dead",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.bridge-sentinels",
+          "xp": 45,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.outer-wall-sentries",
+          "xp": 20,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.parapet-guardians",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.tower-spirits",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.ceiling-barracks.hammer-of-forbiddance",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.crypt.ghostly-choir",
+          "xp": 0,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.outer-wall.bottomless-pit",
+          "xp": 3,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.siege-yard.bloodthirsty-urge",
+          "xp": 4,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.signal-tower.jealous-abjurer",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.anchor-refuge",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.archive-road",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.bridge-aligned",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-charter",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-orders",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.gravity-shaft",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.parapet-map",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.pilgrim-stair",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.reference-plate",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.sea-route",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.breakwater-predators",
+          "xp": 20,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.kelp-predators",
+          "xp": 55,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.narrows-elementals",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.reef-hunters",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.shipyard-intruders",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.temple-guardians",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.trench-hunters",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.wreck-scavengers",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.breakwater.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.drowned-temple.jealous-abjurer",
+          "xp": 4,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.narrows.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.wreck.bottomless-pit",
+          "xp": 2,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.archive-road-guard",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.observatory-defenders",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.officer-guard",
+          "xp": 60,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.shaft-sentries",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.siege-custodians",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.armory.flensing-blades",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.counterweight.telekinetic-swarm-trap",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.cargo-manifest",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.expedition-cargo",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.ferry-charter",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.port-charter",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.privateer-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.safe-channel",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.storm-refuge",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.sun-chart",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.surface-sinkhole",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.temple-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.dock-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.isle-aberrations",
+          "xp": 60,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.lighthouse-guardians",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.sealed-cargo-hold",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.haz.deep-sink.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.capacitor-sentries",
+          "xp": 15,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.coolant-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.intake-wardens",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.switchyard-guardians",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.transformer-sentinels",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.capacitor.telekinetic-swarm-trap",
+          "xp": 20,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.coolant.perilous-flash-flood",
+          "xp": 10,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.intake.lava-flume-tube",
+          "xp": 10,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.overflow.green-slime",
+          "xp": 0,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.seal-relay.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.switchyard.flensing-blades",
+          "xp": 20,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.test-bay.hammer-of-forbiddance",
+          "xp": 3,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.transformer.polymorph-trap",
+          "xp": 4,
+          "partyLevel": 14
+        },
+        {
+          "id": "inverted-keep.enc.bastion-command",
+          "xp": 50,
+          "partyLevel": 14
+        },
+        {
+          "id": "inverted-keep.enc.inner-siege-emplacement",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.containment-schema",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.custodian-authorization",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.keeper-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.overflow-bypass",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.reserve-module",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.rest-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.roots-warning",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.seal-diagnostics",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.station-confirmation",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.transit-network",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.causeway-ambush",
+          "xp": 50,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.inner-island-pool",
+          "xp": 60,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.shaft-predators",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.sink-predator",
+          "xp": 55,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.foundry-constructs",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.inner-intake-breach",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.overflow-elementals",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.reserve-wardens",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.test-bay-prototypes",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.transfer-guard",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.foundry.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.inner-bastion.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.enc.abyssal-enclave",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.haz.sinkhole.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.gate-contamination",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.inner-assembly",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.relay-custodians",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.transfer.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.parapet.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.01",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.02",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.03",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.04",
+          "xp": 40,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.05",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.01",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.03",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.06",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.core-custodians",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.passage-sentinel",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.reserve.dance-of-death",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.06",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.07",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.10",
+          "xp": 35,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.05",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.core-plant.frozen-moment",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.01",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.02",
+          "xp": 40,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.03",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.04",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.05",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.06",
+          "xp": 120,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.01",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.02",
+          "xp": 0,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.04",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.05",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.07",
+          "xp": 4,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.11",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.02",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.04",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.07",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.01",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.02",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.03",
+          "xp": 50,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.04",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.02",
+          "xp": 20,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.05",
+          "xp": 0,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.01",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.08",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.07",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.10",
+          "xp": 50,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.11",
+          "xp": 40,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.06",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.09",
+          "xp": 70,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.11",
+          "xp": 45,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.13",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.haz.08",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.haz.10",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.08",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.10",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.13",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.14",
+          "xp": 55,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.haz.06",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.01",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.05",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.haz.01",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.17",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.18",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.03",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.09",
+          "xp": 80,
+          "partyLevel": 20
+        }
+      ]
+    },
+    {
+      "startXp": 11392,
+      "ending": "evacuation",
+      "selective": true,
+      "finalXp": 19835,
+      "endLevel": 20,
+      "resolvedOrAssumed": 192,
+      "remaining": [],
+      "levelUps": [
+        {
+          "level": 13,
+          "totalXp": 12006,
+          "after": "inverted-keep.accomplishment.gravity-shaft"
+        },
+        {
+          "level": 14,
+          "totalXp": 13032,
+          "after": "blackwater.accomplishment.ferry-charter"
+        },
+        {
+          "level": 15,
+          "totalXp": 14031,
+          "after": "inverted-keep.enc.bastion-command"
+        },
+        {
+          "level": 16,
+          "totalXp": 15006,
+          "after": "engineworks.enc.inner-intake-breach"
+        },
+        {
+          "level": 17,
+          "totalXp": 16004,
+          "after": "memory-vault.accomplishment.05"
+        },
+        {
+          "level": 18,
+          "totalXp": 17055,
+          "after": "memory-vault.enc.11"
+        },
+        {
+          "level": 19,
+          "totalXp": 18013,
+          "after": "roots-of-night.accomplishment.02"
+        },
+        {
+          "level": 20,
+          "totalXp": 19012,
+          "after": "roots-of-night.enc.10"
+        }
+      ],
+      "xpBeforeFirstHeart": 19243,
+      "assumedReceipts": [
+        {
+          "id": "inverted-keep.enc.armory-defenders",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.barracks-dead",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.bridge-sentinels",
+          "xp": 45,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.outer-wall-sentries",
+          "xp": 20,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.parapet-guardians",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.tower-spirits",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.ceiling-barracks.hammer-of-forbiddance",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.crypt.ghostly-choir",
+          "xp": 0,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.outer-wall.bottomless-pit",
+          "xp": 3,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.siege-yard.bloodthirsty-urge",
+          "xp": 4,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.signal-tower.jealous-abjurer",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.anchor-refuge",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.archive-road",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.bridge-aligned",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-charter",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-orders",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.gravity-shaft",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.parapet-map",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.pilgrim-stair",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.reference-plate",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.sea-route",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.breakwater-predators",
+          "xp": 20,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.kelp-predators",
+          "xp": 55,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.narrows-elementals",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.reef-hunters",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.shipyard-intruders",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.temple-guardians",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.trench-hunters",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.wreck-scavengers",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.breakwater.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.drowned-temple.jealous-abjurer",
+          "xp": 4,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.narrows.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.wreck.bottomless-pit",
+          "xp": 2,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.archive-road-guard",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.observatory-defenders",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.officer-guard",
+          "xp": 60,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.shaft-sentries",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.siege-custodians",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.armory.flensing-blades",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.counterweight.telekinetic-swarm-trap",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.cargo-manifest",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.expedition-cargo",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.ferry-charter",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.port-charter",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.privateer-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.safe-channel",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.storm-refuge",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.sun-chart",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.surface-sinkhole",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.temple-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.dock-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.isle-aberrations",
+          "xp": 60,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.lighthouse-guardians",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.sealed-cargo-hold",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.haz.deep-sink.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.capacitor-sentries",
+          "xp": 15,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.coolant-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.intake-wardens",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.switchyard-guardians",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.transformer-sentinels",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.capacitor.telekinetic-swarm-trap",
+          "xp": 20,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.coolant.perilous-flash-flood",
+          "xp": 10,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.intake.lava-flume-tube",
+          "xp": 10,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.overflow.green-slime",
+          "xp": 0,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.seal-relay.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.switchyard.flensing-blades",
+          "xp": 20,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.test-bay.hammer-of-forbiddance",
+          "xp": 3,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.transformer.polymorph-trap",
+          "xp": 4,
+          "partyLevel": 14
+        },
+        {
+          "id": "inverted-keep.enc.bastion-command",
+          "xp": 50,
+          "partyLevel": 14
+        },
+        {
+          "id": "inverted-keep.enc.inner-siege-emplacement",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.containment-schema",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.custodian-authorization",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.keeper-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.overflow-bypass",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.reserve-module",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.rest-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.roots-warning",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.seal-diagnostics",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.station-confirmation",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.transit-network",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.causeway-ambush",
+          "xp": 50,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.inner-island-pool",
+          "xp": 60,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.shaft-predators",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.sink-predator",
+          "xp": 55,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.foundry-constructs",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.inner-intake-breach",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.overflow-elementals",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.reserve-wardens",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.test-bay-prototypes",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.transfer-guard",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.foundry.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.inner-bastion.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.enc.abyssal-enclave",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.haz.sinkhole.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.gate-contamination",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.inner-assembly",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.relay-custodians",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.transfer.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.parapet.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.01",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.02",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.03",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.04",
+          "xp": 40,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.05",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.01",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.03",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.06",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.core-custodians",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.passage-sentinel",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.reserve.dance-of-death",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.06",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.07",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.10",
+          "xp": 35,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.05",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.core-plant.frozen-moment",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.01",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.02",
+          "xp": 40,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.03",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.04",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.05",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.06",
+          "xp": 120,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.01",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.02",
+          "xp": 0,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.04",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.05",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.07",
+          "xp": 4,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.11",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.02",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.04",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.07",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.01",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.02",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.03",
+          "xp": 50,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.04",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.02",
+          "xp": 20,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.05",
+          "xp": 0,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.01",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.08",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.07",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.10",
+          "xp": 50,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.11",
+          "xp": 40,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.06",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.09",
+          "xp": 70,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.11",
+          "xp": 45,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.13",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.haz.08",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.haz.10",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.08",
+          "xp": 8,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.10",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.enc.13",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.14",
+          "xp": 55,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.haz.06",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.01",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.08",
+          "xp": 70,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.haz.01",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.haz.05",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.17",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.18",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.03",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.08",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.09",
+          "xp": 80,
+          "partyLevel": 20
+        }
+      ]
+    },
+    {
+      "startXp": 11447,
+      "ending": "descent",
+      "selective": false,
+      "finalXp": 20472,
+      "endLevel": 20,
+      "resolvedOrAssumed": 207,
+      "remaining": [],
+      "levelUps": [
+        {
+          "level": 13,
+          "totalXp": 12061,
+          "after": "inverted-keep.accomplishment.gravity-shaft"
+        },
+        {
+          "level": 14,
+          "totalXp": 13052,
+          "after": "blackwater.accomplishment.expedition-cargo"
+        },
+        {
+          "level": 15,
+          "totalXp": 14008,
+          "after": "engineworks.enc.transformer-sentinels"
+        },
+        {
+          "level": 16,
+          "totalXp": 15012,
+          "after": "engineworks.enc.foundry-constructs"
+        },
+        {
+          "level": 17,
+          "totalXp": 16040,
+          "after": "memory-vault.accomplishment.05"
+        },
+        {
+          "level": 18,
+          "totalXp": 17033,
+          "after": "hollow-sun.enc.06"
+        },
+        {
+          "level": 19,
+          "totalXp": 18022,
+          "after": "hollow-sun.accomplishment.09"
+        },
+        {
+          "level": 20,
+          "totalXp": 19002,
+          "after": "memory-vault.enc.12"
+        }
+      ],
+      "xpBeforeFirstHeart": 19766,
+      "assumedReceipts": [
+        {
+          "id": "inverted-keep.enc.armory-defenders",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.barracks-dead",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.bridge-sentinels",
+          "xp": 45,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.outer-wall-sentries",
+          "xp": 20,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.parapet-guardians",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.enc.tower-spirits",
+          "xp": 40,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.ceiling-barracks.hammer-of-forbiddance",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.crypt.ghostly-choir",
+          "xp": 0,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.outer-wall.bottomless-pit",
+          "xp": 3,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.siege-yard.bloodthirsty-urge",
+          "xp": 4,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.haz.signal-tower.jealous-abjurer",
+          "xp": 6,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.anchor-refuge",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.archive-road",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.bridge-aligned",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-charter",
+          "xp": 30,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.defense-orders",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.gravity-shaft",
+          "xp": 80,
+          "partyLevel": 12
+        },
+        {
+          "id": "inverted-keep.accomplishment.parapet-map",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.pilgrim-stair",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.reference-plate",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.accomplishment.sea-route",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.breakwater-predators",
+          "xp": 20,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.kelp-predators",
+          "xp": 55,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.narrows-elementals",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.privateer-ambush",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.reef-hunters",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.shipyard-intruders",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.temple-guardians",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.trench-hunters",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.enc.wreck-scavengers",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.breakwater.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.drowned-temple.jealous-abjurer",
+          "xp": 4,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.narrows.perilous-flash-flood",
+          "xp": 15,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.haz.wreck.bottomless-pit",
+          "xp": 2,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.archive-road-guard",
+          "xp": 45,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.observatory-defenders",
+          "xp": 40,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.officer-guard",
+          "xp": 60,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.shaft-sentries",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.enc.siege-custodians",
+          "xp": 50,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.armory.flensing-blades",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "inverted-keep.haz.counterweight.telekinetic-swarm-trap",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.cargo-manifest",
+          "xp": 30,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.expedition-cargo",
+          "xp": 80,
+          "partyLevel": 13
+        },
+        {
+          "id": "blackwater.accomplishment.ferry-charter",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.port-charter",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.privateer-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.safe-channel",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.storm-refuge",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.sun-chart",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.surface-sinkhole",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.accomplishment.temple-accord",
+          "xp": 80,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.dock-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.isle-aberrations",
+          "xp": 60,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.lighthouse-guardians",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.enc.sealed-cargo-hold",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "blackwater.haz.deep-sink.planar-rift",
+          "xp": 6,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.capacitor-sentries",
+          "xp": 15,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.coolant-elementals",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.intake-wardens",
+          "xp": 30,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.switchyard-guardians",
+          "xp": 45,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.enc.transformer-sentinels",
+          "xp": 40,
+          "partyLevel": 14
+        },
+        {
+          "id": "engineworks.haz.capacitor.telekinetic-swarm-trap",
+          "xp": 15,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.coolant.perilous-flash-flood",
+          "xp": 0,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.intake.lava-flume-tube",
+          "xp": 0,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.overflow.green-slime",
+          "xp": 0,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.seal-relay.planar-rift",
+          "xp": 4,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.switchyard.flensing-blades",
+          "xp": 15,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.test-bay.hammer-of-forbiddance",
+          "xp": 2,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.haz.transformer.polymorph-trap",
+          "xp": 3,
+          "partyLevel": 15
+        },
+        {
+          "id": "inverted-keep.enc.bastion-command",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "inverted-keep.enc.inner-siege-emplacement",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.containment-schema",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.custodian-authorization",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.keeper-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.overflow-bypass",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.reserve-module",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.rest-charter",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.roots-warning",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.seal-diagnostics",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.station-confirmation",
+          "xp": 30,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.accomplishment.transit-network",
+          "xp": 80,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.causeway-ambush",
+          "xp": 50,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.inner-island-pool",
+          "xp": 60,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.shaft-predators",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "blackwater.enc.sink-predator",
+          "xp": 55,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.foundry-constructs",
+          "xp": 40,
+          "partyLevel": 15
+        },
+        {
+          "id": "engineworks.enc.inner-intake-breach",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.overflow-elementals",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.reserve-wardens",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.test-bay-prototypes",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.transfer-guard",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.foundry.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.inner-bastion.malevolent-mannequins",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.enc.abyssal-enclave",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "blackwater.haz.sinkhole.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.gate-contamination",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.inner-assembly",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.enc.relay-custodians",
+          "xp": 45,
+          "partyLevel": 16
+        },
+        {
+          "id": "engineworks.haz.transfer.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "inverted-keep.haz.parapet.plummeting-doom",
+          "xp": 6,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.01",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.02",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.03",
+          "xp": 50,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.04",
+          "xp": 40,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.enc.05",
+          "xp": 60,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.01",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.haz.03",
+          "xp": 20,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 16
+        },
+        {
+          "id": "memory-vault.accomplishment.06",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.core-custodians",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.enc.passage-sentinel",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.reserve.dance-of-death",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.06",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.07",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.08",
+          "xp": 50,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.enc.10",
+          "xp": 35,
+          "partyLevel": 17
+        },
+        {
+          "id": "memory-vault.haz.05",
+          "xp": 30,
+          "partyLevel": 17
+        },
+        {
+          "id": "engineworks.haz.core-plant.frozen-moment",
+          "xp": 8,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.01",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.02",
+          "xp": 40,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.03",
+          "xp": 80,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.04",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.05",
+          "xp": 60,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.enc.06",
+          "xp": 120,
+          "partyLevel": 17
+        },
+        {
+          "id": "hollow-sun.haz.01",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.02",
+          "xp": 0,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.04",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.05",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.haz.07",
+          "xp": 3,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.enc.09",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.enc.11",
+          "xp": 60,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.02",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.04",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "memory-vault.haz.07",
+          "xp": 6,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.01",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.02",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.03",
+          "xp": 50,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.04",
+          "xp": 40,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.enc.05",
+          "xp": 50,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.02",
+          "xp": 20,
+          "partyLevel": 18
+        },
+        {
+          "id": "roots-of-night.haz.05",
+          "xp": 0,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.01",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.08",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 18
+        },
+        {
+          "id": "hollow-sun.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.03",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.06",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.07",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.08",
+          "xp": 80,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.09",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "roots-of-night.accomplishment.10",
+          "xp": 30,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.07",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.08",
+          "xp": 60,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.09",
+          "xp": 50,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.10",
+          "xp": 50,
+          "partyLevel": 19
+        },
+        {
+          "id": "hollow-sun.enc.11",
+          "xp": 40,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.enc.12",
+          "xp": 40,
+          "partyLevel": 19
+        },
+        {
+          "id": "memory-vault.haz.06",
+          "xp": 20,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.06",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.07",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.08",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.09",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.11",
+          "xp": 25,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.12",
+          "xp": 35,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.enc.12",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.enc.13",
+          "xp": 55,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.haz.08",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "hollow-sun.haz.10",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "memory-vault.haz.08",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.10",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.13",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.14",
+          "xp": 55,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.15",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.haz.06",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.01",
+          "xp": 50,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.02",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.06",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.enc.07",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.haz.01",
+          "xp": 6,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.16",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.17",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "roots-of-night.enc.18",
+          "xp": 40,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.01",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.02",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.03",
+          "xp": 30,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.04",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.05",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.09",
+          "xp": 80,
+          "partyLevel": 20
+        },
+        {
+          "id": "heart.accomplishment.10",
+          "xp": 80,
+          "partyLevel": 20
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Starting estimates are not legal routes. Accomplishment region minima may front-load unavailable XP; exact predicates remain unverified. Some source-bound hazards may be inaccessible or unsupported, and eleven unresolved hazard sites excluded. Some optional content is not consistently tagged in prior files. Do not equate reaching level 20 here with a viable playthrough."
+  ]
+}
