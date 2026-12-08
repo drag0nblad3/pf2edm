@@ -29,7 +29,10 @@ test('census preserves exact owners, placements, ranks, conditional hazards and 
  ]}}]});
  assert.deepEqual(diagnosed.registryAdmission,{admitted:1,blocked:1});
  assert.ok(diagnosed.entries.find(e=>e.sourceId==='feats:wrong').blockers.includes('registry:GrantItem:unsupported-element'));
- assert.equal(diagnosed.entries.find(e=>e.sourceId==='feats:good').status,'partial');
+ const good=diagnosed.entries.find(e=>e.sourceId==='feats:good');
+ assert.equal(good.status,'automated');
+ assert.deepEqual(good.blockers,[]);
+ assert.equal(diagnosed.counts.automated,1);
  assert.equal(diagnosed.counts.total,report.counts.total);
  assert.deepEqual(buildCampaignCensus(inputs),report);
  assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
@@ -91,7 +94,7 @@ test('implicit progression edges use source identity, deduplicate exact labels a
  ]}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
  const census=buildCampaignCensus(input);
  assert.equal(census.counts.total,3);
- assert.deepEqual(census.implicitClassFeatures,{total:2,automated:0,partial:1,manual:1});
+ assert.deepEqual(census.implicitClassFeatures,{total:2,automated:1,partial:0,manual:1});
  assert.equal(census.entries.find(e=>e.sourceId===edge.id).authoredLabels[0],'Deny Advantage');
  assert.equal(census.registryRootWorklist[0].sourceId,other.id);
  assert.equal(census.entries.filter(e=>e.name==='Deny Advantage').length,1);
