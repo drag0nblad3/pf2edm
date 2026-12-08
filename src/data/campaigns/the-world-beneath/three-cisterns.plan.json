@@ -1,0 +1,145 @@
+{
+  "id": "three-cisterns",
+  "status": "specified-design-only",
+  "units": "abstract water units",
+  "capacity": {
+    "upper": 6,
+    "middle": 4,
+    "lower": 4,
+    "sump": 3
+  },
+  "initial": {
+    "upper": 5,
+    "middle": 0,
+    "lower": 4,
+    "sump": 0,
+    "latched": false
+  },
+  "actions": [
+    {
+      "id": "transfer",
+      "from": "upper",
+      "to": "middle",
+      "amount": 1,
+      "cost": "one exploration interaction",
+      "mechanism": "marked gate"
+    },
+    {
+      "id": "spill",
+      "from": "middle",
+      "to": "lower",
+      "amount": 1,
+      "cost": "one exploration interaction",
+      "mechanism": "marked gate"
+    },
+    {
+      "id": "return",
+      "from": "lower",
+      "to": "upper",
+      "amount": 1,
+      "cost": "one exploration interaction",
+      "mechanism": "manual pump available"
+    },
+    {
+      "id": "drain",
+      "from": "lower",
+      "to": "sump",
+      "amount": 1,
+      "cost": "one exploration interaction",
+      "mechanism": "marked gate"
+    },
+    {
+      "id": "recover",
+      "from": "sump",
+      "to": "upper",
+      "amount": 1,
+      "cost": "one exploration interaction",
+      "mechanism": "manual pump available"
+    }
+  ],
+  "rules": [
+    "All transfers require source >=1 and destination below capacity. Illegal actions do not change state.",
+    "When alignment is reached, the lower access door permanently latches open; water depth continues to affect traversal.",
+    "Sump 3 floods the maintenance tunnel; shrine high ledge stays open. Lower >1 floods reservoir passage; valid swimming or the dock high ledge remains possible.",
+    "No repeat XP; persistent latch and reward receipt; no automatic water changes during offline time.",
+    "Hazards resolve separately using PF2e; no invented damage for illegal transfers."
+  ],
+  "alignment": {
+    "upperMin": 3,
+    "middleExact": 3,
+    "lowerMax": 1
+  },
+  "preferred": {
+    "sumpMax": 2
+  },
+  "examples": [
+    {
+      "label": "Dry maintenance",
+      "actions": [
+        "return",
+        "drain",
+        "drain",
+        "transfer",
+        "transfer",
+        "transfer"
+      ],
+      "expected": {
+        "upper": 3,
+        "middle": 3,
+        "lower": 1,
+        "sump": 2
+      }
+    },
+    {
+      "label": "Flooded maintenance",
+      "actions": [
+        "drain",
+        "drain",
+        "drain",
+        "transfer",
+        "transfer",
+        "return",
+        "transfer"
+      ],
+      "expected": {
+        "upper": 3,
+        "middle": 3,
+        "lower": 0,
+        "sump": 3
+      }
+    }
+  ],
+  "clues": [
+    "Capacities etched on reservoirs.",
+    "Lockkeeper log: middle third mark, lower at or below first, upper at least three.",
+    "Maintenance sign warns full sump inundates tunnel.",
+    "Manual pump recovery instructions at valve room."
+  ],
+  "checks": [
+    {
+      "skill": "Crafting",
+      "dc": 16,
+      "success": "explain recovery pump and constraints",
+      "failure": "point out first constraint with time cost"
+    },
+    {
+      "skill": "Athletics",
+      "dc": 16,
+      "success": "operate stiff manual backup more quickly",
+      "failure": "use slower ordinary operation"
+    }
+  ],
+  "reward": {
+    "id": "first-descent.accomplishment.three-cisterns",
+    "xp": 80,
+    "provisional": true
+  },
+  "bypass": "Inspection gallery and shrine high ledge bypass flooded maintenance. Dock high ledge bypasses submerged reservoir route. Optional latched door opens a separate cache; no mandatory progression gate.",
+  "verification": {
+    "reachableStates": 86,
+    "goalStates": 7,
+    "allReachableStatesCanReachGoal": true,
+    "examplesChecked": true,
+    "method": "exhaustive finite-state precommit search; not engine tests"
+  }
+}
