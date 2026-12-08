@@ -20,7 +20,8 @@
     "opportunities-act5.json",
     "regional-systems.json",
     "dungeons.json",
-    "defenses.json"
+    "defenses.json",
+    "economy-scenarios.json"
   ],
   "designDocument": "docs/BEYOND_THE_FRONTIER.md",
   "acts": [
