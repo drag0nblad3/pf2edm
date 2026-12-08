@@ -1,0 +1,1006 @@
+{
+  "region": "blackwater",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    11,
+    15
+  ],
+  "locations": [
+    {
+      "id": "blackwater.veyr-landing",
+      "region": "blackwater",
+      "name": "Veyr Landing",
+      "kind": "route",
+      "hook": "Land stair independent of ferry.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.keep-landing",
+      "region": "blackwater",
+      "name": "Keep Landing",
+      "kind": "route",
+      "hook": "Emergency stair from Keep.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.gloamport",
+      "region": "blackwater",
+      "name": "Gloamport",
+      "kind": "haven",
+      "hook": "League port; boats, shops and recovery.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.ferry-quay",
+      "region": "blackwater",
+      "name": "Ferry Quay",
+      "kind": "social",
+      "hook": "Ferry charter and independent boat hire.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.breakwater",
+      "region": "blackwater",
+      "name": "Gloam Breakwater",
+      "kind": "combat",
+      "hook": "Raised causeway and moorings.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.wreck",
+      "region": "blackwater",
+      "name": "Wreck of the Ninth Light",
+      "kind": "combat",
+      "hook": "Salvage and sealed cargo hold; separate dives.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.reef",
+      "region": "blackwater",
+      "name": "Sable Reef",
+      "kind": "combat",
+      "hook": "Predator territory visible from overlook.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.lantern-isle",
+      "region": "blackwater",
+      "name": "Lantern Isle",
+      "kind": "haven",
+      "hook": "Neutral storm refuge and repair stores.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.tide-station",
+      "region": "blackwater",
+      "name": "Tide Station",
+      "kind": "puzzle",
+      "hook": "Read beacon signals and configure safe channel.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.narrows",
+      "region": "blackwater",
+      "name": "The Narrows",
+      "kind": "combat",
+      "hook": "Rock islands and currents; coastal bypass.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.drowned-temple",
+      "region": "blackwater",
+      "name": "Drowned Temple",
+      "kind": "optional",
+      "hook": "Aquatic spirits defend sanctuary; parley possible.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.shipyard",
+      "region": "blackwater",
+      "name": "Old Shipyard",
+      "kind": "combat",
+      "hook": "Wrecked dock and dry upper gantries.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.eel-trench",
+      "region": "blackwater",
+      "name": "Eel Trench",
+      "kind": "combat",
+      "hook": "Deep predators; marked optional dive.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.kelp-forest",
+      "region": "blackwater",
+      "name": "Kelp Forest",
+      "kind": "combat",
+      "hook": "Submerged vegetation; coastal bypass.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.pirate-cove",
+      "region": "blackwater",
+      "name": "Pirate Cove",
+      "kind": "social",
+      "hook": "Rival privateers seek terms; retreat possible.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.black-isle",
+      "region": "blackwater",
+      "name": "Black Isle",
+      "kind": "combat",
+      "hook": "Tide markers and aberrant inhabitants.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.deep-sink",
+      "region": "blackwater",
+      "name": "Deep Sink",
+      "kind": "optional",
+      "hook": "Predator nest and survey cache; optional dive.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.lighthouse",
+      "region": "blackwater",
+      "name": "Sunken Lighthouse",
+      "kind": "discovery",
+      "hook": "Navigation records and Hollow Sun references.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.engine-dock",
+      "region": "blackwater",
+      "name": "Engine Dock",
+      "kind": "route",
+      "hook": "Dry freight landing to Engineworks.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.sun-road",
+      "region": "blackwater",
+      "name": "Sun Road",
+      "kind": "route",
+      "hook": "Future Hollow Sun causeway.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.sinkhole",
+      "region": "blackwater",
+      "name": "Sinkhole Port",
+      "kind": "route",
+      "hook": "Surface escape via navigable shaft.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "blackwater.salt-archive",
+      "region": "blackwater",
+      "name": "Salt Archive",
+      "kind": "discovery",
+      "hook": "Merchant manifests and expedition evidence.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "blackwater.link.veyr-landing--gloamport",
+      "from": "blackwater.veyr-landing",
+      "to": "blackwater.gloamport",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.keep-landing--gloamport",
+      "from": "blackwater.keep-landing",
+      "to": "blackwater.gloamport",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.gloamport--ferry-quay",
+      "from": "blackwater.gloamport",
+      "to": "blackwater.ferry-quay",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.gloamport--breakwater",
+      "from": "blackwater.gloamport",
+      "to": "blackwater.breakwater",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.ferry-quay--lantern-isle",
+      "from": "blackwater.ferry-quay",
+      "to": "blackwater.lantern-isle",
+      "bidirectional": true,
+      "condition": "chartered ferry or equipped boat",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.breakwater--shipyard",
+      "from": "blackwater.breakwater",
+      "to": "blackwater.shipyard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.breakwater--wreck",
+      "from": "blackwater.breakwater",
+      "to": "blackwater.wreck",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.wreck--reef",
+      "from": "blackwater.wreck",
+      "to": "blackwater.reef",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.reef--lantern-isle",
+      "from": "blackwater.reef",
+      "to": "blackwater.lantern-isle",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.lantern-isle--tide-station",
+      "from": "blackwater.lantern-isle",
+      "to": "blackwater.tide-station",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.tide-station--narrows",
+      "from": "blackwater.tide-station",
+      "to": "blackwater.narrows",
+      "bidirectional": true,
+      "condition": "charted channel, coastal bypass",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.shipyard--narrows",
+      "from": "blackwater.shipyard",
+      "to": "blackwater.narrows",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.narrows--pirate-cove",
+      "from": "blackwater.narrows",
+      "to": "blackwater.pirate-cove",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.pirate-cove--black-isle",
+      "from": "blackwater.pirate-cove",
+      "to": "blackwater.black-isle",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.black-isle--lighthouse",
+      "from": "blackwater.black-isle",
+      "to": "blackwater.lighthouse",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.lighthouse--sun-road",
+      "from": "blackwater.lighthouse",
+      "to": "blackwater.sun-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.black-isle--deep-sink",
+      "from": "blackwater.black-isle",
+      "to": "blackwater.deep-sink",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.reef--eel-trench",
+      "from": "blackwater.reef",
+      "to": "blackwater.eel-trench",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.eel-trench--kelp-forest",
+      "from": "blackwater.eel-trench",
+      "to": "blackwater.kelp-forest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.kelp-forest--drowned-temple",
+      "from": "blackwater.kelp-forest",
+      "to": "blackwater.drowned-temple",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.drowned-temple--lantern-isle",
+      "from": "blackwater.drowned-temple",
+      "to": "blackwater.lantern-isle",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.drowned-temple--deep-sink",
+      "from": "blackwater.drowned-temple",
+      "to": "blackwater.deep-sink",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.shipyard--engine-dock",
+      "from": "blackwater.shipyard",
+      "to": "blackwater.engine-dock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.narrows--engine-dock",
+      "from": "blackwater.narrows",
+      "to": "blackwater.engine-dock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.engine-dock--sun-road",
+      "from": "blackwater.engine-dock",
+      "to": "blackwater.sun-road",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.gloamport--salt-archive",
+      "from": "blackwater.gloamport",
+      "to": "blackwater.salt-archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.salt-archive--sinkhole",
+      "from": "blackwater.salt-archive",
+      "to": "blackwater.sinkhole",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.sinkhole--shipyard",
+      "from": "blackwater.sinkhole",
+      "to": "blackwater.shipyard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.salt-archive--pirate-cove",
+      "from": "blackwater.salt-archive",
+      "to": "blackwater.pirate-cove",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.lighthouse--deep-sink",
+      "from": "blackwater.lighthouse",
+      "to": "blackwater.deep-sink",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.lantern-isle--shipyard",
+      "from": "blackwater.lantern-isle",
+      "to": "blackwater.shipyard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "blackwater.link.reef--breakwater",
+      "from": "blackwater.reef",
+      "to": "blackwater.breakwater",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "blackwater.enc.breakwater-predators",
+      "locationId": "blackwater.breakwater",
+      "name": "Breakwater predators",
+      "intendedLevel": 11,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:9rXYGu7D3umIW1sv",
+          "name": "Megalodon",
+          "level": 9,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.wreck-scavengers",
+      "locationId": "blackwater.wreck",
+      "name": "Wreck scavengers",
+      "intendedLevel": 11,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:k5p4mRDT26DrDXPA",
+          "name": "Giant Octopus",
+          "level": 8,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:ZdQfNuQQjytFzuyd",
+          "name": "Water Orm",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.reef-hunters",
+      "locationId": "blackwater.reef",
+      "name": "Reef hunters",
+      "intendedLevel": 11,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:ZdQfNuQQjytFzuyd",
+          "name": "Water Orm",
+          "level": 10,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.narrows-elementals",
+      "locationId": "blackwater.narrows",
+      "name": "Narrows elementals",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:R427CMT90S7fv7MY",
+          "name": "Elemental Tsunami",
+          "level": 11,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.temple-guardians",
+      "locationId": "blackwater.drowned-temple",
+      "name": "Temple guardians",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:tHXV7mD747K60656",
+          "name": "Rusalka",
+          "level": 12,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:ZdQfNuQQjytFzuyd",
+          "name": "Water Orm",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.shipyard-intruders",
+      "locationId": "blackwater.shipyard",
+      "name": "Shipyard intruders",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:hgtWYKMzyCGPAeLx",
+          "name": "Nymolus",
+          "level": 10,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.trench-hunters",
+      "locationId": "blackwater.eel-trench",
+      "name": "Trench hunters",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:PUPnGG406PanzIvL",
+          "name": "Sea Serpent",
+          "level": 12,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:9rXYGu7D3umIW1sv",
+          "name": "Megalodon",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 55,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.kelp-predators",
+      "locationId": "blackwater.kelp-forest",
+      "name": "Kelp predators",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:ZCoLuOCfhO3DAeSv",
+          "name": "Dibrasgorth",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:hgtWYKMzyCGPAeLx",
+          "name": "Nymolus",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.privateer-ambush",
+      "locationId": "blackwater.pirate-cove",
+      "name": "Privateer ambush",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:PUPnGG406PanzIvL",
+          "name": "Sea Serpent",
+          "level": 12,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:hgtWYKMzyCGPAeLx",
+          "name": "Nymolus",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "conditional only if privateer dispute escalates; parley or retreat available",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.isle-aberrations",
+      "locationId": "blackwater.black-isle",
+      "name": "Isle aberrations",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:ZCoLuOCfhO3DAeSv",
+          "name": "Dibrasgorth",
+          "level": 13,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.sink-predator",
+      "locationId": "blackwater.deep-sink",
+      "name": "Sink predator",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:v7LH85fl189pXMsR",
+          "name": "Benthic Worm",
+          "level": 15,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:PUPnGG406PanzIvL",
+          "name": "Sea Serpent",
+          "level": 12,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.lighthouse-guardians",
+      "locationId": "blackwater.lighthouse",
+      "name": "Lighthouse guardians",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:R427CMT90S7fv7MY",
+          "name": "Elemental Tsunami",
+          "level": 11,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:ZdQfNuQQjytFzuyd",
+          "name": "Water Orm",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 55,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.dock-elementals",
+      "locationId": "blackwater.engine-dock",
+      "name": "Dock elementals",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:o5B1pNYv2hglQa6v",
+          "name": "Iceberg Clam",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:R427CMT90S7fv7MY",
+          "name": "Elemental Tsunami",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.causeway-ambush",
+      "locationId": "blackwater.sun-road",
+      "name": "Causeway ambush",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:VDm2XhfNwhgiJOxD",
+          "name": "Vidileth",
+          "level": 14,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:ZCoLuOCfhO3DAeSv",
+          "name": "Dibrasgorth",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.shaft-predators",
+      "locationId": "blackwater.sinkhole",
+      "name": "Shaft predators",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:v7LH85fl189pXMsR",
+          "name": "Benthic Worm",
+          "level": 15,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.sealed-cargo-hold",
+      "locationId": "blackwater.wreck",
+      "name": "Sealed cargo hold",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:VDm2XhfNwhgiJOxD",
+          "name": "Vidileth",
+          "level": 14,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.abyssal-enclave",
+      "locationId": "blackwater.deep-sink",
+      "name": "Abyssal enclave",
+      "intendedLevel": 15,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:PLHzkMMyajrodRUU",
+          "name": "Vaspercham",
+          "level": 17,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "blackwater.enc.inner-island-pool",
+      "locationId": "blackwater.black-isle",
+      "name": "Inner island pool",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:VDm2XhfNwhgiJOxD",
+          "name": "Vidileth",
+          "level": 14,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "blackwater.haz.breakwater.perilous-flash-flood",
+      "locationId": "blackwater.breakwater",
+      "sourceId": "hazards:lgyGhpyPosriQUzE",
+      "sourceFile": "hazards/perilous-flash-flood.json",
+      "name": "Perilous Flash Flood",
+      "level": 10,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "blackwater.haz.wreck.bottomless-pit",
+      "locationId": "blackwater.wreck",
+      "sourceId": "hazards:xkqjwu1ox0pQLOnb",
+      "sourceFile": "hazards/bottomless-pit.json",
+      "name": "Bottomless Pit",
+      "level": 9,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "blackwater.haz.drowned-temple.jealous-abjurer",
+      "locationId": "blackwater.drowned-temple",
+      "sourceId": "hazards:inUlZWE1isqnTRc5",
+      "sourceFile": "hazards/jealous-abjurer.json",
+      "name": "Jealous Abjurer",
+      "level": 11,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "blackwater.haz.narrows.perilous-flash-flood",
+      "locationId": "blackwater.narrows",
+      "sourceId": "hazards:lgyGhpyPosriQUzE",
+      "sourceFile": "hazards/perilous-flash-flood.json",
+      "name": "Perilous Flash Flood",
+      "level": 10,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "blackwater.haz.deep-sink.planar-rift",
+      "locationId": "blackwater.deep-sink",
+      "sourceId": "hazards:yM4G2LvMwvkIRx0G",
+      "sourceFile": "hazards/planar-rift.json",
+      "name": "Planar Rift",
+      "level": 13,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "blackwater.haz.sinkhole.plummeting-doom",
+      "locationId": "blackwater.sinkhole",
+      "sourceId": "hazards:gB9WkJtH88jJQa5Z",
+      "sourceFile": "hazards/plummeting-doom.json",
+      "name": "Plummeting Doom",
+      "level": 15,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "No level gates or scaling. Graph reachability is not safe traversal proof.",
+    "Aquatic encounters require explicit swimming, breathing, vessel and dry retreat geometry; gravity terrain uses existing PF2e mechanics where supported.",
+    "Published hazards retain source mechanics; separate sites pending combined budget review."
+  ]
+}
