@@ -159,3 +159,23 @@ assert.equal(resolveExplorationCheck(malformedClimb,[naturalClimber],'auto'),und
 assert.equal(resolveExplorationAssurance(malformedClimb,[naturalClimber],'auto'),undefined);
 assert.equal(resolveExplorationAttempt(malformedClimb,climbingCheck,()=>{throw Error('Invalid context rolled');}),undefined);
 console.log('Campaign Climb: default-on action modifier, auto-selection, check resolution, scope and Assurance passed');
+
+import {puzzleBypassChoices,resolvePuzzleBypass} from '../src/lib/campaignExploration';
+import {bypassOutcome} from '../src/lib/optionalPuzzleMechanics';
+import type {OptionalPuzzle} from '../src/types/pf2e';
+const puzzle:OptionalPuzzle={id:'test-puzzle',title:'Glyph',prompt:'Read',dials:[],bypassSkill:'arcana',bypassDc:21,failureHint:'clue',setsFlagOnSolve:'solved',solveNarration:'Opened'};
+const improvisingPuzzleActor={...improviser,currentHp:10};
+const weakerPuzzleActor={...improvisingPuzzleActor,id:'weaker',feats:[]};
+assert.equal(puzzleBypassChoices(puzzle,[weakerPuzzleActor,improvisingPuzzleActor]).rolled?.actor.id,improvisingPuzzleActor.id);
+assert.equal(puzzleBypassChoices(puzzle,[{...improvisingPuzzleActor,currentHp:0},weakerPuzzleActor]).rolled?.actor.id,'weaker');
+assert.equal(puzzleBypassChoices(puzzle,[{...improvisingPuzzleActor,currentHp:0}]).rolled,undefined);
+assert.equal(resolvePuzzleBypass(puzzle,[{...improvisingPuzzleActor,currentHp:0}],()=>{throw Error('Incapacitated actor rolled');}),undefined);
+assert.equal(resolvePuzzleBypass({...puzzle,bypassDc:undefined},[improvisingPuzzleActor],()=>{throw Error('Missing DC rolled');}),undefined);
+assert.equal(resolvePuzzleBypass(puzzle,[improvisingPuzzleActor],()=>18)?.check.degree,'success');
+assert.equal(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>18)?.check.degree,'failure');
+const fixedPuzzle=resolvePuzzleBypass(puzzle,[assured],()=>{throw Error('Assurance rolled');},true)!;
+assert.equal(fixedPuzzle.check.total,15);
+assert.deepEqual(bypassOutcome(fixedPuzzle.check.degree,puzzle.failureHint),{solved:false,hint:'clue'});
+assert.equal(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>{throw Error('Unowned Assurance rolled');},true),undefined);
+assert.deepEqual(bypassOutcome(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>1)!.check.degree,puzzle.failureHint),{solved:false,hint:undefined});
+console.log('Campaign puzzle bypass: native checks, live HP, check-only proficiency, Assurance and hint policy');
