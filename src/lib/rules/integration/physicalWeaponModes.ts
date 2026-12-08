@@ -1,9 +1,6 @@
-import type {Combatant,CombatEncounterData,WeaponAttack,GridTile} from '../../../types/pf2e';
-import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/transactions';
-import {buildTileMap,tileKey,getTileElevationFt,footprintCells,getPf2eDistanceFt3D} from '../combat/gridGeometry';
-import {availableHands} from '../../playerEquipmentRules';
+import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-monster-physical-modes.json';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
+import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency,type AbilityResourceEntry} from './abilityResources';
 
 /** A reviewed physical item can have several Strike profiles, but a single
  * canonical grip and stock owner. Mode IDs are local to the published root.
@@ -27,6 +24,23 @@ export function ownsPhysicalRoot(actor:Combatant,b:Pick<PhysicalThrowBinding,'pa
 export const physicalModeKey=(b:PhysicalThrowBinding)=>b.parentId+'/item:'+b.itemId;
 export const physicalGripKey=(b:PhysicalThrowBinding)=>b.meleeId??b.thrownId;
 const policy=(b:PhysicalThrowBinding):AbilityFrequency=>({kind:'scope',scope:'encounter',limit:b.quantity});
+export const recoveredCopyPolicy={kind:'scope',scope:'encounter',limit:1} as const;
+export const recoveryPrefix=(key:string)=>key+'/recover:';
+export const rethrowPrefix=(key:string)=>key+'/rethrow:';
+export const recoveryKey=(key:string,dropId:string)=>recoveryPrefix(key)+dropId;
+export const rethrowKey=(key:string,dropId:string)=>rethrowPrefix(key)+dropId;
+export function isOneCopyEntry(e:AbilityResourceEntry|undefined):boolean{
+ return !!e&&e.policy.kind==='scope'&&e.policy.scope==='encounter'&&e.policy.limit===1&&e.uses.length===1;
+}
+/** Latest unspent recovery credit is the next identical physical copy drawn.
+ * Each credit and its expenditure use the existing encounter ledger. */
+function recoveredCopy(actor:Combatant,b:PhysicalThrowBinding):string|undefined{
+ if(!b.explicitGrip||!ownsStandalonePhysicalRoot(actor))return;
+ const entries=actor.abilityResources?.entries??[],key=physicalModeKey(b),prefix=recoveryPrefix(key);
+ for(let i=entries.length-1;i>=0;i--){const e=entries[i];if(!e.key.startsWith(prefix)||!isOneCopyEntry(e))continue;
+  const dropId=e.key.slice(prefix.length);if(dropId&&!entries.some(v=>v.key===rethrowKey(key,dropId)))return dropId;
+ }
+}
 function modes(actor:Combatant,b:PhysicalThrowBinding){
  if(!ownsPhysicalRoot(actor,b)||!b.itemId||!b.thrownId||b.meleeId===b.thrownId||!Number.isSafeInteger(b.quantity)||b.quantity<1||b.quantity>100)return;
  const ranged=actor.weapons.filter(w=>w.id===b.thrownId),melee=b.meleeId?actor.weapons.filter(w=>w.id===b.meleeId):[];
@@ -49,13 +63,13 @@ export function physicalModeGripIssue(actor:Combatant,b:PhysicalThrowBinding):st
 }
 export function physicalModeStockIssue(actor:Combatant,b:PhysicalThrowBinding,clock:AbilityClock):string|undefined {
  if(!modes(actor,b))return 'Exact source-owned physical weapon modes unavailable';
- return abilityResourceIssue(actor.abilityResources,actor.id,physicalModeKey(b),policy(b),clock);
+ const key=physicalModeKey(b),credit=recoveredCopy(actor,b);
+ return abilityResourceIssue(actor.abilityResources,actor.id,credit?rethrowKey(key,credit):key,credit?recoveredCopyPolicy:policy(b),clock);
 }
 export function physicalModeReady(actor:Combatant,b:PhysicalThrowBinding,w:WeaponAttack):boolean {
  const owned=modes(actor,b);
  if(!owned||w.id!==b.thrownId&&w.id!==b.meleeId||physicalModeGripIssue(actor,b))return false;
- const stock=actor.abilityResources?.entries.find(e=>e.key===physicalModeKey(b));
- return owned.thrown.loaded===true&&(!stock||stock.policy.kind==='scope'&&stock.policy.scope==='encounter'&&stock.policy.limit===b.quantity&&stock.uses.length<b.quantity);
+ return owned.thrown.loaded===true&&physicalModeHasStock(actor,b);
 }
 /** One attempted throw expends the shared physical item, before the check.
  * Existing resource ledger remains the only quantity authority. Releasing a
@@ -64,10 +78,10 @@ export function spendPhysicalThrow(actor:Combatant,b:PhysicalThrowBinding,clock:
  const owned=modes(actor,b);
  if(!owned||!physicalModeReady(actor,b,owned.thrown)||physicalModeStockIssue(actor,b,clock))
   throw Error('No held source-owned physical weapon or stock');
- const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,physicalModeKey(b),policy(b),clock);
- const entry=abilityResources?.entries.find(e=>e.key===physicalModeKey(b));
- if(!entry)throw Error('Missing spent physical stock');
- const remaining=entry.uses.length<b.quantity;
+ const key=physicalModeKey(b),credit=recoveredCopy(actor,b),spentKey=credit?rethrowKey(key,credit):key;
+ const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,spentKey,credit?recoveredCopyPolicy:policy(b),clock);
+ if(!abilityResources?.entries.some(e=>e.key===spentKey))throw Error('Missing spent physical stock');
+ const remaining=physicalModeHasStock({...actor,abilityResources},b);
  // Explicit-grip stacks use loaded as remaining stock, not as a second hand.
  // Historical adapters still require their existing paid readiness action.
  const result={...actor,abilityResources,
@@ -79,8 +93,9 @@ export function spendPhysicalThrow(actor:Combatant,b:PhysicalThrowBinding,clock:
 
 type Profile=Omit<WeaponAttack,'group'|'propertyRunes'|'loaded'>;
 type ExtraPhysicalItem={itemId:string;hands:1|2;initialHands:0|1|2;profile:Profile};
-type PublishedPair={parentId:string;itemId:string;quantity:number;initialHands?:0|1;melee:Profile;thrown:Profile;extraItems?:ExtraPhysicalItem[]};
-const pairs=catalog.records as unknown as readonly PublishedPair[];
+export type PublishedPair={parentId:string;itemId:string;quantity:number;initialHands?:0|1;melee:Profile;thrown:Profile;extraItems?:ExtraPhysicalItem[]};
+export const publishedPhysicalRecords=catalog.records as unknown as readonly PublishedPair[];
+const pairs=publishedPhysicalRecords;
 const byRoot=new Map(pairs.map(p=>[p.parentId,p]));
 export const isPublishedPhysicalThrowId=(id:string)=>pairs.some(p=>p.thrown.id===id);
 export const isPublishedPhysicalMeleeId=(id:string)=>pairs.some(p=>p.melee.id===id);
@@ -127,7 +142,7 @@ export function standaloneExtraPhysicalId(actor:Combatant,weaponId:string):boole
  const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
  return ownsStandalonePhysicalRoot(actor)&&!!p?.extraItems?.some(i=>i.profile.id===weaponId);
 }
-function standaloneGripValid(actor:Combatant,p:PublishedPair):boolean{
+export function standaloneGripValid(actor:Combatant,p:PublishedPair):boolean{
  const held=actor.heldWeaponHands,allowed=new Map([[p.melee.id,1],...(p.extraItems??[]).map(i=>[i.profile.id,i.hands] as const)]);
  return !!held&&actor.shieldHeld===false&&!actor.shield&&Object.entries(held).every(([id,h])=>allowed.get(id)===h)&&Object.values(held).reduce((n,h)=>n+h,0)+(actor.combatGrabHands??0)<=2;
 }
@@ -150,114 +165,6 @@ export function publishedPhysicalThrowWeapon(actor:Combatant){
 /** Do not grant an Interact to draw a physical item already expended. */
 export function physicalModeHasStock(actor:Combatant,b:PhysicalThrowBinding){
  const stock=actor.abilityResources?.entries.find(e=>e.key===physicalModeKey(b));
- return !stock||stock.policy.kind==='scope'&&stock.policy.scope==='encounter'&&stock.policy.limit===b.quantity&&stock.uses.length<b.quantity;
+ return (!stock||stock.policy.kind==='scope'&&stock.policy.scope==='encounter'&&stock.policy.limit===b.quantity)&&(!stock||stock.uses.length<b.quantity||!!recoveredCopy(actor,b));
 }
 
-export type PhysicalGroundCell={x:number;y:number;zFt:number};
-/** Explicit referee-selected ground cell; no assumed scatter or impact square. */
-export function physicalGroundCell(value:unknown,encounter:CombatEncounterData,tiles:Map<string,GridTile>):PhysicalGroundCell|undefined{
- if(!value||typeof value!=='object'||Array.isArray(value))return;
- const cell=value as Partial<PhysicalGroundCell>;
- const {x,y,zFt}=cell;
- if(Object.keys(cell).length!==3||typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||!Number.isFinite(zFt)||x<0||y<0||x>=encounter.gridWidth||y>=encounter.gridHeight)return;
- const tile=tiles.get(tileKey(x,y));
- if(tile&&(!['open','difficult'].includes(tile.terrain)||tile.blocksLight)||getTileElevationFt(x,y,tiles)!==zFt)return;
- return {x,y,zFt};
-}
-export function physicalLandingChoiceIssue(actor:Combatant|undefined,weaponId:unknown,value:unknown,encounter:CombatEncounterData,tiles:Map<string,GridTile>):string|undefined{
- if(value===undefined)return;
- const binding=actor&&typeof weaponId==='string'&&publishedPhysicalThrowBinding(actor,weaponId);
- if(!actor||!binding||binding.thrownId!==weaponId||publishedPhysicalThrowPlacementIssue(actor,binding,encounter)||!physicalGroundCell(value,encounter,tiles))return 'Invalid source-owned thrown weapon landing cell';
-}
-export interface ExpendedPhysicalCopy {id:string;ownerId:string;sourceItemId:string;weaponId:string;ordinal:number;landing:PhysicalGroundCell|null}
-/** Pure receipt-derived ground inventory. Pending throws are not published,
- * unadjudicated landing positions stay unknown, and nothing refunds stock. */
-export function projectExpendedPhysicalCopies(snapshot:RuleSnapshot<Combatant[]>,encounter:CombatEncounterData,round:number):ExpendedPhysicalCopy[]{
- const issue=publishedPhysicalThrowHistoryIssue(snapshot,encounter,round);if(issue)throw Error(issue);
- const tiles=buildTileMap(encounter.terrainTiles),copies:ExpendedPhysicalCopy[]=[],ordinals=new Map<string,number>(),ids=new Set<string>();
- for(const receipt of snapshot.receipts){
-  const marker=receipt.changes.find(c=>c.type==='strike.physical-throw');if(!marker)continue;
-  const owner=snapshot.state.find(a=>a.id===marker.entityId),binding=owner&&publishedPhysicalThrowBinding(owner);
-  if(!owner||!binding||ids.has(marker.id))throw Error('Missing or duplicate expended physical copy');
-  const key=JSON.stringify([owner.id,physicalModeKey(binding)]),ordinal=(ordinals.get(key)??0)+1;
-  const choice=receipt.request.choices?.groundLanding,landing=choice===undefined?null:physicalGroundCell(choice,encounter,tiles);
-  if(choice!==undefined&&!landing)throw Error('Invalid retained physical landing');
-  ids.add(marker.id);ordinals.set(key,ordinal);
-  copies.push({id:marker.id,ownerId:owner.id,sourceItemId:physicalModeKey(binding),weaponId:binding.thrownId,ordinal,landing:landing??null});
- }
- return copies;
-}
-/** Geometry-only pickup preflight; acquisition/debit still needs native owner.
- * Do not treat being in reach as a successful inventory transfer. */
-export function physicalPickupGeometryIssue(actor:Combatant,copy:ExpendedPhysicalCopy,encounter:CombatEncounterData,tiles:Map<string,GridTile>):string|undefined{
- const cell=copy.landing&&physicalGroundCell(copy.landing,encounter,tiles);
- if(!cell||copy.ownerId!==actor.id)return 'Unplaced or foreign physical copy';
- if(actor.defeated||availableHands(actor)<1||!footprintCells(actor).some(p=>getPf2eDistanceFt3D(p.x,p.y,actor.zFt??0,cell.x,cell.y,cell.zFt)<=5))return 'Physical copy requires a free hand and reach';
-}
-
-/** Verify the existing native throw receipt against independent encounter
- * placements and the single physical-item ledger. No new saved inventory. */
-export function publishedPhysicalThrowHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,encounter:CombatEncounterData|undefined,round:number):string|undefined{
- type Txn=TransactionReceipt|PendingTransaction<Combatant[]>;
- const marker=(c:Txn['changes'][number])=>c.type==='strike.physical-throw';
- const key=(p:PublishedPair)=>p.parentId+'/item:'+p.itemId;
- const hasEvidence=(state:readonly Combatant[],txns:readonly Txn[])=>state.some(a=>a.abilityResources?.entries.some(e=>pairs.some(p=>key(p)===e.key)))||txns.some(t=>t.changes.some(marker));
- if(!encounter){
-  if(hasEvidence(snapshot.state,snapshot.receipts)||snapshot.pending&&hasEvidence(snapshot.pending.workingState,[snapshot.pending]))return 'Physical throw history requires encounter authority';
-  return;
- }
- const authorized=new Map<string,PublishedPair>();
- encounter.enemies.forEach((e,i)=>{
-  const p=byRoot.get(e.compendiumId??'');
-  if(p&&e.weapons.some(w=>w.id===p.thrown.id))authorized.set('comb-en-'+e.id+'-'+i,p);
- });
- function reconcile(state:readonly Combatant[],history:readonly Txn[]):string|undefined{
-  const uses=new Map<string,{count:number;lastRound:number}>();
-  const stackHeld=new Map([...authorized].filter(([,p])=>p.quantity>1).map(([id,p])=>[id,p.initialHands===1]));
-  for(const t of history){
-   const request=t.request,p=authorized.get(request.actorId),marks=t.changes.filter(marker);
-   const thrown=!!p&&request.actionId==='basic:strike'&&request.choices?.weaponId===p.thrown.id;
-   if(request.choices?.groundLanding!==undefined&&(!thrown||!physicalGroundCell(request.choices.groundLanding,encounter!,buildTileMap(encounter!.terrainTiles))))return 'Invalid retained physical landing choice';
-   if(p&&p.quantity>1){
-    const gripChanges=t.changes.filter(c=>c.type==='equipment.change'&&c.entityId===request.actorId&&c.data.weaponId===p.melee.id);
-    if(gripChanges.length){
-     const c=gripChanges[0],draw=request.actionId==='basic:draw',stow=request.actionId==='basic:stow';
-     if(gripChanges.length!==1||(!draw&&!stow)||request.choices?.kind!=='weapon'||request.choices?.weaponId!==p.melee.id||c.source.id!==request.actionId||c.data.actionId!==request.actionId||c.data.kind!=='weapon'||stackHeld.get(request.actorId)===draw||(uses.get(request.actorId)?.count??0)>=p.quantity)return 'Invalid stack grip transition';
-     stackHeld.set(request.actorId,draw);
-    }
-   }
-   if(!thrown){if(marks.length)return 'Foreign physical throw receipt';continue;}
-   const complete='status' in t&&t.status==='completed';
-   if(!marks.length){if(complete)return 'Missing physical throw expenditure';continue;}
-   if(marks.length!==1||!p)return 'Duplicate physical throw expenditure';
-   const change=marks[0],d=change.data,prior=uses.get(request.actorId);
-   if(change.id!==request.id+':strike.physical-throw'||change.source.id!=='basic:strike'||change.entityId!==request.actorId||
-    Object.keys(d).length!==3||d.weaponId!==p.thrown.id||d.encounterId!==encounter!.id||
-    typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||d.round>round||
-    prior&&d.round<prior.lastRound|| (prior?.count??0)>=p.quantity||
-    t.changes.filter(x=>x.type==='strike.consume'&&x.entityId===request.actorId&&x.data.weaponId===p.thrown.id&&x.data.reload===false&&x.data.targetId===request.targetIds[0]).length!==1)return 'Invalid or unpaired physical throw expenditure';
-   if(p.quantity>1){if(!stackHeld.get(request.actorId))return 'Stack throw without paid grip';stackHeld.set(request.actorId,false);}
-   uses.set(request.actorId,{count:(prior?.count??0)+1,lastRound:d.round});
-  }
-  for(const actor of state){
-   const p=authorized.get(actor.id),use=uses.get(actor.id);
-   const entries=actor.abilityResources?.entries.filter(e=>pairs.some(q=>e.key===key(q)))??[];
-   if(!p){if(entries.length||use)return 'Foreign physical weapon ledger';continue;}
-   const b=publishedPhysicalThrowBinding(actor,p.thrown.id);
-   if(!b||publishedPhysicalThrowPlacementIssue(actor,b,encounter!))return 'Unbound physical weapon history';
-   const w=actor.weapons.find(w=>w.id===b.thrownId)!;
-   const held=actor.heldWeaponHands;
-   if(!held||Object.hasOwn(held,b.thrownId)||typeof actor.shieldHeld!=='boolean'||p.initialHands!==undefined&&!standaloneGripValid(actor,p))return 'Invalid shared physical grip history';
-   if(p.quantity>1&&Object.hasOwn(held,physicalGripKey(b))!==stackHeld.get(actor.id))return 'Stack grip differs from retained receipt history';
-   if(!use){
-    if(entries.length||w.loaded!==true)return 'Unexpected physical throw ledger or readiness';
-   }else{
-    if(entries.length!==1||entries[0].key!==key(p)||entries[0].policy.kind!=='scope'||entries[0].policy.scope!=='encounter'||
-     entries[0].policy.limit!==p.quantity||entries[0].uses.length!==use.count||entries[0].lastRound!==use.lastRound||
-     actor.abilityResources?.encounterId!==encounter!.id||w.loaded!==(use.count<p.quantity)||use.count===p.quantity&&Object.hasOwn(held,physicalGripKey(b)))return 'Physical weapon ledger differs from retained receipt history';
-   }
-  }
-  for(const id of uses.keys())if(!state.some(a=>a.id===id))return 'Missing physical weapon owner';
- }
- return reconcile(snapshot.state,snapshot.receipts)??(snapshot.pending?reconcile(snapshot.pending.workingState,[...snapshot.receipts,snapshot.pending]):undefined);
-}

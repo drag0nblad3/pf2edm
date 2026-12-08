@@ -4,7 +4,8 @@ import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/t
 import {lookupCreature} from '../../bestiary';
 import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,publishedPhysicalThrowHistoryIssue,standalonePhysicalBinding,projectStandalonePhysicalGrip,physicalGripKey,ownsStandalonePhysicalRoot,standaloneExtraPhysicalItem,standaloneExtraPhysicalId} from './physicalWeaponModes';
+import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,standalonePhysicalBinding,projectStandalonePhysicalGrip,physicalGripKey,ownsStandalonePhysicalRoot,standaloneExtraPhysicalItem,standaloneExtraPhysicalId} from './physicalWeaponModes';
+import {publishedPhysicalThrowHistoryIssue} from './physicalGroundInventory';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
 import {exactPublishedRangedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';

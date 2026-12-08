@@ -31,7 +31,7 @@ import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import { createStrikeWindows } from './strikeWindows';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, huntersAimAvailable, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, snaggingStrikeAvailable, intimidatingStrikeAvailable, viciousSwingAvailable, exactingStrikeAvailable, strikePilotIssues } from './atomicStrike';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
-import {physicalLandingChoiceIssue} from './physicalWeaponModes';
+import {physicalLandingChoiceIssue} from './physicalGroundInventory';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition } from '../../combatEngine';
 import { ActionResolver, type PreparedAction, type ResolverPorts } from '../core/actionResolver';
@@ -213,7 +213,7 @@ const ports: ResolverPorts<Combatant[]> = {
      if(equipmentActionIds.some(id=>id===d.id)){
       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
-      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;}
+      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }
     // Worry is an attack without an attack roll: the Finisher lock still applies,
     // but the held-target handler owns its fixed save DC and MAP increment.
