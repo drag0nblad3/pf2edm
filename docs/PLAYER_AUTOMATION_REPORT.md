@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`4f4dd0d7fc`](https://github.com/drag0nblad3/pf2edm/commit/4f4dd0d7fc4e287ff7b7bd0d70ce08a26c68bdf4). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`36caad1839`](https://github.com/drag0nblad3/pf2edm/commit/36caad18391babddc03b5cec8593235412f6dc7d). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -207,12 +207,12 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 43; shape-blocked 4608. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 47; shape-blocked 4604. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
-| GrantItem | no | 857 | 0 | 285 |
+| GrantItem | no | 857 | 0 | 286 |
 | ActiveEffectLike | no | 782 | 0 | 213 |
 | FlatModifier | yes | 1580 | 26 | 192 |
 | Note | no | 414 | 0 | 77 |
@@ -231,11 +231,11 @@ Pinned rule-bearing roots: 4651; shape-admissible 43; shape-blocked 4608. 10274 
 | CraftingAbility | no | 21 | 0 | 10 |
 | MartialProficiency | no | 66 | 0 | 7 |
 | ActorTraits | no | 38 | 0 | 6 |
-| EphemeralEffect | yes | 26 | 0 | 6 |
 | RollTwice | no | 7 | 0 | 3 |
 | FastHealing | no | 6 | 0 | 3 |
 | MultipleAttackPenalty | no | 5 | 0 | 3 |
 | DamageAlteration | no | 69 | 0 | 2 |
+| EphemeralEffect | yes | 26 | 4 | 2 |
 | Weakness | yes | 18 | 1 | 2 |
 | SpecialStatistic | no | 12 | 0 | 2 |
 | Immunity | no | 22 | 0 | 1 |
