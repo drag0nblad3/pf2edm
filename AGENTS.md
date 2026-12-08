@@ -18,6 +18,8 @@ Census at `16b4834`: 172 of 1,095 occurrences automated. Most manual occurrences
 4. *Undecided (awaiting Tyler):* rebuild `feats.json`/`spells.json` from the pinned `data/pf2e-source` archive (canonical copy) and key spells by compendium ID. Today 254 of 257 flagged spell differences are only key format; Boomerang Shot and Flame Wisp would regress, so the converter must handle mismatched Foundry damage IDs first. Do not start without approval.
 5. **Route every battle-board action through the engine** and retire the legacy board path.
 
+Where each kind of Foundry mechanic lives (effect packs, inline `@Check/@Damage/@Template/@UUID` links, ability glossary, action macros, enemy-ability links) is mapped in [docs/FOUNDRY_DATA_MAP.md](docs/FOUNDRY_DATA_MAP.md); check all of it before calling anything "no Foundry data".
+
 Canonical data: `data/pf2e-source` (pinned Foundry revision in its `manifest.json`) is the single source; every other compendium file is a generated derivative. Keep Foundry's item shape and compendium IDs for owned items; do not port Foundry's runtime (its links are click-to-apply buttons; the engine applies them).
 
 ## Current engineering priority: composable mechanics
