@@ -7,6 +7,7 @@ on:
       - 'scripts/*campaign-census*'
       - 'scripts/player-automation*'
       - 'tests/campaign-census.test.mjs'
+      - 'tests/campaign-census-identity.test.mjs'
       - 'tests/owned-rule-admission.test.ts'
       - 'tests/owned-*.cases.ts'
       - 'scripts/campaign-census-delta.mjs'
@@ -62,7 +63,7 @@ jobs:
         with:
           name: session-enemy-audit
           path: session-enemy-audit.json
-      - run: node --test tests/campaign-census.test.mjs
+      - run: node --test tests/campaign-census.test.mjs tests/campaign-census-identity.test.mjs
       - name: Owned whole-root runtime and vitality regressions
         run: bun tests/owned-rule-admission.test.ts
       - run: node --test tests/integrability-scan.test.mjs
