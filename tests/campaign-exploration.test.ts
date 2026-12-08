@@ -138,3 +138,58 @@ assert.equal(fixedAttempt.succeeded,true);
 assert.equal(fixedAttempt.check?.total,18);
 assert.equal(commitHotspotResult(scene,result,h,'overwrite'),result);
 assert.equal(commitHotspotResult(scene,result,other,'bypass'),result);
+
+// A real published action-scoped source uses the same default-on registry in
+// campaign exploration as it does in combat. The bonus must not leak to
+// ordinary Athletics or to Assurance.
+const climbHotspot:ExplorationHotspot={id:'hs-s5-reckon-rigging',label:'Climb the Mainmast',description:'Scale the wet shrouds',skill:'athletics',checkAction:'climb',dc:20,outcomes:{success:'Pennant raised',failure:'Use the deck halyard'}};
+const naturalClimber={...a,id:'climber',level:3,currentHp:12,skills:{athletics:{modifier:8,profRank:2}},feats:[{id:'climber-feature',name:'Natural Climber',level:0,actions:'passive',publishedFeatSourceId:'ancestry-features:gZvgt5n5OYO3av2V'},{name:'Assurance (Athletics)'}]} as unknown as CharacterSheet;
+const ordinaryClimber={...naturalClimber,id:'ordinary',feats:[],skills:{athletics:{modifier:9,profRank:2}}} as unknown as CharacterSheet;
+const climbingCheck=resolveExplorationCheck(climbHotspot,[ordinaryClimber,naturalClimber],'auto')!;
+assert.equal(climbingCheck.actor.id,'climber');
+assert.equal(climbingCheck.modifier,10);
+assert.equal(resolveExplorationAttempt(climbHotspot,climbingCheck,()=>10)?.succeeded,true);
+assert.equal(resolveExplorationAttempt(climbHotspot,resolveExplorationCheck(climbHotspot,[ordinaryClimber],'auto'),()=>10)?.succeeded,false);
+assert.equal(resolveExplorationCheck({...climbHotspot,checkAction:undefined},[naturalClimber],'auto')?.modifier,8);
+assert.equal(resolveExplorationAssurance(climbHotspot,[naturalClimber],'auto')?.fixedTotal,15);
+assert.equal(resolveExplorationCheck(climbHotspot,[{...naturalClimber,feats:[]}],'auto')?.modifier,8);
+assert.equal(resolveExplorationCheck(climbHotspot,[{...naturalClimber,currentHp:0}],'auto'),undefined);
+const malformedClimb={...climbHotspot,skill:'acrobatics' as const};
+assert.equal(resolveExplorationCheck(malformedClimb,[naturalClimber],'auto'),undefined);
+assert.equal(resolveExplorationAssurance(malformedClimb,[naturalClimber],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(malformedClimb,climbingCheck,()=>{throw Error('Invalid context rolled');}),undefined);
+console.log('Campaign Climb: default-on action modifier, auto-selection, check resolution, scope and Assurance passed');
+
+import {puzzleBypassChoices,resolvePuzzleBypass} from '../src/lib/campaignExploration';
+import {bypassOutcome} from '../src/lib/optionalPuzzleMechanics';
+import type {OptionalPuzzle} from '../src/types/pf2e';
+const puzzle:OptionalPuzzle={id:'test-puzzle',title:'Glyph',prompt:'Read',dials:[],bypassSkill:'arcana',bypassDc:21,failureHint:'clue',setsFlagOnSolve:'solved',solveNarration:'Opened'};
+const improvisingPuzzleActor={...improviser,currentHp:10};
+const weakerPuzzleActor={...improvisingPuzzleActor,id:'weaker',feats:[]};
+assert.equal(puzzleBypassChoices(puzzle,[weakerPuzzleActor,improvisingPuzzleActor]).rolled?.actor.id,improvisingPuzzleActor.id);
+assert.equal(puzzleBypassChoices(puzzle,[{...improvisingPuzzleActor,currentHp:0},weakerPuzzleActor]).rolled?.actor.id,'weaker');
+assert.equal(puzzleBypassChoices(puzzle,[{...improvisingPuzzleActor,currentHp:0}]).rolled,undefined);
+assert.equal(resolvePuzzleBypass(puzzle,[{...improvisingPuzzleActor,currentHp:0}],()=>{throw Error('Incapacitated actor rolled');}),undefined);
+assert.equal(resolvePuzzleBypass({...puzzle,bypassDc:undefined},[improvisingPuzzleActor],()=>{throw Error('Missing DC rolled');}),undefined);
+assert.equal(resolvePuzzleBypass(puzzle,[improvisingPuzzleActor],()=>18)?.check.degree,'success');
+assert.equal(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>18)?.check.degree,'failure');
+const fixedPuzzle=resolvePuzzleBypass(puzzle,[assured],()=>{throw Error('Assurance rolled');},true)!;
+assert.equal(fixedPuzzle.check.total,15);
+assert.deepEqual(bypassOutcome(fixedPuzzle.check.degree,puzzle.failureHint),{solved:false,hint:'clue'});
+assert.equal(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>{throw Error('Unowned Assurance rolled');},true),undefined);
+assert.deepEqual(bypassOutcome(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>1)!.check.degree,puzzle.failureHint),{solved:false,hint:undefined});
+console.log('Campaign puzzle bypass: native checks, live HP, check-only proficiency, Assurance and hint policy');
+
+import {resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
+import type {DialogueOption} from '../src/types/pf2e';
+const dialogue:DialogueOption={id:'test-dialogue',label:'Read the glyph',skill:'arcana',dc:21,isSecret:true,outcomes:{success:'True',failure:'Unclear',criticalFailure:'Misleading'}};
+assert.equal(resolveDialogueCheck(dialogue,[weakerPuzzleActor,improvisingPuzzleActor],'auto')?.actor.id,improvisingPuzzleActor.id);
+assert.equal(resolveDialogueCheck({...dialogue,dc:99},[weakerPuzzleActor,improvisingPuzzleActor],'auto')?.actor.id,improvisingPuzzleActor.id);
+assert.equal(resolveDialogueAttempt(dialogue,[weakerPuzzleActor,improvisingPuzzleActor],'auto',()=>18)?.succeeded,true);
+assert.equal(resolveDialogueAttempt(dialogue,[weakerPuzzleActor,improvisingPuzzleActor],'weaker',()=>18)?.succeeded,false);
+assert.equal(resolveDialogueAttempt(dialogue,[weakerPuzzleActor],'auto',()=>1)?.narrative,'Misleading');
+assert.equal(resolveDialogueAttempt({...dialogue,outcomes:{success:'Never reveal this'}},[weakerPuzzleActor],'auto',()=>1)?.narrative,'The investigation reveals nothing conclusive.');
+assert.equal(resolveDialogueAttempt(dialogue,[{...improvisingPuzzleActor,currentHp:0}],'auto',()=>{throw Error('Downed speaker rolled');}),undefined);
+assert.equal(resolveDialogueAttempt({...dialogue,dc:undefined},[improvisingPuzzleActor],'auto',()=>{throw Error('Missing DC rolled');}),undefined);
+assert.equal(resolveDialogueAttempt({...dialogue,skill:undefined},[improvisingPuzzleActor],'auto',()=>{throw Error('Missing skill rolled');}),undefined);
+console.log('Dialogue checks: native proficiency, speaker choice, secret DC independence and fail-closed outcomes');
