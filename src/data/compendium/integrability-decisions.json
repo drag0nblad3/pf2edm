@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "about": "Confirmed integrability decisions that override scripts/integrability-scan.mjs. decision: not-integrable (confirmed), remove (drop from campaign content), alternative (replace with an automatable version; set replacement and note), integrable (scan false positive; note why).",
+  "decisions": []
+}

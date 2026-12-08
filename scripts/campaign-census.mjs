@@ -39,7 +39,7 @@ export function createCampaignSourceReview(archiveSources) {
     return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
   };
 }
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes}) {
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, integrability}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -54,7 +54,21 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
   const strikeCapability = enemyStrikes ? new Map(enemyStrikes.map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues])) : undefined;
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  // Integrability marks from the whole-archive scan. Strong tiers block
+  // automation: the mechanic needs a redesigned alternative or removal.
+  const STRONG_INTEGRABILITY=new Set(['not-integrable','needs-ruling','likely-not-integrable']);
+  const integrabilityById=new Map(), integrabilityByAbility=new Map();
+  for (const r of integrability?.rows??[]) {
+    if (r.root) integrabilityByAbility.set(key(r.root,String(r.ability).toLowerCase()),r);
+    else integrabilityById.set(r.id,r);
+  }
   const add = (where,kind,occurrence,name,sourceId,status,blockers,details={}) => {
+    const mark=details.integrabilityRoot?integrabilityByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):sourceId?integrabilityById.get(sourceId):undefined;
+    delete details.integrabilityRoot;
+    if (mark) {
+      details={...details,integrability:{status:mark.status,codes:mark.codes??mark.flags.map(f=>f.code)}};
+      if (STRONG_INTEGRABILITY.has(mark.status)) { blockers=[...blockers,'integrability:'+mark.status]; if (status==='automated') status='partial'; }
+    }
     const id = key(where.session,where.nodeId??null,where.ownerId??null,where.level??null,kind,occurrence);
     if (seen.has(id)) throw Error('Duplicate campaign occurrence '+id);
     if (!name || !blockers.length && status!=='automated') throw Error('Missing census disposition '+id);
@@ -166,7 +180,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           const variation=root.requirements.some(q=>q.domain==='placement-variation'&&q.detail?.placement===placement.placement&&q.occurrence.endsWith(':ability:'+i));
           add(where,'ability','ability:'+i,a.name,a.publishedSaveSourceId??a.spell?.publishedSpellSourceId,
             q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(variation?['placement-variation']:[])],
-            {abilityType:a.type,ruleSlug:a.ruleSlug??null});
+            {abilityType:a.type,ruleSlug:a.ruleSlug??null,integrabilityRoot:enemy.compendiumId??null});
         }
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
@@ -230,7 +244,8 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   const sourceReviewWorklist=[...unresolvedSourceWorklist.values()].map(r=>({...r,sessions:[...r.sessions].sort((a,b)=>a-b)})).sort((a,b)=>b.occurrences-a.occurrences||sort(a.name,b.name)||sort(a.kind,b.kind));
   const implicitClassFeatures=counts(entries.filter(e=>e.implicitClassFeature));
-  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
+  const integrabilityCounts=Object.fromEntries(unique(entries.filter(e=>e.integrability).map(e=>e.integrability.status)).map(st=>[st,entries.filter(e=>e.integrability?.status===st).length]));
+  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,integrabilityCounts,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
     limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};

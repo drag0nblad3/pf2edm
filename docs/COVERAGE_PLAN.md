@@ -28,7 +28,7 @@ That is roughly 190 unique things for a fully automated campaign, against more t
 
 1. **On by default.** Anything whose route is proven turns on without per-item review (AGENTS.md rule 1).
 2. **Proven by execution, not by inspection.** A source is automated only when a probe runs it through the native engine from production state and observes the expected effect. Strikes already work this way (`strikeGreenlightIssues`).
-3. **Never silently wrong.** Text the engine does not encode must be visible, either as a blocker or as a GM prompt. It must never be quietly dropped (`scripts/owned-text-coverage.mjs`).
+3. **Full automation is the end state.** Nothing may require GM adjudication or lack automation. Text the engine does not encode is a blocker until encoded (`scripts/owned-text-coverage.mjs`). Mechanics that cannot fit the paradigm are marked by the [integrability scan](INTEGRABILITY_SCAN.md) and then redesigned as an automatable alternative or removed (user direction, 2026-12-08).
 4. **One status per source.** A source's status comes from one registry the census reads, not from separate evidence files, curated catalogs and reports that drift apart.
 5. **Turning off is a regression.** CI posts the census delta and fails when an automated occurrence stops being automated.
 
@@ -38,7 +38,7 @@ Several campaign sources already run natively but the census cannot see it: for 
 
 - **0.1 Native capability registry.** One module maps compendium ID to its native route, the probe that executes it, and the test file. Existing native implementations register themselves there. The census treats a source as automated when its probe passes and its text is covered by rule elements plus the native route's declared claims. `scripts/player-automation-evidence.json` becomes generated output, not a hand-edited gate.
 - **0.2 Execution probes for feats.** Apply each admitted or registered feat to the real party member at their campaign level, then assert that the statistic, Strike or reaction actually changes. This is the feat equivalent of the Strike greenlight.
-- **0.3 Assisted tier.** Add `assisted` between automated and manual. A clause the engine does not encode, or a Foundry `Note`, is surfaced to the GM as a structured prompt at its trigger (roll, condition gain, turn start). The census counts assisted separately; it is never reported as automated. This turns "manual, silently missing" into "manual, prompted".
+- **0.3 Integrability triage (replaces the earlier "assisted" idea; prompts are not an end state).** The [integrability scan](INTEGRABILITY_SCAN.md) marks mechanics that cannot be automated as written. Campaign hits are triaged first: Grease, Recognize Spell, Ageless Patience and Communal Crafting need a fixed house rule; two enemy abilities (Rejuvenation, Arcane Watch) are likely out of model. Each outcome is recorded in `src/data/compendium/integrability-decisions.json` as `alternative`, `remove`, `not-integrable` or `integrable`.
 - **0.4 Link the 8 unlinked campaign features** (Darkvision, Sneak Attack (1d6), Thief Racket, Divine Font variants and so on) to exact source IDs, so they enter admission at all.
 
 Expected effect: an honest jump in campaign automated and assisted counts with almost no new mechanics. **Exit:** every native implementation the campaign uses is either probed and counted, or listed with the reason it is not.
@@ -94,6 +94,6 @@ Only after the campaign census is green or assisted. Use [FEAT_AUDIT_LEVEL_6.md]
 
 **C. Generated encodings for text-only sources.** Draft declarative primitive specs (the composition contract's format) for sources with no or partial rule data, in batches. Generation is cheap; the gates make it safe: text coverage, execution probes, census delta and sampled human review. Nothing is admitted on generation alone.
 
-**D. Assisted tier as a first-class outcome.** Accepts that a DM tool does not need every clause automated, only that none is silently lost.
+**D. Assisted tier as a first-class outcome.** Rejected (2026-12-08): the goal is full automation. Content that cannot be automated gets an alternative version or is removed, guided by the integrability scan.
 
-**Recommendation:** campaign scope first (Phases 0–4), plus D immediately (Phase 0.3), plus C for content authoring, with B as a spike only. Generation (C) multiplies authoring throughput; the existing gates provide the safety. The assisted tier (D) makes the remaining manual work visible instead of silent.
+**Recommendation:** campaign scope first (Phases 0–4), integrability triage (Phase 0.3), C for content authoring and for drafting alternative versions of needs-ruling content, with B as a spike only. Generation multiplies authoring throughput; the existing gates provide the safety.
