@@ -1,0 +1,41 @@
+{
+  "status": "incremental design audit only",
+  "newCounts": {
+    "regions": 4,
+    "locations": 69,
+    "localLinks": 105,
+    "bridges": 11,
+    "encounterSlots": 51,
+    "hazardSlots": 31,
+    "accomplishments": 40,
+    "treasureSites": 15,
+    "targetCombatXp": 4040,
+    "targetAccomplishmentXp": 2550
+  },
+  "cumulativeCountsFromTwelveRegionCheckpoint": {
+    "regions": 16,
+    "locations": 308,
+    "localLinks": 440,
+    "bridges": 36,
+    "combatSites": 231,
+    "hazardSites": 124,
+    "sourceBoundCombatSites": 180,
+    "sourceBoundHazardSites": 93,
+    "accomplishmentTargets": 164,
+    "boundTreasureCaches": 101,
+    "unboundTreasureSites": 15
+  },
+  "checks": {
+    "uniqueNewLocations": true,
+    "uniqueNewEncounters": true,
+    "uniqueNewHazards": true,
+    "missingNewBridgeEndpoints": [],
+    "badNewPlacements": [],
+    "badFinaleReferences": [],
+    "badLocalEndpoints": []
+  },
+  "limitations": [
+    "Full fresh sixteen-region read exceeded tool call limit; older endpoint integrity and topology totals inherited from twelve-region checkpoint and exact prior stub reconciliation, not rechecked globally.",
+    "New creature and hazard IDs unbound. No source archive verification. No runtime tests, legal route simulation or level-20 proof. Ending combat and accomplishment opportunities mutually exclusive. No treasure totals for unbound sites."
+  ]
+}

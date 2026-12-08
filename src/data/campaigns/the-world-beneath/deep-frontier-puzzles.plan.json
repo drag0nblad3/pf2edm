@@ -1,0 +1,309 @@
+{
+  "status": "design-only",
+  "puzzles": [
+    {
+      "id": "sporewild.puzzle.living-labyrinth",
+      "locationId": "sporewild.labyrinth",
+      "status": "specified-design-only",
+      "initial": {
+        "moisture": 0,
+        "light": 2,
+        "heat": 2,
+        "nutrients": 1,
+        "bridge": false
+      },
+      "controls": [
+        {
+          "id": "moisture",
+          "values": [
+            "dry",
+            "damp",
+            "saturated"
+          ],
+          "rule": "cycle 0–2 at irrigation sluice"
+        },
+        {
+          "id": "light",
+          "values": [
+            "dark",
+            "dim",
+            "bright"
+          ],
+          "rule": "cycle 0–2 at shutter control"
+        },
+        {
+          "id": "heat",
+          "values": [
+            "cold",
+            "warm",
+            "hot"
+          ],
+          "rule": "cycle 0–2 at vent regulator"
+        },
+        {
+          "id": "nutrients",
+          "values": [
+            "isolated",
+            "fed"
+          ],
+          "rule": "toggle 0/1 nutrient branch"
+        },
+        {
+          "id": "grow",
+          "rule": "if saturated, dark, warm and fed, open colony growth bridge permanently; otherwise show observed symptoms without advancing growth"
+        }
+      ],
+      "clues": [
+        {
+          "locationId": "sporewild.seed-vault",
+          "text": "Bridge strain feeds in saturated darkness; living record copied from accessible side gallery."
+        },
+        {
+          "locationId": "sporewild.vent-field",
+          "text": "Warm vent grows the bridge strain; hot air causes dormancy."
+        },
+        {
+          "locationId": "sporewild.thread-court",
+          "text": "Open nutrient branch during growth. Written cultivation placard available even if Speaker hostile."
+        }
+      ],
+      "effects": [
+        "Bridge remains viable after settings change due to anchoring at both ends; no instant collapse on occupants.",
+        "Wrong settings change observed coloration and warning signs; published nearby hazards do not trigger merely from turning a control.",
+        "Open optional labyrinth–seed-vault edge; all main routes use the cliffs or forest independently."
+      ],
+      "example": [
+        "moisture",
+        "moisture",
+        "light",
+        "heat",
+        "heat",
+        "grow"
+      ],
+      "verification": {
+        "reachableStates": 108,
+        "goalStates": 54,
+        "allReachableStatesCanReachGoal": true
+      },
+      "reward": {
+        "id": "sporewild.accomplishment.living-labyrinth",
+        "xp": 80,
+        "once": true
+      }
+    },
+    {
+      "id": "sporewild.puzzle.runoff-station",
+      "locationId": "sporewild.runoff-station",
+      "status": "specified-design-only",
+      "initial": {
+        "filter": false,
+        "shutoff": false,
+        "route": "basin",
+        "verified": false
+      },
+      "controls": [
+        {
+          "id": "filter",
+          "rule": "install or remove reusable filter grate; material obtainable from Iron Roads maintenance depot or local scrap"
+        },
+        {
+          "id": "shutoff",
+          "rule": "toggle industrial inlet isolation"
+        },
+        {
+          "id": "route",
+          "rule": "switch discharge basin/settling channel"
+        },
+        {
+          "id": "inspect",
+          "rule": "verify clean outcome if inlet isolated OR filter installed and route settling; resets verification on changed controls"
+        }
+      ],
+      "clues": [
+        {
+          "locationId": "sporewild.runoff-station",
+          "text": "Bypass line sends unfiltered runoff to inhabited basin."
+        },
+        {
+          "locationId": "sporewild.concord-border",
+          "text": "Isolation protects growth but halts industrial water flow; treated settlement discharge permits continued use."
+        }
+      ],
+      "effects": [
+        "Isolation satisfies Concord but temporarily suspends Compact industrial contract; treated flow can satisfy both.",
+        "Reopening dirty flow reactivates disagreement, not repeat XP; apply current state rather than repeatedly adding standing."
+      ],
+      "verification": {
+        "reachableStates": 13,
+        "goalStates": 5,
+        "allReachableStatesCanReachGoal": true
+      },
+      "reward": {
+        "id": "sporewild.accomplishment.runoff-remedy",
+        "xp": 80,
+        "once": true
+      }
+    },
+    {
+      "id": "glass-wastes.puzzle.prism-foundry",
+      "locationId": "glass-wastes.prism-foundry",
+      "status": "specified-design-only",
+      "initial": {
+        "red": 0,
+        "blue": 0,
+        "gate": 0,
+        "shield": 0,
+        "latched": false
+      },
+      "board": {
+        "rows": 5,
+        "columns": 7,
+        "coordinateSystem": "zero-based [row,column]",
+        "emitters": [
+          {
+            "color": "red",
+            "position": [
+              1,
+              0
+            ],
+            "direction": "east"
+          },
+          {
+            "color": "blue",
+            "position": [
+              3,
+              0
+            ],
+            "direction": "east"
+          }
+        ],
+        "controls": [
+          {
+            "id": "red",
+            "position": [
+              1,
+              2
+            ],
+            "orientations": [
+              "north dump",
+              "east receiver path",
+              "south cross-channel"
+            ]
+          },
+          {
+            "id": "blue",
+            "position": [
+              3,
+              2
+            ],
+            "orientations": [
+              "south dump",
+              "north cross-channel",
+              "east receiver path"
+            ]
+          },
+          {
+            "id": "gate",
+            "position": [
+              2,
+              4
+            ],
+            "orientations": [
+              "closed",
+              "shared cross-channel",
+              "isolated parallel channels"
+            ]
+          },
+          {
+            "id": "shield",
+            "position": [
+              2,
+              5
+            ],
+            "orientations": [
+              "retracted",
+              "receiver housing protected",
+              "maintenance access"
+            ]
+          }
+        ],
+        "receivers": [
+          {
+            "color": "red",
+            "position": [
+              1,
+              6
+            ]
+          },
+          {
+            "color": "blue",
+            "position": [
+              3,
+              6
+            ]
+          }
+        ],
+        "note": "Schematic only: discrete optical routes, not a physics ray tracer; diagrams and actual tactical placement pending."
+      },
+      "controls": [
+        {
+          "id": "rotate-red",
+          "rule": "cycle red 0–2 while emitters in low-power diagnostic mode"
+        },
+        {
+          "id": "rotate-blue",
+          "rule": "cycle blue 0–2 while emitters in low-power diagnostic mode"
+        },
+        {
+          "id": "rotate-gate",
+          "rule": "cycle gate 0–2 while emitters in low-power diagnostic mode"
+        },
+        {
+          "id": "rotate-shield",
+          "rule": "cycle shield 0–2 while emitters in low-power diagnostic mode"
+        },
+        {
+          "id": "test",
+          "rule": "red=1, blue=2, gate=2, shield=1 latches access; otherwise diagnostic panel reports receiver and overload states without applying full-power damage"
+        }
+      ],
+      "diagnostics": {
+        "redReceiver": "red=1 AND gate=2",
+        "blueReceiver": "blue=2 AND gate=2",
+        "shielded": "shield=1",
+        "overload": "gate=1 AND red=2 AND blue=1"
+      },
+      "clues": [
+        {
+          "locationId": "glass-wastes.red-gallery",
+          "text": "Red optic east; red receiver upper channel."
+        },
+        {
+          "locationId": "glass-wastes.blue-gallery",
+          "text": "Blue optic east; blue receiver lower channel."
+        },
+        {
+          "locationId": "glass-wastes.convergence",
+          "text": "Parallel isolation and protected housing required. Maintenance copy available at survey camp."
+        }
+      ],
+      "effects": [
+        "Successful diagnostic opens foundry–convergence door; quarry route remains usable.",
+        "Full-power commissioning is separate future event; use actual published hazard mechanics if present. No custom damage numbers."
+      ],
+      "verification": {
+        "reachableStates": 162,
+        "goalStates": 81,
+        "allReachableStatesCanReachGoal": true
+      },
+      "reward": {
+        "id": "glass-wastes.accomplishment.prism-foundry",
+        "xp": 80,
+        "once": true
+      }
+    }
+  ],
+  "notes": [
+    "Exhaustive precommit abstract state search; no engine integration. All controls reachable through ordinary routes; tactical hazards and access costs require later verification."
+  ]
+}

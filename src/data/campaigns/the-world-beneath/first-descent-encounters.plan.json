@@ -1,0 +1,1514 @@
+{
+  "status": "source-linked-not-runtime",
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "creatureSource": "src/data/compendium/creatures.json",
+  "nominalXpBasis": "four PCs; intended party level; hazards not included; recalculate at actual party level; no scaling. Budget bands rounded up to next threat threshold; intermediate amounts not exact named budget.",
+  "encounters": [
+    {
+      "id": "first-descent.enc.gate-scavengers",
+      "locationId": "first-descent.gatehouse",
+      "region": "gateworks",
+      "name": "Gate scavengers",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:fLLKuOXwPq1Iq0U4",
+          "name": "Goblin Warrior",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:sA2dFdRUwiapo69Z",
+          "name": "Goblin Commando",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.vermin-in-bunks",
+      "locationId": "first-descent.barracks",
+      "region": "gateworks",
+      "name": "Vermin in bunks",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1,
+          "count": 3,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.armory-guardians",
+      "locationId": "first-descent.armory",
+      "region": "gateworks",
+      "name": "Armory guardians",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:ybkelAOtSIA06fnj",
+          "name": "Animated Broom",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.old-garrison",
+      "locationId": "first-descent.mess",
+      "region": "gateworks",
+      "name": "Old garrison",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+          "name": "Skeleton Guard",
+          "level": -1,
+          "count": 3,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:MTEuAbMboUe33rw1",
+          "name": "Wolf Skeleton",
+          "level": 0,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.toll-crew",
+      "locationId": "first-descent.toll",
+      "region": "gateworks",
+      "name": "Toll crew",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+          "name": "Bandit",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:MNb1Hjd2gKimnfvV",
+          "name": "Ruffian",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.side-door-lookout",
+      "locationId": "first-descent.sally",
+      "region": "gateworks",
+      "name": "Side-door lookout",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:PcHQDmPTztw32PhL",
+          "name": "Kobold Scout",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:BIZfjoz8DZt75EDn",
+          "name": "Kobold Warrior",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.rat-nest",
+      "locationId": "first-descent.lamp-store",
+      "region": "gateworks",
+      "name": "Rat nest",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:6wPW2dvpt86Ou6bL",
+          "name": "Rat Swarm",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.captain-s-guardians",
+      "locationId": "first-descent.vault",
+      "region": "gateworks",
+      "name": "Captain's guardians",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.stair-guard",
+      "locationId": "first-descent.inner-stairs",
+      "region": "gateworks",
+      "name": "Stair guard",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+          "name": "Guard",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:NW68bxCLC6oDHxL9",
+          "name": "Hobgoblin Soldier",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.culvert-vermin",
+      "locationId": "first-descent.culvert",
+      "region": "gateworks",
+      "name": "Culvert vermin",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1,
+          "count": 3,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.cistern-eels",
+      "locationId": "first-descent.cistern",
+      "region": "waterways",
+      "name": "Cistern eels",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+          "name": "Electric Eel",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:PV8ex8ivTfD7bzEP",
+          "name": "Water Wisp",
+          "level": 0,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.inlet-oozes",
+      "locationId": "first-descent.inlet",
+      "region": "waterways",
+      "name": "Inlet oozes",
+      "intendedLevel": 1,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:TzBUcMwhCNZ012sR",
+          "name": "Gutter Ooze",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:9InGpxq5xbbHaL9f",
+          "name": "Sewer Ooze",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.pump-scamps",
+      "locationId": "first-descent.pump",
+      "region": "waterways",
+      "name": "Pump scamps",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.shrine-wardens",
+      "locationId": "first-descent.shrine",
+      "region": "waterways",
+      "name": "Shrine wardens",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:Cqi8jadYpUTajIC6",
+          "name": "Naiad",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.sump-scavengers",
+      "locationId": "first-descent.sump",
+      "region": "waterways",
+      "name": "Sump scavengers",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:jREewNN2JDyTawa7",
+          "name": "Giant Leech",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.grate-hunters",
+      "locationId": "first-descent.grate",
+      "region": "waterways",
+      "name": "Grate hunters",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:jiLbjz3kic9Uv5b6",
+          "name": "Giant Frog",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:Lb11NsmTJpd4YS1p",
+          "name": "Giant Crab",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.dock-raiders",
+      "locationId": "first-descent.dock",
+      "region": "waterways",
+      "name": "Dock raiders",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:HH93tN1gMZXr3jvf",
+          "name": "Deep One",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:uH1EFwWGCyrMcsbb",
+          "name": "Deep One Hybrid",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.silt-ooze",
+      "locationId": "first-descent.silt",
+      "region": "waterways",
+      "name": "Silt ooze",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:PFB61dvUsakciV0N",
+          "name": "Slime Mold",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:37VjWGXq40eLfrl6",
+          "name": "Giant Amoeba",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.aqueduct-watchers",
+      "locationId": "first-descent.aqueduct",
+      "region": "waterways",
+      "name": "Aqueduct watchers",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:EH84J9FedbK3ax50",
+          "name": "Boggard Warrior",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:s2TkernjfKVEhlJY",
+          "name": "Boggard Scout",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.store-infestation",
+      "locationId": "first-descent.stores",
+      "region": "waterways",
+      "name": "Store infestation",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:iICvyvPzfyJe4vzk",
+          "name": "Cockroach Swarm",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:UWRydTp1UvpsOWYO",
+          "name": "Giant Cockroach",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.reservoir-predators",
+      "locationId": "first-descent.lower",
+      "region": "waterways",
+      "name": "Reservoir predators",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:H7z7VHzlHlEFev1r",
+          "name": "Brine Shark",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.tunnel-ambush",
+      "locationId": "first-descent.maintenance",
+      "region": "waterways",
+      "name": "Tunnel ambush",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:PcHQDmPTztw32PhL",
+          "name": "Kobold Scout",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:nDVrJFeatah7dtvy",
+          "name": "Kobold Trapper",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.pressure-room-guardians",
+      "locationId": "first-descent.valve",
+      "region": "waterways",
+      "name": "Pressure room guardians",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.spillway-sentinels",
+      "locationId": "first-descent.spillway",
+      "region": "waterways",
+      "name": "Spillway sentinels",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:IxezJU9rIKKyd3LY",
+          "name": "Merfolk Wavecaller",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:YiGZxwT2xTVYQyTu",
+          "name": "Merfolk Warrior",
+          "level": 1,
+          "count": 3,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 65,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.crypt-pool-guardians",
+      "locationId": "first-descent.shrine",
+      "region": "waterways",
+      "name": "Crypt pool guardians",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:lCDygpomjUnutb5b",
+          "name": "Draugr",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "separate inner crypt, not simultaneous with shrine wardens"
+    },
+    {
+      "id": "first-descent.enc.root-hunters",
+      "locationId": "first-descent.root-cavern",
+      "region": "rootworks",
+      "name": "Root hunters",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:mathcxCcrQmn9Jj8",
+          "name": "Giant Gecko",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:ETSHIHmTP0Yajsci",
+          "name": "Tunnel Viper",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.grove-defenders",
+      "locationId": "first-descent.grove",
+      "region": "rootworks",
+      "name": "Grove defenders",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:v1UK3IwCB8wCbL3L",
+          "name": "Leaf Leshy",
+          "level": 0,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:f9fjSDdcBKkEPoIi",
+          "name": "Gourd Leshy",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 100,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.ant-workers",
+      "locationId": "first-descent.burrows",
+      "region": "rootworks",
+      "name": "Ant workers",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:mEZUTqNIgu0ASApu",
+          "name": "Giant Ant",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.web-hunters",
+      "locationId": "first-descent.nest",
+      "region": "rootworks",
+      "name": "Web hunters",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:A4VgQIHsqJKssQOM",
+          "name": "Hunting Spider",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:4SfnQzORMdmBsp49",
+          "name": "Dream Spider",
+          "level": 0,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.fen-ambush",
+      "locationId": "first-descent.fen",
+      "region": "rootworks",
+      "name": "Fen ambush",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:EH84J9FedbK3ax50",
+          "name": "Boggard Warrior",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:KIwZekBcdyBX8X9k",
+          "name": "Spear Frog",
+          "level": 0,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.trunk-squatters",
+      "locationId": "first-descent.hollow",
+      "region": "rootworks",
+      "name": "Trunk squatters",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+          "name": "Mitflit",
+          "level": -1,
+          "count": 3,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 75,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.root-chasm-predators",
+      "locationId": "first-descent.chasm",
+      "region": "rootworks",
+      "name": "Root chasm predators",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:xnpuGO8jEMba9wy5",
+          "name": "Giant Bat",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.fungus-defenders",
+      "locationId": "first-descent.shelf",
+      "region": "rootworks",
+      "name": "Fungus defenders",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BoXCGLACP9vuIZkZ",
+          "name": "Fungus Leshy",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:f9fjSDdcBKkEPoIi",
+          "name": "Gourd Leshy",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.den-predators",
+      "locationId": "first-descent.den",
+      "region": "rootworks",
+      "name": "Den predators",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:AFWmiIBJ7ypgydQD",
+          "name": "Dire Wolf",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.quarry-guardians",
+      "locationId": "first-descent.quarry",
+      "region": "rootworks",
+      "name": "Quarry guardians",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Z6yCW77f44bEUgLH",
+          "name": "Living Boulder",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:4n0nhynklrs2iHUJ",
+          "name": "Earth Scamp",
+          "level": 1,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.prospector-raiders",
+      "locationId": "first-descent.watch",
+      "region": "rootworks",
+      "name": "Prospector raiders",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+          "name": "Bandit",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-npc-core:fpwpA2JmpbwREa5a",
+          "name": "Archer Sentry",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.spring-predators",
+      "locationId": "first-descent.spring",
+      "region": "rootworks",
+      "name": "Spring predators",
+      "intendedLevel": 3,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:oyfheSs1ta4xvtEg",
+          "name": "Giant Monitor Lizard",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.bloom-guardians",
+      "locationId": "first-descent.bloom",
+      "region": "rootworks",
+      "name": "Bloom guardians",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:4MoqBCDQA6FR1sPw",
+          "name": "Dryad",
+          "level": 3,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:BoXCGLACP9vuIZkZ",
+          "name": "Fungus Leshy",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.shaft-scavengers",
+      "locationId": "first-descent.shaft",
+      "region": "rootworks",
+      "name": "Shaft scavengers",
+      "intendedLevel": 2,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:xnpuGO8jEMba9wy5",
+          "name": "Giant Bat",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.deep-gate-watch",
+      "locationId": "first-descent.deep-gate",
+      "region": "rootworks",
+      "name": "Deep gate watch",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:S1XgBHtXIOV3JjLy",
+          "name": "Xulgath Skulker",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:5vBG8a8dnJfmVd3Y",
+          "name": "Xulgath Warrior",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "local encounter; confirm separation from any nearby hazard/encounter"
+    },
+    {
+      "id": "first-descent.enc.inner-nest",
+      "locationId": "first-descent.nest",
+      "region": "rootworks",
+      "name": "Inner nest",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:KCVKMVYRuq6huXGz",
+          "name": "Giant Mantis",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "resolution": "defeat, negotiated surrender or meaningful bypass where appropriate; reward once",
+      "placement": "draft; tactical map and starting positions pending",
+      "activation": "separate inner nest; optional and telegraphed"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "first-descent.haz.culvert.hidden-pit",
+      "locationId": "first-descent.culvert",
+      "region": "gateworks",
+      "sourceId": "hazards:BHq5wpQU8hQEke8D",
+      "sourceFile": "hazards/hidden-pit.json",
+      "name": "Hidden Pit",
+      "level": 0,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.armory.poisoned-lock",
+      "locationId": "first-descent.armory",
+      "region": "gateworks",
+      "sourceId": "hazards:v2xIxZ9ZZ6fJyATF",
+      "sourceFile": "hazards/poisoned-lock.json",
+      "name": "Poisoned Lock",
+      "level": 1,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.sally.slamming-door",
+      "locationId": "first-descent.sally",
+      "region": "gateworks",
+      "sourceId": "hazards:4O7wKZdeAemTEbvG",
+      "sourceFile": "hazards/slamming-door.json",
+      "name": "Slamming Door",
+      "level": 1,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.vault.spear-launcher",
+      "locationId": "first-descent.vault",
+      "region": "gateworks",
+      "sourceId": "hazards:vlMuFskctUvjJe8X",
+      "sourceFile": "hazards/spear-launcher.json",
+      "name": "Spear Launcher",
+      "level": 2,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.cistern.drowning-pit",
+      "locationId": "first-descent.cistern",
+      "region": "waterways",
+      "sourceId": "hazards:OekigjNLNp9XENjx",
+      "sourceFile": "hazards/drowning-pit.json",
+      "name": "Drowning Pit",
+      "level": 3,
+      "complex": true,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.inlet.poisonous-mold",
+      "locationId": "first-descent.inlet",
+      "region": "waterways",
+      "sourceId": "hazards:AqK60DreNDtgDb4o",
+      "sourceFile": "hazards/poisonous-mold.json",
+      "name": "Poisonous Mold",
+      "level": 2,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.pump.steam-vents",
+      "locationId": "first-descent.pump",
+      "region": "waterways",
+      "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+      "sourceFile": "hazards/steam-vents.json",
+      "name": "Steam Vents",
+      "level": 4,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.grate.hidden-pit",
+      "locationId": "first-descent.grate",
+      "region": "waterways",
+      "sourceId": "hazards:BHq5wpQU8hQEke8D",
+      "sourceFile": "hazards/hidden-pit.json",
+      "name": "Hidden Pit",
+      "level": 0,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.silt.quicksand",
+      "locationId": "first-descent.silt",
+      "region": "waterways",
+      "sourceId": "hazards:C6nFe8SCWJ8FmLOT",
+      "sourceFile": "hazards/quicksand.json",
+      "name": "Quicksand",
+      "level": 3,
+      "complex": true,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.valve.electric-latch-rune",
+      "locationId": "first-descent.valve",
+      "region": "waterways",
+      "sourceId": "hazards:491qhVbjsHnOuMZW",
+      "sourceFile": "hazards/electric-latch-rune.json",
+      "name": "Electric Latch Rune",
+      "level": 3,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.stores.poisoned-lock",
+      "locationId": "first-descent.stores",
+      "region": "waterways",
+      "sourceId": "hazards:v2xIxZ9ZZ6fJyATF",
+      "sourceFile": "hazards/poisoned-lock.json",
+      "name": "Poisoned Lock",
+      "level": 1,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.lower.drowning-pit",
+      "locationId": "first-descent.lower",
+      "region": "waterways",
+      "sourceId": "hazards:OekigjNLNp9XENjx",
+      "sourceFile": "hazards/drowning-pit.json",
+      "name": "Drowning Pit",
+      "level": 3,
+      "complex": true,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.spillway.steam-vents",
+      "locationId": "first-descent.spillway",
+      "region": "waterways",
+      "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+      "sourceFile": "hazards/steam-vents.json",
+      "name": "Steam Vents",
+      "level": 4,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.nest.hampering-web",
+      "locationId": "first-descent.nest",
+      "region": "rootworks",
+      "sourceId": "hazards:98rS64gLzy1ReXoR",
+      "sourceFile": "hazards/hampering-web.json",
+      "name": "Hampering Web",
+      "level": 1,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.nest.web-lurker-noose",
+      "locationId": "first-descent.nest",
+      "region": "rootworks",
+      "sourceId": "hazards:Or0jjL8xS3GyiMq0",
+      "sourceFile": "hazards/web-lurker-noose.json",
+      "name": "Web Lurker Noose",
+      "level": 2,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.chasm.treacherous-scree",
+      "locationId": "first-descent.chasm",
+      "region": "rootworks",
+      "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+      "sourceFile": "hazards/treacherous-scree.json",
+      "name": "Treacherous Scree",
+      "level": 3,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.fen.quicksand",
+      "locationId": "first-descent.fen",
+      "region": "rootworks",
+      "sourceId": "hazards:C6nFe8SCWJ8FmLOT",
+      "sourceFile": "hazards/quicksand.json",
+      "name": "Quicksand",
+      "level": 3,
+      "complex": true,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.shelf.poisonous-mold",
+      "locationId": "first-descent.shelf",
+      "region": "rootworks",
+      "sourceId": "hazards:AqK60DreNDtgDb4o",
+      "sourceFile": "hazards/poisonous-mold.json",
+      "name": "Poisonous Mold",
+      "level": 2,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.bloom.titanic-flytrap",
+      "locationId": "first-descent.bloom",
+      "region": "rootworks",
+      "sourceId": "hazards:6In2S3lDnxNgZ2np",
+      "sourceFile": "hazards/titanic-flytrap.json",
+      "name": "Titanic Flytrap",
+      "level": 4,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    },
+    {
+      "id": "first-descent.haz.shaft.hidden-pit",
+      "locationId": "first-descent.shaft",
+      "region": "rootworks",
+      "sourceId": "hazards:BHq5wpQU8hQEke8D",
+      "sourceFile": "hazards/hidden-pit.json",
+      "name": "Hidden Pit",
+      "level": 0,
+      "complex": false,
+      "placement": "draft; verify terrain fit, trigger and combined encounter budget",
+      "automation": "not assessed",
+      "reset": "use source reset rules and persist actual state; no automatic respawn"
+    }
+  ],
+  "counts": [
+    {
+      "region": "gateworks",
+      "locations": 16,
+      "encounters": 10,
+      "hazards": 4,
+      "nominalCombatXp": 800
+    },
+    {
+      "region": "waterways",
+      "locations": 17,
+      "encounters": 15,
+      "hazards": 9,
+      "nominalCombatXp": 1095
+    },
+    {
+      "region": "rootworks",
+      "locations": 17,
+      "encounters": 16,
+      "hazards": 7,
+      "nominalCombatXp": 1215
+    }
+  ],
+  "reviewNotes": [
+    "Hazards are separate sites until joint budget and map positioning are authored. Do not automatically run every creature at a keyed location together.",
+    "No source automation coverage inferred from existence of stat blocks. Review runtime census later.",
+    "Stronger optional threats require observable warning and an escape path. Revisit balance after route XP and treasure simulation."
+  ]
+}

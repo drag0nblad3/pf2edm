@@ -1,0 +1,1066 @@
+{
+  "region": "engineworks",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    12,
+    16
+  ],
+  "locations": [
+    {
+      "id": "engineworks.glass-inlet",
+      "region": "engineworks",
+      "name": "Glass Inlet",
+      "kind": "route",
+      "hook": "Glass Wastes conduit; insulated walkway.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.sea-dock",
+      "region": "engineworks",
+      "name": "Sea Dock",
+      "kind": "route",
+      "hook": "Blackwater landing and dry service corridor.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.gravity-landing",
+      "region": "engineworks",
+      "name": "Gravity Landing",
+      "kind": "route",
+      "hook": "Stabilized shortcut from Keep.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.rail-terminal",
+      "region": "engineworks",
+      "name": "Rail Terminal",
+      "kind": "route",
+      "hook": "Iron Roads transit; requires repaired power and track.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.custodian-rest",
+      "region": "engineworks",
+      "name": "Custodian's Rest",
+      "kind": "haven",
+      "hook": "Keeper supplies and neutral repair.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.control-room",
+      "region": "engineworks",
+      "name": "Control Room",
+      "kind": "puzzle",
+      "hook": "Allocate limited energy to compatible loads.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.intake",
+      "region": "engineworks",
+      "name": "Energy Intake",
+      "kind": "combat",
+      "hook": "Elemental guards and intake machinery.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.capacitor",
+      "region": "engineworks",
+      "name": "Capacitor Gallery",
+      "kind": "combat",
+      "hook": "Charged conduits and shielded bays.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.switchyard",
+      "region": "engineworks",
+      "name": "Switchyard",
+      "kind": "puzzle",
+      "hook": "Power routing and isolation.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.coolant",
+      "region": "engineworks",
+      "name": "Coolant Plant",
+      "kind": "combat",
+      "hook": "Separate water and fire channels.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.transformer",
+      "region": "engineworks",
+      "name": "Transformer Hall",
+      "kind": "combat",
+      "hook": "Ancient transformers and guardians.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.foundry",
+      "region": "engineworks",
+      "name": "Deep Foundry",
+      "kind": "combat",
+      "hook": "Large machines and elevated walkways.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.test-bay",
+      "region": "engineworks",
+      "name": "Test Bay",
+      "kind": "combat",
+      "hook": "Construct prototypes and inactive storage.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.archive",
+      "region": "engineworks",
+      "name": "Maintenance Archive",
+      "kind": "discovery",
+      "hook": "Containment schematic and independent Sundering evidence.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.reserve",
+      "region": "engineworks",
+      "name": "Reserve Chamber",
+      "kind": "optional",
+      "hook": "High-level guardians protect spare energy module.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.keeper-hall",
+      "region": "engineworks",
+      "name": "Keeper Hall",
+      "kind": "social",
+      "hook": "Custodian Serat offers nonexclusive agreement.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.transfer",
+      "region": "engineworks",
+      "name": "Transfer Station",
+      "kind": "combat",
+      "hook": "Transit switches and cargo platforms.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.seal-relay",
+      "region": "engineworks",
+      "name": "Seal Relay",
+      "kind": "puzzle",
+      "hook": "Restore diagnostics without committing to ending.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.sun-passage",
+      "region": "engineworks",
+      "name": "Custodian Passage",
+      "kind": "secret",
+      "hook": "Future Hollow Sun shortcut.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.roots-gate",
+      "region": "engineworks",
+      "name": "Roots Gate",
+      "kind": "route",
+      "hook": "Future Roots of Night; alien warnings.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.overflow",
+      "region": "engineworks",
+      "name": "Overflow Tunnels",
+      "kind": "combat",
+      "hook": "Emergency bypass around plant and spill zones.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.service-lift",
+      "region": "engineworks",
+      "name": "Service Lift",
+      "kind": "route",
+      "hook": "Local lift; not sole required access.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "engineworks.core-plant",
+      "region": "engineworks",
+      "name": "Core Plant",
+      "kind": "optional",
+      "hook": "Powerful custodians defend distribution apparatus.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "engineworks.link.glass-inlet--custodian-rest",
+      "from": "engineworks.glass-inlet",
+      "to": "engineworks.custodian-rest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.sea-dock--custodian-rest",
+      "from": "engineworks.sea-dock",
+      "to": "engineworks.custodian-rest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.gravity-landing--control-room",
+      "from": "engineworks.gravity-landing",
+      "to": "engineworks.control-room",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.rail-terminal--transfer",
+      "from": "engineworks.rail-terminal",
+      "to": "engineworks.transfer",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.custodian-rest--keeper-hall",
+      "from": "engineworks.custodian-rest",
+      "to": "engineworks.keeper-hall",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.custodian-rest--intake",
+      "from": "engineworks.custodian-rest",
+      "to": "engineworks.intake",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.keeper-hall--archive",
+      "from": "engineworks.keeper-hall",
+      "to": "engineworks.archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.keeper-hall--control-room",
+      "from": "engineworks.keeper-hall",
+      "to": "engineworks.control-room",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.control-room--switchyard",
+      "from": "engineworks.control-room",
+      "to": "engineworks.switchyard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.intake--capacitor",
+      "from": "engineworks.intake",
+      "to": "engineworks.capacitor",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.capacitor--switchyard",
+      "from": "engineworks.capacitor",
+      "to": "engineworks.switchyard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.switchyard--coolant",
+      "from": "engineworks.switchyard",
+      "to": "engineworks.coolant",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.coolant--transformer",
+      "from": "engineworks.coolant",
+      "to": "engineworks.transformer",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.transformer--foundry",
+      "from": "engineworks.transformer",
+      "to": "engineworks.foundry",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.foundry--test-bay",
+      "from": "engineworks.foundry",
+      "to": "engineworks.test-bay",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.test-bay--archive",
+      "from": "engineworks.test-bay",
+      "to": "engineworks.archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.archive--reserve",
+      "from": "engineworks.archive",
+      "to": "engineworks.reserve",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.reserve--core-plant",
+      "from": "engineworks.reserve",
+      "to": "engineworks.core-plant",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.core-plant--seal-relay",
+      "from": "engineworks.core-plant",
+      "to": "engineworks.seal-relay",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.seal-relay--sun-passage",
+      "from": "engineworks.seal-relay",
+      "to": "engineworks.sun-passage",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.seal-relay--roots-gate",
+      "from": "engineworks.seal-relay",
+      "to": "engineworks.roots-gate",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.archive--seal-relay",
+      "from": "engineworks.archive",
+      "to": "engineworks.seal-relay",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.switchyard--transfer",
+      "from": "engineworks.switchyard",
+      "to": "engineworks.transfer",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.transfer--service-lift",
+      "from": "engineworks.transfer",
+      "to": "engineworks.service-lift",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.service-lift--foundry",
+      "from": "engineworks.service-lift",
+      "to": "engineworks.foundry",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.coolant--overflow",
+      "from": "engineworks.coolant",
+      "to": "engineworks.overflow",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.overflow--roots-gate",
+      "from": "engineworks.overflow",
+      "to": "engineworks.roots-gate",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.overflow--sea-dock",
+      "from": "engineworks.overflow",
+      "to": "engineworks.sea-dock",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.transformer--core-plant",
+      "from": "engineworks.transformer",
+      "to": "engineworks.core-plant",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.test-bay--transfer",
+      "from": "engineworks.test-bay",
+      "to": "engineworks.transfer",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.rail-terminal--custodian-rest",
+      "from": "engineworks.rail-terminal",
+      "to": "engineworks.custodian-rest",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.gravity-landing--archive",
+      "from": "engineworks.gravity-landing",
+      "to": "engineworks.archive",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "engineworks.link.intake--overflow",
+      "from": "engineworks.intake",
+      "to": "engineworks.overflow",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "engineworks.enc.intake-wardens",
+      "locationId": "engineworks.intake",
+      "name": "Intake wardens",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:yYicb7uJH4EaBO4v",
+          "name": "Elemental Inferno",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:mx2Xpra7bRJP0GuX",
+          "name": "Elemental Hurricane",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.capacitor-sentries",
+      "locationId": "engineworks.capacitor",
+      "name": "Capacitor sentries",
+      "intendedLevel": 12,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj",
+          "name": "Spiral Centurion",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+          "name": "Clockwork Mage",
+          "level": 9,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 45,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.switchyard-guardians",
+      "locationId": "engineworks.switchyard",
+      "name": "Switchyard guardians",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:gCbqUxncPyprgyN5",
+          "name": "Assault Alloy",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+          "name": "Stone Bulwark",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.coolant-elementals",
+      "locationId": "engineworks.coolant",
+      "name": "Coolant elementals",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:R427CMT90S7fv7MY",
+          "name": "Elemental Tsunami",
+          "level": 11,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:o5B1pNYv2hglQa6v",
+          "name": "Iceberg Clam",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.transformer-sentinels",
+      "locationId": "engineworks.transformer",
+      "name": "Transformer sentinels",
+      "intendedLevel": 13,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+          "name": "Iron Warden",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:8bis5VcFFHugSfK0",
+          "name": "Champion Automaton",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 55,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.foundry-constructs",
+      "locationId": "engineworks.foundry",
+      "name": "Foundry constructs",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:jaKVhw83CPKpW9UJ",
+          "name": "Animated Trebuchet",
+          "level": 13,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.test-bay-prototypes",
+      "locationId": "engineworks.test-bay",
+      "name": "Test bay prototypes",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+          "name": "Animated Colossus",
+          "level": 15,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:L10I8M22nLRERxY8",
+          "name": "Swordkeeper",
+          "level": 10,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.reserve-wardens",
+      "locationId": "engineworks.reserve",
+      "name": "Reserve wardens",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Wx3R6sU7c2v8x1mC",
+          "name": "Totum Font",
+          "level": 15,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+          "name": "Iron Warden",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.transfer-guard",
+      "locationId": "engineworks.transfer",
+      "name": "Transfer guard",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:wfZoM7RfFzkmK7hI",
+          "name": "Paleohemoth",
+          "level": 12,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.relay-custodians",
+      "locationId": "engineworks.seal-relay",
+      "name": "Relay custodians",
+      "intendedLevel": 15,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+          "name": "Animated Colossus",
+          "level": 15,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+          "name": "Iron Warden",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.overflow-elementals",
+      "locationId": "engineworks.overflow",
+      "name": "Overflow elementals",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:8pqeRFVTVc66iIVn",
+          "name": "Terra Carver",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:gCbqUxncPyprgyN5",
+          "name": "Assault Alloy",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.core-custodians",
+      "locationId": "engineworks.core-plant",
+      "name": "Core custodians",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+          "name": "Clockwork Dragon",
+          "level": 16,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+          "name": "Animated Colossus",
+          "level": 15,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.gate-contamination",
+      "locationId": "engineworks.roots-gate",
+      "name": "Gate contamination",
+      "intendedLevel": 15,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:d8ePlvZTcfKCa6Fm",
+          "name": "Carnivorous Blob",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FuvlS0DHfooobGiN",
+          "name": "Irlgaunt",
+          "level": 13,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.passage-sentinel",
+      "locationId": "engineworks.sun-passage",
+      "name": "Passage sentinel",
+      "intendedLevel": 16,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
+          "name": "Radiant Warden",
+          "level": 17,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+          "name": "Animated Colossus",
+          "level": 15,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 90,
+      "nominalThreat": "severe",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.inner-assembly",
+      "locationId": "engineworks.foundry",
+      "name": "Inner assembly",
+      "intendedLevel": 15,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+          "name": "Animated Colossus",
+          "level": 15,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "engineworks.enc.inner-intake-breach",
+      "locationId": "engineworks.intake",
+      "name": "Inner intake breach",
+      "intendedLevel": 14,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Iy3DchRS4K7yEBDT",
+          "name": "Anguished Flame",
+          "level": 13,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "distinct subchamber, not simultaneous",
+      "resolution": "defeat, surrender or meaningful avoidance/negotiation where appropriate; reward once",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "engineworks.haz.intake.lava-flume-tube",
+      "locationId": "engineworks.intake",
+      "sourceId": "hazards:oNLgR1iq6MVvNRWo",
+      "sourceFile": "hazards/lava-flume-tube.json",
+      "name": "Lava Flume Tube",
+      "level": 10,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.capacitor.telekinetic-swarm-trap",
+      "locationId": "engineworks.capacitor",
+      "sourceId": "hazards:AM3YY2Zfe2ChJHd7",
+      "sourceFile": "hazards/telekinetic-swarm-trap.json",
+      "name": "Telekinetic Swarm Trap",
+      "level": 12,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.switchyard.flensing-blades",
+      "locationId": "engineworks.switchyard",
+      "sourceId": "hazards:g9HovYB4pfHgIML9",
+      "sourceFile": "hazards/flensing-blades.json",
+      "name": "Flensing Blades",
+      "level": 12,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.coolant.perilous-flash-flood",
+      "locationId": "engineworks.coolant",
+      "sourceId": "hazards:lgyGhpyPosriQUzE",
+      "sourceFile": "hazards/perilous-flash-flood.json",
+      "name": "Perilous Flash Flood",
+      "level": 10,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.transformer.polymorph-trap",
+      "locationId": "engineworks.transformer",
+      "sourceId": "hazards:H8CPGJn81JSTCRNx",
+      "sourceFile": "hazards/polymorph-trap.json",
+      "name": "Polymorph Trap",
+      "level": 12,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.foundry.malevolent-mannequins",
+      "locationId": "engineworks.foundry",
+      "sourceId": "hazards:4jAJh3cTLIgkqtou",
+      "sourceFile": "hazards/malevolent-mannequins.json",
+      "name": "Malevolent Mannequins",
+      "level": 14,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.test-bay.hammer-of-forbiddance",
+      "locationId": "engineworks.test-bay",
+      "sourceId": "hazards:tbwGr6FIr5WpvQ6l",
+      "sourceFile": "hazards/hammer-of-forbiddance.json",
+      "name": "Hammer Of Forbiddance",
+      "level": 11,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.reserve.dance-of-death",
+      "locationId": "engineworks.reserve",
+      "sourceId": "hazards:ZUCGvc2dTJUlM9dC",
+      "sourceFile": "hazards/dance-of-death.json",
+      "name": "Dance Of Death",
+      "level": 16,
+      "complex": true,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.transfer.plummeting-doom",
+      "locationId": "engineworks.transfer",
+      "sourceId": "hazards:gB9WkJtH88jJQa5Z",
+      "sourceFile": "hazards/plummeting-doom.json",
+      "name": "Plummeting Doom",
+      "level": 15,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.seal-relay.planar-rift",
+      "locationId": "engineworks.seal-relay",
+      "sourceId": "hazards:yM4G2LvMwvkIRx0G",
+      "sourceFile": "hazards/planar-rift.json",
+      "name": "Planar Rift",
+      "level": 13,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.overflow.green-slime",
+      "locationId": "engineworks.overflow",
+      "sourceId": "hazards:LLPsEKLoVmoPleJS",
+      "sourceFile": "hazards/green-slime.json",
+      "name": "Green Slime",
+      "level": 9,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    },
+    {
+      "id": "engineworks.haz.core-plant.frozen-moment",
+      "locationId": "engineworks.core-plant",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceFile": "hazards/frozen-moment.json",
+      "name": "Frozen Moment",
+      "level": 17,
+      "complex": false,
+      "placement": "separate site pending trigger and combined budget",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "No level gates or scaling. Graph reachability is not safe traversal proof.",
+    "Aquatic encounters require explicit swimming, breathing, vessel and dry retreat geometry; gravity terrain uses existing PF2e mechanics where supported.",
+    "Published hazards retain source mechanics; separate sites pending combined budget review."
+  ]
+}

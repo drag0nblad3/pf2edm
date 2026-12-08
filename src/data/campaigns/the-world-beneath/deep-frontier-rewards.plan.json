@@ -1,0 +1,837 @@
+{
+  "status": "source-linked-design-only",
+  "accomplishments": [
+    {
+      "id": "sporewild.accomplishment.neutral-haven",
+      "locationId": "sporewild.sporehaven",
+      "xp": 80,
+      "objective": "Secure neutral shelter and healing access.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.living-labyrinth",
+      "locationId": "sporewild.labyrinth",
+      "xp": 80,
+      "objective": "Anchor the growth bridge with correct cultivation conditions.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.runoff-remedy",
+      "locationId": "sporewild.runoff-station",
+      "xp": 80,
+      "objective": "Verify clean treated or isolated flow; award once.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.joint-accord",
+      "locationId": "sporewild.thread-court",
+      "xp": 80,
+      "objective": "Negotiate a durable Concord-Compact agreement, independent of mechanical repair.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.living-record",
+      "locationId": "sporewild.seed-vault",
+      "xp": 80,
+      "objective": "Copy and interpret the seal's living pattern.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.drain-shortcut",
+      "locationId": "sporewild.drain-mouth",
+      "xp": 80,
+      "objective": "Clear and establish safe return via Waterways pipe.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.cliff-map",
+      "locationId": "sporewild.lichen-cliffs",
+      "xp": 30,
+      "objective": "Map alternative routes and marked ledges.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.colony-protection",
+      "locationId": "sporewild.colossus-nest",
+      "xp": 30,
+      "objective": "Recover ecological evidence without unnecessary damage; separate from fight XP.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.protected-corridor",
+      "locationId": "sporewild.deep-mycelium",
+      "xp": 30,
+      "objective": "Document future Memory Vault corridor and treaty requirements.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "sporewild.accomplishment.gravity-warning",
+      "locationId": "sporewild.gravity-ridge",
+      "xp": 30,
+      "objective": "Identify unstable ascent and return route.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.market-charter",
+      "locationId": "under-veyr.market",
+      "xp": 80,
+      "objective": "Secure durable independent trade access.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.regional-charter",
+      "locationId": "under-veyr.council",
+      "xp": 80,
+      "objective": "Broker nonexclusive trade and transit terms among at least two factions.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.silent-liturgy",
+      "locationId": "under-veyr.embassy-court",
+      "xp": 30,
+      "objective": "Copy and identify the Silent Bells instructions.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.historical-contradiction",
+      "locationId": "under-veyr.archive",
+      "xp": 80,
+      "objective": "Cross-reference incompatible Sundering records with physical evidence.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.ninth-station-manifest",
+      "locationId": "under-veyr.guild-yard",
+      "xp": 30,
+      "objective": "Interpret trade documents identifying the hidden station.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.smuggler-shortcut",
+      "locationId": "under-veyr.smuggler-gate",
+      "xp": 80,
+      "objective": "Open the trade-cipher passage to Rootworks.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.keeper-evidence",
+      "locationId": "under-veyr.keeper-cell",
+      "xp": 80,
+      "objective": "Preserve and deliver maintenance evidence; independent of combat.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.expedition-testimony",
+      "locationId": "under-veyr.refuge",
+      "xp": 30,
+      "objective": "Obtain and interpret written expedition testimony.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.watch-arbitration",
+      "locationId": "under-veyr.watch-house",
+      "xp": 80,
+      "objective": "Resolve an actual dispute through durable restitution or arbitration.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "under-veyr.accomplishment.ferry-charter",
+      "locationId": "under-veyr.sea-stairs",
+      "xp": 30,
+      "objective": "Secure preliminary ferry terms and record future destination, not actual crossing.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.survey-accord",
+      "locationId": "glass-wastes.survey-camp",
+      "xp": 80,
+      "objective": "Establish neutral survey services and contribute a useful route map.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.prism-foundry",
+      "locationId": "glass-wastes.prism-foundry",
+      "xp": 80,
+      "objective": "Latch the protected diagnostic door.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.constellation-fragment",
+      "locationId": "glass-wastes.observatory",
+      "xp": 80,
+      "objective": "Interpret nonstellar reference points against earlier diagram.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.sky-copy",
+      "locationId": "glass-wastes.memory-shard",
+      "xp": 30,
+      "objective": "Recover duplicate sky record distinct from interpretation.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.containment-research",
+      "locationId": "glass-wastes.sealed-lab",
+      "xp": 80,
+      "objective": "Recover and interpret a maintenance experiment report.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.emergency-ascent",
+      "locationId": "glass-wastes.ascent",
+      "xp": 80,
+      "objective": "Open and test surface return route.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.fault-bypass",
+      "locationId": "glass-wastes.fault",
+      "xp": 30,
+      "objective": "Map secure alternative to hazardous gap.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.relay-survey",
+      "locationId": "glass-wastes.relay",
+      "xp": 30,
+      "objective": "Identify power dependencies and safe approach.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.engineworks-chart",
+      "locationId": "glass-wastes.conduit",
+      "xp": 30,
+      "objective": "Record conduit entrance and danger without traversing unfinished region.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "glass-wastes.accomplishment.optical-spares",
+      "locationId": "glass-wastes.white-works",
+      "xp": 30,
+      "objective": "Recover functional spares and deliver to survey camp.",
+      "once": true,
+      "provisional": true
+    }
+  ],
+  "caches": [
+    {
+      "id": "sporewild.reward.healing-contract",
+      "locationId": "sporewild.sporehaven",
+      "expectedPartyLevel": 6,
+      "currencyGp": 90,
+      "items": [
+        {
+          "compendiumId": "equipment:AJ1dC7EtTIfBey0M",
+          "name": "Antidote (Moderate)",
+          "level": 6,
+          "count": 3,
+          "unitValueGp": 35,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:G7haQ5gDt30ftJLC",
+          "name": "Healing Potion (Moderate)",
+          "level": 6,
+          "count": 2,
+          "unitValueGp": 50,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 295,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.lost-pack",
+      "locationId": "sporewild.moss-terrace",
+      "expectedPartyLevel": 6,
+      "currencyGp": 100,
+      "items": [
+        {
+          "compendiumId": "equipment:ecqz1iUGtyQEkZwy",
+          "name": "Boots of Bounding",
+          "level": 7,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 440,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.naturalist-cache",
+      "locationId": "sporewild.breeding-pools",
+      "expectedPartyLevel": 6,
+      "currencyGp": 80,
+      "items": [
+        {
+          "compendiumId": "equipment:biRbqKo2C97XLfQ0",
+          "name": "Antiplague (Moderate)",
+          "level": 6,
+          "count": 3,
+          "unitValueGp": 35,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 185,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.cultivation-gift",
+      "locationId": "sporewild.labyrinth",
+      "expectedPartyLevel": 7,
+      "currencyGp": 100,
+      "items": [
+        {
+          "compendiumId": "equipment:jwa10xel66Wc7U3p",
+          "name": "Staff of Nature's Cunning",
+          "level": 7,
+          "count": 1,
+          "unitValueGp": 250,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 350,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.repair-payment",
+      "locationId": "sporewild.runoff-station",
+      "expectedPartyLevel": 7,
+      "currencyGp": 200,
+      "items": [
+        {
+          "compendiumId": "equipment:eSjQgsl3pYkirOwk",
+          "name": "Resilient",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 540,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.seed-vault-cache",
+      "locationId": "sporewild.seed-vault",
+      "expectedPartyLevel": 8,
+      "currencyGp": 140,
+      "items": [
+        {
+          "compendiumId": "equipment:XSwEE8wjHr6UXzpw",
+          "name": "Staff of Healing (Greater)",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 470,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 610,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.trapped-cargo",
+      "locationId": "sporewild.web-grotto",
+      "expectedPartyLevel": 7,
+      "currencyGp": 120,
+      "items": [
+        {
+          "compendiumId": "equipment:JBMBaN9dZLytfFLQ",
+          "name": "Spacious Pouch (Type II)",
+          "level": 7,
+          "count": 1,
+          "unitValueGp": 300,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 420,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.old-research-cache",
+      "locationId": "sporewild.colossus-nest",
+      "expectedPartyLevel": 8,
+      "currencyGp": 180,
+      "items": [
+        {
+          "compendiumId": "equipment:pOoEiuEuITm4I2Il",
+          "name": "Weapon Potency (+2)",
+          "level": 10,
+          "count": 1,
+          "unitValueGp": 935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1115,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "sporewild.reward.concord-gift",
+      "locationId": "sporewild.deep-mycelium",
+      "expectedPartyLevel": 8,
+      "currencyGp": 120,
+      "items": [
+        {
+          "compendiumId": "equipment:c21stU5rhN4F2fZl",
+          "name": "Elixir of Life (Moderate)",
+          "level": 9,
+          "count": 2,
+          "unitValueGp": 150,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:eSjQgsl3pYkirOwk",
+          "name": "Resilient",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 760,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.trade-rebate",
+      "locationId": "under-veyr.market",
+      "expectedPartyLevel": 7,
+      "currencyGp": 250,
+      "items": [
+        {
+          "compendiumId": "equipment:nDZX25OwoN0Imrq6",
+          "name": "Sturdy Shield (Lesser)",
+          "level": 7,
+          "count": 1,
+          "unitValueGp": 360,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 610,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.treaty-payment",
+      "locationId": "under-veyr.council",
+      "expectedPartyLevel": 8,
+      "currencyGp": 400,
+      "items": [
+        {
+          "compendiumId": "equipment:eSjQgsl3pYkirOwk",
+          "name": "Resilient",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 340,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 740,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.abandoned-strongbox",
+      "locationId": "under-veyr.old-quarter",
+      "expectedPartyLevel": 8,
+      "currencyGp": 230,
+      "items": [
+        {
+          "compendiumId": "equipment:8No84rsBOCVCkXJK",
+          "name": "Staff of Illumination",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 425,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 655,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.recovered-stolen-goods",
+      "locationId": "under-veyr.under-market",
+      "expectedPartyLevel": 9,
+      "currencyGp": 350,
+      "items": [
+        {
+          "compendiumId": "equipment:pOoEiuEuITm4I2Il",
+          "name": "Weapon Potency (+2)",
+          "level": 10,
+          "count": 1,
+          "unitValueGp": 935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1285,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.tribunal-cache",
+      "locationId": "under-veyr.sealed-court",
+      "expectedPartyLevel": 9,
+      "currencyGp": 300,
+      "items": [
+        {
+          "compendiumId": "equipment:pOoEiuEuITm4I2Il",
+          "name": "Weapon Potency (+2)",
+          "level": 10,
+          "count": 1,
+          "unitValueGp": 935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1235,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.records-contract",
+      "locationId": "under-veyr.keeper-cell",
+      "expectedPartyLevel": 9,
+      "currencyGp": 280,
+      "items": [
+        {
+          "compendiumId": "equipment:XE8AxkahYPVzeLCW",
+          "name": "Staff of Protection (Greater)",
+          "level": 10,
+          "count": 1,
+          "unitValueGp": 900,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1180,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.astronomer-cache",
+      "locationId": "under-veyr.observatory",
+      "expectedPartyLevel": 9,
+      "currencyGp": 300,
+      "items": [
+        {
+          "compendiumId": "equipment:4Hb8tvvWFtykbZhG",
+          "name": "Armor Potency (+2)",
+          "level": 11,
+          "count": 1,
+          "unitValueGp": 1060,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1360,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "under-veyr.reward.freight-contract",
+      "locationId": "under-veyr.guild-yard",
+      "expectedPartyLevel": 10,
+      "currencyGp": 350,
+      "items": [
+        {
+          "compendiumId": "equipment:pOoEiuEuITm4I2Il",
+          "name": "Weapon Potency (+2)",
+          "level": 10,
+          "count": 1,
+          "unitValueGp": 935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1285,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.survey-payment",
+      "locationId": "glass-wastes.survey-camp",
+      "expectedPartyLevel": 8,
+      "currencyGp": 180,
+      "items": [
+        {
+          "compendiumId": "equipment:YxZO0GO7MUR9eWQw",
+          "name": "Dust Goggles",
+          "level": 8,
+          "count": 1,
+          "unitValueGp": 250,
+          "rarity": "uncommon"
+        },
+        {
+          "compendiumId": "equipment:G7haQ5gDt30ftJLC",
+          "name": "Healing Potion (Moderate)",
+          "level": 6,
+          "count": 2,
+          "unitValueGp": 50,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 530,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.mirror-cache",
+      "locationId": "glass-wastes.mirror-avenue",
+      "expectedPartyLevel": 9,
+      "currencyGp": 300,
+      "items": [
+        {
+          "compendiumId": "equipment:KFWi1lxXJi46VDmz",
+          "name": "Mirror Goggles (Moderate)",
+          "level": 11,
+          "count": 1,
+          "unitValueGp": 1200,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1500,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.foundry-spares",
+      "locationId": "glass-wastes.prism-foundry",
+      "expectedPartyLevel": 9,
+      "currencyGp": 300,
+      "items": [
+        {
+          "compendiumId": "equipment:pOoEiuEuITm4I2Il",
+          "name": "Weapon Potency (+2)",
+          "level": 10,
+          "count": 1,
+          "unitValueGp": 935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1235,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.mineral-cache",
+      "locationId": "glass-wastes.crystal-garden",
+      "expectedPartyLevel": 10,
+      "currencyGp": 350,
+      "items": [
+        {
+          "compendiumId": "equipment:4Hb8tvvWFtykbZhG",
+          "name": "Armor Potency (+2)",
+          "level": 11,
+          "count": 1,
+          "unitValueGp": 1060,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1410,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.storm-vault-hoard",
+      "locationId": "glass-wastes.storm-vault",
+      "expectedPartyLevel": 10,
+      "currencyGp": 450,
+      "items": [
+        {
+          "compendiumId": "equipment:8Ia2jOo23XoArpJm",
+          "name": "Staff of the Tempest (Greater)",
+          "level": 10,
+          "count": 1,
+          "unitValueGp": 900,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:TSrbwHW8zm0mhkwb",
+          "name": "Healing Potion (Greater)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 400,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1750,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.lab-reserves",
+      "locationId": "glass-wastes.sealed-lab",
+      "expectedPartyLevel": 10,
+      "currencyGp": 500,
+      "items": [
+        {
+          "compendiumId": "equipment:4Hb8tvvWFtykbZhG",
+          "name": "Armor Potency (+2)",
+          "level": 11,
+          "count": 1,
+          "unitValueGp": 1060,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1560,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.relay-tools",
+      "locationId": "glass-wastes.relay",
+      "expectedPartyLevel": 11,
+      "currencyGp": 500,
+      "items": [
+        {
+          "compendiumId": "equipment:KCQRFvUgbyclvOGi",
+          "name": "Striking (Greater)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1065,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1565,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.ascent-payment",
+      "locationId": "glass-wastes.ascent",
+      "expectedPartyLevel": 11,
+      "currencyGp": 350,
+      "items": [
+        {
+          "compendiumId": "equipment:4Hb8tvvWFtykbZhG",
+          "name": "Armor Potency (+2)",
+          "level": 11,
+          "count": 1,
+          "unitValueGp": 1060,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1410,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.polishing-cache",
+      "locationId": "glass-wastes.white-works",
+      "expectedPartyLevel": 11,
+      "currencyGp": 600,
+      "items": [
+        {
+          "compendiumId": "equipment:KCQRFvUgbyclvOGi",
+          "name": "Striking (Greater)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1065,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:TSrbwHW8zm0mhkwb",
+          "name": "Healing Potion (Greater)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 400,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 2065,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "glass-wastes.reward.conduit-cache",
+      "locationId": "glass-wastes.conduit",
+      "expectedPartyLevel": 12,
+      "currencyGp": 650,
+      "items": [
+        {
+          "compendiumId": "equipment:0mCj6HZcwFzVxVyM",
+          "name": "Staff of Arcane Might",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1900,
+          "rarity": "rare"
+        },
+        {
+          "compendiumId": "equipment:KCQRFvUgbyclvOGi",
+          "name": "Striking (Greater)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1065,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 3615,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    }
+  ],
+  "totals": [
+    {
+      "region": "sporewild",
+      "accomplishments": 10,
+      "accomplishmentXp": 600,
+      "caches": 9,
+      "treasureGp": 4715
+    },
+    {
+      "region": "under-veyr",
+      "accomplishments": 10,
+      "accomplishmentXp": 600,
+      "caches": 8,
+      "treasureGp": 8350
+    },
+    {
+      "region": "glass-wastes",
+      "accomplishments": 10,
+      "accomplishmentXp": 550,
+      "caches": 10,
+      "treasureGp": 16640
+    }
+  ],
+  "notes": [
+    "Pinned equipment identities and list prices; higher-level rewards deliberately optional and fixed, never scaled or generated on revisits.",
+    "No automatic rune progression. Access to +2 potency and greater striking depends on actual cache or trade access.",
+    "Separate accomplishment XP only for distinct achieved objectives, not the same encounter resolution twice. Three puzzle reward IDs match their receipt IDs.",
+    "Total listed treasure includes optional alternatives, not guaranteed wealth. Actual progression, treasure distribution and eligibility require route validation."
+  ]
+}
