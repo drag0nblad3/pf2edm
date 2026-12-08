@@ -5,8 +5,11 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {packs,revision,convert} from './build-pf2e-bestiary.mjs';
+import {ordinaryShieldReview,stowedOnlyReview,thrownInventoryReview} from './primitive-unmapped-inventory-review.mjs';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources.ts';
 
+const declaredReload=JSON.parse(readFileSync(new URL('../src/data/compendium/runtime-monster-reload.json',import.meta.url),'utf8'));
+const declaredPairs=JSON.parse(readFileSync(new URL('../src/data/compendium/runtime-monster-physical-modes.json',import.meta.url),'utf8'));
 const digest=row=>createHash('sha256').update(JSON.stringify(row)).digest('hex');
 const doc=row=>({_id:row.sourceId,name:row.name,type:row.type,system:row.system,items:row.items?.map(doc)});
 const qty=v=>Number.isSafeInteger(v)&&v>0&&v<=100;
@@ -96,11 +99,148 @@ export function collectReloadStock(rows){
  }
  return results.sort((a,b)=>a.level-b.level||a.strikeId.localeCompare(b.strikeId));
 }
+/** Explicit source aliases are evidence only; exact reviewed IDs own runtime.
+ * Retain the identity even when an independently owned Strike rule blocks it. */
+export function physicalStrikeCandidates(root,item){
+ const strikes=(root.items??[]).filter(i=>i.type==='melee');
+ const exact=strikes.filter(i=>i.name===item.name);
+ const alias=/^(.+) \(Functions as an? ([A-Za-z][A-Za-z -]*)\)$/.exec(item.name);
+ if(!alias||item.type!=='weapon')return exact;
+ const v=item.system??{},base=alias[2].toLowerCase().replaceAll(' ','-');
+ if(v.baseItem!==base||v.range!==null||v.rules?.length!==0||v.runes?.property?.length||v.runes?.potency!==0||v.runes?.striking!==0||v.material?.type!=null)return exact;
+ const compatible=strikes.filter(i=>{
+  if(i.name!==alias[1])return false;
+  const s=i.system??{},packets=Object.values(s.damageRolls??{}),p=packets[0];
+  return s.range===null&&s.description?.value===''&&!s.attackEffects?.value?.length&&!s.attackEffects?.custom&&
+   packets.length===1&&!p.category&&p.damageType===v.damage?.damageType&&
+   new RegExp('^'+v.damage?.dice+v.damage?.die+'(?:[+-][0-9]+)?$').test(String(p.damage))&&
+   (s.traits?.value??[]).every(t=>(v.traits?.value??[]).includes(t));
+ });
+ return [...exact,...compatible];
+}
+/** A literal source rule pair already represented by the native Two-Hand
+ * trait: explicit grip toggle, then one die-size override for this Strike.
+ * Other predicates, selectors or additional effects retain their own gate. */
+export function representedOptionalGrip(strike){
+ const s=strike.system??{},rules=s.rules??[];
+ const matches=(s.traits?.value??[]).map(t=>/^two-hand-d(4|6|8|10|12)$/.exec(t)).filter(Boolean);
+ if(matches.length!==1||rules.length!==2||s.range!==null)return false;
+ const faces=Number(matches[0][1]),[toggle,damage]=rules;
+ const keys=(r,allowed)=>Object.keys(r).every(k=>allowed.includes(k));
+ if(toggle.key!=='RollOption'||toggle.domain!=='damage'||toggle.option!=='two-handed'||toggle.toggleable!==true||!keys(toggle,['key','domain','option','toggleable','label']))return false;
+ if(!same(damage.predicate,['two-handed']))return false;
+ if(damage.key==='DamageAlteration')return damage.mode==='upgrade'&&damage.property==='dice-faces'&&damage.value===faces&&same(damage.selectors,['{item|_id}-damage'])&&keys(damage,['key','mode','property','value','selectors','predicate','label']);
+ return damage.key==='DamageDice'&&damage.selector==='{item|_id}-damage'&&same(damage.override,{dieSize:'d'+faces})&&keys(damage,['key','selector','override','predicate','label']);
+}
+/** A melee and a thrown Strike can be two modes of one carried item, not
+ * two weapons. Retain both exact occurrences and their import status, while
+ * leaving shared grip, expenditure and dropped-item ownership to runtime. */
+export function sharedPhysicalWeaponModes(root,item,matches,projected,{allowStack=false}={}){
+ const v=item.system??{},traits=v.traits?.value??[];
+ const throws=traits.filter(t=>/^thrown-[1-9][0-9]*$/.test(t));
+ if(item.type!=='weapon'||!owned(root,item)||(!allowStack?v.quantity!==1:!qty(v.quantity))||v.range!==null||
+  v.usage?.value!=='held-in-one-hand'||throws.length!==1||matches.length!==2||
+  new Set(matches.map(s=>s.sourceId)).size!==2)return;
+ if(v.quantity>1&&(v.containerId!==null||!((v.equipped?.carryType==='worn'&&v.equipped.handsHeld===0)||(v.equipped?.carryType==='held'&&v.equipped.handsHeld===1))||v.rules?.length!==0||v.runes?.potency!==0||v.runes?.striking!==0||v.runes?.property?.length||v.material?.type!=null))return;
+ const thrownTrait=throws[0],range=Number(thrownTrait.split('-')[1]);
+ const isThrown=s=>(s.system?.traits?.value??[]).includes(thrownTrait);
+ const ranged=matches.filter(isThrown),melee=matches.filter(s=>!isThrown(s));
+ if(ranged.length!==1||melee.length!==1)return;
+ const [m]=melee,[t]=ranged;
+ const ordinary=s=>{
+  const x=s.system??{},p=Object.values(x.damageRolls??{});
+  return owned(root,s)&&s.name===item.name&&s.type==='melee'&&x.range===null&&
+   Number.isFinite(x.bonus?.value)&&x.description?.value===''&&!x.rules?.length&&
+   !x.attackEffects?.value?.length&&!x.attackEffects?.custom&&p.length===1&&!p[0].category&&
+   p[0].damageType===v.damage?.damageType&&
+   new RegExp('^'+v.damage?.dice+v.damage?.die+'(?:[+-][0-9]+)?$').test(String(p[0].damage))&&
+   (x.traits?.value??[]).every(k=>traits.includes(k));
+ };
+ if(!ordinary(m)||!ordinary(t)||!same(
+  (m.system.traits?.value??[]).filter(k=>k!=='finesse'||(t.system.traits?.value??[]).includes(k)).sort(),
+  (t.system.traits?.value??[]).filter(k=>k!==thrownTrait).sort()))return;
+ const mode=(s,kind)=>({kind,strikeId:s.sourceId,sourceSha256:digest(s),
+  imported:projected.some(p=>p.id===s.sourceId&&p.isRanged===(kind==='thrown')&&
+   (kind!=='thrown'||p.rangeIncrementFt===range))});
+ return {itemId:item.sourceId,rangeIncrementFt:range,modes:[mode(m,'melee'),mode(t,'thrown')]};
+}
+/** Review-only inventory evidence; matching a name is not runtime admission. */
+export function reviewReloadInventory(root,candidate,strikeCounts){
+ if(candidate.stage!=='stock-binding-candidate'||candidate.parentId!==root.id||candidate.rootSha256!==digest(root))throw Error('Stale reload inventory candidate');
+ const items=root.items??[],physical=items.filter(i=>i.type==='weapon'||i.type==='shield'||i.system?.equipped?.carryType==='held');
+ const blockers=[],mapping=[],projected=convert(doc(root),root.pack)?.strikes??[];
+ const recovered=convert(doc(root),root.pack,{reviewTraitOnlyThrown:true})?.strikes??[];
+ const declared=declaredReload.revision===revision&&declaredPairs.revision===revision?declaredReload.records.find(r=>r.parentId===root.id):undefined;
+ const add=(reason,itemId)=>blockers.push({reason,itemId});
+ for(const item of physical){
+  const v=item.system??{},hands=v.usage?.value==='held-in-one-hand'?1:v.usage?.value==='held-in-two-hands'?2:undefined;
+  const initialHands=v.equipped?.handsHeld,carryType=v.equipped?.carryType;
+  if(item.type==='shield'){
+   const review=ordinaryShieldReview(root,item,physical,declared);
+   mapping.push({itemId:item.sourceId,name:item.name,type:item.type,quantity:v.quantity,carryType,initialHands,hands:1,sourceSha256:digest(item),strikeCandidates:[],...review});
+   if(!review.approvedShield)add('shield-owner-required',item.sourceId);
+   continue;
+  }
+  const matches=physicalStrikeCandidates(root,item);
+  const stowedOnly=stowedOnlyReview(root,item,matches,hands,declared);
+  if(stowedOnly){
+   mapping.push({itemId:item.sourceId,name:item.name,type:item.type,quantity:v.quantity,carryType,initialHands,hands,sourceSha256:digest(item),strikeCandidates:[],stowedOnly});
+   continue;
+  }
+  const sharedModes=sharedPhysicalWeaponModes(root,item,matches,projected);
+  const pair=sharedModes&&declaredPairs.records.find(p=>p.parentId===root.id&&p.itemId===item.sourceId&&p.quantity===v.quantity&&p.melee.id===sharedModes.modes[0].strikeId&&p.thrown.id===sharedModes.modes[1].strikeId&&same(p.melee,recovered.find(s=>s.id===p.melee.id))&&same(p.thrown,recovered.find(s=>s.id===p.thrown.id)));
+  const approvedPair=pair&&declared?.physicalItems.some(i=>i.itemId===pair.itemId&&i.strikeId===pair.melee.id&&i.hands===1&&i.initialHands===initialHands);
+  mapping.push({...(sharedModes?{sharedModes}:{}),...(approvedPair?{canonicalStrikeId:pair.melee.id,approvedModeSupplement:true}:{}),itemId:item.sourceId,name:item.name,type:item.type,quantity:v.quantity,carryType,initialHands,hands,sourceSha256:digest(item),strikeCandidates:matches.map(i=>({strikeId:i.sourceId,sourceSha256:digest(i),traits:i.system?.traits?.value??[],catalogOccurrences:strikeCounts.get(i.sourceId)??0}))});
+  if(!owned(root,item))add('invalid-physical-owner',item.sourceId);
+  if(item.type!=='weapon')add(item.type==='shield'?'shield-owner-required':'nonweapon-held-item',item.sourceId);
+  if(v.quantity!==1)add('physical-stack-selection',item.sourceId);
+  if(v.containerId!==null)add('container-access',item.sourceId);
+  if(!hands||!((carryType==='worn'&&initialHands===0)||(carryType==='held'&&initialHands===hands)))add('unsupported-physical-grip',item.sourceId);
+  if(sharedModes){
+   if(!approvedPair)add('shared-physical-weapon-mode-owner',item.sourceId);
+   if(!approvedPair&&sharedModes.modes.some(m=>!m.imported))add('missing-runtime-strike-mode',item.sourceId);
+  }else if(matches.length!==1)add(matches.length?'multiple-physical-strikes':'missing-physical-strike',item.sourceId);
+  else {
+   const strike=matches[0];
+   if(!owned(root,strike))add('invalid-strike-owner',item.sourceId);
+   if(strike.name!==item.name&&strike.system?.rules?.length&&!representedOptionalGrip(strike))add('explicit-alias-strike-rule-owner',item.sourceId);
+   const count=strikeCounts.get(strike.sourceId);
+   const scoped=declared?.weaponId===strike.sourceId&&declaredReload.records.filter(r=>r.weaponId===strike.sourceId).length===count;
+   if(count!==1&&!scoped)add('global-strike-id-collision',item.sourceId);
+   if(physical.filter(i=>i.type==='weapon'&&physicalStrikeCandidates(root,i).some(s=>s.sourceId===strike.sourceId)).length!==1)add('multiple-physical-items-for-strike',item.sourceId);
+  }
+ }
+ const used=physical.reduce((n,i)=>n+(i.system?.equipped?.carryType==='held'&&Number.isInteger(i.system.equipped.handsHeld)?i.system.equipped.handsHeld:0),0);
+ if(used>2)add('overfull-initial-grip',root.sourceId);
+ if(!physical.some(i=>i.id===candidate.weaponId))add('missing-reload-physical-item',root.sourceId);
+ const physicalItems=blockers.length?undefined:mapping.map(i=>({itemId:i.itemId,strikeId:i.approvedShield||i.stowedOnly?null:i.canonicalStrikeId??i.strikeCandidates[0].strikeId,hands:i.hands,initialHands:i.initialHands}));
+ return {parentId:root.id,name:root.name,level:candidate.level,strikeId:candidate.strikeId,rootSha256:candidate.rootSha256,initialReadiness:candidate.initialReadiness,usedHands:used,mapping,blockers,physicalItems,productionActivated:false,remainingOwners:['independent-source-review','existing-runtime-owner-conflict-review','native-acquisition-and-execution-fixture']};
+}
+/** Keep recovery distinct from the runtime snapshot. Re-project the exact
+ * source occurrence with the range opt-in and retain attack/packet evidence. */
+export function recoverTraitOnlyThrownStrikes(root){
+ const normal=convert(doc(root),root.pack),reviewed=convert(doc(root),root.pack,{reviewTraitOnlyThrown:true});
+ if(!normal||!reviewed)return [];
+ const previous=new Set(normal.strikes.map(s=>s.id));
+ return reviewed.strikes.filter(s=>!previous.has(s.id)).map(strike=>{
+  const source=root.items.filter(i=>i.type==='melee'&&i.sourceId===strike.id);
+  if(source.length!==1||!owned(root,source[0]))throw Error('Ambiguous recovered Strike occurrence');
+  return {parentId:root.id,strikeId:source[0].id,sourceSha256:digest(source[0]),rootSha256:digest(root),level:normal.level,strike,productionActivated:false,remainingOwners:['shared-physical-expenditure','runtime-source-admission']};
+ });
+}
 export function auditReloadStock(output){
  const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
  const manifest=JSON.parse(readFileSync(join(archive,'manifest.json'),'utf8'));
  if(manifest.revision!==revision)throw Error('Pinned archive revision mismatch');
- const rows=packs.flatMap(pack=>collectReloadStock(readSourcePacks(archive,manifest,[pack])));
+ const roots=packs.flatMap(pack=>readSourcePacks(archive,manifest,[pack]));
+ const rows=collectReloadStock(roots);
+ const recoveredThrown=roots.filter(r=>r.type==='npc'&&Number.isInteger(r.system?.details?.level?.value)&&r.system.details.level.value<=6).flatMap(recoverTraitOnlyThrownStrikes);
+ if(new Set(recoveredThrown.map(r=>r.strikeId)).size!==recoveredThrown.length)throw Error('Duplicate recovered thrown occurrence');
+ const strikeCounts=new Map();
+ for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
+ const rootIndex=new Map(roots.map(root=>[root.id,root]));
+ const catalog=JSON.parse(readFileSync(new URL('../src/data/compendium/runtime-monster-reload.json',import.meta.url),'utf8'));
+ if(catalog.revision!==manifest.revision)throw Error('Reload declaration revision mismatch');
  if(!rows.length||new Set(rows.map(r=>r.strikeId)).size!==rows.length)throw Error('Invalid reload stock census');
  const buckets={};
  for(const row of rows)buckets[row.reason]=(buckets[row.reason]??0)+1;
@@ -109,7 +249,26 @@ export function auditReloadStock(output){
  for(const row of rows)for(const field of row.mismatches??[])mismatchCounts[field]=(mismatchCounts[field]??0)+1;
  const readinessCounts={};for(const row of candidates)readinessCounts[row.initialReadiness]=(readinessCounts[row.initialReadiness]??0)+1;
  const summary={revision,scope:'Selected runtime bestiary packs, level <=6, positive reload traits; source/ledger candidate only',total:rows.length,candidates:candidates.length,buckets,mismatchCounts,readinessCounts};
- writeFileSync(output,JSON.stringify({...summary,rows},null,2)+'\n',{flag:'wx'});
+ const inventoryReviews=candidates.map(candidate=>{
+  const review=reviewReloadInventory(rootIndex.get(candidate.parentId),candidate,strikeCounts);
+  const declarations=catalog.records.filter(r=>r.parentId===candidate.parentId&&candidate.strikeId===candidate.parentId+'/item:'+r.weaponId);
+  const sorted=items=>[...items].sort((a,b)=>a.itemId.localeCompare(b.itemId));
+  return {...review,declarationCount:declarations.length,declarationInventoryMatches:declarations.length===1&&!!review.physicalItems&&same(sorted(review.physicalItems),sorted(declarations[0].physicalItems))};
+ });
+ const inventorySummary={undeclared:0,undeclaredUnblocked:0,undeclaredBlocked:0,declared:0,declaredInventoryMatches:0,blockers:{}};
+ for(const review of inventoryReviews){
+  if(review.declarationCount){inventorySummary.declared++;if(review.declarationInventoryMatches)inventorySummary.declaredInventoryMatches++;}
+  else {inventorySummary.undeclared++;if(review.blockers.length)inventorySummary.undeclaredBlocked++;else inventorySummary.undeclaredUnblocked++;}
+  for(const {reason} of review.blockers)inventorySummary.blockers[reason]=(inventorySummary.blockers[reason]??0)+1;
+ }
+ summary.inventoryReview=inventorySummary;
+ const ownershipCounts={};
+ for(const row of recoveredThrown){
+  row.ownershipReview=thrownInventoryReview(rootIndex.get(row.parentId),row,declaredPairs.records,sharedPhysicalWeaponModes);
+  const reason=row.ownershipReview.reason;ownershipCounts[reason]=(ownershipCounts[reason]??0)+1;
+ }
+ summary.traitOnlyThrownRecovery={count:recoveredThrown.length,ownershipCounts,scope:'Pinned level <=6 review projection; reviewed runtime supplements remain separate from the compact catalog'};
+ writeFileSync(output,JSON.stringify({...summary,rows,inventoryReviews,recoveredThrown},null,2)+'\n',{flag:'wx'});
  console.log('RELOAD_STOCK_WIRING '+JSON.stringify({...summary,examples:candidates.slice(0,10).map(r=>({strikeId:r.strikeId,ammoId:r.ammoId,quantity:r.quantity}))}));
  return {summary,rows};
 }

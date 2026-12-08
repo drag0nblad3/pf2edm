@@ -1,9 +1,10 @@
 import type {Combatant,WeaponAttack,GridTile} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest} from '../core/contracts';
+import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import {weaponReadyEffect} from './weaponReadiness';
 import {dockhandRootId} from './dockhandSwig';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abilityResources';
-import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
+import {abilityResourceIssue,type AbilityClock} from './abilityResources';
+import {physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding,publishedPhysicalThrowWeapon,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,type PhysicalThrowBinding} from './physicalWeaponModes';
+import {npcCombatStock,npcStockKey,npcStockPolicy} from './npcCombatInventory';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover} from '../combat/visibility';
@@ -14,7 +15,7 @@ export const ORC_JAVELIN_ID='TS7iVUZNmP0Szdfh';
 export const SCAVENGER_DAGGER_ID='txTtbFycogYKRvZ5';
 export const SCAVENGER_MELEE_DAGGER_ID='nlOxeIF3Gk4VfXOn';
 export const SCAVENGER_ROOT='pathfinder-npc-core:8IVbWVMYUhBE4Yyc';
-export const isReviewedThrownWeaponId=(id:string)=>id===DOCKHAND_BOTTLE_ID||id===ORC_JAVELIN_ID||id===SCAVENGER_DAGGER_ID;
+export const isReviewedThrownWeaponId=(id:string)=>id===DOCKHAND_BOTTLE_ID||id===ORC_JAVELIN_ID||id===SCAVENGER_DAGGER_ID||isPublishedPhysicalThrowId(id);
 export function makeScavengerDagger():WeaponAttack{
  return {id:SCAVENGER_DAGGER_ID,name:'Dagger',group:'other',attackBonus:6,damageDice:1,damageDie:4,damageBonus:2,damageType:'piercing',isRanged:true,rangeIncrementFt:10,reachFt:5,reload:0,loaded:true,handsRequired:1,attackHands:1,traits:['agile','finesse','thrown 10','versatile s'],propertyRunes:[],damageComponents:[{formula:'1d4+2',type:'piercing'}],attackEffects:[]};
 }
@@ -30,10 +31,10 @@ export function reviewedScavengerDagger(actor:Combatant):WeaponAttack|undefined{
 /** Melee and thrown profiles represent the same held dagger. Never leave the
  * melee profile usable after throwing the last held weapon. */
 export function carriedMeleeReady(actor:Combatant,w:WeaponAttack):boolean{
+ if(isPublishedPhysicalMeleeId(w.id)){const pair=publishedPhysicalThrowBinding(actor,w.id);return !!pair&&physicalModeReady(actor,pair,w);}
  if(w.id!==SCAVENGER_MELEE_DAGGER_ID)return true;
  const ranged=reviewedScavengerDagger(actor);
- const used=actor.abilityResources?.entries.find(e=>e.key===npcStockKey('dagger'))?.uses.length??0;
- return ranged?.loaded===true&&used<2;
+ return !!ranged&&physicalModeReady(actor,legacyCarriedThrowBinding(ranged),w);
 }
 export function makeOrcJavelin():WeaponAttack{
  return {id:ORC_JAVELIN_ID,name:'Javelin',group:'other',attackBonus:4,damageDice:1,damageDie:6,damageBonus:3,damageType:'piercing',isRanged:true,rangeIncrementFt:30,reachFt:5,reload:0,loaded:true,handsRequired:1,attackHands:1,traits:['thrown 30'],propertyRunes:[],damageComponents:[{formula:'1d6+3',type:'piercing'}],attackEffects:[]};
@@ -47,19 +48,31 @@ export function reviewedOrcJavelin(actor:Combatant):WeaponAttack|undefined{
  if(w.name!=='Javelin'||!w.isRanged||w.rangeIncrementFt!==30||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==6||w.damageBonus!==3+delta||![-2,0,2].includes(delta)||w.damageType!=='piercing'||w.traits.length!==1||w.traits[0]!=='thrown 30'||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d6+3'||w.damageComponents[0].type!=='piercing')return;
  return w;
 }
-export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor)??reviewedScavengerDagger(actor);}
+export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor)??reviewedScavengerDagger(actor)??publishedPhysicalThrowWeapon(actor);}
 function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'|'dagger'{return weapon.id===SCAVENGER_DAGGER_ID?'dagger':weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
+function legacyCarriedThrowBinding(weapon:WeaponAttack):PhysicalThrowBinding{
+ const id=thrownStockId(weapon),row=npcCombatStock[id];
+ return {parentId:row.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:row.itemId,
+  thrownId:row.weaponId,...(id==='dagger'?{meleeId:SCAVENGER_MELEE_DAGGER_ID}:{}),quantity:row.quantity,explicitGrip:false};
+}
 export function carriedThrowStockIssue(actor:Combatant,clock:AbilityClock,weaponId?:string):string|undefined{
  const weapon=reviewedCarriedThrow(actor);
  if(!weapon||(weaponId!==undefined&&weapon.id!==weaponId))return 'Exact carried thrown weapon source unavailable';
- const id=thrownStockId(weapon);
- return abilityResourceIssue(actor.abilityResources,actor.id,npcStockKey(id),npcStockPolicy(id),clock);
+ const binding=isPublishedPhysicalThrowId(weapon.id)?publishedPhysicalThrowBinding(actor,weapon.id):legacyCarriedThrowBinding(weapon);
+ return binding?physicalModeStockIssue(actor,binding,clock):'Unbound physical weapon';
 }
 export function spendCarriedThrow(actor:Combatant,clock:AbilityClock,weaponId:string):Combatant{
  const w=reviewedCarriedThrow(actor);
  if(w?.id!==weaponId||w.loaded!==true||carriedThrowStockIssue(actor,clock,weaponId))throw Error('No held thrown weapon or stock');
- const id=thrownStockId(w);
- return {...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,npcStockKey(id),npcStockPolicy(id),clock),weapons:actor.weapons.map(v=>v.id===weaponId?{...v,loaded:false}:v)};
+ const binding=isPublishedPhysicalThrowId(w.id)?publishedPhysicalThrowBinding(actor,w.id):legacyCarriedThrowBinding(w);
+ if(!binding)throw Error('Unbound physical weapon');
+ return spendPhysicalThrow(actor,binding,clock);
+}
+export function carriedThrowReceipt(weaponId:string,clock:AbilityClock):Pick<StateChange,'type'|'data'>|undefined{
+ if(!isReviewedThrownWeaponId(weaponId))return;
+ const {encounterId,round}=clock;
+ if(isPublishedPhysicalThrowId(weaponId))return {type:'strike.physical-throw',data:{weaponId,encounterId,round}};
+ return {type:weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',data:{encounterId,round}};
 }
 export const DOCKHAND_DRAW_BOTTLE='creature:dockhand-draw-bottle';
 const stockKey=()=>npcStockKey('bottle');
@@ -89,7 +102,7 @@ export function bottleStockIssue(actor:Combatant,clock:AbilityClock):string|unde
 }
 export function bottleDrawIssue(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tileMap:Map<string,GridTile>):string|undefined{
  const weapon=reviewedCarriedThrow(actor);
- if(!weapon||weapon.loaded!==false)return 'No stowed reviewed thrown weapon';
+ if(!weapon||isPublishedPhysicalThrowId(weapon.id)||weapon.loaded!==false)return 'No stowed reviewed thrown weapon';
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||actor.conditions.some(c=>['Grabbed','Confused','Fleeing','Controlled','Disarmed'].includes(c.name)))return 'Cannot safely draw Bottle';
  if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tileMap).blocked).length)return 'Draw reaction not migrated';
  return carriedThrowStockIssue(actor,clock);
@@ -102,5 +115,5 @@ export function dockhandBottleDrawRequest(id:string,actorId:string):ActionReques
 /** Consume once, before the attack roll or visibility flat check. */
 export function spendDockhandBottle(actor:Combatant,clock:AbilityClock):Combatant{
  if(reviewedDockhandBottle(actor)?.loaded!==true||bottleStockIssue(actor,clock))throw Error('No drawn Bottle to throw');
- return {...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,stockKey(),stock,clock),weapons:actor.weapons.map(w=>w.id===DOCKHAND_BOTTLE_ID?{...w,loaded:false}:w)};
+ return spendCarriedThrow(actor,clock,DOCKHAND_BOTTLE_ID);
 }

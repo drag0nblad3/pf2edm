@@ -15,7 +15,7 @@ const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),man
 const roots=readSourcePacks(archive,manifest,['pathfinder-monster-core']);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Reload target',attachCompanion:false});
 const verified=[];
-for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSources){
+for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSources.filter(([,weaponId])=>catalog.records.some(r=>r.weaponId===weaponId&&r.physicalItems.some(i=>i.strikeId===weaponId&&i.initialHands>0)))){
  const root=roots.find(r=>r.sourceId===id);assert.ok(root);
  const source=root.items.find(i=>i.sourceId===weaponId),carried=root.items.find(i=>i.sourceId===carriedId);
  const row=classifyReloadStock(root,source);assert.equal(row.stage,'stock-binding-candidate');

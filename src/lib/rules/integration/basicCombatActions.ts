@@ -16,6 +16,7 @@ import { WOLF_KNOCKDOWN } from './packAnimals';
 import { ASTRAL_POUNCE } from './astralPounce';
 import { ASTRAL_BLINK } from './astralBlink';
 import { HEFT_CRATE, projectBattlefieldTiles } from './battlefieldObjects';
+import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import { GUARD_RELOAD } from './guardWeapons';
 import { publishedReloadDefinitions } from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE } from './dockhandBottle';
@@ -51,16 +52,17 @@ export function standRequest(id:string,actorId:string):ActionRequest{
 export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number,path?:readonly string[],assured=false):ActionRequest{
   return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='crawl'?CRAWL:mode==='tumble'?TUMBLE:mode==='climb'?CLIMB:mode==='sneak'?SNEAK:mode==='leap'?LEAP:mode==='quick_jump'?QUICK_JUMP:STRIDE,targetIds:[],choices:{x,y,...(path?{path:[...path]}:{}),...(assured?{assured:true}:{})}};
 }
-function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry):GroundGeometry{
+function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
  const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
- return {...g,tileMap,...(g.strike?{strike:{...g.strike,tileMap}}:{})};
+ const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
+ return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
-  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry)):resolver, ownership).preview(request);
+  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);
 }
 export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionRequest, expectedRevision: number,geometry?:GroundGeometry): CombatantSnapshot {
   const store = new MemoryRuleSnapshotStore(snapshot);
-  const result = createLegacyAdapter(store, geometry?createResolver(geometryForSnapshot(snapshot,geometry)):resolver, ownership).dispatch(request, expectedRevision, random);
+  const result = createLegacyAdapter(store, geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).dispatch(request, expectedRevision, random);
   return result.route === 'resolver' && result.result.status === 'completed' ? store.read() : snapshot;
 }
 
@@ -104,12 +106,12 @@ export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:
 }
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry)),ownership).dispatch(request,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),ownership).dispatch(request,expectedRevision,random);
  return {route,snapshot:store.read()};
 }
 export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry)),ownership).resume(decision,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),ownership).resume(decision,expectedRevision,random);
  return {route,snapshot:store.read()};
 }
 
