@@ -3,7 +3,7 @@ import type {RuleElement,RuleContext} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {implicitClassFeatureEdges,passiveClassEdgeFeat} from '../../compendium/classFeatureIdentity';
 import {collectDefaultCombatSources,inspectCombatOwnedFeats} from './runtimeModifiers';
-import {translateDefaultActorValue,OFF_GUARD_PROTECTION_OPTIONS} from './ownedRuleAdmission';
+import {translateDefaultActorValue,OFF_GUARD_PROTECTION_OPTIONS,isNativeProtectionRoot} from './ownedRuleAdmission';
 const registry=new RuleRegistry();
 type ProgressionOwner={id:string;className?:string;level:number;feats?:readonly ImportedFeat[]};
 
@@ -14,7 +14,7 @@ export function inspectImplicitClassFeatures(owner:ProgressionOwner){
  return implicitClassFeatureEdges(owner).map(edge=>{
   const feat=passiveClassEdgeFeat(edge);
   const inspection=feat?inspectCombatOwnedFeats({...owner,feats:[feat]})[0]:undefined;
-  const admitted=inspection?.status==='admitted'&&inspection.ruleKeys?.length===1&&inspection.ruleKeys[0]==='ActiveEffectLike';
+  const admitted=inspection?.status==='admitted'&&isNativeProtectionRoot(edge.id);
   const admission=inspection&&inspection.status!=='admitted'?inspection:
    admitted?inspection!:{status:'implicit-unbound',sourceId:edge.id,blockers:[{key:'source',code:'implicit-class-feature-native-binding-required'}],ruleKeys:inspection?.ruleKeys};
   return {edge,feat:admitted?feat:undefined,admission};
