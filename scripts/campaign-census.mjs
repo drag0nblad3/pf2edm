@@ -39,7 +39,19 @@ export function createCampaignSourceReview(archiveSources) {
     return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
   };
 }
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, integrability}) {
+// Import-time source notes that duplicate a dedicated requirement domain.
+const NOTE_COVERAGE=[
+  [/^Special abilities are reference-only/,()=>true], // each ability is its own census occurrence
+  [/^Alternate movement modes/,d=>d.has('archive-movement')||d.has('movement')],
+  [/^Unsupported strike: /,d=>d.has('missing-strike')||d.has('strike')],
+  [/^Large creature footprint/,d=>d.has('geometry')],
+  [/^Review additional damage\/effects on /,d=>d.has('strike-rider')],
+  [/^Manual spellcasting: /,d=>d.has('spell')||d.has('archive-casting')||d.has('casting-resource')],
+  [/^Review (immunity|resistance|weakness): /,d=>d.has('defense')||d.has('archive-defense')],
+];
+export const noteCovered=(note,domains)=>typeof note==='string'&&NOTE_COVERAGE.some(([re,f])=>re.test(note)&&f(domains));
+
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyTurns, integrability}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -53,6 +65,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const roots = new Map(enemyAudit.roots.map(r=>[r.id,r]));
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
   const strikeCapability = enemyStrikes ? new Map(enemyStrikes.map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues])) : undefined;
+  const turnCapability = enemyTurns ? new Map(enemyTurns.map(r=>[key(r.session,r.nodeId,r.enemyId),r])) : undefined;
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   // Integrability marks from the whole-archive scan. Strong tiers block
   // automation: the mechanic needs a redesigned alternative or removal.
@@ -179,9 +192,20 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const root=placement&&roots.get(placement.rootId);
         if (!root) throw Error('Enemy audit missing placement '+key(sn,nodeId,enemy.id));
         const scoped=root.requirements.some(q=>q.status==='scoped-native-evidence');
-        const unresolved=root.requirements.filter(q=>q.status!=='scoped-native-evidence');
-        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,scoped?'partial':'manual',
-          ['whole-enemy-verification-required',...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)],
+        // Whole-enemy greenlight by execution (enemyGreenlight.ts): statblock,
+        // tactical AI and checkpoint are resolved by a passing run, or become
+        // named execution blockers. Import notes are resolved when a more
+        // specific requirement of the same root carries the same concern.
+        const turn=turnCapability?.get(key(sn,nodeId,enemy.id));
+        if (turnCapability && !turn) throw Error('Missing enemy turn greenlight '+key(sn,nodeId,enemy.id));
+        const executed=turn?['statblock','ai','persistence']:[];
+        const domains=new Set(root.requirements.map(q=>q.domain));
+        const strikeGreen=q=>q.domain==='strike'&&(()=>{const i=Number(q.occurrence.split(':')[1]);return arr(enemy.weapons)[i]?.id===q.detail?.id&&strikeCapability?.get(key(sn,nodeId,enemy.id,i))?.length===0;})();
+        const unresolved=root.requirements.filter(q=>q.status!=='scoped-native-evidence'&&!executed.includes(q.domain)&&!strikeGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains)));
+        const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
+        const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
+        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
+          enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
           {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
         for (const [i,a] of arr(enemy.abilities).entries()) {
           // Exact occurrence and save-source match, not merely a shared root or name.
