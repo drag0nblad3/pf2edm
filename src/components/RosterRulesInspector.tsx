@@ -5,7 +5,7 @@ import { formatMod } from '../lib/pf2eRules';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
 import { contextFromCharacter, matchesActionQuery } from '../lib/rulesFilter';
 import { slotRanks } from '../lib/spellcasting';
-import { recordedPreparation, recordedSlotUsage } from '../lib/characterSheetPresentation';
+import { recordedPreparation, recordedSlotUsage, sheetRankText } from '../lib/characterSheetPresentation';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { FeatBrowser, FilterChip } from './RulesBrowser';
@@ -123,6 +123,7 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                       Spell Attack {formatMod(sc.attackBonus)} · DC {sc.spellDC}
                     </span>
                   </div>
+                  <p className="text-xs text-[#B4BAC6]">Spellcasting proficiency: {sheetRankText(sc.proficiencyRank)} · Casting attribute: {sc.ability.toUpperCase()}</p>
                   {sc.castingType === 'prepared' && (() => {
                     const preparation = recordedPreparation(sc);
                     return (

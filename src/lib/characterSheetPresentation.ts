@@ -1,4 +1,4 @@
-import type { CharacterSheet, SpellcasterProfile } from '../types/pf2e';
+import type { CharacterSheet, SpellcasterProfile, ProficiencyRank } from '../types/pf2e';
 
 export const SHEET_ATTRIBUTES = [
   ['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'],
@@ -29,4 +29,24 @@ export function recordedInventory(pc: CharacterSheet) {
     shield: pc.shield,
     formulaBook: pc.formulaBook,
   };
+}
+
+/** Preserve the distinction between explicitly recorded absence and unknown data. */
+export function sheetRankText(rank: ProficiencyRank | undefined): string {
+  switch (rank) {
+    case 0: return 'Untrained';
+    case 2: return 'Trained';
+    case 4: return 'Expert';
+    case 6: return 'Master';
+    case 8: return 'Legendary';
+    default: return 'Not recorded';
+  }
+}
+
+export function sheetListText<T>(items: readonly T[] | undefined, format: (item: T) => string): string {
+  return items === undefined ? 'Not recorded' : items.length === 0 ? 'None' : items.map(format).join(' · ');
+}
+
+export function sheetQuantityText(value: number | undefined, unit = ''): string {
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) + unit : 'Not recorded';
 }
