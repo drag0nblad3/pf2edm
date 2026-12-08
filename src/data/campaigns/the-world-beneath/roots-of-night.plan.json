@@ -1,6 +1,6 @@
 {
   "region": "roots-of-night",
-  "status": "keyed-creature-source-linked-hazards-unbound-design-only",
+  "status": "keyed-creature-source-linked-partial-hazards-design-only",
   "typicalPartyLevels": [
     16,
     20
@@ -1299,12 +1299,23 @@
     {
       "id": "roots-of-night.haz.02",
       "locationId": "roots-of-night.echo-basin",
-      "name": "Echo field",
-      "targetLevel": 17,
-      "targetType": "complex",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Dance Of Death",
+      "sourceId": "hazards:ZUCGvc2dTJUlM9dC",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Eerie orchestra; place in an isolated memorial recital chamber, not generic damage field. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Echo field",
+        "targetLevel": 17,
+        "targetType": "complex"
+      },
+      "siteName": "Echo field",
+      "sourceFile": "hazards/dance-of-death.json",
+      "level": 16,
+      "complex": true,
+      "traits": [
+        "haunt"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "roots-of-night.haz.03",
@@ -1329,22 +1340,46 @@
     {
       "id": "roots-of-night.haz.05",
       "locationId": "roots-of-night.rift",
-      "name": "Rift seam",
-      "targetLevel": 19,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Planar Rift",
+      "sourceId": "hazards:yM4G2LvMwvkIRx0G",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Specify destination plane and recoverable return separately; not executable until actual planar transfer supported. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Rift seam",
+        "targetLevel": 19,
+        "targetType": "simple"
+      },
+      "siteName": "Rift seam",
+      "sourceFile": "hazards/planar-rift.json",
+      "level": 13,
+      "complex": false,
+      "traits": [
+        "magical",
+        "trap"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "roots-of-night.haz.06",
       "locationId": "roots-of-night.siege",
-      "name": "Siege ward",
-      "targetLevel": 19,
-      "targetType": "complex",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Siege ward",
+        "targetLevel": 19,
+        "targetType": "complex"
+      },
+      "siteName": "Siege ward",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "roots-of-night.haz.07",
@@ -1370,7 +1405,8 @@
   "notes": [
     "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
     "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
-    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review."
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review.",
+    "Hazard substitutions preserve actual source level and complexity; some lower-level hazards are intentional environmental obstacles, not intended severe encounters. Source binding is not verification of a usable tactical layout. Remaining null IDs explicitly block activation."
   ],
   "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
 }
