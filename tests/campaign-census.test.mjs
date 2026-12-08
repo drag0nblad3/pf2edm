@@ -34,3 +34,33 @@ test('census preserves exact owners, placements, ranks, conditional hazards and 
  assert.deepEqual(buildCampaignCensus(inputs),report);
  assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
 });
+
+test('archive identity leads and grouped blockers never promote a campaign occurrence',()=>{
+ const source=(id,name,pack,type,extra={})=>({id,name,pack,type,parentId:null,publication:{title:'Player Core',license:'ORC'},system:{},...extra});
+ const sources=[
+  source('spells:one','Arc','spells','spell',{system:{level:{value:1},traits:{value:['cantrip'],traditions:['arcane']}}}),
+  source('spells:wrong','Arc','spells','spell',{system:{level:{value:1},traits:{value:['cantrip'],traditions:['divine']}}}),
+  source('equipment:kit1','Kit','equipment','equipment'),
+  source('equipment:kit2','Kit','equipment','equipment'),
+  source('equipment:blade','Blade','equipment','weapon'),
+  source('equipment:bad','Blade','equipment','weapon',{publication:{title:'Closed',license:'closed'}}),
+ ];
+ const pc={id:'p',name:'Hero',level:2,feats:[{name:'Feat',publishedFeatSourceId:'feats:blocked'}],
+  spellcasters:[{spells:[{name:'Arc',rank:0,isCantrip:true,tradition:'arcane'},{name:'Arc',rank:0,isCantrip:true,tradition:'primal'}]}],
+  equipment:['Kit','Blade'],weapons:[{name:'Blade',damageDie:6}]};
+ const admission={p:[{sourceId:'feats:blocked',status:'blocked',blockers:[{key:'ChoiceSet',code:'unsupported-element'},{key:'GrantItem',code:'unsupported-element'}]}]};
+ const sessions=[1,2].map(sessionNumber=>({sessionNumber,nodes:{}}));
+ const inputs={sessions,parties:sessions.map(s=>({session:s.sessionNumber,level:2,characters:[pc],admission})),
+  playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources:sources};
+ const report=buildCampaignCensus(inputs);
+ assert.equal(report.counts.automated,0);
+ assert.equal(report.counts.partial,0);
+ assert.deepEqual(report.sourceReviewByKind.spell,{exact:0,'unique-candidate':2,ambiguous:0,unmatched:2,'not-searched':0});
+ assert.deepEqual(report.sourceReviewByKind.item,{exact:0,'unique-candidate':2,ambiguous:2,unmatched:0,'not-searched':0});
+ assert.equal(report.entries.find(e=>e.sourceReview?.status==='unique-candidate').sourceId,null);
+ assert.deepEqual(report.registryRootWorklist[0].sessions,[1,2]);
+ assert.equal(report.registryRootWorklist[0].occurrences,2);
+ assert.ok(report.registryRootWorklist[0].blockers.every(b=>b.occurrences===2&&b.soleOccurrences===0));
+ assert.equal(report.sourceReviewWorklist.find(e=>e.kind==='item'&&e.name==='Kit').occurrences,2);
+ assert.equal(report.counts.manual,buildCampaignCensus({...inputs,archiveSources:[]}).counts.manual);
+});
