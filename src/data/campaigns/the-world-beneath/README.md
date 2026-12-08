@@ -58,6 +58,20 @@ Cumulative: nine of sixteen regions keyed, 175 locations, 245 local links, 15 br
 
 Cumulative: 12 regions, 239 locations, 335 local links, 25 bridge links, 180 fixed rosters, 93 hazard sites, 124 accomplishments and 101 caches. All planned data remains unregistered.
 
+## Truth Beneath expansion — levels 14–20 (design only)
+
+- `memory-vault.plan.json`: 17 locations, 25 links, 12 combat design slots, 8 hazard design slots.
+- `hollow-sun.plan.json`: 17 locations, 25 links, 13 combat slots, 10 hazard slots.
+- `roots-of-night.plan.json`: 21 locations, 32 links, 18 combat slots, 8 hazard slots.
+- `heart.plan.json`: 14 locations, 23 links, 8 combat slots, 5 hazard slots.
+- `truth-beneath-connections.plan.json`: eight ordinary regional bridges, three gated shortcuts; six earlier destination stubs superseded.
+- `truth-beneath-puzzles.plan.json`: Contradictory Archive (512 reachable states), Eclipse Control (216), Graft Junction (162), Final Alignment (324); each abstract state can reach goal.
+- `truth-beneath-endings.plan.json`: five alternate finales, fallback prerequisites, nine clues, five persistent event outlines.
+- `truth-beneath-rewards.plan.json`: 40 provisional accomplishments (2,550 XP, including mutually exclusive outcomes), 15 unbound treasure sites.
+- `sixteen-region-audit.plan.json`: incremental checks of all new location references, finale references, local links and new-side bridge endpoints.
+
+**Cumulative planning:** 16 regions, 308 locations, 440 local links, 36 cross-region bridges, 231 combat sites and 124 hazard sites. Of these, 180 combat rosters and 93 hazard sites have previously pinned source IDs; the final 51 combat slots and 31 hazard slots lack pinned identities. 164 accomplishment targets, 101 previously bound treasure caches and 15 unbound sites. Counts from prior checkpoint plus new-file reread, not a fresh full-campaign audit.
+
 ## Next checkpoint
 
-Author Memory Vault, Hollow Sun, Roots of Night and Heart of the World. Specify ending alternatives and prerequisites; reconcile remaining regional endpoints and run a complete graph and progression audit. Tactical maps, actual traversal, reward eligibility, merchant stock, combined encounter/hazard budgets and runtime support remain outstanding. No main merge, registration or shared engine changes.
+Resolve remaining high-level creature, hazard and equipment source IDs from the pinned archive; revise target budgets where no appropriate creature matches level/ecology. Do not treat null IDs as playable. Verify final room placements, hazard trigger boundaries, multi-outcome quest predicates, cross-region clue returns and treasure economics. Complete full graph audit in smaller batches and legal progression simulations to level 20 (including diplomatic and alternate ending routes). No build/runtime tests, main merge, registry changes or shared engine integration.
