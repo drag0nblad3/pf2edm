@@ -378,7 +378,22 @@ export interface OptionalPuzzle {
   failNarration?: string;
 }
 
+/** Source-backed authored hazard encounter; manual until the shared hazard
+ * executor supports detection, disabling, triggers, routines and settlement. */
+export interface SceneHazardPlacement {
+  id: string;
+  sourceId: string;
+  name: string;
+  level: number;
+  complex: boolean;
+  resolution: 'manual';
+  location: string;
+  gmGuidance: string;
+}
+
 export interface ExplorationScene extends NodeRestRules {
+  /** Separate hazard encounters; not automatic tile damage or creature XP. */
+  hazardPlacements?: SceneHazardPlacement[];
   /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
   travelFromMinutes?:Record<string,number>;
   /** Elapsed travel time on entry, without automatic recovery. */

@@ -2,9 +2,9 @@ import {ChevronDown,ChevronRight,Moon} from 'lucide-react';
 import type {ExplorationScene} from '../types/pf2e';
 import type {SessionRunnerViewContext} from './SessionRunner';
 
-type IntroContext=Pick<SessionRunnerViewContext,'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'>;
+type IntroContext=Pick<SessionRunnerViewContext,'dmMode'|'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'>;
 export function ExplorationSceneIntro({node:currentNode,context}:{node:ExplorationScene;context:IntroContext}){
- const {showSceneProse,setShowSceneProse,currentRestRules,setShowRecoveryBar,setShowOutfitter}=context;
+ const {dmMode,showSceneProse,setShowSceneProse,currentRestRules,setShowRecoveryBar,setShowOutfitter}=context;
  return (<>
           {/* Scene Narrative Card (Collapsible when Explorable Map is present) */}
           <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
@@ -39,6 +39,15 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
               <p className="p-3.5 text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
             )}
           </div>
+
+          {dmMode && currentNode.hazardPlacements?.map(h => (
+            <details key={h.id} className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3 text-xs space-y-2">
+              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · Manual</summary>
+              <p className="text-[#D1D5DB]">{h.location}</p>
+              <p className="text-[#D1D5DB]">{h.gmGuidance}</p>
+              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. Resolve manually; the app does not yet execute or award XP for this hazard.</p>
+            </details>
+          ))}
 
           {currentRestRules.recommendLongRest && (
             <div className="rounded-xl bg-[#1D2436] border border-[#7C8CF0]/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
