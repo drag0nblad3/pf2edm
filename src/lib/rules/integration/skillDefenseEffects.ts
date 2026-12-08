@@ -47,17 +47,23 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       !sameJson(i.action.definition,binding.definition)||!sameJson(i.effect,binding.definition.effects[0])||
       !sameJson(c.source,binding.definition.source))
       throw Error('Unbound skill-versus-defense occurrence');
+    const policy=binding.definition.effects[0].data as unknown as SkillDefensePolicy;
+    const target=binding.definition.target;
+    if(target.kind!=='creature'||c.targetIds.length<target.min||c.targetIds.length>target.max||
+      !c.targetIds.length||(!policy.shared&&c.targetIds.length!==1)||
+      new Set(c.targetIds).size!==c.targetIds.length||
+      c.targetIds.some(id=>id===actor.id||!state.some(t=>t.id===id&&!t.defeated)))
+      throw Error('Invalid skill-versus-defense target inventory');
     const issue=binding.admit(state,c,geometry);
     if(issue)throw Error(issue);
-    return {actor,c,binding};
+    return {actor,c,binding,policy};
   }
   return {type:SKILL_DEFENSE_EFFECT,
     validate(state,i):RuleIssue[]{
       try{read(state,i);return [];}catch(e){return [{code:'skill-defense-unavailable',ruleId:i.effect.id,message:String(e),source:i.action.definition.source}];}
     },
     begin(state,i,random){
-      const {actor,c,binding}=read(state,i),{definition}=binding,source=definition.source;
-      const policy=definition.effects[0].data as unknown as SkillDefensePolicy;
+      const {actor,c,binding,policy}=read(state,i),{definition}=binding,source=definition.source;
       const roll=dieRollerFromRandom(random);
       const disruption=actionDisruption(projectCombatConditions(actor),{id:definition.id,traits:definition.traits.action?.map(t=>t.id)??[]});
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
