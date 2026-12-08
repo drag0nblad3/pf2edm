@@ -1056,7 +1056,7 @@
           "phase": "exhibition",
           "format": "gauntlet",
           "opponent": "published-creatures",
-          "brief": "Two source-backed stages, 10-minute interval; distinct movement and resistance demands.",
+          "brief": "Two independently budgeted 60-XP elemental stages, ten-minute interval; stage two uses water and earth terrain. Validate water access and footprints.",
           "slots": [],
           "stages": [
             {
@@ -1069,9 +1069,16 @@
                   "sourceName": "Elemental Hurricane",
                   "level": 11,
                   "automationStatus": "unreviewed"
+                },
+                {
+                  "slotId": "seat-2",
+                  "sourceId": "pathfinder-monster-core:mx2Xpra7bRJP0GuX",
+                  "sourceName": "Elemental Hurricane",
+                  "level": 11,
+                  "automationStatus": "unreviewed"
                 }
               ],
-              "xpBudget": 30
+              "xpBudget": 60
             },
             {
               "stageId": "stage-2",
@@ -1083,12 +1090,19 @@
                   "sourceName": "Elemental Tsunami",
                   "level": 11,
                   "automationStatus": "unreviewed"
+                },
+                {
+                  "slotId": "seat-2",
+                  "sourceId": "pathfinder-monster-core:Oq31fcKwH0EE9R89",
+                  "sourceName": "Elemental Avalanche",
+                  "level": 11,
+                  "automationStatus": "unreviewed"
                 }
               ],
-              "xpBudget": 30
+              "xpBudget": 60
             }
           ],
-          "xpBudget": 30,
+          "xpBudget": 60,
           "budgetMeaning": "maximum simultaneous stage XP; total not simultaneous",
           "status": "source-roster-draft",
           "optional": true,
@@ -1647,32 +1661,32 @@
           "phase": "exhibition",
           "format": "monster-hunt",
           "opponent": "published-creatures",
-          "brief": "Creature exhibition with flanking threats; independent budgets, no ranking effect.",
+          "brief": "Three source-backed predators; flanking, plant abilities and creature footprints require review. Exhibition, no ranking effect.",
           "slots": [
             {
               "slotId": "seat-1",
-              "sourceId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
-              "sourceName": "Grisantian Lion",
-              "level": 12,
+              "sourceId": "pathfinder-monster-core-2:rEjKVZqLfEC5jdVV",
+              "sourceName": "Viper Vine",
+              "level": 13,
               "automationStatus": "unreviewed"
             },
             {
               "slotId": "seat-2",
-              "sourceId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
-              "sourceName": "Grisantian Lion",
-              "level": 12,
+              "sourceId": "pathfinder-monster-core-2:mUZShqYE6yFl90P3",
+              "sourceName": "Ambush Copse",
+              "level": 13,
               "automationStatus": "unreviewed"
             },
             {
               "slotId": "seat-3",
-              "sourceId": "pathfinder-monster-core:zQraVA7SUjd6qGNh",
-              "sourceName": "Deadly Mantis",
-              "level": 11,
+              "sourceId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
+              "sourceName": "Grisantian Lion",
+              "level": 12,
               "automationStatus": "unreviewed"
             }
           ],
           "stages": [],
-          "xpBudget": 55,
+          "xpBudget": 80,
           "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
           "status": "source-roster-draft",
           "optional": true,
