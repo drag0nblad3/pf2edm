@@ -7,8 +7,7 @@ import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
 import { reconcileCombatTemporaryHp } from './combatTemporaryHp';
 import { CONDITION_TRANSITION, applyConditionTransition, applyTargetConditionTransition } from './conditionTransitions';
-import { agileGripSource } from './fighterStances';
-import {toggleAgileShieldMode} from './equipmentModeState';
+import {EQUIPMENT_MODE_EFFECT,applyEquipmentModeChange} from './equipmentModeEffects';
 import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaumaturgeActions';
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
 import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceActions';
@@ -152,6 +151,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
+  if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
@@ -194,10 +194,6 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         return { ...c, actionsRemaining: amount };
       }
       case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
-      case 'shield.agile-grip': {
-        if(change.source.id!==agileGripSource.id||change.source.kind!==agileGripSource.kind||Object.keys(change.data).length!==0)throw Error('Unbound shield mode receipt');
-        return toggleAgileShieldMode(c);
-      }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {
         const actionId=change.data.actionId;

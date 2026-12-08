@@ -1,7 +1,7 @@
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
-import type { Combatant, CombatEncounterData, ConditionInstance, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
+import type { Combatant, CombatEncounterData, ConditionInstance, DegreeOfSuccess, GridTile } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
@@ -16,7 +16,8 @@ import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
-import { GRASPING_REACH_SOURCE, graspingReachWeaponEligible, graspingReachSelection, selectGraspingReachWeapon, ownsGraspingReach, ownsAncestryFeat } from '../../ancestryFeatEffects';
+import { GRASPING_REACH_SOURCE, ownsAncestryFeat } from '../../ancestryFeatEffects';
+import {equipmentModeEffect} from './equipmentModeEffects';
 
 export const GOBLIN_SONG = 'feat:goblin-song';
 export const CATFOLK_DANCE = 'feat:catfolk-dance';
@@ -73,7 +74,7 @@ export const graspingReachDefinition: ActionDefinition = {
   traits: { action: [{ id: 'manipulate' }] },
   costs: [{ id: GRASPING_REACH + ':action', resource: 'actions', amount: 1 }],
   target: { min: 0, max: 0, kind: 'self' },
-  effects: [{ id: GRASPING_REACH + ':effect', type: GRASPING_REACH, data: {} }],
+  effects: [equipmentModeEffect(GRASPING_REACH + ':effect','weapon')],
 };
 
 export const scamperDefinition: ActionDefinition = {
@@ -162,43 +163,6 @@ const defenseBindings=new Map<string,DefenseBinding>([
 ]);
 export const createSkillDefenseHandler=(geometry:StrikeGeometry)=>createBoundSkillDefenseHandler(geometry,defenseBindings);
 
-function graspingReachIssues(state: readonly Combatant[], actorId: string, weaponId: unknown, geometry: StrikeGeometry): { issue?: string; weapon?: WeaponAttack } {
-  const actor = find(state, actorId);
-  if (!actor || geometry.turnOwnerId !== actor.id || !ownsGraspingReach(actor))
-    return { issue: 'Grasping Reach requires an eligible Leshy actor on their own turn' };
-  if (combatActionRestrictions(actor, { id: GRASPING_REACH, traits: ['manipulate'] }).length || hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing'))
-    return { issue: 'Actor cannot manipulate their grip right now' };
-  const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId) : undefined;
-  if (!weapon) return { issue: 'Select a valid weapon for Grasping Reach' };
-  if (graspingReachSelection(actor) !== weapon.id && !graspingReachWeaponEligible(actor, weapon))
-    return { issue: 'Grasping Reach requires a wielded two-handed melee weapon (d6+) without the reach trait' };
-  return { weapon };
-}
-
-export function createGraspingReachHandler(geometry: StrikeGeometry): EffectHandler<Combatant[]> {
-  return {
-    type: GRASPING_REACH,
-    validate(state, invocation): RuleIssue[] {
-      const c = invocation.action.context;
-      const { issue } = graspingReachIssues(state, c.actorId, c.facts['grasping.weaponId'], geometry);
-      return issue ? [{ code: 'grasping-reach-unavailable', ruleId: GRASPING_REACH, message: issue, source: graspingReachSource }] : [];
-    },
-    begin(state, invocation) {
-      const c = invocation.action.context;
-      const { issue, weapon } = graspingReachIssues(state, c.actorId, c.facts['grasping.weaponId'], geometry);
-      const actor = find(state, c.actorId);
-      if (issue || !actor || !weapon) throw Error(issue ?? 'Grasping Reach unavailable');
-      const nextWeaponId = graspingReachSelection(actor) === weapon.id ? null : weapon.id;
-      return {
-        status: 'continue',
-        changes: [{ id: invocation.occurrenceId + ':toggle', type: 'ancestry.grasping-reach', entityId: actor.id, source: graspingReachSource, data: { weaponId: nextWeaponId } }],
-        events: [],
-        trace: [{ phase: 'effect', ruleId: GRASPING_REACH, outcome: 'applied', detail: nextWeaponId ? `Extended ${weapon.name} to 10 ft reach (-1 die step)` : `Returned ${weapon.name} to normal grasp`, source: graspingReachSource }],
-      };
-    },
-  };
-}
-
 /** Reachable cells for Kobold Scamper (+5 ft status Speed, must start adjacent to an enemy and end non-adjacent to all enemies). */
 export function scamperReachableCells(
   actor: Combatant,
@@ -286,16 +250,6 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: addOrUpdateCondition(c.conditions, condition, c.hasBravery) } : c));
-  }
-  if (change.type === 'ancestry.grasping-reach') {
-    const actor = find(state, change.entityId);
-    if (!actor || !ownsGraspingReach(actor) || change.source.id!==GRASPING_REACH_SOURCE || change.source.kind!=='feat' || Object.keys(d).length!==1 || !(d.weaponId===null||typeof d.weaponId==='string'&&d.weaponId.length>0)) throw Error('Invalid Grasping Reach actor or receipt');
-    const weaponId = typeof d.weaponId === 'string' ? d.weaponId : undefined;
-    if (weaponId) {
-      const weapon = actor.weapons.find((w) => w.id === weaponId);
-      if (!weapon || !graspingReachWeaponEligible(actor, weapon)) throw Error('Invalid Grasping Reach weapon');
-    }
-    return state.map((c) => (c.id === actor.id ? selectGraspingReachWeapon(c,weaponId) : c));
   }
   if (change.type === 'ancestry.scamper-start') {
     return state.map((c) =>

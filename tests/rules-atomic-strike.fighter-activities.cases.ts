@@ -186,7 +186,13 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  assert.equal(shieldGripHands(brokenGrip.state[0]),1);
  const agileGrip=dispatchCombatAction(fighterShieldInit,fighterShieldGripRequest('agile','hero',false),0,geometry,{next:()=>0.5});
  assert.ok(agileGrip.route.route==='resolver'&&agileGrip.route.result.status==='completed',JSON.stringify(agileGrip.route));
+ import {mutate as applyModeReceipt} from '../src/lib/rules/integration/basicCombatState';
  const agileActor=agileGrip.snapshot.state[0];
+ const modeReceipt=agileGrip.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type==='equipment.mode-toggle')!;
+ assert.ok(modeReceipt);
+ assert.throws(()=>applyModeReceipt(agileGrip.snapshot.state,modeReceipt),/Stale or forged/);
+ assert.throws(()=>applyModeReceipt(fighterShieldInit.state,{...modeReceipt,source:{...modeReceipt.source,id:'feats:wrong'}}),/Unbound/);
+ assert.throws(()=>applyModeReceipt(fighterShieldInit.state,{...modeReceipt,data:{...modeReceipt.data,after:'forged'}}),/Stale or forged/);
  assert.equal(agileActor.shieldAgileGrip,undefined);
  assert.equal(agileActor.sourceScopedEffects?.find(e=>e.sourceId==='feats:dFQj6gLrbQi7APiA')?.option,'equipment:shield-mode:agile');
  assert.equal(effectiveShieldWeapon({...fighterShieldHero,shieldAgileGrip:true},shieldBoss).damageDie,6);
