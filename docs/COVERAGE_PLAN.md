@@ -1,6 +1,6 @@
 # Coverage plan: campaign to green, then level ≤ 6
 
-Status: user-directed plan (2026-12-08). Serves the [AGENTS.md top priority](../AGENTS.md#top-priority-user-directed-2026-12-08-supported-rules-on-by-default-coverage-measured-by-the-campaign). Measured by the [campaign census](CAMPAIGN_CENSUS.md) and the [level ≤ 6 feat audit](FEAT_AUDIT_LEVEL_6.md). Numbers are at main `75f1021e` plus [#408](https://github.com/drag0nblad3/pf2edm/pull/408). Recompute before relying on them.
+Status: user-directed plan (2026-12-08). Execution mechanics live in the [rules wiring pipeline](RULES_WIRING_PIPELINE.md). Serves the [AGENTS.md top priority](../AGENTS.md#top-priority-user-directed-2026-12-08-supported-rules-on-by-default-coverage-measured-by-the-campaign). Measured by the [campaign census](CAMPAIGN_CENSUS.md) and the [level ≤ 6 feat audit](FEAT_AUDIT_LEVEL_6.md). Numbers are at main `75f1021e` plus [#408](https://github.com/drag0nblad3/pf2edm/pull/408). Recompute before relying on them.
 
 ## Where we stand
 

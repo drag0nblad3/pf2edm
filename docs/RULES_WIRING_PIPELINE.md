@@ -1,0 +1,90 @@
+# Rules wiring pipeline: compile → bind → probe → promote
+
+Status: user-directed plan (2026-12-08). Implements the "automate the wiring" direction behind the [coverage plan](COVERAGE_PLAN.md) and [AGENTS.md](../AGENTS.md) rules 1–3. Progress is measured by the [campaign census](CAMPAIGN_CENSUS.md).
+
+## Problem
+
+The repository already compiles most published content into candidates: `scripts/foundry-unified-compiler.mjs`, `foundry-spell-compiler.mjs`, `foundry-effect-compiler.mjs`, the primitive content database and about twenty `primitive-*` wiring scripts. Their output is deliberately **review-only / compiled-unbound**. It runs only after an item lands in a hand-maintained approval list, and those lists hold 20 entries (`primitive-basic-save-approvals.json` 14, `primitive-affliction-stage-approvals.json` 6). So compiling is largely automated, while turning content on is per-item and manual. Throughput is set by that last step.
+
+## Target pipeline
+
+One command, also run by CI and by the scheduled worker, with five stages. Each stage writes a machine-readable result per source, keyed by compendium ID.
+
+| Stage | Input | Output | Exists today |
+|---|---|---|---|
+| 1. Compile | Pinned archive source | Candidate encoding (primitive tree), or `compile:<reason>` | Yes: unified/spell/effect compilers, primitive database |
+| 2. Bind | Candidate plus native contract registry | Executable binding to a native route, or `bind:<missing-contract>` | Partly: registry admission for owned rule elements; spell routes exist but are reached per reviewed spell |
+| 3. Probe | Binding plus production state (real party member or spawned creature at campaign level) | Pass, or `probe:<issue>`, from actually executing it | Strikes (`strikeGreenlight.ts`) |
+| 4. Promote | Probe pass, text coverage and integrability | Source turned on; census counts it automated | Census rules in #408; CI delta guard |
+| 5. Rank | All `compile:` / `bind:` / `probe:` blockers | Worklist ordered by census entries, then catalog sources unlocked | Partly: census worklist, feat audit |
+
+Gates that apply to every promotion, for every source kind:
+
+- **Text coverage:** every mechanical clause of the published description is claimed by the encoding (`scripts/owned-text-coverage.mjs`, extended from rule elements to primitive trees).
+- **Integrability:** a source in a strong tier of the [integrability scan](INTEGRABILITY_SCAN.md) is never promoted. It goes to alternative design or removal.
+- **Execution:** the probe passes for several seeds that cover different degrees of success.
+- **No regressions:** the CI census delta fails on any automated occurrence turned off.
+
+Approval JSON files become override/exception lists, as AGENTS.md rule 1 already says of `runtime-*-rules.json`.
+
+## Step plans
+
+### Step A: spell bind and probe (first; campaign has 25 spells)
+
+- **A1 Route binder.** `bindSpellRoute(spell, rank)` selects the native route from the compiled candidate: compiled effect (`compiledEffectSpellRequest`), direct save (`directSaveSpellRequest`), area save (`areaSaveSpellRequest`), spell attack, healing/vitality. It returns `bind:<reason>` when the candidate needs a contract no route has (summons, dispel/counteract, walls, illusions and so on).
+- **A2 Probe.** `spellGreenlightIssues(caster, spell, rank, encounter)` casts from the real campaign caster (resources included), at the campaign rank, against probe targets placed for the spell's targeting/area, for several seeds. Pass requires that the resolver route completes, cost and slot are debited, and the expected receipt types appear (damage packet, save degree, condition or effect application, healing).
+- **A3 Census.** Campaign spell occurrences use the probe result. Partial evidence rows (24 today) become automated only on a probe pass with text coverage.
+- **A4 Catalog.** The same probe runs over every spell rank ≤ 3 in the archive, producing a spell section of the level ≤ 6 audit with blockers ranked.
+
+Exit: every campaign spell is automated or has an exact `bind:` / `probe:` / integrability blocker.
+
+### Step B: feats and features through the same pipeline
+
+- **B1** Execution probe for admitted owned sources: apply to the real party member at their campaign level and assert the statistic or roll change, using the same statistic queries the board uses.
+- **B2** A native capability registry for sources implemented outside the rule-element path (Shield Block, Reactive Shield, Reactive Strike, Sneak Attack, Vicious Swing and others). Each entry gives compendium ID → route + probe + test, so they enter promotion.
+- **B3** Activation binding for owned actions and reactions (`owned-source-activation` blocker): bind the action to its native request builder, then probe as for Strikes.
+
+### Step C: enemies and hazards
+
+- **C1** Fix the 14 Strike probe rejections (weapon in hand at encounter start, thrown stock, reload).
+- **C2** Ability probes from the spawned creature, by primitive: passive, area, debuff, then manual-typed abilities.
+- **C3** Replace the default `review` enemy domains with checks: generated statblock comparison, a seeded AI smoke turn that must take only native actions, and checkpoint save, reload and continue.
+- **C4** Hazard probes for trigger, check and outcome.
+
+### Step D: blocker ranking drives handler work
+
+- **D1** A unified worklist across the census and the catalog audits: blocker → census entries unlocked, catalog sources unlocked, sample sources.
+- **D2** Each new handler or contract is one slice: implementation, handler tests, published samples, and probes that pass on its top unlocked sources. It promotes everything that needed only it.
+- Expected early handlers by unlock: skill/proficiency rank `ActiveEffectLike` (564 level ≤ 6 sources), GrantItem from class-feature packs (305), ChoiceSet bound to recorded sheet choices (302), ItemAlteration (338), non-passive activation (227).
+
+### Step E: AI-drafted encodings
+
+For sources the compilers cannot encode, such as text-only feats (about 1,800 at level ≤ 6) and alternative versions of `needs-ruling` integrability items:
+
+- **E1** Draft the encoding in the primitive tree format, with source clause offsets for every operation.
+- **E2** The draft enters stage 2 like any compiled candidate. Nothing is promoted on generation alone: text coverage, integrability and the probe still gate it.
+- **E3** Batches are small (one primitive family at a time) so failures point at one missing contract.
+- **E4** Alternative versions of integrability items are recorded in `integrability-decisions.json` (`alternative` with `replacement`), so the scan and census show what was changed and why.
+
+Where it runs: CI has no model API access configured, so drafting runs in scheduled agent sessions that open PRs (Step F). With an API key added to CI it could also run as a workflow.
+
+### Step F: scheduled batch worker
+
+A recurring scheduled task that starts a fresh session on this repository and does one bounded slice per run:
+
+1. Read AGENTS.md, WORK_IN_PROGRESS.md, this plan and the latest census and worklist.
+2. Pick the top unclaimed blocker on the worklist that no open PR owns.
+3. Implement one slice (handler/contract, probe fixes or a drafted batch) on a named branch with tests.
+4. Regenerate the census and audits, open a draft PR stating the census delta (CI posts and guards it too), and update WORK_IN_PROGRESS.md only if ownership changes.
+5. Never merge, never weaken gates, never promote without a probe. Stop and report if CI on main is red for unrelated reasons.
+
+## Order
+
+A (spells) → B1/B2 → C1 → D1 → F (worker on the worklist) → E (drafted batches through the worker) → B3, C2–C4, and further D handlers as ranked.
+
+## Risks
+
+- **Probe fidelity:** a probe that passes on a simplified target can miss context-dependent failures. Mitigation: probes use production spawn/party state and several seeds, and context windows remain fail-closed at runtime.
+- **False confidence from drafted encodings:** mitigated by the same gates. Sampled human review of drafted batches is recorded in the PR.
+- **Parallel agents:** the worker claims a blocker via its PR, and only one slice per run.
+- **Main CI red:** unrelated campaign-data type errors currently fail the typecheck on every PR. Fix them first so promotion PRs can merge.
