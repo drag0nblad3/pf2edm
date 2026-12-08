@@ -582,7 +582,9 @@ export function buildCharacterInspect(pc: CharacterSheet): InspectDetail {
     .join(' · ');
 
   const sections: Array<{ heading?: string; body: string }> = [
-    { heading: 'Top Skills', body: topSkills || 'Trained general skills' },
+    { heading: 'Top stored skills', body: topSkills || 'No skills recorded' },
+    { heading: 'Named Lore', body: pc.lores?.map(lore => `${lore.name} ${formatMod(lore.modifier)}`).join(' · ') || 'None recorded' },
+    { heading: 'Languages', body: pc.languages?.join(' · ') || 'None recorded' },
     { heading: 'Exploration Activity', body: pc.explorationActivity },
   ];
   if (pc.backgroundSummary) {
@@ -606,6 +608,8 @@ export function buildCharacterInspect(pc: CharacterSheet): InspectDetail {
         value: `${formatMod(pc.saves.fortitude)} / ${formatMod(pc.saves.reflex)} / ${formatMod(pc.saves.will)}`,
       },
       { label: 'Speed', value: `${pc.speedFt} ft` },
+      { label: 'Temp HP', value: pc.tempHp == null ? 'Not recorded' : String(pc.tempHp) },
+      { label: 'Class DC', value: pc.classDC == null ? 'Not recorded' : String(pc.classDC) },
       { label: 'Hero Pts', value: `${pc.heroPoints}` },
     ],
     sections,
@@ -623,14 +627,14 @@ export function buildWeaponInspect(w: WeaponAttack, effectiveBonus: number, brea
     stats: [
       { label: 'Attack', value: formatMod(effectiveBonus) },
       { label: 'Damage', value: dmgText },
-      { label: w.isRanged ? 'Range Inc.' : 'Reach', value: `${w.isRanged ? w.rangeIncrementFt ?? 30 : w.reachFt} ft` },
+      { label: w.isRanged ? 'Range Inc.' : 'Reach', value: w.isRanged && w.rangeIncrementFt == null ? 'Not recorded' : `${w.isRanged ? w.rangeIncrementFt : w.reachFt} ft` },
       ...(w.reload > 0 ? [{ label: 'Reload', value: `${w.reload}◆ (${w.loaded === false ? 'Unloaded' : 'Loaded'})` }] : []),
     ],
     sections: [
       { heading: 'Attack Modifier Breakdown', body: breakdown.join(' · ') || `Base ${formatMod(w.attackBonus)}` },
       {
         heading: 'PF2e Strike Rules',
-        body: 'Critical Success (beat AC by 10+ or Nat 20 upgraded) doubles damage and triggers weapon traits/critical specialization. Multiple Attack Penalty applies on subsequent attacks this turn.',
+        body: 'Critical Success (beat AC by 10+ or Nat 20 upgraded) doubles damage; applicable weapon traits and authorized critical specialization can also apply. Multiple Attack Penalty applies on subsequent attacks this turn.',
       },
     ],
   };
