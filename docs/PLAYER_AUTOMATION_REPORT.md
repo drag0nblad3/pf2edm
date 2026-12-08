@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`f547b87a05`](https://github.com/drag0nblad3/pf2edm/commit/f547b87a05d7966ddcf36230aadc4122d68a0adf). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`36caad1839`](https://github.com/drag0nblad3/pf2edm/commit/36caad18391babddc03b5cec8593235412f6dc7d). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -204,6 +204,50 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - registered-stance: 6
 - scoped-spell-evidence: 36
 - structured-dedication: 60
+
+## Catalog-wide rule registry structural readiness (not coverage)
+
+Pinned rule-bearing roots: 4651; shape-admissible 47; shape-blocked 4604. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+
+| Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
+|---|---|---:|---:|---:|
+| ItemAlteration | no | 897 | 0 | 364 |
+| GrantItem | no | 857 | 0 | 286 |
+| ActiveEffectLike | no | 782 | 0 | 213 |
+| FlatModifier | yes | 1580 | 26 | 192 |
+| Note | no | 414 | 0 | 77 |
+| AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
+| BaseSpeed | no | 120 | 0 | 59 |
+| Resistance | yes | 232 | 14 | 29 |
+| AdjustModifier | no | 169 | 0 | 25 |
+| Strike | no | 97 | 0 | 23 |
+| DamageDice | yes | 225 | 2 | 20 |
+| CriticalSpecialization | no | 89 | 0 | 19 |
+| Aura | no | 87 | 0 | 18 |
+| ChoiceSet | no | 418 | 0 | 17 |
+| RollOption | yes | 977 | 0 | 14 |
+| AdjustStrike | no | 77 | 0 | 14 |
+| Sense | no | 43 | 0 | 13 |
+| CraftingAbility | no | 21 | 0 | 10 |
+| MartialProficiency | no | 66 | 0 | 7 |
+| ActorTraits | no | 38 | 0 | 6 |
+| RollTwice | no | 7 | 0 | 3 |
+| FastHealing | no | 6 | 0 | 3 |
+| MultipleAttackPenalty | no | 5 | 0 | 3 |
+| DamageAlteration | no | 69 | 0 | 2 |
+| EphemeralEffect | yes | 26 | 4 | 2 |
+| Weakness | yes | 18 | 1 | 2 |
+| SpecialStatistic | no | 12 | 0 | 2 |
+| Immunity | no | 22 | 0 | 1 |
+| CreatureSize | no | 12 | 0 | 1 |
+| SpecialResource | no | 6 | 0 | 1 |
+| SubstituteRoll | no | 6 | 0 | 1 |
+| TokenLight | no | 85 | 0 | 0 |
+| TokenEffectIcon | no | 55 | 0 | 0 |
+| DexterityModifierCap | no | 12 | 0 | 0 |
+| TempHP | no | 2 | 0 | 0 |
+
+The CI artifact owned-rule-readiness.json includes exact source IDs and preflight issues. A sole blocking key is a prioritization hint, not a guaranteed whole-entry unlock.
 
 ## Mechanical dependency priorities (independent of coverage status)
 
