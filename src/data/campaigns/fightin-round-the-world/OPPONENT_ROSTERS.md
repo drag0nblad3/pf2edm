@@ -49,3 +49,7 @@ The exact committed modules and catalog were evaluated together in an isolated J
 | 20 | 560 | 0 | 400 | 2240 |
 
 Detailed weighted role gaps: opponent-roster-audit.json. Test wrapper committed; repository CI not run. Missing sources and nonlethal/deity/ability concerns remain blockers. No shared runtime modifications.
+
+## Custom profile authoring queue
+
+`opponent-profile-work-queue.json` contains 132 weighted role/level design requirements accounting for all 26082 unlinked synthetic seats. Each requirement includes a tactical role, relevant ordinary actions, constraints against fabricated class features, and explicit remaining work. These entries are **not** stat blocks and do not increase candidate coverage. The highest weighted gaps are mobile 14 (2268), front 14 (1684), mobile 16 (1583), front 16 (1500), ranged 16 (1289). Prioritize these after a first-region legal combat profile pass; multiple distinct variants per role will still be required for same-role teammates.
