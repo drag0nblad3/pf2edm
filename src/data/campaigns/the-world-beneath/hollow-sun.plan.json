@@ -1,6 +1,6 @@
 {
   "region": "hollow-sun",
-  "status": "keyed-budget-draft-source-binding-pending",
+  "status": "keyed-creature-source-linked-hazards-unbound-design-only",
   "typicalPartyLevels": [
     16,
     19
@@ -353,20 +353,37 @@
       "intendedLevel": 16,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 16,
-          "count": 2,
-          "ecology": "construct",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+          "name": "Clockwork Dragon",
+          "level": 16,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.02",
@@ -375,20 +392,37 @@
       "intendedLevel": 16,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 17,
-          "count": 1,
-          "ecology": "construct",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
+          "name": "Radiant Warden",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 1,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.03",
@@ -397,20 +431,37 @@
       "intendedLevel": 17,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 17,
-          "count": 2,
-          "ecology": "construct",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
+          "name": "Radiant Warden",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 17,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.04",
@@ -419,20 +470,37 @@
       "intendedLevel": 17,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 16,
-          "count": 3,
-          "ecology": "elemental",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 90,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending; mixed elemental/construct/spirit ecology; revise encounter dressing without changing stats",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Wx3R6sU7c2v8x1mC",
+          "name": "Totum Font",
+          "level": 15,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "elemental"
+          ],
+          "automation": "not assessed",
+          "count": 3
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 16,
+            "count": 3,
+            "ecology": "elemental",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.05",
@@ -441,20 +509,37 @@
       "intendedLevel": 17,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 18,
-          "count": 1,
-          "ecology": "elemental",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending; mixed elemental/construct/spirit ecology; revise encounter dressing without changing stats",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5",
+          "name": "Aolaz",
+          "level": 18,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 1,
+            "ecology": "elemental",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.06",
@@ -463,20 +548,48 @@
       "intendedLevel": 17,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 18,
-          "count": 2,
-          "ecology": "construct",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 120,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+          "name": "Adamant Sentinel",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5",
+          "name": "Aolaz",
+          "level": 18,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 120,
+      "nominalThreat": "severe",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 120,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.07",
@@ -485,20 +598,37 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 20,
-          "count": 1,
-          "ecology": "elemental",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending; mixed elemental/construct/spirit ecology; revise encounter dressing without changing stats",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:D5bZbv6KOSyDqEmj",
+          "name": "Bikkhasura",
+          "level": 20,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "spirit"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "elemental",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.08",
@@ -507,20 +637,37 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 20,
-          "count": 1,
-          "ecology": "extraplanar",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR",
+          "name": "Nessari",
+          "level": 20,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 20,
+            "count": 1,
+            "ecology": "extraplanar",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.09",
@@ -529,20 +676,48 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 19,
-          "count": 2,
-          "ecology": "extraplanar",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 120,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:z1TEwL0plpK4l2uf",
+          "name": "Keketar",
+          "level": 17,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "monitor"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "extraplanar",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 120,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.10",
@@ -551,20 +726,48 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 18,
-          "count": 2,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+          "name": "Shoggoth",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "aberration"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 2,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.11",
@@ -573,20 +776,37 @@
       "intendedLevel": 18,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 19,
-          "count": 1,
-          "ecology": "construct",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 60,
-      "nominalThreatTarget": "low",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+          "name": "Guthallath",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 1,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 60,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.12",
@@ -595,20 +815,48 @@
       "intendedLevel": 19,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 19,
-          "count": 2,
-          "ecology": "construct",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 80,
-      "nominalThreatTarget": "moderate",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "optional",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+          "name": "Guthallath",
+          "level": 19,
+          "source": "Pathfinder Monster Core",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+          "name": "Adamant Sentinel",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "construct"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 19,
+            "count": 2,
+            "ecology": "construct",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 80,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     },
     {
       "id": "hollow-sun.enc.13",
@@ -617,20 +865,48 @@
       "intendedLevel": 19,
       "partySize": 4,
       "fixed": true,
-      "sourceBindingStatus": "unresolved; not executable",
-      "requestedMembers": [
-        {
-          "targetCreatureLevel": 18,
-          "count": 3,
-          "ecology": "aberration",
-          "compendiumId": null
-        }
-      ],
-      "nominalXpTarget": 90,
-      "nominalThreatTarget": "severe",
+      "sourceBindingStatus": "pinned-source IDs, levels and traits verified; runtime not assessed",
       "activation": "distinct subchamber; not simultaneous",
       "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
-      "placement": "tactical map pending"
+      "placement": "tactical map pending",
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:TbkLKyfQI6hBwaVo",
+          "name": "Katpaskir",
+          "level": 18,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 2
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+          "name": "Ximtal",
+          "level": 17,
+          "source": "Pathfinder Monster Core 2",
+          "traits": [
+            "fiend"
+          ],
+          "automation": "not assessed",
+          "count": 1
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "rosterRevision": {
+        "originalRequestedMembers": [
+          {
+            "targetCreatureLevel": 18,
+            "count": 3,
+            "ecology": "aberration",
+            "compendiumId": null
+          }
+        ],
+        "originalXpTarget": 90,
+        "reason": "Choose verified published creature ecology and level; revise counts/levels where no appropriate exact source was verified. Tactical placement and encounter narrative still need review."
+      }
     }
   ],
   "hazards": [
@@ -737,6 +1013,8 @@
   ],
   "notes": [
     "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
-    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal."
-  ]
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review."
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
 }
