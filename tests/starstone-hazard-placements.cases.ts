@@ -107,3 +107,37 @@ assert.deepEqual(restoreSimpleHazardState(bound,loaded.simpleHazardStates?.[spea
 assert.equal(loadSessionProgress('hazard-save-b',hazardSession,storage),null);
 assert.equal(reserveSimpleHazardTrigger(bound,restoreSimpleHazardState(bound,loaded.simpleHazardStates?.[spearPlacement.id])!,scout.id,'duplicate',true),undefined);
 console.log('Simple hazard pending transaction survives session save/load and stays isolated by campaign');
+
+import {settleReservedHazardStrike,type HazardSettlementState} from '../src/lib/rules/exploration/hazardSettlement';
+import type {Combatant} from '../src/types/pf2e';
+import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
+const victim={id:thief.id,name:'Victim',side:'pc',currentHp:40,maxHp:40,tempHp:3,actionsRemaining:3,reactionAvailable:false,conditions:[],initiative:15,defeated:false,resistances:[{type:'piercing',value:2}]} as unknown as Combatant;
+const snap:RuleSnapshot<HazardSettlementState>={revision:0,state:{hazard:pending,combatants:[victim]},receipts:[]};
+const authority=()=>({targetId:victim.id,effectiveAc:20,turnOwnerId:victim.id,ordinarySettlementAuthorized:true as const});
+const noRandom={next:()=>{throw Error('Invalid or repeated settlement rolled');}};
+assert.equal(settleReservedHazardStrike(snap,bound,1,authority,noRandom),undefined);
+assert.equal(settleReservedHazardStrike(snap,bound,0,()=>undefined,noRandom),undefined);
+assert.equal(settleReservedHazardStrike(snap,bound,0,()=>({...authority(),targetId:'other'}),noRandom),undefined);
+const tape=[0.5,0.5,0.5];let draws=0;
+const settled=settleReservedHazardStrike(snap,bound,0,authority,{next:()=>tape[draws++]})!;
+assert.equal(draws,3); // 11 to hit, two d6 results of 4, plus 6
+assert.equal(settled.snapshot.state.hazard.phase,'spent');
+assert.equal(settled.snapshot.state.combatants[0].currentHp,31); // 14 minus resistance 2 and temp HP 3
+assert.equal(settled.snapshot.state.combatants[0].tempHp,0);
+assert.equal(snap.state.combatants[0].currentHp,40);
+assert.deepEqual(settled.receipt.randomDraws,tape);
+assert.equal(settled.receipt.events[0].data.degree,'success');
+const replay=settleReservedHazardStrike(JSON.parse(JSON.stringify(settled.snapshot)),bound,0,()=>{throw Error('Replayed authority');},noRandom)!;
+assert.deepEqual(replay.receipt,settled.receipt);
+assert.equal(replay.snapshot.state.combatants[0].currentHp,31);
+const miss=settleReservedHazardStrike(snap,bound,0,authority,{next:()=>0})!;
+assert.equal(miss.snapshot.state.hazard.phase,'spent');
+assert.equal(miss.snapshot.state.combatants[0].currentHp,40);
+assert.equal(miss.receipt.randomDraws?.length,1);
+const critical=settleReservedHazardStrike(snap,bound,0,authority,{next:()=>0.95})!;
+assert.equal(critical.receipt.events[0].data.degree,'criticalSuccess');
+assert.equal(critical.receipt.events[1].data.raw,36);
+assert.equal(critical.snapshot.state.combatants[0].currentHp,9);
+const immuneSnap={...snap,state:{...snap.state,combatants:[{...victim,immunities:['piercing']}]}};
+assert.equal(settleReservedHazardStrike(immuneSnap,bound,0,authority,{next:()=>0.5})!.snapshot.state.combatants[0].currentHp,40);
+console.log('Reserved hazard Strike: native check/damage, resistance, temporary HP, critical/miss, one atomic receipt, no reroll after reload');
