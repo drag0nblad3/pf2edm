@@ -5,7 +5,7 @@ import { planMidTurnStunSettlement } from './combatTurnSettlement';
 import { AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
-import { GOBLIN_SONG, GRASPING_REACH, SCAMPER, createGoblinSongHandler, createCatfolkDanceHandler, createGraspingReachHandler, createScamperHandler } from './ancestryActions';
+import { GOBLIN_SONG, GRASPING_REACH, SCAMPER, createSkillDefenseHandler, createGraspingReachHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
@@ -90,8 +90,7 @@ if(geometry?.strike){
  localEffects.register(createHeftCrateHandler(geometry.strike));
  localEffects.register(createTeleportHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
- localEffects.register(createGoblinSongHandler(geometry.strike));
- localEffects.register(createCatfolkDanceHandler(geometry.strike));
+ localEffects.register(createSkillDefenseHandler(geometry.strike));
  localEffects.register(createGraspingReachHandler(geometry.strike));}
 localEffects.register({
  type:'strike.resolve',
