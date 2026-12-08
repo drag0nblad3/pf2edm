@@ -1,6 +1,6 @@
 import { RosterCharacterHeader, useRosterPortraitStudio } from './RosterCharacterHeader';
 import {RosterOverview} from './RosterOverview';
-import { RosterInventory } from './RosterCharacterFacts';
+import { RosterInventory, RosterVitalStrip } from './RosterCharacterFacts';
 import { RosterRulesInspector, useRosterRulesInspector } from './RosterRulesInspector';
 import { RosterCompanionsPanel, useRosterCompanions } from './RosterCompanionsPanel';
 import { useRosterPathbuilder } from './useRosterPathbuilder';
@@ -17,7 +17,6 @@ import {
   CharacterNote,
   StoryChoiceRecord,
 } from '../types/pf2e';
-import { formatMod } from '../lib/pf2eRules';
 import {
   createStarterRoster,
 } from '../lib/pathbuilderParser';
@@ -526,25 +525,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Update-Merge from Pathbuilder Panel */}
             {showUpdateMerge && <PathbuilderUpdatePanel workflow={pathbuilder} selected={selected} />}
 
-            {/* Stored statistics, not context-sensitive encounter totals. */}
-            <p className="text-[11px] text-[#9CA3AF]">Stored statistics · situational modifiers and active encounter effects may change these values.</p>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
-              {[
-                { label: 'HP', value: `${selected.currentHp}/${selected.maxHp}` },
-                { label: 'AC', value: `${selected.ac}` },
-                { label: 'Perception', value: formatMod(selected.perception) },
-                { label: 'Fort', value: formatMod(selected.saves.fortitude) },
-                { label: 'Ref', value: formatMod(selected.saves.reflex) },
-                { label: 'Will', value: formatMod(selected.saves.will) },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-lg bg-[#11141B] border border-white/10 py-2 px-1">
-                  <div className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">{stat.label}</div>
-                  <div className="text-sm md:text-base font-bold text-[#F3F4F6] tabular-nums mt-0.5">
-                    {stat.value}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <RosterVitalStrip character={selected}/>
 
             {/* Sub-Tabs */}
             <div className="flex items-center gap-1 border-b border-white/10 overflow-x-auto">
