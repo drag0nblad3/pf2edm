@@ -155,7 +155,7 @@ export function sharedPhysicalWeaponModes(root,item,matches,projected){
    (x.traits?.value??[]).every(k=>traits.includes(k));
  };
  if(!ordinary(m)||!ordinary(t)||!same(
-  [...(m.system.traits?.value??[])].sort(),
+  (m.system.traits?.value??[]).filter(k=>k!=='finesse'||(t.system.traits?.value??[]).includes(k)).sort(),
   (t.system.traits?.value??[]).filter(k=>k!==thrownTrait).sort()))return;
  const mode=(s,kind)=>({kind,strikeId:s.sourceId,sourceSha256:digest(s),
   imported:projected.some(p=>p.id===s.sourceId&&p.isRanged===(kind==='thrown')&&
