@@ -280,7 +280,9 @@
       "level": 16,
       "kind": "resource",
       "initialDiscovery": "hidden",
-      "weeklyYield": {},
+      "weeklyYield": {
+        "industry": 7
+      },
       "challenge": "Extraplanar inhabitants"
     },
     {
@@ -288,7 +290,7 @@
       "name": "Aetherwell",
       "regionId": "shattered-wastes",
       "level": 18,
-      "kind": "resource",
+      "kind": "dungeon",
       "initialDiscovery": "hidden",
       "weeklyYield": {},
       "challenge": "Planar instability"
@@ -626,6 +628,228 @@
         "materials": 6
       },
       "challenge": "Find the source of aggressive growth and escort Rootwatch surveyors; preserve nonhostile trees."
+    },
+    {
+      "id": "buried-bastion",
+      "name": "The Buried Bastion",
+      "regionId": "empire-ruins",
+      "level": 13,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "materials": 6
+      },
+      "challenge": "Find the old fortress blueprints and hold the control court while an engineer disconnects a siege weapon."
+    },
+    {
+      "id": "deep-fault",
+      "name": "Ironroot Descent",
+      "regionId": "ironridge",
+      "level": 13,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 6
+      },
+      "challenge": "Rescue a lost survey crew; close the fault before a collapse while preserving a safe escape route."
+    },
+    {
+      "id": "bronze-embassy",
+      "name": "The Regent's Envoy",
+      "regionId": "empire-ruins",
+      "level": 14,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "A delegation from the Regent demands submission; recover the original civic authorization and prevent an attack on the witnesses."
+    },
+    {
+      "id": "glasspeak-quarry",
+      "name": "Mountain of Glass",
+      "regionId": "frostspine",
+      "level": 14,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 6
+      },
+      "challenge": "Secure a safe route to rare glass veins, rescue stranded cutters and obtain lawful access."
+    },
+    {
+      "id": "eastwatch-camp",
+      "name": "The Wastes Survey",
+      "regionId": "shattered-wastes",
+      "level": 14,
+      "kind": "camp",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Escort a survey expedition, rescue separated scouts and mark the safest of three unstable approaches."
+    },
+    {
+      "id": "forge-heart",
+      "name": "Heart of the Grand Forge",
+      "regionId": "empire-ruins",
+      "level": 15,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 7
+      },
+      "challenge": "Retrieve the forge's original heat regulator; avoid destroying it during fighting in moving furnace galleries."
+    },
+    {
+      "id": "stormcairn",
+      "name": "Oath of the Mountain",
+      "regionId": "frostspine",
+      "level": 15,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Recover a contested clan relic; rescue hostages and stop a hostile rival from seizing the oath stone."
+    },
+    {
+      "id": "lost-observatory",
+      "name": "The Lost Observatory",
+      "regionId": "shattered-wastes",
+      "level": 15,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Recover three observation logs, preserve a usable instrument and rescue a trapped research party."
+    },
+    {
+      "id": "regent-march-road",
+      "name": "The Regent's March",
+      "regionId": "empire-ruins",
+      "level": 16,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Stop a marching force from reaching an ancient command pillar; choose which road civilians use."
+    },
+    {
+      "id": "eastgate-redoubt",
+      "name": "The Border Alliance",
+      "regionId": "shattered-wastes",
+      "level": 16,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Defend a summit against opportunistic attackers and keep delegates alive; no need to win over every faction."
+    },
+    {
+      "id": "regent-citadel",
+      "name": "The Regent's Citadel",
+      "regionId": "empire-ruins",
+      "level": 17,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Reach the Regent's command archive through layered defenses; interrupt a hostile order or prove legitimate civilian authority."
+    },
+    {
+      "id": "whitecrown-pass",
+      "name": "The Ice-Bound Road",
+      "regionId": "frostspine",
+      "level": 17,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Rescue a mountain caravan cut off by a thaw-triggered volcanic vent; find a stable route for evacuees."
+    },
+    {
+      "id": "worldwatch-spire",
+      "name": "The Worldwatch",
+      "regionId": "shattered-wastes",
+      "level": 17,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Align three observatory lenses while planar entities interfere; preserve the records instead of chasing retreating foes."
+    },
+    {
+      "id": "adamantine-gate",
+      "name": "The Adamantine Oath",
+      "regionId": "empire-ruins",
+      "level": 18,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "industry": 7
+      },
+      "challenge": "Recover an ancient defensive matrix without claiming inhabited dragon territory; protect the engineers during the final trial."
+    },
+    {
+      "id": "deep-river-mouth",
+      "name": "The Deep River",
+      "regionId": "blackwater",
+      "level": 18,
+      "kind": "resource",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {
+        "provisions": 7
+      },
+      "challenge": "Save river communities from a deep-water incursion, restore the flood channel and evacuate stranded boats."
+    },
+    {
+      "id": "council-sanctum",
+      "name": "The Six Banners",
+      "regionId": "southern-reach",
+      "level": 19,
+      "kind": "settlement",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Protect the final regional summit from extraplanar interference; a Norn can instead be approached as a neutral judge if terms permit."
+    },
+    {
+      "id": "aethergate-foundation",
+      "name": "Gate of Distant Roads",
+      "regionId": "shattered-wastes",
+      "level": 19,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Recover planar route calculations; stabilize the gate and prevent planar visitors from exploiting its unfinished controls."
+    },
+    {
+      "id": "hollow-star-rim",
+      "name": "The Final Rift",
+      "regionId": "shattered-wastes",
+      "level": 19,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Reach the fracture's perimeter; evacuate research crews and cut the first links feeding the Hollow Star."
+    },
+    {
+      "id": "wayfarer-bastion-field",
+      "name": "The Last Siege",
+      "regionId": "goldenfields",
+      "level": 20,
+      "kind": "travel",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Protect the settlement while evacuating exposed districts; the titan is an independent extraplanar attacker, not a custom Regent statblock."
+    },
+    {
+      "id": "hollow-star-core",
+      "name": "The Hollow Star",
+      "regionId": "shattered-wastes",
+      "level": 20,
+      "kind": "dungeon",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Resolve the planar rupture at its source; stabilize or sever three anchors before deciding how to deal with the entity using the breach."
+    },
+    {
+      "id": "legacy-crossroads",
+      "name": "A Lasting Legacy",
+      "regionId": "empire-ruins",
+      "level": 20,
+      "kind": "ruin",
+      "initialDiscovery": "rumored",
+      "weeklyYield": {},
+      "challenge": "Establish lasting peace at the ancient crossroads; hostile encounters are optional responses to separate incursions, with planar arbiters negotiated with rather than forced into battle."
     }
   ],
   "edges": [
@@ -1214,6 +1438,314 @@
       "id": "crownroot-sanctuary--ironwood-border",
       "from": "crownroot-sanctuary",
       "to": "ironwood-border",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-relay--buried-bastion",
+      "from": "regent-relay",
+      "to": "buried-bastion",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-smeltery--buried-bastion",
+      "from": "imperial-smeltery",
+      "to": "buried-bastion",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "ironroot-deep--deep-fault",
+      "from": "ironroot-deep",
+      "to": "deep-fault",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "ironroot-approach--deep-fault",
+      "from": "ironroot-approach",
+      "to": "deep-fault",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-relay--bronze-embassy",
+      "from": "regent-relay",
+      "to": "bronze-embassy",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "buried-bastion--bronze-embassy",
+      "from": "buried-bastion",
+      "to": "bronze-embassy",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "frostspine-pass--glasspeak-quarry",
+      "from": "frostspine-pass",
+      "to": "glasspeak-quarry",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "deep-fault--glasspeak-quarry",
+      "from": "deep-fault",
+      "to": "glasspeak-quarry",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-aqueduct--eastwatch-camp",
+      "from": "imperial-aqueduct",
+      "to": "eastwatch-camp",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "bronze-embassy--eastwatch-camp",
+      "from": "bronze-embassy",
+      "to": "eastwatch-camp",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-smeltery--forge-heart",
+      "from": "imperial-smeltery",
+      "to": "forge-heart",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "buried-bastion--forge-heart",
+      "from": "buried-bastion",
+      "to": "forge-heart",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "glasspeak-quarry--stormcairn",
+      "from": "glasspeak-quarry",
+      "to": "stormcairn",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "clan-oath-hall--stormcairn",
+      "from": "clan-oath-hall",
+      "to": "stormcairn",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "eastwatch-camp--lost-observatory",
+      "from": "eastwatch-camp",
+      "to": "lost-observatory",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "starfall-crater--lost-observatory",
+      "from": "starfall-crater",
+      "to": "lost-observatory",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "eastwatch-camp--starfall-crater",
+      "from": "eastwatch-camp",
+      "to": "starfall-crater",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "bronze-embassy--regent-march-road",
+      "from": "bronze-embassy",
+      "to": "regent-march-road",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-relay--regent-march-road",
+      "from": "regent-relay",
+      "to": "regent-march-road",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "eastwatch-camp--eastgate-redoubt",
+      "from": "eastwatch-camp",
+      "to": "eastgate-redoubt",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "six-banners-hall--eastgate-redoubt",
+      "from": "six-banners-hall",
+      "to": "eastgate-redoubt",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-relay--regent-citadel",
+      "from": "regent-relay",
+      "to": "regent-citadel",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-march-road--regent-citadel",
+      "from": "regent-march-road",
+      "to": "regent-citadel",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "stormcairn--whitecrown-pass",
+      "from": "stormcairn",
+      "to": "whitecrown-pass",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "frostspine-pass--whitecrown-pass",
+      "from": "frostspine-pass",
+      "to": "whitecrown-pass",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "lost-observatory--worldwatch-spire",
+      "from": "lost-observatory",
+      "to": "worldwatch-spire",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "starfall-crater--worldwatch-spire",
+      "from": "starfall-crater",
+      "to": "worldwatch-spire",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "worldwatch-spire--aetherwell",
+      "from": "worldwatch-spire",
+      "to": "aetherwell",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "buried-bastion--adamantine-gate",
+      "from": "buried-bastion",
+      "to": "adamantine-gate",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-citadel--adamantine-gate",
+      "from": "regent-citadel",
+      "to": "adamantine-gate",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "sunken-gardens--deep-river-mouth",
+      "from": "sunken-gardens",
+      "to": "deep-river-mouth",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "imperial-aqueduct--deep-river-mouth",
+      "from": "imperial-aqueduct",
+      "to": "deep-river-mouth",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "six-banners-hall--council-sanctum",
+      "from": "six-banners-hall",
+      "to": "council-sanctum",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "eastgate-redoubt--council-sanctum",
+      "from": "eastgate-redoubt",
+      "to": "council-sanctum",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "aetherwell--aethergate-foundation",
+      "from": "aetherwell",
+      "to": "aethergate-foundation",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "worldwatch-spire--aethergate-foundation",
+      "from": "worldwatch-spire",
+      "to": "aethergate-foundation",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "aetherwell--hollow-star-rim",
+      "from": "aetherwell",
+      "to": "hollow-star-rim",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "starfall-crater--hollow-star-rim",
+      "from": "starfall-crater",
+      "to": "hollow-star-rim",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "fort-wayfarer--wayfarer-bastion-field",
+      "from": "fort-wayfarer",
+      "to": "wayfarer-bastion-field",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "ashwater-weir--wayfarer-bastion-field",
+      "from": "ashwater-weir",
+      "to": "wayfarer-bastion-field",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "hollow-star-rim--hollow-star-core",
+      "from": "hollow-star-rim",
+      "to": "hollow-star-core",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "aethergate-foundation--hollow-star-core",
+      "from": "aethergate-foundation",
+      "to": "hollow-star-core",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-citadel--legacy-crossroads",
+      "from": "regent-citadel",
+      "to": "legacy-crossroads",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "council-sanctum--legacy-crossroads",
+      "from": "council-sanctum",
+      "to": "legacy-crossroads",
       "days": 2,
       "bidirectional": true
     }
