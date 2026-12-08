@@ -75,12 +75,6 @@
   "futureStubs": [
     {
       "from": "ossuary.lower-stair",
-      "destinationRegion": "sporewild",
-      "accessible": false,
-      "reason": "destination content not authored yet"
-    },
-    {
-      "from": "ossuary.lower-stair",
       "destinationRegion": "inverted-keep",
       "accessible": false,
       "reason": "destination content not authored yet"
@@ -88,24 +82,6 @@
     {
       "from": "ossuary.ancestor-door",
       "destinationRegion": "memory-vault",
-      "accessible": false,
-      "reason": "destination content not authored yet"
-    },
-    {
-      "from": "drowned-halls.veyr-road",
-      "destinationRegion": "under-veyr",
-      "accessible": false,
-      "reason": "destination content not authored yet"
-    },
-    {
-      "from": "iron-roads.glass-rail",
-      "destinationRegion": "glass-wastes",
-      "accessible": false,
-      "reason": "destination content not authored yet"
-    },
-    {
-      "from": "iron-roads.veyr-junction",
-      "destinationRegion": "under-veyr",
       "accessible": false,
       "reason": "destination content not authored yet"
     },
@@ -125,5 +101,31 @@
   ],
   "notes": [
     "Do not register these routes in main. Region bands are not access restrictions."
+  ],
+  "resolvedStubs": [
+    {
+      "from": "ossuary.lower-stair",
+      "destinationRegion": "sporewild",
+      "bridgeId": "bridge.ossuary--sporewild",
+      "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
+    },
+    {
+      "from": "drowned-halls.veyr-road",
+      "destinationRegion": "under-veyr",
+      "bridgeId": "bridge.drowned-halls--under-veyr",
+      "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
+    },
+    {
+      "from": "iron-roads.glass-rail",
+      "destinationRegion": "glass-wastes",
+      "bridgeId": "bridge.iron-roads--glass-wastes",
+      "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
+    },
+    {
+      "from": "iron-roads.veyr-junction",
+      "destinationRegion": "under-veyr",
+      "bridgeId": "bridge.iron-roads--under-veyr",
+      "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
+    }
   ]
 }
