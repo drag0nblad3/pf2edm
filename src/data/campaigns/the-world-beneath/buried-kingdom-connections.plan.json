@@ -74,20 +74,8 @@
   ],
   "futureStubs": [
     {
-      "from": "ossuary.lower-stair",
-      "destinationRegion": "inverted-keep",
-      "accessible": false,
-      "reason": "destination content not authored yet"
-    },
-    {
       "from": "ossuary.ancestor-door",
       "destinationRegion": "memory-vault",
-      "accessible": false,
-      "reason": "destination content not authored yet"
-    },
-    {
-      "from": "iron-roads.station-nine",
-      "destinationRegion": "engineworks",
       "accessible": false,
       "reason": "destination content not authored yet"
     }
@@ -126,6 +114,18 @@
       "destinationRegion": "under-veyr",
       "bridgeId": "bridge.iron-roads--under-veyr",
       "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
+    },
+    {
+      "from": "ossuary.lower-stair",
+      "destinationRegion": "inverted-keep",
+      "bridgeId": "bridge.ossuary--inverted-keep",
+      "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+    },
+    {
+      "from": "iron-roads.station-nine",
+      "destinationRegion": "engineworks",
+      "bridgeId": "bridge.iron-roads--engineworks",
+      "status": "superseded by Lost Domains bridge design; not runtime-accessible"
     }
   ]
 }

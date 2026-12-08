@@ -45,6 +45,19 @@ Cumulative: six of sixteen regions keyed, 111 locations, 155 local links, 86 com
 
 Cumulative: nine of sixteen regions keyed, 175 locations, 245 local links, 15 bridge links, 133 fixed rosters, 66 hazard sites, 94 accomplishments and 75 caches. Nominal new combat XP 3,265, not a guarantee of earned progression. Current greedy budget estimates: broad L12 (11447 XP); nonhostile-city L12 (11392 XP). Conditional fights may be skipped without earning encounter XP; no forced hostility to earn levels. Exact prerequisite and route validation pending.
 
+## Lost Domains expansion — levels 10–16 (design only)
+
+- `inverted-keep.plan.json`: 19 locations, 25 local links, 13 fixed rosters, 9 hazards.
+- `blackwater.plan.json`: 22 locations, 32 links, 18 fixed rosters, 6 hazards.
+- `engineworks.plan.json`: 23 locations, 33 links, 16 fixed rosters, 12 hazards.
+- `lost-domains-connections.plan.json`: ten exact regional bridge designs, four future stubs and sinkhole surface exit.
+- `lost-domains-puzzles.plan.json`: Counterweight Hall (81 states), Tide Station (54), Broken Engine (60); all abstract states recoverable.
+- `lost-domains-factions.plan.json`: eight NPC drafts, ten event outlines, six clue placements with duplicates.
+- `lost-domains-rewards.plan.json`: thirty accomplishments (1,950 XP), 26 caches (158,815 gp listed value including optional treasure).
+- `twelve-region-audit.plan.json`: incremental count and endpoint audit. 6 older destination stubs reconciled. Updated route-adjusted XP simulation pending.
+
+Cumulative: 12 regions, 239 locations, 335 local links, 25 bridge links, 180 fixed rosters, 93 hazard sites, 124 accomplishments and 101 caches. All planned data remains unregistered.
+
 ## Next checkpoint
 
-Continue isolated content authoring for Inverted Keep, Blackwater Expanse and Engineworks. Four superseded stubs have been reconciled; all currently keyed ordinary regional endpoint pairs exist. Author actual encounter geometry and hazard triggers, then simulate legal itineraries, treasure access and independent factions. Do not integrate or register campaign in main, and do not treat abstract puzzle models as runtime implementations.
+Author Memory Vault, Hollow Sun, Roots of Night and Heart of the World. Specify ending alternatives and prerequisites; reconcile remaining regional endpoints and run a complete graph and progression audit. Tactical maps, actual traversal, reward eligibility, merchant stock, combined encounter/hazard budgets and runtime support remain outstanding. No main merge, registration or shared engine changes.
