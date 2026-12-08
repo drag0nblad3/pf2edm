@@ -4,9 +4,9 @@ import {isPredicate} from '../core/predicates';
 import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
-import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
 
 export const SAVE_EFFECT_TRAITS=['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'] as const;
 const registry=new RuleRegistry();
@@ -95,14 +95,14 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
    if('code' in translated)fail(translated.code??'unsupported-degree',index,'Unbound save degree adjustment');
    continue;
   }
-  if(kind==='DamageDice'){
-   const translated=translateVitalityDiceOverride(rule);
-   if('code' in translated)fail(translated.code??'unsupported-dice-override',index,'Unbound base die-size override');
-   continue;
-  }
   if(kind==='EphemeralEffect'){
    const translated=translateEphemeralOffGuard(rule,allEphemeralOptions(),allEphemeralNumericFacts());
    if('code' in translated)fail(translated.code??'unsupported-ephemeral',index,'Unbound target-local ephemeral effect');
+   continue;
+  }
+  if(kind==='DamageDice'){
+   const translated=translateVitalityDiceOverride(rule);
+   if('code' in translated)fail(translated.code??'unsupported-dice-override',index,'Unbound base die-size override');
    continue;
   }
   if(kind==='Resistance'||kind==='Weakness'){
