@@ -1,0 +1,131 @@
+{
+  "status": "design-only",
+  "bridges": [
+    {
+      "id": "bridge.inverted-keep--memory-vault",
+      "fromRegion": "inverted-keep",
+      "toRegion": "memory-vault",
+      "from": "inverted-keep.vault-road",
+      "to": "memory-vault.keep-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "gravity-stable archive stair",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.blackwater--hollow-sun",
+      "fromRegion": "blackwater",
+      "toRegion": "hollow-sun",
+      "from": "blackwater.sun-road",
+      "to": "hollow-sun.sea-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "dry coast stair",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.engineworks--roots-of-night",
+      "fromRegion": "engineworks",
+      "toRegion": "roots-of-night",
+      "from": "engineworks.roots-gate",
+      "to": "roots-of-night.engine-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "conduit border walk",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.memory-vault--hollow-sun",
+      "fromRegion": "memory-vault",
+      "toRegion": "hollow-sun",
+      "from": "memory-vault.sun-road",
+      "to": "hollow-sun.archive-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "sheltered archive landing",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.hollow-sun--roots-of-night",
+      "fromRegion": "hollow-sun",
+      "toRegion": "roots-of-night",
+      "from": "hollow-sun.roots-road",
+      "to": "roots-of-night.sun-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "protected border route",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.memory-vault--heart",
+      "fromRegion": "memory-vault",
+      "toRegion": "heart",
+      "from": "memory-vault.heart-road",
+      "to": "heart.archive-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "service stair; no final commitment",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.hollow-sun--heart",
+      "fromRegion": "hollow-sun",
+      "toRegion": "heart",
+      "from": "hollow-sun.heart-road",
+      "to": "heart.sun-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "shielded corridor; no final commitment",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.roots-of-night--heart",
+      "fromRegion": "roots-of-night",
+      "toRegion": "heart",
+      "from": "roots-of-night.heart-road",
+      "to": "heart.root-entry",
+      "bidirectional": true,
+      "type": "ordinary",
+      "condition": "marked fallback stair; no final commitment",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.ossuary--memory-vault",
+      "fromRegion": "ossuary",
+      "toRegion": "memory-vault",
+      "from": "ossuary.ancestor-door",
+      "to": "memory-vault.ancestral-entry",
+      "bidirectional": true,
+      "type": "ancestral-passage",
+      "condition": "Court permission OR recovered counterseal; inspect door; open from inside",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.sporewild--memory-vault",
+      "fromRegion": "sporewild",
+      "toRegion": "memory-vault",
+      "from": "sporewild.deep-mycelium",
+      "to": "memory-vault.mycelium-entry",
+      "bidirectional": true,
+      "type": "spore-deep-bypass",
+      "condition": "locate protected route and demonstrate ecological safety; use copied map if Concord hostile",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.engineworks--hollow-sun",
+      "fromRegion": "engineworks",
+      "toRegion": "hollow-sun",
+      "from": "engineworks.sun-passage",
+      "to": "hollow-sun.keeper-entry",
+      "bidirectional": true,
+      "type": "custodian-passage",
+      "condition": "authorization from Keepers OR recovered archive maintenance credential; inspect passage; open from inside",
+      "status": "planned cross-region route"
+    }
+  ],
+  "futureStubs": [],
+  "surfaceAccess": [],
+  "notes": [
+    "All eight remaining ordinary topology pairs and three remaining named shortcuts represented. None is level-gated. Routes into Heart only reach outer vestibules. Prior stubs superseded by exact endpoint pairs. Travel time and activation still pending."
+  ]
+}

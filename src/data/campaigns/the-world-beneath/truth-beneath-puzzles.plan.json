@@ -1,0 +1,199 @@
+{
+  "status": "specified-design-only",
+  "puzzles": [
+    {
+      "id": "memory-vault.puzzle.contradictory-archive",
+      "locationId": "memory-vault.archive-console",
+      "initial": [
+        0,
+        0,
+        0,
+        0,
+        false
+      ],
+      "stateFields": [
+        "succession source",
+        "sun discovery source",
+        "sundering source",
+        "seal source",
+        "verified"
+      ],
+      "model": "Four independent evidence drawers with four documentary variants each. Only original-source index choices 2,0,3,1 jointly satisfy physical date, seal, witness and material evidence. Not a memory guessing check.",
+      "actions": [
+        "Cycle any drawer 0–3; examine every selected document.",
+        "Compare evidence: when all four agree, retain authenticated transcript; otherwise return specific inconsistency only for physical evidence already discovered.",
+        "No attempts consumed; archive copies remain available if witnesses absent."
+      ],
+      "clues": [
+        {
+          "locationId": "memory-vault.vestibule",
+          "text": "The succession sheet carrying the pre-Sundering watermark is drawer 2."
+        },
+        {
+          "locationId": "memory-vault.copy-room",
+          "text": "The first sun-discovery record was copied unchanged as drawer 0."
+        },
+        {
+          "locationId": "memory-vault.witness-court",
+          "text": "Witness chronology and wax duplicate establish Sundering drawer 3."
+        },
+        {
+          "locationId": "memory-vault.testimony",
+          "text": "Seal cross-section predates power conduits; matching drawing is drawer 1."
+        }
+      ],
+      "effects": [
+        "Durable authenticated transcript unlocks political evidence and original seal knowledge; no automatic transfer of authority.",
+        "Heart diagnostic hall contains fallback safety diagrams but not complete historical proofs."
+      ],
+      "verification": {
+        "reachableStates": 512,
+        "goalStates": 256,
+        "allReachableStatesCanReachGoal": true
+      }
+    },
+    {
+      "id": "hollow-sun.puzzle.eclipse-control",
+      "locationId": "hollow-sun.eclipse-console",
+      "initial": [
+        0,
+        0,
+        0,
+        false,
+        false
+      ],
+      "stateFields": [
+        "cooling",
+        "isolation",
+        "service",
+        "isolationTested",
+        "serviceTested"
+      ],
+      "model": "Six abstract capacity units, three loads 0–3. Isolation dry-run requires cooling>=2 and isolation>=2; service test cooling>=2, service>=3, isolation<=1. Capacity limited so tests cannot both operate at full demand simultaneously.",
+      "actions": [
+        "Adjust one load by one, within bounds and total capacity; invalid requests rejected harmlessly.",
+        "Test isolation only when conditions hold; retain test receipt.",
+        "Test service only when conditions hold; retain test receipt.",
+        "Both receipts are evidence, not live power states."
+      ],
+      "clues": [
+        {
+          "locationId": "hollow-sun.custodian",
+          "text": "Cooling needs two units for any test."
+        },
+        {
+          "locationId": "hollow-sun.relay",
+          "text": "Isolation requires two; service allows at most one isolation unit."
+        },
+        {
+          "locationId": "hollow-sun.lens-vault",
+          "text": "Service requires three. Six-unit total; switch configurations."
+        }
+      ],
+      "effects": [
+        "Isolation receipt supports severance; service receipt supports restoration or dominion; current configuration must be rechecked for actual use.",
+        "Shade walk remains navigable even without power."
+      ],
+      "verification": {
+        "reachableStates": 216,
+        "goalStates": 54,
+        "allReachableStatesCanReachGoal": true
+      }
+    },
+    {
+      "id": "roots-of-night.puzzle.graft-junction",
+      "locationId": "roots-of-night.root-console",
+      "initial": [
+        0,
+        0,
+        0,
+        0,
+        false
+      ],
+      "stateFields": [
+        "nursery valve",
+        "invasive valve",
+        "return valve",
+        "reserve valve",
+        "safeGraft"
+      ],
+      "model": "Four three-position channels: 0 shut, 1 circulation, 2 diversion. Only nursery circulation, invasive diversion, return circulation, reserve shut protects native growth and routes invasive matter into sealed pocket.",
+      "actions": [
+        "Cycle any channel 0–2 during isolated dry run.",
+        "Inspect tracer results; no irreversible release on invalid simulation.",
+        "Confirm valid configuration 1,2,1,0; record inspection; live isolation requires separate safe operation."
+      ],
+      "clues": [
+        {
+          "locationId": "roots-of-night.spore-crypt",
+          "text": "Native nursery must keep circulation; reserve cannot receive live growth."
+        },
+        {
+          "locationId": "roots-of-night.truce-hall",
+          "text": "Invasive stream diverts to quarantine; return keeps circulation."
+        }
+      ],
+      "effects": [
+        "Optional protected habitat and alternate isolation evidence; Concord treaty opportunity.",
+        "Ridge bypass remains independent."
+      ],
+      "verification": {
+        "reachableStates": 162,
+        "goalStates": 81,
+        "allReachableStatesCanReachGoal": true
+      }
+    },
+    {
+      "id": "heart.puzzle.final-alignment",
+      "locationId": "heart.alignment",
+      "initial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stateFields": [
+        "containment",
+        "distribution",
+        "cooling",
+        "isolation",
+        "verifiedTestMask"
+      ],
+      "model": "Four independently adjustable abstract settings 0–2. Restoration dry-run 2,1,2,0; severance dry-run 0,2,0,2 represents isolated distribution while containment remains independently secured. Mask bit 1 restoration test, bit 2 severance test. Neither setting physically alters world until separate commit and safety checks.",
+      "actions": [
+        "Cycle any setting 0–2 while dry-run enabled.",
+        "Record restoration test if exact configuration; record severance test if exact configuration.",
+        "Reset settings freely; durable tests persist.",
+        "Actual ending commitment requires current-state verification and explicit player confirmation; do not call a generic skill check to skip it."
+      ],
+      "clues": [
+        {
+          "locationId": "heart.diagnostic",
+          "text": "Maintenance test uses containment 2, distribution 1, cooling 2, isolation 0. Isolation test uses 0,2,0,2; isolation subsystem is separate from containment."
+        },
+        {
+          "locationId": "hollow-sun.relay",
+          "text": "Redundant severance diagram."
+        },
+        {
+          "locationId": "memory-vault.copy-room",
+          "text": "Redundant restoration diagram."
+        }
+      ],
+      "effects": [
+        "Dry-run permits comparing ending plans, not completing them.",
+        "Earlier repairs shorten work or change route availability, but do not supply undocumented combat modifiers."
+      ],
+      "verification": {
+        "reachableStates": 324,
+        "goalStates": 81,
+        "allReachableStatesCanReachGoal": true
+      }
+    }
+  ],
+  "notes": [
+    "Computed finite-state checks include durable test flags. Every enumerated state can reach the goal given abstract controls; physical access, clue discovery, hazards, action cost, UI and runtime support are not verified.",
+    "Skill checks support evidence interpretation and safe operation; no automatic universal Thievery bypass."
+  ]
+}

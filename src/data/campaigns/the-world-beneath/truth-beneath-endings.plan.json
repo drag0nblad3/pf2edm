@@ -1,0 +1,317 @@
+{
+  "status": "design-only; no runtime activation",
+  "endingChoicePolicy": "No level gating. Access to outer Heart is not commitment. Dry-run actions reversible. Actual commitment is a separate explicit transaction after warning; one structural ending per save until separately authored repair, evacuation can follow any. Receipt records actual outcomes, not automatic victory. All encounters/hazards referenced are provisional source-binding slots.",
+  "endings": [
+    {
+      "id": "restoration",
+      "decisionLocation": "heart.alignment",
+      "required": [
+        "heart.restoration-test",
+        "heart.safe-maintenance-route",
+        "heart.repair-supplies-secured",
+        "heart.containment-instructions"
+      ],
+      "alternatives": {
+        "heart.containment-instructions": [
+          "authenticated Memory Vault transcript",
+          "Hollow Sun custodian record",
+          "Heart diagnostic maintenance copy"
+        ],
+        "heart.repair-supplies-secured": [
+          "Engineworks reserve module and repaired conduit",
+          "Heart emergency spares recovered and inspected"
+        ]
+      },
+      "commitLocation": "heart.repair",
+      "encounters": [
+        "heart.enc.03"
+      ],
+      "hazards": [
+        "heart.haz.02"
+      ],
+      "objective": [
+        "Secure repair platform; resolve intruders by combat or negotiated withdrawal where valid.",
+        "Disable source-bound maintenance hazard and complete inspected repair using approved existing interactions.",
+        "Verify active cooling and containment before reconnecting distribution; no result merely for killing enemies."
+      ],
+      "effects": [
+        "containment=stable",
+        "distribution=restored where repaired",
+        "roots expansion checked, not erased",
+        "restore only individually commissioned transport"
+      ],
+      "failure": "Retreat through bypass. If repair incomplete, remain uncommitted; may choose another ending after restoring safe state."
+    },
+    {
+      "id": "severance",
+      "decisionLocation": "heart.alignment",
+      "required": [
+        "heart.severance-test",
+        "heart.isolation-instructions",
+        "heart.occupied-settlements-warned",
+        "heart.escape-route-confirmed"
+      ],
+      "alternatives": {
+        "heart.isolation-instructions": [
+          "Hollow Sun relay test",
+          "Heart diagnostic isolation copy"
+        ],
+        "heart.occupied-settlements-warned": [
+          "deliver notices to affected residents",
+          "obtain verified courier delivery from allied or neutral representatives"
+        ]
+      },
+      "commitLocation": "heart.shutdown",
+      "encounters": [
+        "heart.enc.05"
+      ],
+      "hazards": [
+        "heart.haz.03"
+      ],
+      "objective": [
+        "Secure shutdown platform; guardian fight only if permission/alternative negotiation fails.",
+        "Disable distribution machinery through appropriate source-backed hazard interactions.",
+        "Check independently secured containment and signed evacuation/service contingency before actual disconnect."
+      ],
+      "effects": [
+        "containment=isolated",
+        "distribution=disconnected",
+        "powered shortcuts suspended while walking routes remain",
+        "settlement services change according to actual backup plans"
+      ],
+      "failure": "Do not permit disconnect while isolation test fails; missing delivery can be completed directly."
+    },
+    {
+      "id": "new-dominion",
+      "decisionLocation": "heart.assembly",
+      "required": [
+        "heart.restoration-test",
+        "heart.safe-maintenance-route",
+        "heart.repair-supplies-secured",
+        "heart.containment-instructions",
+        "heart.coalition-charter"
+      ],
+      "alternatives": {
+        "heart.coalition-charter": [
+          "signed agreement of two surviving factions",
+          "one surviving faction plus independent resident representative"
+        ],
+        "heart.containment-instructions": [
+          "archive transcript",
+          "custodian record",
+          "local diagnostic copy"
+        ],
+        "heart.repair-supplies-secured": [
+          "restored Engineworks supply",
+          "local spares"
+        ]
+      },
+      "commitLocation": "heart.repair",
+      "encounters": [
+        "heart.enc.03",
+        "heart.enc.04"
+      ],
+      "hazards": [
+        "heart.haz.02"
+      ],
+      "objective": [
+        "Secure platform and verify repair as in restoration.",
+        "Resolve actual opposition: contested control fight only when hostile group arrives; independent residents may negotiate.",
+        "Assign oversight and access policy in charter, with explicit consequences shown before commitment."
+      ],
+      "effects": [
+        "containment=stable",
+        "distribution=coalition-administered",
+        "political control and tolls change only where charter applies",
+        "non-signatories retain independent routes"
+      ],
+      "failure": "If no charter can be negotiated, restoration or severance remain possible. No fabricated coalition if all factions refuse."
+    },
+    {
+      "id": "descent",
+      "decisionLocation": "heart.alignment",
+      "required": [
+        "heart.breach-consequence-warning",
+        "heart.escape-route-confirmed",
+        "heart.breach-access"
+      ],
+      "alternatives": {
+        "heart.breach-consequence-warning": [
+          "archive record plus explicit warning",
+          "local diagnostic warning and physical inspection"
+        ],
+        "heart.breach-access": [
+          "Roots of Night seal fragment",
+          "Heart breach mechanism inspection"
+        ]
+      },
+      "commitLocation": "heart.breach",
+      "encounters": [
+        "heart.enc.06",
+        "heart.enc.07"
+      ],
+      "hazards": [
+        "heart.haz.04"
+      ],
+      "objective": [
+        "Allow intentional release only after explicit confirmation of persistent consequences.",
+        "Use source-backed combat in breach chamber; the optional source guardian is not mandatory to flee.",
+        "After commitment, containment stays breached even if party retreats or defeats the guardian."
+      ],
+      "effects": [
+        "containment=breached",
+        "affected routes and refuges change via named conditional events",
+        "no global automatic NPC death",
+        "survivors and evacuation objectives persist"
+      ],
+      "failure": "Retreat or pivot to evacuation; no restoration by merely toggling dry-run. Any later resealing requires separately authored repair content."
+    },
+    {
+      "id": "evacuation",
+      "decisionLocation": "heart.assembly",
+      "required": [
+        "heart.evacuation-register",
+        "heart.escape-route-confirmed"
+      ],
+      "alternatives": {
+        "heart.evacuation-register": [
+          "resident representative supplies roster",
+          "party enumerates occupied sites directly"
+        ]
+      },
+      "commitLocation": "heart.evacuation",
+      "encounters": [
+        "heart.enc.08"
+      ],
+      "hazards": [
+        "heart.haz.05"
+      ],
+      "objective": [
+        "Record individual resident groups and safe destinations.",
+        "Open at least one verified escape route per moved group; use normal movement and encounter resolution.",
+        "Award rescue per group actually delivered; record remaining or refusing residents and reasons, not universal success."
+      ],
+      "effects": [
+        "evacuation=completed-or-partial",
+        "containment retains actual prior state",
+        "safe settlements and surface access remain where physically valid",
+        "unrescued residents and threatened locations persist"
+      ],
+      "failure": "May begin with no allied faction, rescue willing groups directly, abandon blocked paths for alternative exits. Partial rescue is a valid outcome."
+    }
+  ],
+  "events": [
+    {
+      "id": "heart.event.keeper-withdrawal",
+      "trigger": "Keepers hostile or leadership absent",
+      "effect": "Independent diagnostic copies and emergency spares remain; sanctuary services may close; refuge path remains"
+    },
+    {
+      "id": "heart.event.coalition-dispute",
+      "trigger": "coalition charter signed and hostile claimant still active",
+      "effect": "Enable heart.enc.04 only when named group reaches repair platform; negotiate or bypass where allowed"
+    },
+    {
+      "id": "heart.event.power-off",
+      "trigger": "severance committed",
+      "effect": "Deactivate powered rail, lift and ferry mechanisms only if explicitly powered; mark alternate walking paths; maintain local backup services"
+    },
+    {
+      "id": "heart.event.breach-spread",
+      "trigger": "descent committed, then next meaningful authored world-event interval",
+      "effect": "Enable warned invasion at named Root Border and Engineworks relay sites only; no respawn of previously defeated roster; reserve explicit new encounter source before activation"
+    },
+    {
+      "id": "heart.event.evacuated",
+      "trigger": "individual group arrives at verified destination",
+      "effect": "Persist departure, destination, survivors and one reward receipt; never duplicate on reentry"
+    }
+  ],
+  "clues": [
+    {
+      "id": "truth-beneath.clue.01",
+      "secretId": "missing-king",
+      "locationId": "memory-vault.witness-court",
+      "text": "Unedited testimony confirms disappearance after refusing emergency succession; wax duplicate alternative.",
+      "returnTarget": "ossuary.ancestor-door",
+      "payoff": "Court legitimacy or disputed ancestral access",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.02",
+      "secretId": "broken-crown",
+      "locationId": "memory-vault.crown-room",
+      "text": "Original matrix authenticates the heirloom recovered from Drowned Halls; compare copied heraldry.",
+      "returnTarget": "ossuary.ancestor-door",
+      "payoff": "Relic claim or negotiated ancestral access",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.03",
+      "secretId": "first-expedition",
+      "locationId": "memory-vault.expedition-room",
+      "text": "Expedition diverted into service stair; retained log points to Heart archive vestibule.",
+      "returnTarget": "heart.archive-entry",
+      "payoff": "Recover expedition fate and route",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.04",
+      "secretId": "sundering-conspiracy",
+      "locationId": "memory-vault.chronicle",
+      "text": "Authenticated chronology shows deliberate concealment of containment dependency.",
+      "returnTarget": "under-veyr",
+      "payoff": "Present evidence to Free Houses; faction consequences subject to actual support",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.05",
+      "secretId": "original-seal",
+      "locationId": "memory-vault.copy-room",
+      "text": "Cross-section preserved independent of custodian testimony.",
+      "returnTarget": "heart.diagnostic",
+      "payoff": "Restoration safety evidence",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.06",
+      "secretId": "original-seal",
+      "locationId": "hollow-sun.custodian",
+      "text": "Custodian describes difference between source isolation and distribution; relay copy if lost.",
+      "returnTarget": "heart.alignment",
+      "payoff": "Severance and restoration planning",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.07",
+      "secretId": "false-constellation",
+      "locationId": "hollow-sun.lens-vault",
+      "text": "Optical reference explains earlier artificial sky maps.",
+      "returnTarget": "gateworks",
+      "payoff": "Return with reference to identify hidden observation point",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.08",
+      "secretId": "original-seal",
+      "locationId": "roots-of-night.sealed-mouth",
+      "text": "Physical seal fragment demonstrates ecological boundary; not unique prerequisite.",
+      "returnTarget": "heart.breach",
+      "payoff": "Warn about consequences and alternative access",
+      "visibility": "on discovered evidence only"
+    },
+    {
+      "id": "truth-beneath.clue.09",
+      "secretId": "first-expedition",
+      "locationId": "heart.diagnostic",
+      "text": "Independent maintenance ledger records expedition evacuation attempt.",
+      "returnTarget": "memory-vault.expedition-room",
+      "payoff": "Redundant historical proof",
+      "visibility": "on discovered evidence only"
+    }
+  ],
+  "notes": [
+    "Earlier region returnTarget strings without exact location ID are region-level follow-up hooks, not executable predicates; resolve during clue audit.",
+    "No globally destroyed faction from one combat, no XP for selecting an ending, no resurrection/respawn on reload."
+  ]
+}

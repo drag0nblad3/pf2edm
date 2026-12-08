@@ -1,0 +1,215 @@
+{
+  "status": "design-only",
+  "puzzles": [
+    {
+      "id": "inverted-keep.puzzle.counterweight",
+      "locationId": "inverted-keep.counterweight",
+      "status": "specified-design-only",
+      "initial": {
+        "mode": 0,
+        "ballast": [
+          0,
+          2
+        ],
+        "bridge": false,
+        "shaft": false
+      },
+      "model": "Two separate captive ballast rails with three notches. Gravity orientation applies to the isolated machinery, not every combatant in the fortress. Control panel and access paths remain fixed.",
+      "actions": [
+        {
+          "id": "orient",
+          "rule": "Cycle field 0 neutral, 1 forward, 2 reverse."
+        },
+        {
+          "id": "release-a",
+          "rule": "Move first captive ballast one notch along field, if destination exists; cannot move in neutral."
+        },
+        {
+          "id": "release-b",
+          "rule": "Same for second rail independently."
+        },
+        {
+          "id": "lock-bridge",
+          "rule": "With neutral field and both ballasts at notch 1, permanently anchor bridge."
+        },
+        {
+          "id": "lock-shaft",
+          "rule": "With bridge already anchored, neutral field, ballast A at 2 and B at 0, stabilize gravity shaft after inspection."
+        }
+      ],
+      "clues": [
+        {
+          "locationId": "inverted-keep.counterweight",
+          "text": "Symmetric weight marks marked BRIDGE; outer marks marked SHAFT."
+        },
+        {
+          "locationId": "inverted-keep.command",
+          "text": "Never release structural latches under active field. Bridge alignment precedes shaft commissioning."
+        },
+        {
+          "locationId": "inverted-keep.armory",
+          "text": "Maintenance plate duplicates direction and notch marks."
+        }
+      ],
+      "effects": [
+        "Bridge latch opens shorter route. Parapet remains independent.",
+        "Shaft unlocks Engineworks shortcut after separate safe transit test.",
+        "No unsupported forced movement of PCs; if implemented with tactical gravity, declare separately and verify existing rules."
+      ],
+      "verification": {
+        "reachableStates": 81,
+        "goalStates": 27,
+        "allReachableStatesCanReachGoal": true
+      },
+      "rewards": [
+        {
+          "id": "inverted-keep.accomplishment.bridge-aligned",
+          "xp": 80,
+          "once": true
+        },
+        {
+          "id": "inverted-keep.accomplishment.gravity-shaft",
+          "xp": 80,
+          "once": true
+        }
+      ]
+    },
+    {
+      "id": "blackwater.puzzle.tide-station",
+      "locationId": "blackwater.tide-station",
+      "status": "specified-design-only",
+      "initial": {
+        "near": 0,
+        "middle": 0,
+        "far": 0,
+        "chart": false
+      },
+      "model": "Three beacons each signal 0 closed, 1 narrow, 2 wide channel. Local route chart constrains safe channel markers; no invented water physics.",
+      "actions": [
+        {
+          "id": "set-near",
+          "rule": "cycle near signal 0–2"
+        },
+        {
+          "id": "set-middle",
+          "rule": "cycle middle signal 0–2"
+        },
+        {
+          "id": "set-far",
+          "rule": "cycle far signal 0–2"
+        },
+        {
+          "id": "survey",
+          "rule": "near=2, middle=1, far=2: confirm safe channel and retain chart; otherwise show mismatched surveyed marker"
+        }
+      ],
+      "clues": [
+        {
+          "locationId": "blackwater.gloamport",
+          "text": "Near and far markers indicate wide passage around reefs."
+        },
+        {
+          "locationId": "blackwater.shipyard",
+          "text": "Middle marker is narrow due to submerged stonework."
+        },
+        {
+          "locationId": "blackwater.salt-archive",
+          "text": "Independent maintenance copy of the three marker requirements."
+        }
+      ],
+      "effects": [
+        "Chart enables shorter Lantern Isle–Narrows route; shipyard coastal path remains.",
+        "Ferry service also requires charter or independent boat, crew and passage conditions; no automatic underwater breathing."
+      ],
+      "verification": {
+        "reachableStates": 54,
+        "goalStates": 27,
+        "allReachableStatesCanReachGoal": true
+      },
+      "reward": {
+        "id": "blackwater.accomplishment.safe-channel",
+        "xp": 80,
+        "once": true
+      }
+    },
+    {
+      "id": "engineworks.puzzle.broken-engine",
+      "locationId": "engineworks.control-room",
+      "status": "specified-design-only",
+      "initial": {
+        "spare": false,
+        "seal": false,
+        "rail": false,
+        "cooling": false,
+        "diagnosed": false,
+        "transit": false
+      },
+      "model": "Fantasy abstract power units; base capacity 5, reserve module raises capacity to 7. Loads: containment diagnostics 3, transit 2, cooling 2. Over-capacity configurations rejected without damage.",
+      "actions": [
+        {
+          "id": "install-spare",
+          "rule": "Install unique spare from Reserve Chamber or independent maintenance contract; once installed cannot be sold or lost."
+        },
+        {
+          "id": "toggle-seal",
+          "rule": "toggle load, reject if total exceeds current capacity"
+        },
+        {
+          "id": "toggle-rail",
+          "rule": "toggle load, reject if total exceeds current capacity"
+        },
+        {
+          "id": "toggle-cooling",
+          "rule": "toggle load, reject if total exceeds current capacity"
+        },
+        {
+          "id": "diagnose-seal",
+          "rule": "seal and cooling active; record durable diagnostic evidence, not an ending choice"
+        },
+        {
+          "id": "commission-transit",
+          "rule": "rail and cooling active; record test receipt; shortcut also requires track repaired at Iron Roads"
+        }
+      ],
+      "clues": [
+        {
+          "locationId": "engineworks.archive",
+          "text": "Load capacities and reserve module history; diagnostics require cooling."
+        },
+        {
+          "locationId": "engineworks.switchyard",
+          "text": "Transit tests require rail and cooling; operating power remains a current-state requirement."
+        },
+        {
+          "locationId": "engineworks.reserve",
+          "text": "Reserve module raises capacity from five to seven."
+        }
+      ],
+      "effects": [
+        "With base capacity, either safe diagnostic or safe transit can be commissioned; reserve permits all three loads at once.",
+        "Diagnostic evidence remains known when power changes; active transit requires rail and cooling and route inspection. If shut down, safe walking routes remain.",
+        "No repeated XP for switching; no forced ending or irrevocable power decision."
+      ],
+      "verification": {
+        "reachableStates": 60,
+        "goalStates": 15,
+        "allReachableStatesCanReachGoal": true
+      },
+      "rewards": [
+        {
+          "id": "engineworks.accomplishment.seal-diagnostics",
+          "xp": 80,
+          "once": true
+        },
+        {
+          "id": "engineworks.accomplishment.transit-network",
+          "xp": 80,
+          "once": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Abstract state enumeration only; does not prove player access to controls or tactical legality."
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "status": "design-only",
+  "puzzles": [
+    {
+      "id": "ossuary.puzzle.procession",
+      "locationId": "ossuary.procession",
+      "status": "specified-design-only",
+      "initial": {
+        "slots": [
+          "founder",
+          "heir",
+          "regent",
+          "usurper"
+        ],
+        "authenticated": false,
+        "wardTriggered": false,
+        "rewardGranted": false
+      },
+      "emblems": [
+        "founder",
+        "regent",
+        "heir",
+        "usurper"
+      ],
+      "clues": [
+        {
+          "locationId": "ossuary.royal-archive",
+          "text": "Founder occupied the first station; Regent served before the Heir."
+        },
+        {
+          "locationId": "ossuary.bell-vault",
+          "text": "The Usurper followed immediately after the Heir."
+        },
+        {
+          "locationId": "ossuary.dissent",
+          "text": "Portable testimony duplicates both statements; independent of NPC survival."
+        }
+      ],
+      "actions": [
+        {
+          "id": "swap",
+          "parameters": [
+            "slotA",
+            "slotB"
+          ],
+          "rule": "distinct indices 0–3; swap emblems, no resource cost beyond exploration interaction"
+        },
+        {
+          "id": "submit",
+          "rule": "compare slots with all three clue constraints; correct sets authenticated permanently; incorrect reveals first violated inscription and activates the Unquiet Procession encounter at most once; the emblems remain movable after retreat or resolution"
+        }
+      ],
+      "solution": [
+        "founder",
+        "regent",
+        "heir",
+        "usurper"
+      ],
+      "verification": {
+        "permutations": 24,
+        "solutions": 1,
+        "allPermutationsRecoverableBySwaps": true
+      },
+      "effects": [
+        "Court recognizes evidence, not automatic obedience; opens optional historical dialogue and crypt authorization path.",
+        "Royal archive and Dissenters' Chapel preserve portable clue copies; main paths do not require puzzle."
+      ],
+      "reward": {
+        "id": "ossuary.accomplishment.procession",
+        "xp": 80,
+        "once": true
+      },
+      "bypass": "Reach Bone Bridge and Flood Stair via Ash Niche; royal tomb via sealed crypt even if Court hostile."
+    },
+    {
+      "id": "drowned-halls.puzzle.pressure-lock",
+      "locationId": "drowned-halls.pressure-lock",
+      "status": "specified-design-only",
+      "units": "abstract chamber water marks 0 dry / 1 wading / 2 submerged; fantasy service lock, not physical simulation",
+      "initial": {
+        "a": 0,
+        "b": 2,
+        "gate": "closed",
+        "party": "a",
+        "latched": false
+      },
+      "controls": "Duplicated control panels on both sides; all actions usable from either safe landing, no character trapped by a closed gate.",
+      "actions": [
+        {
+          "id": "fill-a",
+          "rule": "gate closed, a<2; a+=1"
+        },
+        {
+          "id": "drain-a",
+          "rule": "gate closed, a>0; a-=1"
+        },
+        {
+          "id": "fill-b",
+          "rule": "gate closed, b<2; b+=1"
+        },
+        {
+          "id": "drain-b",
+          "rule": "gate closed, b>0; b-=1"
+        },
+        {
+          "id": "open",
+          "rule": "gate closed and a=b; open"
+        },
+        {
+          "id": "close",
+          "rule": "gate open; close"
+        },
+        {
+          "id": "cross",
+          "rule": "gate open; switch side; if both dry permanently latch service access; wet crossing requires suitable PF2e traversal, not assumed automatically"
+        }
+      ],
+      "clues": [
+        {
+          "locationId": "drowned-halls.sluice-vault",
+          "text": "Equal marks before opening. Both empty for dry access and service latch."
+        },
+        {
+          "locationId": "drowned-halls.customs",
+          "text": "Maintenance placard duplicates safe gate operation."
+        }
+      ],
+      "example": [
+        "drain-b",
+        "drain-b",
+        "open",
+        "cross"
+      ],
+      "verification": {
+        "reachableStates": 48,
+        "goalStates": 24,
+        "allReachableStatesCanReachGoal": true,
+        "note": "Abstract reachability includes wet crossings only as possible actions; a dry solution exists from either side."
+      },
+      "effects": [
+        "Latch opens dry shortcut to Bell Chamber; wet traversals still require actual movement and breathing rules.",
+        "Unequal-pressure open action rejected by mechanical interlock; disabling it not necessary. Published Drowning Pit remains independent hazard."
+      ],
+      "reward": {
+        "id": "drowned-halls.accomplishment.pressure-lock",
+        "xp": 80,
+        "once": true
+      },
+      "bypass": "Exterior service route via Sluice Vault, Temple, Residential Galleries and Bell Chamber."
+    },
+    {
+      "id": "iron-roads.puzzle.freight-exchange",
+      "locationId": "iron-roads.signal-box",
+      "status": "specified-design-only",
+      "initial": {
+        "position": "yard",
+        "junction": "dock",
+        "repaired": false,
+        "parts": 2,
+        "delivered": false,
+        "lift": false,
+        "station": false
+      },
+      "inventory": "Two reserved repair lots from Tool Store/maintenance depot; non-sellable campaign objects, not ordinary treasure. If damaged or removed, alternate salvage contract supplies exactly missing required lot, never generates saleable goods.",
+      "actions": [
+        {
+          "id": "switch",
+          "rule": "toggle yard junction dock/lift; remotely accessible at safe control panel"
+        },
+        {
+          "id": "repair-track",
+          "rule": "if not repaired and >=1 part, consume one and repair station track"
+        },
+        {
+          "id": "move-cart",
+          "rule": "yard to selected dock/lift, or return from dock/lift to yard; no movement through occupied track until tactical occupants resolved"
+        },
+        {
+          "id": "move-station",
+          "rule": "if track repaired, move between yard and station"
+        },
+        {
+          "id": "deliver",
+          "rule": "cart at lift, set delivered once; unloading equipment not counted as spare repair lot"
+        },
+        {
+          "id": "repair-lift",
+          "rule": "delivered and not lift and >=1 part, consume one, set lift functional"
+        },
+        {
+          "id": "survey-station",
+          "rule": "cart at station, identify Ninth Station route once"
+        }
+      ],
+      "clues": [
+        {
+          "locationId": "iron-roads.tool-store",
+          "text": "Two repair lots: track and lift each take one."
+        },
+        {
+          "locationId": "iron-roads.maintenance",
+          "text": "Yard junction selects dock or lift. Repair station spur to reach Ninth Station."
+        },
+        {
+          "locationId": "iron-roads.foreman",
+          "text": "A shared access contract can be negotiated independently of repairing the lift."
+        }
+      ],
+      "example": [
+        "repair-track",
+        "move-station",
+        "survey-station",
+        "move-station",
+        "switch",
+        "move-cart",
+        "deliver",
+        "repair-lift"
+      ],
+      "verification": {
+        "reachableStates": 66,
+        "goalStates": 8,
+        "allReachableStatesCanReachGoal": true
+      },
+      "effects": [
+        "Repair lift opens Gateworks–Iron Roads bidirectional shortcut after travel safety inspection.",
+        "Station discovery advances Sealed Ninth Station mystery, not full transit network until Engineworks and other stations restored.",
+        "Track repaired changes cart travel; local walking alternatives remain available.",
+        "Faction contract determines access terms, not physical repair success; nonexclusive agreement optional."
+      ],
+      "reward": [
+        {
+          "id": "iron-roads.accomplishment.freight-lift",
+          "xp": 80,
+          "once": true
+        },
+        {
+          "id": "iron-roads.accomplishment.station-nine",
+          "xp": 30,
+          "once": true
+        }
+      ],
+      "bypass": "Walking routes via Maintenance Depot and Track Yard. Tool Store accessible from Foreman or Signal Box. No dependency on Compact allegiance."
+    }
+  ],
+  "events": [
+    {
+      "id": "ossuary.succession-authenticated",
+      "condition": "procession authenticated AND independent archive evidence interpreted",
+      "effect": "Unlock Court and dissenter political options; preserve copies and no mandatory allegiance."
+    },
+    {
+      "id": "drowned-halls.dry-service-access",
+      "condition": "pressure lock crossed with both chambers dry",
+      "effect": "Latch service shortcut; water state persists; navigation hazards not automatically removed."
+    },
+    {
+      "id": "iron-roads.lift-restored",
+      "condition": "lift repair and safe test",
+      "effect": "Enable Gateworks freight shortcut; travel permissions tracked separately."
+    },
+    {
+      "id": "iron-roads.station-nine-charted",
+      "condition": "cart reaches repaired station spur",
+      "effect": "Journal records Ninth Station, later Engineworks transit prerequisites still locked."
+    },
+    {
+      "id": "iron-roads.mine-adit-open",
+      "condition": "clear rubble, stabilize route and chart return",
+      "effect": "Bidirectional surface exit; avoid making this the only escape."
+    },
+    {
+      "id": "iron-roads.runoff-dispute",
+      "condition": "restore industrial output without runoff safeguards",
+      "effect": "Later Sporewild faction dispute; corrective filtering or rerouting can resolve."
+    }
+  ],
+  "notes": [
+    "Finite-state checks are planning-side enumerations only; no game engine, code registration or execution paths changed.",
+    "Exact skill requirements, tactical placements, interactions and failed-check costs remain to author."
+  ]
+}

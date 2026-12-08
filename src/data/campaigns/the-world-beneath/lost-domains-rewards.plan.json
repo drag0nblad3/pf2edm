@@ -1,0 +1,785 @@
+{
+  "status": "source-linked-design-only",
+  "accomplishments": [
+    {
+      "id": "inverted-keep.accomplishment.anchor-refuge",
+      "locationId": "inverted-keep.anchor-court",
+      "xp": 80,
+      "objective": "Establish durable normal-gravity recovery access.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.bridge-aligned",
+      "locationId": "inverted-keep.counterweight",
+      "xp": 80,
+      "objective": "Anchor bridge in neutral field.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.gravity-shaft",
+      "locationId": "inverted-keep.counterweight",
+      "xp": 80,
+      "objective": "Stabilize shaft and verify safe return.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.pilgrim-stair",
+      "locationId": "inverted-keep.pilgrim-gate",
+      "xp": 80,
+      "objective": "Open concealed Ossuary stair after interpreting liturgy.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.defense-orders",
+      "locationId": "inverted-keep.command",
+      "xp": 80,
+      "objective": "Interpret original orders and preserve copies.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.reference-plate",
+      "locationId": "inverted-keep.observatory",
+      "xp": 80,
+      "objective": "Recover and interpret reference coordinates.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.parapet-map",
+      "locationId": "inverted-keep.parapet",
+      "xp": 30,
+      "objective": "Identify fixed anchors and safe retreat.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.sea-route",
+      "locationId": "inverted-keep.sea-stair",
+      "xp": 30,
+      "objective": "Chart safe bidirectional stair.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.archive-road",
+      "locationId": "inverted-keep.vault-road",
+      "xp": 30,
+      "objective": "Identify future route and guard warning.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "inverted-keep.accomplishment.defense-charter",
+      "locationId": "inverted-keep.inner-bastion",
+      "xp": 30,
+      "objective": "Preserve authentic charter evidence distinct from combat.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.port-charter",
+      "locationId": "blackwater.gloamport",
+      "xp": 80,
+      "objective": "Negotiate durable neutral port services.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.ferry-charter",
+      "locationId": "blackwater.ferry-quay",
+      "xp": 80,
+      "objective": "Secure inspected vessel and return service.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.safe-channel",
+      "locationId": "blackwater.tide-station",
+      "xp": 80,
+      "objective": "Confirm chart through correct beacon sequence.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.storm-refuge",
+      "locationId": "blackwater.lantern-isle",
+      "xp": 80,
+      "objective": "Secure shelter and maintain marker record.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.expedition-cargo",
+      "locationId": "blackwater.wreck",
+      "xp": 80,
+      "objective": "Recover expedition evidence and deliver records.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.cargo-manifest",
+      "locationId": "blackwater.salt-archive",
+      "xp": 30,
+      "objective": "Cross-reference manifests with prior expedition evidence.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.temple-accord",
+      "locationId": "blackwater.drowned-temple",
+      "xp": 80,
+      "objective": "Negotiate lasting respectful passage.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.surface-sinkhole",
+      "locationId": "blackwater.sinkhole",
+      "xp": 80,
+      "objective": "Chart shaft and establish reliable bidirectional service.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.privateer-accord",
+      "locationId": "blackwater.pirate-cove",
+      "xp": 80,
+      "objective": "Resolve actual dispute through durable terms.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "blackwater.accomplishment.sun-chart",
+      "locationId": "blackwater.lighthouse",
+      "xp": 30,
+      "objective": "Interpret navigational evidence of Hollow Sun.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.rest-charter",
+      "locationId": "engineworks.custodian-rest",
+      "xp": 80,
+      "objective": "Establish neutral repair and recovery services.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.seal-diagnostics",
+      "locationId": "engineworks.control-room",
+      "xp": 80,
+      "objective": "Perform safe cooled containment test.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.transit-network",
+      "locationId": "engineworks.control-room",
+      "xp": 80,
+      "objective": "Commission cooled transit power; complete separate track prerequisites before travel.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.reserve-module",
+      "locationId": "engineworks.reserve",
+      "xp": 80,
+      "objective": "Install unique reserve module from cache or contract.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.containment-schema",
+      "locationId": "engineworks.archive",
+      "xp": 80,
+      "objective": "Interpret maintenance schematic and copy.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.keeper-charter",
+      "locationId": "engineworks.keeper-hall",
+      "xp": 80,
+      "objective": "Negotiate nonexclusive repair charter.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.station-confirmation",
+      "locationId": "engineworks.transfer",
+      "xp": 30,
+      "objective": "Verify missing station diagram independently of combat.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.custodian-authorization",
+      "locationId": "engineworks.sun-passage",
+      "xp": 80,
+      "objective": "Authenticate ancient access credentials.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.overflow-bypass",
+      "locationId": "engineworks.overflow",
+      "xp": 30,
+      "objective": "Chart independent safe return route.",
+      "once": true,
+      "provisional": true
+    },
+    {
+      "id": "engineworks.accomplishment.roots-warning",
+      "locationId": "engineworks.roots-gate",
+      "xp": 30,
+      "objective": "Record contamination evidence and approach hazards.",
+      "once": true,
+      "provisional": true
+    }
+  ],
+  "caches": [
+    {
+      "id": "inverted-keep.reward.shelter-contract",
+      "locationId": "inverted-keep.anchor-court",
+      "expectedPartyLevel": 10,
+      "currencyGp": 500,
+      "items": [
+        {
+          "compendiumId": "equipment:TSrbwHW8zm0mhkwb",
+          "name": "Healing Potion (Greater)",
+          "level": 12,
+          "count": 2,
+          "unitValueGp": 400,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1300,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "inverted-keep.reward.armory-cache",
+      "locationId": "inverted-keep.armory",
+      "expectedPartyLevel": 11,
+      "currencyGp": 700,
+      "items": [
+        {
+          "compendiumId": "equipment:KCQRFvUgbyclvOGi",
+          "name": "Striking (Greater)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1065,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1765,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "inverted-keep.reward.bridge-contract",
+      "locationId": "inverted-keep.counterweight",
+      "expectedPartyLevel": 11,
+      "currencyGp": 800,
+      "items": [
+        {
+          "compendiumId": "equipment:GpuzMoZYehYvZ50E",
+          "name": "Ring of Climbing",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1750,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 2550,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "inverted-keep.reward.archive-payment",
+      "locationId": "inverted-keep.command",
+      "expectedPartyLevel": 11,
+      "currencyGp": 650,
+      "items": [
+        {
+          "compendiumId": "equipment:0mCj6HZcwFzVxVyM",
+          "name": "Staff of Arcane Might",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1900,
+          "rarity": "rare"
+        }
+      ],
+      "totalValueGp": 2550,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "inverted-keep.reward.officer-cache",
+      "locationId": "inverted-keep.crypt",
+      "expectedPartyLevel": 12,
+      "currencyGp": 1100,
+      "items": [
+        {
+          "compendiumId": "equipment:fCdcyCkGlmp0c34A",
+          "name": "Resilient (Greater)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 3440,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 4540,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "inverted-keep.reward.survey-cache",
+      "locationId": "inverted-keep.observatory",
+      "expectedPartyLevel": 12,
+      "currencyGp": 850,
+      "items": [
+        {
+          "compendiumId": "equipment:2wUR0XVYONWrBVa8",
+          "name": "Staff of Air (Major)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1800,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 2650,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "inverted-keep.reward.shaft-contract",
+      "locationId": "inverted-keep.gravity-shaft",
+      "expectedPartyLevel": 12,
+      "currencyGp": 1000,
+      "items": [
+        {
+          "compendiumId": "equipment:31knfVD7lEd8BPrQ",
+          "name": "Boots of Bounding (Greater)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 4250,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 5250,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "inverted-keep.reward.charter-hoard",
+      "locationId": "inverted-keep.inner-bastion",
+      "expectedPartyLevel": 13,
+      "currencyGp": 1600,
+      "items": [
+        {
+          "compendiumId": "equipment:fCdcyCkGlmp0c34A",
+          "name": "Resilient (Greater)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 3440,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:mYozcVg9fQY6zO7C",
+          "name": "Elixir of Life (Greater)",
+          "level": 13,
+          "count": 2,
+          "unitValueGp": 600,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 6240,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.charter-supply",
+      "locationId": "blackwater.gloamport",
+      "expectedPartyLevel": 11,
+      "currencyGp": 700,
+      "items": [
+        {
+          "compendiumId": "equipment:OMJgFmy3jut79Iaj",
+          "name": "Potion of Swimming (Greater)",
+          "level": 11,
+          "count": 4,
+          "unitValueGp": 250,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 1700,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.keeper-gift",
+      "locationId": "blackwater.lantern-isle",
+      "expectedPartyLevel": 12,
+      "currencyGp": 700,
+      "items": [
+        {
+          "compendiumId": "equipment:fFx6SEyZlHZtcLGX",
+          "name": "Ring of Swimming",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1750,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 2450,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.cargo-salvage",
+      "locationId": "blackwater.wreck",
+      "expectedPartyLevel": 12,
+      "currencyGp": 1100,
+      "items": [
+        {
+          "compendiumId": "equipment:34DA4rFy7bduRAld",
+          "name": "Spacious Pouch (Type IV)",
+          "level": 13,
+          "count": 1,
+          "unitValueGp": 2400,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 3500,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.survey-payment",
+      "locationId": "blackwater.tide-station",
+      "expectedPartyLevel": 12,
+      "currencyGp": 1000,
+      "items": [
+        {
+          "compendiumId": "equipment:QMqPGk7oL4kESGc3",
+          "name": "Staff of Water (Major)",
+          "level": 12,
+          "count": 1,
+          "unitValueGp": 1800,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 2800,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.temple-cache",
+      "locationId": "blackwater.drowned-temple",
+      "expectedPartyLevel": 13,
+      "currencyGp": 1300,
+      "items": [
+        {
+          "compendiumId": "equipment:TLLZIFIPbhW8kjyL",
+          "name": "Staff of Protection (Major)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 4000,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 5300,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.sink-hoard",
+      "locationId": "blackwater.deep-sink",
+      "expectedPartyLevel": 14,
+      "currencyGp": 2400,
+      "items": [
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "count": 1,
+          "unitValueGp": 8935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 11335,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.island-cache",
+      "locationId": "blackwater.black-isle",
+      "expectedPartyLevel": 14,
+      "currencyGp": 1800,
+      "items": [
+        {
+          "compendiumId": "equipment:fCdcyCkGlmp0c34A",
+          "name": "Resilient (Greater)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 3440,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 5240,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.escape-contract",
+      "locationId": "blackwater.sinkhole",
+      "expectedPartyLevel": 14,
+      "currencyGp": 2000,
+      "items": [
+        {
+          "compendiumId": "equipment:AmxSqEoFhRLMYd1W",
+          "name": "Elixir of Life (Major)",
+          "level": 15,
+          "count": 2,
+          "unitValueGp": 1300,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 4600,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "blackwater.reward.chart-payment",
+      "locationId": "blackwater.lighthouse",
+      "expectedPartyLevel": 14,
+      "currencyGp": 1400,
+      "items": [
+        {
+          "compendiumId": "equipment:RDoxgjEFsherGA5x",
+          "name": "Staff of the Tempest (Major)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 4000,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 5400,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.repair-supplies",
+      "locationId": "engineworks.custodian-rest",
+      "expectedPartyLevel": 12,
+      "currencyGp": 1200,
+      "items": [
+        {
+          "compendiumId": "equipment:TSrbwHW8zm0mhkwb",
+          "name": "Healing Potion (Greater)",
+          "level": 12,
+          "count": 3,
+          "unitValueGp": 400,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 2400,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.foundry-cache",
+      "locationId": "engineworks.foundry",
+      "expectedPartyLevel": 13,
+      "currencyGp": 1700,
+      "items": [
+        {
+          "compendiumId": "equipment:fCdcyCkGlmp0c34A",
+          "name": "Resilient (Greater)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 3440,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 5140,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.diagnostic-contract",
+      "locationId": "engineworks.control-room",
+      "expectedPartyLevel": 14,
+      "currencyGp": 1800,
+      "items": [
+        {
+          "compendiumId": "equipment:9UfuJHNdyBBNfCsO",
+          "name": "Staff of Elemental Power (Major)",
+          "level": 14,
+          "count": 1,
+          "unitValueGp": 4000,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 5800,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.reserve-cache",
+      "locationId": "engineworks.reserve",
+      "expectedPartyLevel": 14,
+      "currencyGp": 2600,
+      "items": [
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "count": 1,
+          "unitValueGp": 8935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 11535,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.transit-payment",
+      "locationId": "engineworks.transfer",
+      "expectedPartyLevel": 14,
+      "currencyGp": 2200,
+      "items": [
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "count": 1,
+          "unitValueGp": 8935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 11135,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.relay-cache",
+      "locationId": "engineworks.seal-relay",
+      "expectedPartyLevel": 15,
+      "currencyGp": 3000,
+      "items": [
+        {
+          "compendiumId": "equipment:WbcQqXrUytXkCMK3",
+          "name": "Staff of Healing (True)",
+          "level": 16,
+          "count": 1,
+          "unitValueGp": 9200,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 12200,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.core-hoard",
+      "locationId": "engineworks.core-plant",
+      "expectedPartyLevel": 15,
+      "currencyGp": 3500,
+      "items": [
+        {
+          "compendiumId": "equipment:rvItjGQaYT7Luwtm",
+          "name": "Weapon Potency (+3)",
+          "level": 16,
+          "count": 1,
+          "unitValueGp": 8935,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 12435,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.archive-reward",
+      "locationId": "engineworks.archive",
+      "expectedPartyLevel": 15,
+      "currencyGp": 2400,
+      "items": [
+        {
+          "compendiumId": "equipment:L7FuscHIuzQ7FjnB",
+          "name": "Staff of Arcane Might (Greater)",
+          "level": 16,
+          "count": 1,
+          "unitValueGp": 10000,
+          "rarity": "rare"
+        }
+      ],
+      "totalValueGp": 12400,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    },
+    {
+      "id": "engineworks.reward.authorization-cache",
+      "locationId": "engineworks.sun-passage",
+      "expectedPartyLevel": 16,
+      "currencyGp": 4000,
+      "items": [
+        {
+          "compendiumId": "equipment:BWQzaHbGVqlBuMww",
+          "name": "Sturdy Shield (Major)",
+          "level": 16,
+          "count": 1,
+          "unitValueGp": 10000,
+          "rarity": "common"
+        },
+        {
+          "compendiumId": "equipment:AmxSqEoFhRLMYd1W",
+          "name": "Elixir of Life (Major)",
+          "level": 15,
+          "count": 2,
+          "unitValueGp": 1300,
+          "rarity": "common"
+        }
+      ],
+      "totalValueGp": 16600,
+      "once": true,
+      "eligibility": "Named contract, recovered cache or gift; exact prerequisites pending; no automatic reward on entry"
+    }
+  ],
+  "totals": [
+    {
+      "region": "inverted-keep",
+      "accomplishments": 10,
+      "accomplishmentXp": 600,
+      "caches": 8,
+      "treasureGp": 26845
+    },
+    {
+      "region": "blackwater",
+      "accomplishments": 10,
+      "accomplishmentXp": 700,
+      "caches": 9,
+      "treasureGp": 42325
+    },
+    {
+      "region": "engineworks",
+      "accomplishments": 10,
+      "accomplishmentXp": 650,
+      "caches": 9,
+      "treasureGp": 89645
+    }
+  ],
+  "notes": [
+    "Fixed optional equipment; no automatic rune progression. Swimming supplies and ring available before optional deep dives; verify duration and breathing separately.",
+    "Spare module is unique reserved quest object, not ordinary treasure. Five puzzle accomplishments share exact reward IDs.",
+    "Total value not guaranteed route wealth. Several items above expected party level are intentional optional cache rewards; verify route economy and placement before activation."
+  ]
+}

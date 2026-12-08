@@ -1,0 +1,992 @@
+{
+  "region": "iron-roads",
+  "status": "keyed-source-linked-design-only",
+  "typicalPartyLevels": [
+    4,
+    8
+  ],
+  "locations": [
+    {
+      "id": "iron-roads.root-adit",
+      "region": "iron-roads",
+      "name": "Root Adit",
+      "kind": "route",
+      "hook": "Access from Rootworks prospectors.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.iron-dock",
+      "region": "iron-roads",
+      "name": "Iron Loading Dock",
+      "kind": "route",
+      "hook": "Links Drowned Halls via rail ramp.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.exchange",
+      "region": "iron-roads",
+      "name": "Iron Exchange",
+      "kind": "haven",
+      "hook": "Neutral station market and smith; faction access varies.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.signal-box",
+      "region": "iron-roads",
+      "name": "Signal Box",
+      "kind": "puzzle",
+      "hook": "Route carts through switching junction and repair track.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.lift-head",
+      "region": "iron-roads",
+      "name": "Freight Lift Head",
+      "kind": "puzzle",
+      "hook": "Repair and test lift; returns to Gateworks when safe.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.mine-adit",
+      "region": "iron-roads",
+      "name": "Surface Mine Adit",
+      "kind": "route",
+      "hook": "Second surface escape after clearing collapse.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.foreman",
+      "region": "iron-roads",
+      "name": "Foreman's Office",
+      "kind": "social",
+      "hook": "Compact overseer Branna Slate offers competing repair contracts.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.tool-store",
+      "region": "iron-roads",
+      "name": "Tool Store",
+      "kind": "discovery",
+      "hook": "Repair stock and old maintenance ledger; no infinite materials.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.track-yard",
+      "region": "iron-roads",
+      "name": "Track Yard",
+      "kind": "combat",
+      "hook": "Open tracks, wagons and cover.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.smelter",
+      "region": "iron-roads",
+      "name": "Cold Smelter",
+      "kind": "combat",
+      "hook": "Unstable furnace and elemental inhabitants.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.foundry",
+      "region": "iron-roads",
+      "name": "Automaton Foundry",
+      "kind": "combat",
+      "hook": "Dormant constructs and repair bay.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.ore-vein",
+      "region": "iron-roads",
+      "name": "Old Ore Vein",
+      "kind": "combat",
+      "hook": "Subterranean beasts and side galleries.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.pump",
+      "region": "iron-roads",
+      "name": "Mine Pump Station",
+      "kind": "combat",
+      "hook": "Water runoff route affects Sporewild later.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.tunnel",
+      "region": "iron-roads",
+      "name": "Collapsed Freight Tunnel",
+      "kind": "hazard",
+      "hook": "Clear rubble or detour via ore vein.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.station-nine",
+      "region": "iron-roads",
+      "name": "Ninth Station",
+      "kind": "secret",
+      "hook": "Station number scraped away; restore sign and verify historical route.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.labor-camp",
+      "region": "iron-roads",
+      "name": "Disputed Labor Camp",
+      "kind": "social",
+      "hook": "Independent miners, Compact guards, and supply dispute.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.slag",
+      "region": "iron-roads",
+      "name": "Slag Cavern",
+      "kind": "combat",
+      "hook": "Hot elemental habitat; cooler rim path.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.vault",
+      "region": "iron-roads",
+      "name": "Payroll Vault",
+      "kind": "optional",
+      "hook": "Old payroll, guardians and separate access key.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.glass-rail",
+      "region": "iron-roads",
+      "name": "Glass Rail Terminus",
+      "kind": "route",
+      "hook": "Future Glass Wastes link; marked magical damage.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.veyr-junction",
+      "region": "iron-roads",
+      "name": "Veyr Junction",
+      "kind": "route",
+      "hook": "Future Under-Veyr link; freight map and broken signals.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "iron-roads.maintenance",
+      "region": "iron-roads",
+      "name": "Engine Maintenance Depot",
+      "kind": "discovery",
+      "hook": "Later transit components and repair schematics.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "iron-roads.link.root-adit--exchange",
+      "from": "iron-roads.root-adit",
+      "to": "iron-roads.exchange",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.iron-dock--exchange",
+      "from": "iron-roads.iron-dock",
+      "to": "iron-roads.exchange",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.exchange--foreman",
+      "from": "iron-roads.exchange",
+      "to": "iron-roads.foreman",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.exchange--track-yard",
+      "from": "iron-roads.exchange",
+      "to": "iron-roads.track-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.foreman--labor-camp",
+      "from": "iron-roads.foreman",
+      "to": "iron-roads.labor-camp",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.labor-camp--ore-vein",
+      "from": "iron-roads.labor-camp",
+      "to": "iron-roads.ore-vein",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.foreman--tool-store",
+      "from": "iron-roads.foreman",
+      "to": "iron-roads.tool-store",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.tool-store--signal-box",
+      "from": "iron-roads.tool-store",
+      "to": "iron-roads.signal-box",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.signal-box--track-yard",
+      "from": "iron-roads.signal-box",
+      "to": "iron-roads.track-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.track-yard--lift-head",
+      "from": "iron-roads.track-yard",
+      "to": "iron-roads.lift-head",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.track-yard--tunnel",
+      "from": "iron-roads.track-yard",
+      "to": "iron-roads.tunnel",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.tunnel--ore-vein",
+      "from": "iron-roads.tunnel",
+      "to": "iron-roads.ore-vein",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.ore-vein--mine-adit",
+      "from": "iron-roads.ore-vein",
+      "to": "iron-roads.mine-adit",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.mine-adit--labor-camp",
+      "from": "iron-roads.mine-adit",
+      "to": "iron-roads.labor-camp",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.ore-vein--pump",
+      "from": "iron-roads.ore-vein",
+      "to": "iron-roads.pump",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.pump--smelter",
+      "from": "iron-roads.pump",
+      "to": "iron-roads.smelter",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.smelter--slag",
+      "from": "iron-roads.smelter",
+      "to": "iron-roads.slag",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.slag--foundry",
+      "from": "iron-roads.slag",
+      "to": "iron-roads.foundry",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.foundry--track-yard",
+      "from": "iron-roads.foundry",
+      "to": "iron-roads.track-yard",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.foundry--vault",
+      "from": "iron-roads.foundry",
+      "to": "iron-roads.vault",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.vault--maintenance",
+      "from": "iron-roads.vault",
+      "to": "iron-roads.maintenance",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.maintenance--station-nine",
+      "from": "iron-roads.maintenance",
+      "to": "iron-roads.station-nine",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.station-nine--glass-rail",
+      "from": "iron-roads.station-nine",
+      "to": "iron-roads.glass-rail",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.station-nine--veyr-junction",
+      "from": "iron-roads.station-nine",
+      "to": "iron-roads.veyr-junction",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.signal-box--station-nine",
+      "from": "iron-roads.signal-box",
+      "to": "iron-roads.station-nine",
+      "bidirectional": true,
+      "condition": "repaired track for carts; walkable service path",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.maintenance--veyr-junction",
+      "from": "iron-roads.maintenance",
+      "to": "iron-roads.veyr-junction",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.pump--tunnel",
+      "from": "iron-roads.pump",
+      "to": "iron-roads.tunnel",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.exchange--maintenance",
+      "from": "iron-roads.exchange",
+      "to": "iron-roads.maintenance",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "iron-roads.link.slag--glass-rail",
+      "from": "iron-roads.slag",
+      "to": "iron-roads.glass-rail",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "iron-roads.enc.yard-guards",
+      "locationId": "iron-roads.track-yard",
+      "name": "Yard guards",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:eI6rRuxIPSZcm9OC",
+          "name": "Hryngar Taskmaster",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:KDbJ402jFuvn5frX",
+          "name": "Hryngar Bombardier",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.smelter-elementals",
+      "locationId": "iron-roads.smelter",
+      "name": "Smelter elementals",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:pVbggIyXxCo8pPue",
+          "name": "Living Wildfire",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:UwvAf8riRdMaitA4",
+          "name": "Fire Scamp",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.foundry-sentries",
+      "locationId": "iron-roads.foundry",
+      "name": "Foundry sentries",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:yQ2mosomuAPiLMkU",
+          "name": "Animated Statue",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 55,
+      "nominalThreat": "low",
+      "activation": "separate subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.vein-burrowers",
+      "locationId": "iron-roads.ore-vein",
+      "name": "Vein burrowers",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Z6yCW77f44bEUgLH",
+          "name": "Living Boulder",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:4n0nhynklrs2iHUJ",
+          "name": "Earth Scamp",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.pump-defenders",
+      "locationId": "iron-roads.pump",
+      "name": "Pump defenders",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:1AZoRkLec47xrTqY",
+          "name": "Living Waterfall",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:jREewNN2JDyTawa7",
+          "name": "Giant Leech",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.tunnel-ambushers",
+      "locationId": "iron-roads.tunnel",
+      "name": "Tunnel ambushers",
+      "intendedLevel": 4,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:eI6rRuxIPSZcm9OC",
+          "name": "Hryngar Taskmaster",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:KDbJ402jFuvn5frX",
+          "name": "Hryngar Bombardier",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.disputed-camp-patrol",
+      "locationId": "iron-roads.labor-camp",
+      "name": "Disputed camp patrol",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:nEB0UekUmP5L8Tj8",
+          "name": "Dwarf Stonecaster",
+          "level": 4,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:IjFlp5eVVTEg902W",
+          "name": "Dwarf Warrior",
+          "level": 1,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 50,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.slag-predators",
+      "locationId": "iron-roads.slag",
+      "name": "Slag predators",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:pVbggIyXxCo8pPue",
+          "name": "Living Wildfire",
+          "level": 5,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.payroll-sentries",
+      "locationId": "iron-roads.vault",
+      "name": "Payroll sentries",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
+          "name": "Clockwork Soldier",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:yQ2mosomuAPiLMkU",
+          "name": "Animated Statue",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.maintenance-automata",
+      "locationId": "iron-roads.maintenance",
+      "name": "Maintenance automata",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:AybkJlxPivzb1cJb",
+          "name": "Dig-Widget",
+          "level": 5,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.station-sentinel",
+      "locationId": "iron-roads.station-nine",
+      "name": "Station sentinel",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:I00S3LWnDJfCn4zv",
+          "name": "Giant Animated Statue",
+          "level": 7,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:yQ2mosomuAPiLMkU",
+          "name": "Animated Statue",
+          "level": 3,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.rail-elementals",
+      "locationId": "iron-roads.glass-rail",
+      "name": "Rail elementals",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core:4Ejgj6p1LAu1RAN3",
+          "name": "Living Landslide",
+          "level": 5,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 40,
+      "nominalThreat": "trivial",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.junction-blockade",
+      "locationId": "iron-roads.veyr-junction",
+      "name": "Junction blockade",
+      "intendedLevel": 6,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-npc-core:xnHaTClGCleGFoLP",
+          "name": "Dwarf Battalion",
+          "level": 6,
+          "count": 1,
+          "source": "Pathfinder NPC Core",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:nEB0UekUmP5L8Tj8",
+          "name": "Dwarf Stonecaster",
+          "level": 4,
+          "count": 1,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.adit-creatures",
+      "locationId": "iron-roads.mine-adit",
+      "name": "Adit creatures",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:Z6yCW77f44bEUgLH",
+          "name": "Living Boulder",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:mEZUTqNIgu0ASApu",
+          "name": "Giant Ant",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 60,
+      "nominalThreat": "low",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.lift-mechanism-guards",
+      "locationId": "iron-roads.lift-head",
+      "name": "Lift mechanism guards",
+      "intendedLevel": 5,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:DPPATAIrZ7rJJtJG",
+          "name": "Stalker Automaton",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2,
+          "count": 2,
+          "source": "Pathfinder Monster Core",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 70,
+      "nominalThreat": "moderate",
+      "activation": "local encounter; scout and retreat routes remain",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "iron-roads.enc.deep-assembly-bay",
+      "locationId": "iron-roads.foundry",
+      "name": "Deep assembly bay",
+      "intendedLevel": 7,
+      "partySize": 4,
+      "fixed": true,
+      "members": [
+        {
+          "compendiumId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
+          "name": "Clockwork Soldier",
+          "level": 6,
+          "count": 2,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        },
+        {
+          "compendiumId": "pathfinder-monster-core-2:AybkJlxPivzb1cJb",
+          "name": "Dig-Widget",
+          "level": 5,
+          "count": 1,
+          "source": "Pathfinder Monster Core 2",
+          "automation": "not assessed"
+        }
+      ],
+      "nominalXp": 80,
+      "nominalThreat": "moderate",
+      "activation": "separate subchamber, not simultaneous",
+      "resolution": "defeat, surrender, or meaningful avoidance/negotiation when appropriate; no repeat XP",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "iron-roads.haz.track-yard.spinning-blade-pillar",
+      "locationId": "iron-roads.track-yard",
+      "sourceId": "hazards:HnPd9Vqh5NHKEdRq",
+      "sourceFile": "hazards/spinning-blade-pillar.json",
+      "name": "Spinning Blade Pillar",
+      "level": 4,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.smelter.steam-vents",
+      "locationId": "iron-roads.smelter",
+      "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+      "sourceFile": "hazards/steam-vents.json",
+      "name": "Steam Vents",
+      "level": 4,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.foundry.scythe-blades",
+      "locationId": "iron-roads.foundry",
+      "sourceId": "hazards:7VqibTAEXXX6PIhh",
+      "sourceFile": "hazards/scythe-blades.json",
+      "name": "Scythe Blades",
+      "level": 4,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.ore-vein.treacherous-scree",
+      "locationId": "iron-roads.ore-vein",
+      "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+      "sourceFile": "hazards/treacherous-scree.json",
+      "name": "Treacherous Scree",
+      "level": 3,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.pump.drowning-pit",
+      "locationId": "iron-roads.pump",
+      "sourceId": "hazards:OekigjNLNp9XENjx",
+      "sourceFile": "hazards/drowning-pit.json",
+      "name": "Drowning Pit",
+      "level": 3,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.tunnel.hidden-pit",
+      "locationId": "iron-roads.tunnel",
+      "sourceId": "hazards:BHq5wpQU8hQEke8D",
+      "sourceFile": "hazards/hidden-pit.json",
+      "name": "Hidden Pit",
+      "level": 0,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.slag.eternal-flame",
+      "locationId": "iron-roads.slag",
+      "sourceId": "hazards:O0qA1ElCOgYGEBtL",
+      "sourceFile": "hazards/eternal-flame.json",
+      "name": "Eternal Flame",
+      "level": 7,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.vault.electric-latch-rune",
+      "locationId": "iron-roads.vault",
+      "sourceId": "hazards:491qhVbjsHnOuMZW",
+      "sourceFile": "hazards/electric-latch-rune.json",
+      "name": "Electric Latch Rune",
+      "level": 3,
+      "complex": false,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    },
+    {
+      "id": "iron-roads.haz.station-nine.poisoned-dart-gallery",
+      "locationId": "iron-roads.station-nine",
+      "sourceId": "hazards:lVqVDjXnHboMif7F",
+      "sourceFile": "hazards/poisoned-dart-gallery.json",
+      "name": "Poisoned Dart Gallery",
+      "level": 8,
+      "complex": true,
+      "placement": "separate site pending trigger and tactical map; do not combine budgets automatically",
+      "automation": "not assessed"
+    }
+  ],
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "notes": [
+    "Local ordinary graph reachable without special link conditions; this is not safe-travel proof.",
+    "Fixed rosters; hazard placements are separate pending map and combined-budget review. No engine integration."
+  ]
+}
