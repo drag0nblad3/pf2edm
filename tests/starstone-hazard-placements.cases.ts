@@ -180,3 +180,24 @@ const foundState={states:{[spearPlacement.id]:successfulSearch.state},flags:[fai
 assert.equal(hazardSearchChoices(searchScene,foundState,[searcher],{})?.discoveredName,'Spear Launcher');
 assert.equal(attemptHazardSearch(searchScene,foundState,[searcher],{},searcher.id,never),undefined);
 console.log('Campaign side-area Search: secret discovery, current HP/activity/rank gates, persisted attempt and no forced entry');
+
+import {hazardToolkitAvailability,prepareHazardDisable,attemptCampaignHazardDisable} from '../src/lib/campaigns/hazardSearch';
+const disabler={...searcher,equipment:["Thieves' Toolkit"],skills:{thievery:{modifier:9,profRank:2}}} as CharacterSheet;
+const ready={accessAndToolkitReady:true,triggerSettlementReady:true};
+assert.equal(hazardToolkitAvailability(disabler),'ordinary');
+assert.equal(hazardToolkitAvailability({equipment:["Thieves' Toolkit (Replacement Picks)"]}),'missing');
+assert.equal(hazardToolkitAvailability({equipment:["Thieves' Toolkit (Infiltrator Picks)"]}),'missing');
+assert.equal(hazardToolkitAvailability({equipment:["Thieves' Toolkit (Infiltrator)"]}),'infiltrator-unbound');
+assert.equal(hazardToolkitAvailability({equipment:["Fake Thieves' Toolkit"]}),'missing');
+assert.equal(prepareHazardDisable(searchScene,emptySearch,disabler,{},ready),undefined);
+assert.equal(attemptCampaignHazardDisable(searchScene,foundState,disabler,{}, {...ready,triggerSettlementReady:false},'check-1',never),undefined);
+assert.equal(attemptCampaignHazardDisable(searchScene,foundState,disabler,{}, {...ready,accessAndToolkitReady:false},'check-1',never),undefined);
+assert.equal(attemptCampaignHazardDisable(searchScene,foundState,{...disabler,equipment:[]},{},ready,'check-1',never),undefined);
+assert.equal(attemptCampaignHazardDisable(searchScene,foundState,{...disabler,currentHp:0},{},ready,'check-1',never),undefined);
+assert.equal(attemptCampaignHazardDisable(searchScene,foundState,{...disabler,skills:{...disabler.skills,thievery:{modifier:99,profRank:0}}},{},ready,'check-1',never),undefined);
+const disableSuccess=attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-1',()=>9)!;
+assert.equal(disableSuccess.state.phase,'disabled');assert.equal(disableSuccess.minutes,0.1);
+assert.equal(attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-2',()=>2)?.state.phase,'discovered');
+const criticalDisable=attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-3',()=>1)!;
+assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:spearId,phase:'trigger-pending',targetId:disabler.id,transactionId:'check-3'});
+console.log('Campaign Disable a Device preparation: exact tools, rank, access and critical-failure authority, no unsupported UI admission');

@@ -1,7 +1,7 @@
 import type {CharacterSheet,ExplorationScene,ConditionInstance} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
 import {STARSTONE_SIMPLE_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
-import {bindSimpleStrikeHazard,detectSimpleHazard,initialSimpleHazardState,restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
+import {bindSimpleStrikeHazard,detectSimpleHazard,disableSimpleHazard,initialSimpleHazardState,restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
 import {hazardPerceptionRank} from '../rules/exploration/hazardChecks';
 import type {DieRoller} from '../rules/resolution/checks';
 import {EXPLORATION_TIME} from './explorationTime';
@@ -81,4 +81,43 @@ export function createHazardSearchActions(i:SearchActionsInput){
   advanceExplorationTime(attempt.minutes,'Search side area');
  };
  return {hazardSearch,handleHazardSearch};
+}
+
+import {resolveEquipmentReference} from '../equipmentCompendium';
+import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
+const ordinaryToolkit='equipment:zvLyCVD8g2PdHJAc';
+const infiltratorToolkit='equipment:6nrCxNQFycUVFOV2';
+/** Equipment strings are the existing inventory owner. Resolve the full
+ * exact label to the published record; picks alone do not grant a toolkit.
+ * Infiltrator-only loadouts need scoped item bonus stacking authority. */
+export function hazardToolkitAvailability(pc:Pick<CharacterSheet,'equipment'>){
+ const ids=new Set((pc.equipment??[]).map(label=>resolveEquipmentReference(undefined,[label],'equipment')?.id));
+ return ids.has(ordinaryToolkit)?'ordinary':ids.has(infiltratorToolkit)?'infiltrator-unbound':'missing';
+}
+type DisableAuthority={
+ /** Exact reachable mechanism and a usable, unbroken, accessible toolkit,
+  * with required hands and action time available. */
+ accessAndToolkitReady:boolean;
+ /** A native owner has prepared the critical-failure trigger response path.
+  * Do not allow even a successful attempt to gamble on missing settlement. */
+ triggerSettlementReady:boolean;
+};
+export function prepareHazardDisable(scene:ExplorationScene,state:SearchState,pc:CharacterSheet,conditions:Readonly<Record<string,readonly ConditionInstance[]>>,authority:DisableAuthority){
+ const area=hazardSearchArea(scene);
+ if(!area||!authority.accessAndToolkitReady||!authority.triggerSettlementReady||pc.currentHp<=0||conditions[pc.id]?.length)return;
+ const current=stateFor(area,state),stat=pc.skills?.thievery;
+ if(current?.phase!=='discovered'||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<area.hazard.disable.minimumRank||
+  area.hazard.disable.statistic!=='thievery'||hazardToolkitAvailability(pc)!=='ordinary')return;
+ const modifier=explorationSkillModifier(pc,'thievery');
+ if(!Number.isSafeInteger(modifier))return;
+ return {area,current,actor:{id:pc.id,currentHp:pc.currentHp,statistic:'thievery' as const,rank:stat.profRank,modifier}};
+}
+/** Caller must publish resulting state with the elapsed action time and
+ * critical-failure transaction. No live UI admission before the native
+ * trigger owner and toolkit readiness are available. */
+export function attemptCampaignHazardDisable(scene:ExplorationScene,state:SearchState,pc:CharacterSheet,conditions:Readonly<Record<string,readonly ConditionInstance[]>>,authority:DisableAuthority,transactionId:string,roll:DieRoller){
+ const prepared=prepareHazardDisable(scene,state,pc,conditions,authority);
+ if(!prepared)return;
+ const result=disableSimpleHazard(prepared.area.hazard,prepared.current,prepared.actor,true,transactionId,roll);
+ return result?{...result,placementId:prepared.area.placementId,minutes:0.1}:undefined;
 }
