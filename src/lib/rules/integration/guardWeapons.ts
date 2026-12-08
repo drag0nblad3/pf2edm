@@ -2,8 +2,8 @@ import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {weaponReadyEffect} from './weaponReadiness';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abilityResources';
-import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
+import type {AbilityClock} from './abilityResources';
+import {enemyAmmoHistoryIssue,recordEnemyAmmoHistory,npcStockKey,npcCombatStock} from './npcCombatInventory';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
@@ -15,7 +15,7 @@ export const guardRootId='pathfinder-npc-core:Aktz95gNNzfAiTzk';
 export const GUARD_CROSSBOW_ID='G5iBcxxzOecJApLi';
 export const GUARD_RELOAD='creature:guard-reload-crossbow';
 const key=()=>npcStockKey('bolt');
-const stock=npcStockPolicy('bolt');
+const quantity=npcCombatStock.bolt.quantity;
 const source={id:GUARD_RELOAD,kind:'creature' as const,name:'Reload Crossbow'};
 export function reviewedGuardCrossbow(actor:Combatant):WeaponAttack|undefined{
  const root=actor.monsterSaveRoot;
@@ -30,7 +30,7 @@ export function reviewedGuardCrossbow(actor:Combatant):WeaponAttack|undefined{
 }
 export function guardBoltIssue(actor:Combatant,clock:AbilityClock):string|undefined{
  if(!reviewedGuardCrossbow(actor))return 'Exact Guard Crossbow source unavailable';
- return abilityResourceIssue(actor.abilityResources,actor.id,key(),stock,clock);
+ return enemyAmmoHistoryIssue(actor,key(),quantity,clock);
 }
 export function guardReloadIssue(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tiles:Map<string,GridTile>):string|undefined{
  if(reviewedGuardCrossbow(actor)?.loaded!==false)return 'Requires unloaded Crossbow';
@@ -47,9 +47,8 @@ export function npcRangedThreat(actor:Combatant,state:readonly Combatant[],tiles
 }
 export const guardReloadDefinition:ActionDefinition={id:GUARD_RELOAD,source,automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:GUARD_RELOAD+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[weaponReadyEffect(GUARD_RELOAD+':effect')]};
 export function guardReloadRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:GUARD_RELOAD,targetIds:[]};}
-/** Loaded bolt included in the ten carried rounds. The stock is consumed
- * on the attempt, including a miss or failed targeting flat check. */
+/** A Strike empties the chamber; the legacy ledger is not an ammunition limit. */
 export function spendGuardBolt(actor:Combatant,clock:AbilityClock):Combatant{
  if(reviewedGuardCrossbow(actor)?.loaded!==true||guardBoltIssue(actor,clock))throw Error('No carried loaded Guard bolt');
- return {...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,key(),stock,clock),weapons:actor.weapons.map(w=>w.id===GUARD_CROSSBOW_ID?{...w,loaded:false}:w)};
+ return {...actor,abilityResources:recordEnemyAmmoHistory(actor,key(),quantity,clock),weapons:actor.weapons.map(w=>w.id===GUARD_CROSSBOW_ID?{...w,loaded:false}:w)};
 }
