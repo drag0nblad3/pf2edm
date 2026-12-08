@@ -2,6 +2,8 @@ import type {CharacterSheet,DegreeOfSuccess,SqueezePassage} from '../../../types
 import {creatureSizeRank,defaultAncestrySize} from '../combat/gridGeometry';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {assuranceResult,ownsMedicineFeat} from './medicineFeats';
+import {canAttemptSkillAction} from './skillActionAccess';
+import {explorationSkillModifier} from './untrainedImprovisation';
 
 export type SqueezeProgress={actorId:string;stuck:boolean;message:string};
 export type SqueezeEligibility={ok:false;reason:string}|{ok:true;requiresCheck:boolean;modifier:number};
@@ -11,8 +13,8 @@ export function squeezeEligibility(actor:CharacterSheet,passage:SqueezePassage):
   if(passage.largestSqueezableSize&&rank>creatureSizeRank(passage.largestSqueezableSize))return {ok:false,reason:'Too large for this passage'};
   const skill=actor.skills?.acrobatics;
   if(passage.fitsWithoutCheckAtOrBelow&&rank<=creatureSizeRank(passage.fitsWithoutCheckAtOrBelow))return {ok:true,requiresCheck:false,modifier:skill?.modifier??0};
-  if((skill?.profRank??0)<(passage.minimumRank??2))return {ok:false,reason:passage.minimumRank===6?'Requires master Acrobatics':'Requires trained Acrobatics'};
-  return {ok:true,requiresCheck:true,modifier:skill?.modifier??0};
+  if(!canAttemptSkillAction(actor,skill?.profRank,passage.minimumRank??2))return {ok:false,reason:passage.minimumRank===6?'Requires master Acrobatics':'Requires trained Acrobatics'};
+  return {ok:true,requiresCheck:true,modifier:explorationSkillModifier(actor,'acrobatics')};
 }
 export type SqueezeResolution={ok:false;reason:string}|{ok:true;crossed:boolean;stuck:boolean;minutes:number;degree?:DegreeOfSuccess;total?:number;rounds?:number};
 /** One authored exploration attempt, or one one-minute check to get unstuck.
