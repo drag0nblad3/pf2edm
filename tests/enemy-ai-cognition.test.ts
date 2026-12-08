@@ -88,3 +88,18 @@ const pressed = { ...tired };
 assert.equal(decideEnemyAction(pressed, [pressed, ...pcs], { ...encounter, enemyDifficulty: 'challenging' }, new Map(), 1, [], [], undefined, () => 0).type, 'strike');
 
 console.log('Enemy cognition: sentience, difficulty pressure, bounded choice, Int data and AI wiring passed.');
+
+// Fixed creature ranges are hard ceilings in both preferred and fallback
+// targeting. Ordinary weapon increments still allow a second-increment shot.
+const ray={...claw,id:'ray',name:'Ray',isRanged:true,rangeIncrementFt:30,traits:['Range 30 ft.'],propertyRunes:[],loaded:true};
+for(const tactics of ['ranged_skirmisher','brute'] as const){
+ const caster=body('ray-caster',0,0,'enemy',{weapons:[ray],tactics,speedFt:0,traits:['humanoid']});
+ const near=body('at-limit',6,0,'pc'),far=body('outside-limit',7,0,'pc');
+ const decide=(a:Combatant,t:Combatant)=>decideEnemyAction(a,[a,t],encounter,new Map(),1,[],[],undefined,()=>0);
+ assert.equal(decide(caster,near).type,'strike',tactics+' at fixed range');
+ assert.notEqual(decide(caster,far).type,'strike',tactics+' outside fixed range');
+ const ordinary={...caster,weapons:[{...ray,traits:['Range Increment 30']}]};
+ assert.equal(decide(ordinary,far).type,'strike',tactics+' ordinary second increment');
+ const conflict={...caster,weapons:[{...ray,traits:['Range 30 ft.','Range 20 ft.']}]};
+ assert.notEqual(decide(conflict,near).type,'strike','ambiguous range fails closed');
+}

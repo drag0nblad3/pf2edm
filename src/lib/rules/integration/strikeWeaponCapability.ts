@@ -11,6 +11,7 @@ import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
 import {supportedStrikeTraits,publishedRangedTraitAuthority,strikeDamageTypes} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
+import {fixedStrikeRange} from '../combat/weaponRange';
 
 /** Weapon-intrinsic gates shared by the pilot Strike gate and the campaign
  * census. They depend only on the owner, weapon and encounter placement, not
@@ -19,6 +20,8 @@ export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=
  return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):string|undefined{
+ const fixed=fixedStrikeRange(w);
+ if(fixed&&'issue' in fixed)return fixed.issue;
  if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter),strikeDamageTypes(w)))return 'Unsupported weapon trait';
  if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
