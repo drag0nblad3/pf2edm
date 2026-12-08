@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "occurrences": 65,
+    "manifestSha256": "44a2bf17aae99867b92f4a5c608d86660196d33d2b71dbcbc5723b835be681b9"
+  },
+  "decisions": [
+    [
+      [
+        0
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "GM-only Soul Degradation stages 3–5 apply Stunned 1 each time the transmigrated PC critically fails an attack roll or skill check. Preserve curse stages, event and end conditions, not automatic stun on stage entry."
+    ],
+    [
+      [
+        1,
+        3,
+        9,
+        16,
+        18,
+        23,
+        25,
+        27,
+        29,
+        31,
+        33,
+        36,
+        41,
+        43,
+        50,
+        52,
+        54
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Conditional blood magic spell description displays the selected bloodline effect for primary blood magic or qualifying secondary blood magic with Blood Sovereignty; preserve exact effect variant. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        2,
+        4,
+        10,
+        17,
+        19,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        37,
+        42,
+        44,
+        51,
+        53,
+        55
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Blood Rising feat description displays the selected bloodline effect for primary or qualifying secondary blood magic with Blood Ascendancy; preserve exact effect variant. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        5,
+        12,
+        46,
+        61
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Standard edge-sharing feat display excludes the conjunction of ranger animal companion and Masterful Companion. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        6,
+        13,
+        47,
+        62
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Masterful edge-sharing feat display requires both ranger animal companion and Masterful Companion. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        7,
+        14,
+        48
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Hunt Prey description displays ordinary shared edge with qualifying companion or Shared Prey; preserve exact exclusion for masterful variant. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        8,
+        15,
+        49
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Hunt Prey masterful shared-edge display requires Masterful Companion and Masterful Hunter. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        11
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Tangible Dream appends Amped Shield reference to matching psi cantrip, only when amped and not alternate amp. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        20,
+        58
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Vindication divine spell description displays effect when exact Hunt Prey and edge predicates hold. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        21,
+        22
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Vindication edge sharing feat and qualifying Hunt Prey description display the specific shared edge reference. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        35,
+        38,
+        40
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Witch patron description displays corresponding familiar effect on qualifying hex, not another familiar or unconditional effect. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        39
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Shadow Sheath displays reference only for eligible one-handed thrown weapon of light/negligible Bulk lacking effect. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        45
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Mutagenist displays field benefit reference for qualifying mutagen consumable lacking effect. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        59
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Psychic Rapport displays reference in matching mental spell description. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        60
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "Dragonet Breath overrides description with pearl heritage variant; link is part of the presentation replacement, not a grant. The exact ItemAlteration only alters item description; retain predicates, scope and child review separately, not an independent application."
+    ],
+    [
+      [
+        56
+      ],
+      "mechanical-dependency",
+      "sense.illumination / composition.predicate",
+      "Historical link identifies Everlight Crystal, whose illumination profile mounted harmless Evercursed Crystal explicitly inherits; removal permanently replaces light with candle-strength red glow. Preserve separate curse-save penalty while carried; no item grant."
+    ],
+    [
+      [
+        57
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Golden Erinys Stance roll note repeats piercing melee critical-hit Sickened 1 at class DC; no second application."
+    ],
+    [
+      [
+        63
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Spooky roll note repeats no language penalty for Demoralize; no additional modifier or check."
+    ],
+    [
+      [
+        64
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Terrifying Stab roll note repeats optional free Demoralize on target after damaging critical shortsword hit; no additional action."
+    ]
+  ]
+}

@@ -1,0 +1,1783 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        8003,
+        8004
+      ],
+      [
+        8008,
+        8010
+      ],
+      [
+        8027,
+        8028
+      ],
+      [
+        8030,
+        8036
+      ],
+      [
+        8070,
+        8071
+      ],
+      [
+        8073,
+        8074
+      ],
+      [
+        8075,
+        8077
+      ],
+      [
+        8079,
+        8080
+      ],
+      [
+        8086,
+        8088
+      ],
+      [
+        8092,
+        8093
+      ],
+      [
+        8094,
+        8095
+      ],
+      [
+        8096,
+        8097
+      ],
+      [
+        8109,
+        8111
+      ],
+      [
+        8115,
+        8118
+      ],
+      [
+        8122,
+        8127
+      ],
+      [
+        8128,
+        8129
+      ],
+      [
+        8132,
+        8133
+      ],
+      [
+        8134,
+        8136
+      ],
+      [
+        8138,
+        8139
+      ],
+      [
+        8143,
+        8145
+      ],
+      [
+        8156,
+        8157
+      ],
+      [
+        8160,
+        8161
+      ],
+      [
+        8164,
+        8166
+      ],
+      [
+        8171,
+        8173
+      ],
+      [
+        8174,
+        8175
+      ],
+      [
+        8179,
+        8180
+      ],
+      [
+        8189,
+        8195
+      ],
+      [
+        8205,
+        8207
+      ],
+      [
+        8223,
+        8229
+      ],
+      [
+        8235,
+        8236
+      ],
+      [
+        8257,
+        8258
+      ],
+      [
+        8265,
+        8266
+      ],
+      [
+        8273,
+        8275
+      ],
+      [
+        8287,
+        8288
+      ],
+      [
+        8299,
+        8300
+      ],
+      [
+        8303,
+        8304
+      ],
+      [
+        8312,
+        8314
+      ],
+      [
+        8316,
+        8317
+      ],
+      [
+        8325,
+        8328
+      ],
+      [
+        8341,
+        8343
+      ],
+      [
+        8347,
+        8349
+      ],
+      [
+        8351,
+        8352
+      ],
+      [
+        8354,
+        8356
+      ],
+      [
+        8358,
+        8361
+      ],
+      [
+        8366,
+        8367
+      ],
+      [
+        8376,
+        8378
+      ],
+      [
+        8382,
+        8385
+      ],
+      [
+        8395,
+        8399
+      ],
+      [
+        8405,
+        8406
+      ],
+      [
+        8413,
+        8426
+      ],
+      [
+        8433,
+        8434
+      ],
+      [
+        8435,
+        8437
+      ],
+      [
+        8440,
+        8442
+      ],
+      [
+        8469,
+        8472
+      ],
+      [
+        8488,
+        8489
+      ],
+      [
+        8501,
+        8502
+      ],
+      [
+        8512,
+        8514
+      ],
+      [
+        8515,
+        8520
+      ],
+      [
+        8528,
+        8529
+      ],
+      [
+        8531,
+        8532
+      ],
+      [
+        8536,
+        8537
+      ],
+      [
+        8542,
+        8545
+      ],
+      [
+        8552,
+        8555
+      ],
+      [
+        8560,
+        8562
+      ],
+      [
+        8566,
+        8567
+      ],
+      [
+        8574,
+        8576
+      ],
+      [
+        8580,
+        8581
+      ],
+      [
+        8589,
+        8591
+      ],
+      [
+        8593,
+        8597
+      ],
+      [
+        8599,
+        8602
+      ],
+      [
+        8604,
+        8605
+      ],
+      [
+        8619,
+        8620
+      ],
+      [
+        8622,
+        8628
+      ],
+      [
+        8634,
+        8636
+      ],
+      [
+        8640,
+        8641
+      ],
+      [
+        8643,
+        8645
+      ],
+      [
+        8651,
+        8655
+      ],
+      [
+        8656,
+        8658
+      ],
+      [
+        8672,
+        8675
+      ],
+      [
+        8680,
+        8683
+      ],
+      [
+        8689,
+        8691
+      ],
+      [
+        8703,
+        8704
+      ],
+      [
+        8706,
+        8714
+      ],
+      [
+        8716,
+        8717
+      ],
+      [
+        8724,
+        8725
+      ],
+      [
+        8736,
+        8737
+      ],
+      [
+        8743,
+        8744
+      ],
+      [
+        8747,
+        8748
+      ],
+      [
+        8750,
+        8752
+      ],
+      [
+        8758,
+        8759
+      ],
+      [
+        8766,
+        8767
+      ],
+      [
+        8770,
+        8773
+      ],
+      [
+        8774,
+        8775
+      ],
+      [
+        8779,
+        8781
+      ],
+      [
+        8792,
+        8793
+      ],
+      [
+        8795,
+        8796
+      ],
+      [
+        8800,
+        8802
+      ],
+      [
+        8807,
+        8808
+      ],
+      [
+        8815,
+        8816
+      ],
+      [
+        8818,
+        8820
+      ],
+      [
+        8821,
+        8822
+      ],
+      [
+        8827,
+        8831
+      ],
+      [
+        8847,
+        8849
+      ],
+      [
+        8855,
+        8859
+      ],
+      [
+        8863,
+        8864
+      ],
+      [
+        8871,
+        8872
+      ],
+      [
+        8877,
+        8878
+      ],
+      [
+        8879,
+        8882
+      ],
+      [
+        8886,
+        8896
+      ],
+      [
+        8899,
+        8901
+      ],
+      [
+        8902,
+        8903
+      ],
+      [
+        8904,
+        8906
+      ],
+      [
+        8914,
+        8917
+      ],
+      [
+        8926,
+        8927
+      ],
+      [
+        8954,
+        8957
+      ],
+      [
+        8964,
+        8967
+      ],
+      [
+        8972,
+        8973
+      ],
+      [
+        8977,
+        8980
+      ],
+      [
+        8982,
+        8985
+      ],
+      [
+        8989,
+        8990
+      ],
+      [
+        8996,
+        9000
+      ]
+    ],
+    "occurrences": 261,
+    "lowOccurrences": 261,
+    "definitions": 165,
+    "groupManifestSha256": "0aaf25d86a86e314a9d9e3fd0fc53881b63cde6699ab9777337efc1d77a3eebf"
+  },
+  "decisions": [
+    [
+      [
+        8003
+      ],
+      "corroborating-rule-reference",
+      "effect.reverse-provenance",
+      "Witch's Charge effect identifies designation event and owner, not a new designation."
+    ],
+    [
+      [
+        8008,
+        8009
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fungal Rot moderate Sickened 2 with level damage, severe Sickened 4 with twice level damage and floor 1 for hour."
+    ],
+    [
+      [
+        8027
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Destroyed or removed banner makes allies within 30 feet Frightened 1."
+    ],
+    [
+      [
+        8030,
+        8031,
+        8032
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sense Iniquity +2 status Perception DC against Create Diversion, Feint or Lie."
+    ],
+    [
+      [
+        8033,
+        8034,
+        8035
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / detection.observer-state",
+      "Sense Iniquity +2 status Seek check to find Hidden creature or see through Impersonate."
+    ],
+    [
+      [
+        8070
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Combat Climber suppresses climbing Off-Guard and permits occupied hand subject to other limbs."
+    ],
+    [
+      [
+        8073,
+        8191,
+        8780
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Explicitly learn linked focus spell from feat (Cackle hex, Unfetter Eidolon link spell, Heal Companion warden spell); keep pool/ownership rules; not casting."
+    ],
+    [
+      [
+        8075,
+        8076
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / sense.precise-imprecise",
+      "Apparition sight imprecise 30 feet detects Invisible or Hidden spirits, haunts and undead, not all creatures."
+    ],
+    [
+      [
+        8079,
+        8156,
+        8171,
+        8542,
+        8543,
+        8575,
+        8596,
+        8644,
+        8792,
+        8819,
+        8902,
+        8915
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Bare linked effect is candidate representation; verify exact parent/child behavior, trigger and ownership, not independent activation."
+    ],
+    [
+      [
+        8086,
+        8087
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Eye for Numbers counted items permit next Feint or Create Diversion against same target within minute, +1 circumstance and optional Society."
+    ],
+    [
+      [
+        8092
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.source-reference",
+      "Folksy Patter applies Sense Motive Perception modifiers to checks to understand speech."
+    ],
+    [
+      [
+        8094,
+        8126,
+        8134,
+        8135,
+        8143,
+        8172,
+        8235,
+        8303,
+        8351,
+        8536,
+        8544,
+        8622,
+        8656,
+        8690,
+        8736,
+        8747,
+        8758,
+        8766,
+        8800,
+        8807,
+        8815,
+        8863,
+        8879,
+        8886,
+        8887,
+        8893,
+        8914,
+        8972
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Source explicitly grants the named feat or reaction with any specified skill specialty, eligibility/waiver, pet restrictions or other acquisition clauses; not immediate action use. Bind exact grant once, reconcile matching structured grant before wiring."
+    ],
+    [
+      [
+        8096,
+        8115,
+        8174,
+        8179,
+        8299,
+        8316,
+        8341,
+        8531,
+        8580,
+        8651,
+        8652,
+        8654,
+        8743,
+        8770,
+        8779,
+        8821,
+        8858,
+        8871,
+        8892,
+        8895,
+        8899
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Explicit Additional Lore acquisition with the ancestry's specified Lore or indicated choice; do not grant arbitrary additional copies, or execute a skill check."
+    ],
+    [
+      [
+        8109
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Battle Hardened illustrates another ability already improving disease/poison save; general fallback degree adjustment is independent of this specific feat."
+    ],
+    [
+      [
+        8110
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Magus Analysis Recall Knowledge then recharge Spellstrike; +1 if hit this turn and target 1-day immunity."
+    ],
+    [
+      [
+        8116,
+        8117
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.damage-adjustment",
+      "Divine Castigation optional holy/unholy trait on Harm/Heal permits spirit damage against opposing trait."
+    ],
+    [
+      [
+        8122
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Seasoned Craft food/drink circumstance bonus, improves at mastery."
+    ],
+    [
+      [
+        8123,
+        8124
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Seasoned elixir or potion crafting bonus requires corresponding crafting feat, not a grant."
+    ],
+    [
+      [
+        8125
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.acquisition",
+      "Orc Warmask creates level-scaled invested worn mask with selected tradition; not a generic item grant."
+    ],
+    [
+      [
+        8128
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.grant",
+      "Ranger Hunt Prey shares benefits and hunter edge with companion, not an extra action."
+    ],
+    [
+      [
+        8132
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Disarming Flair gives Disarm bravado trait."
+    ],
+    [
+      [
+        8138
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.damage-adjustment",
+      "Harming Hands Harm d10 instead of d8."
+    ],
+    [
+      [
+        8144
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Climbing Tail reduces required free hands for Trip and Climb by one."
+    ],
+    [
+      [
+        8160
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.requirement",
+      "Handy Paws +1 Repair nonmagical and kit waiver with debris."
+    ],
+    [
+      [
+        8164
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / detection.observer-state",
+      "Mousedeer greater cover against one enemy affects AC and Stealth including Sneak; no Reflex bonus."
+    ],
+    [
+      [
+        8165,
+        8189
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Unconsciousness ends Mousedeer cover or Radiant Circuitry light respectively."
+    ],
+    [
+      [
+        8190
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / action.subordinate",
+      "Undead Empathy enables Make an Impression on mindless undead under stated social restrictions."
+    ],
+    [
+      [
+        8192
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Extra Squishy Squeeze success upgrades to critical success; defensive DC bonus while squeezing."
+    ],
+    [
+      [
+        8193
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.choice",
+      "Weight of Guilt modifies Glimpse of Redemption's rejected option, not granting reaction."
+    ],
+    [
+      [
+        8194
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "May substitute Stupefied 2 for Enfeebled 2 with same duration."
+    ],
+    [
+      [
+        8205,
+        8206
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Quicksoul unarmed hit Sickened 1 plus persistent poison, crit 2 and doubled poison."
+    ],
+    [
+      [
+        8223
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Improvise Tool Repair without kit."
+    ],
+    [
+      [
+        8224
+      ],
+      "mechanical-constraint",
+      "composition.crafting / composition.requirement",
+      "Craft listed tools without formulas with materials."
+    ],
+    [
+      [
+        8225,
+        8226,
+        8227,
+        8228
+      ],
+      "mechanical-constraint",
+      "composition.crafting / composition.acquisition",
+      "Named Candle, Compass, Crowbar and Torch are explicit formula-free craft eligibility entries, not grants of completed items."
+    ],
+    [
+      [
+        8257
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Successful Shove triggers Punishing Shove's scaled bludgeoning damage."
+    ],
+    [
+      [
+        8265
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Caustic Nectar critical hit Sickened 1, no crit specialization."
+    ],
+    [
+      [
+        8273
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.target-eligibility",
+      "Pursue a Lead involving reachable corpse/creature allows touch to identify undead."
+    ],
+    [
+      [
+        8274
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Undead Spotter +1 circumstance Recall Knowledge about undead."
+    ],
+    [
+      [
+        8287
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "Hobnobber halves Gather Information time; master critical failure becomes failure."
+    ],
+    [
+      [
+        8312
+      ],
+      "mechanical-dependency",
+      "composition.knowledge-state / composition.event-trigger",
+      "Bestiary Secrets successful Track yields chosen applicable monster fact as Recall Knowledge success, not another check."
+    ],
+    [
+      [
+        8313
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Tracked monster in initiative off-guard vs tracker through first turn end."
+    ],
+    [
+      [
+        8325
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Combat Assessment melee hit optionally Recall Knowledge, crit +2 circumstance, target immune one day."
+    ],
+    [
+      [
+        8326
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Focused Fascination changes Fascinating Performance in combat with only one target."
+    ],
+    [
+      [
+        8327
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Single-target combat performance success now Fascinates rather than requiring crit."
+    ],
+    [
+      [
+        8342
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Voice of Night +1 Make an Impression with bats, rats, wolves."
+    ],
+    [
+      [
+        8347
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dirty Trick crit success Clumsy 1 until target Interact."
+    ],
+    [
+      [
+        8348
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dirty Trick crit failure actor prone."
+    ],
+    [
+      [
+        8354
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.choice",
+      "Artisanal Crafter grants one Specialty Crafting choice (blacksmithing, leatherworking or stonemasonry)."
+    ],
+    [
+      [
+        8355
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "Bargain Hunter Earn Income using Diplomacy, including alternative discount hunt."
+    ],
+    [
+      [
+        8358,
+        8359,
+        8360
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Raging Thrower extends Rage damage to thrown weapons, also owned Brutal Critical or Devastator; no new feat grants."
+    ],
+    [
+      [
+        8366
+      ],
+      "mechanical-dependency",
+      "composition.transform / action.impersonate",
+      "Charmed Sleep counts as disguise setup to Impersonate object, +4 status and level despite untrained."
+    ],
+    [
+      [
+        8376
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Everstand adds shield Hardness 2 when Shield Block with two-handed shield, separate damage die change."
+    ],
+    [
+      [
+        8377
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.crafting",
+      "Medical Researcher substitutes Medicine for Crafting only listed nonmagical healing items."
+    ],
+    [
+      [
+        8382
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Hit the Dirt Leap during reaction with AC bonus."
+    ],
+    [
+      [
+        8383
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "After Leap actor lands prone regardless of attack outcome."
+    ],
+    [
+      [
+        8384
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / condition.adjust",
+      "No Cause for Alarm targets Frightened within 10 feet, check against Will DC and hour immunity."
+    ],
+    [
+      [
+        8395
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Spray Ink triggering creature Dazzled until ink removed by Interact."
+    ],
+    [
+      [
+        8396,
+        8397
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Spelunker Sense Direction/Climb success becomes crit."
+    ],
+    [
+      [
+        8398
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Spelunker not Off-Guard while Climbing."
+    ],
+    [
+      [
+        8405
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Fisheye temporarily grants Breath Control 1h with olfactory extension, no permanent prerequisite eligibility."
+    ],
+    [
+      [
+        8413
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.grant",
+      "Pet minion gains two actions when commanded, replaces normal Command Animal with no Nature check."
+    ],
+    [
+      [
+        8414,
+        8415
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Pet cannot attack except Escape or Force Open."
+    ],
+    [
+      [
+        8416,
+        8417,
+        8418,
+        8419,
+        8420,
+        8421,
+        8422,
+        8423,
+        8424,
+        8425
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Pet ability menu lists Amphibious, Burrower, Climber, Darkvision, Echolocation, Fast Movement, Flier, Manual Dexterity, Scent, Tough; apply only selected abilities with their exact Speed, sense, limb, HP or breathing values."
+    ],
+    [
+      [
+        8433
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Ancient Elf example of prohibited heritage dependency without appropriate lifespan; not an automatic grant or exclusive rule."
+    ],
+    [
+      [
+        8435
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Stumbling Stance +1 Deception Feint."
+    ],
+    [
+      [
+        8436
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Enemy melee hit makes it off-guard to next stumbling swing before next turn end."
+    ],
+    [
+      [
+        8440
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.check-adjustment",
+      "Fascinating Performance Perform vs chosen observer Will DC, crit required in combat and incapacitation."
+    ],
+    [
+      [
+        8441
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fascinate target 1 round on qualifying Perform outcome."
+    ],
+    [
+      [
+        8469
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Speedrun Strats crit failure permanent Paralyzed under this unusual source; retain source provenance, not generalized."
+    ],
+    [
+      [
+        8470
+      ],
+      "mechanical-constraint",
+      "composition.counteract / condition.remove",
+      "Permanent paralysis removable only Wish ritual or similar magic; not automatically cast."
+    ],
+    [
+      [
+        8471
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Friendly Nudge Shove ally without free hand, willing improves result one degree."
+    ],
+    [
+      [
+        8488
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Devil's Advocate removes Glad-Hand immediate check penalty when target devil."
+    ],
+    [
+      [
+        8501
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.choice",
+      "Overextending Feint optional replacement success/crit outcomes, not cumulative."
+    ],
+    [
+      [
+        8512,
+        8513
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Traveler Counsel first daily Gather Information or Make Impression crit failure becomes failure; shared limit."
+    ],
+    [
+      [
+        8515,
+        8516
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Warren Navigator Sense Direction and rolls against Quandary one degree better."
+    ],
+    [
+      [
+        8517
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.requirement",
+      "Warren Navigator Sense Direction compass penalty waived."
+    ],
+    [
+      [
+        8518
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Seek Hidden Glyphs grants detection check for magical traps even not Searching; other requirements remain."
+    ],
+    [
+      [
+        8519
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Critical Disable trap failure permits reaction Trace Rune before trap affects actor."
+    ],
+    [
+      [
+        8528
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Twin Feint target Off-Guard against second Strike only, MAP normal."
+    ],
+    [
+      [
+        8552,
+        8801
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Prairie Rider or Rough Rider +1 Command Animal for their specified traditional mount types."
+    ],
+    [
+      [
+        8553,
+        8554
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Native Waters qualifying rest reduces existing Doomed/Fatigued by two instead of one, extra healing."
+    ],
+    [
+      [
+        8560,
+        8574
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Helpful Poppet Aid +2 and no crit failure penalty; Intuitive Cooperation +2 both directions."
+    ],
+    [
+      [
+        8561
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment",
+      "Quick Repair removes exploration trait, 1 minute, master 3 actions legendary 1 action."
+    ],
+    [
+      [
+        8566
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Unexpected Shift successful defense grants Dazzled 1 round along with separate save benefit."
+    ],
+    [
+      [
+        8589
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Charming Liar critical Lie once per conversation, one target."
+    ],
+    [
+      [
+        8590
+      ],
+      "mechanical-dependency",
+      "composition.attitude / composition.source-reference",
+      "Improves target attitude one step as successful Make an Impression, no separate check."
+    ],
+    [
+      [
+        8593
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Conceal Legerdemain substitutes Thievery for Conceal Object light or less, including search DC."
+    ],
+    [
+      [
+        8594
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Flash of Grandeur use triggers Brilliant Flash, not another action."
+    ],
+    [
+      [
+        8595
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Brilliant Flash attacker Off-Guard 1 round."
+    ],
+    [
+      [
+        8599
+      ],
+      "mechanical-constraint",
+      "composition.predicate / composition.derived-mutation",
+      "Adrenaline Rush benefits require Rage active."
+    ],
+    [
+      [
+        8600,
+        8601
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Adrenaline Rush +1 status Athletics Escape and Force Open while raging."
+    ],
+    [
+      [
+        8604
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Rushing Goat previous Leap, Climb or Stride gates damage bonus by weapon dice."
+    ],
+    [
+      [
+        8619
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Reflective Defense Reflex failure Dazzled through user's next turn end."
+    ],
+    [
+      [
+        8623,
+        8624,
+        8625,
+        8626,
+        8627
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.predicate",
+      "Larger Than Life counts actor one size larger for specified maneuvers in heavy armor, both directions, no footprint change."
+    ],
+    [
+      [
+        8634,
+        8635
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "Contract Negotiator Legal Lore for impression/request in deals; Diplomacy rank circumstance bonus."
+    ],
+    [
+      [
+        8640
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Encumbered illustrates other speed penalty reduced by 5 feet, condition not removed or required."
+    ],
+    [
+      [
+        8643
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / effect.check-modifier",
+      "Elegant Buckler Raise Shield AC bonus +2 instead of +1."
+    ],
+    [
+      [
+        8653
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Icy Influence grants at-will primal innate Frostbite."
+    ],
+    [
+      [
+        8657
+      ],
+      "mechanical-constraint",
+      "composition.crafting / composition.target-eligibility",
+      "Web Weaver can Craft simple nonconsumable threaded items <=1 sp for zero cost, no resale and maintenance/degradation."
+    ],
+    [
+      [
+        8672,
+        8795
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Mindlink occult innate once/day; respective target only aberrations or other elves/half-elves."
+    ],
+    [
+      [
+        8673
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Steady Balance Balance success upgrades."
+    ],
+    [
+      [
+        8674,
+        8774
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Steady Balance or Steady on Stone waive Off-Guard for specified narrow/uneven surfaces."
+    ],
+    [
+      [
+        8680,
+        8681
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Crossbow Ace either Create Diversion or Take Cover then Interact reload."
+    ],
+    [
+      [
+        8682
+      ],
+      "mechanical-constraint",
+      "composition.requirement / composition.target-eligibility",
+      "Prone or existing cover/near cover required for Take Cover choice."
+    ],
+    [
+      [
+        8689
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.branch",
+      "Vigorous Health flat DC17 success prevents incoming Drained."
+    ],
+    [
+      [
+        8703
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.transform",
+      "Quick Shape uses Change Shape to hybrid or granted form."
+    ],
+    [
+      [
+        8706,
+        8707,
+        8708,
+        8709,
+        8710,
+        8711,
+        8712
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Arcane Tattoos choose one school-linked innate arcane cantrip, not all seven."
+    ],
+    [
+      [
+        8713
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Gorilla Stance Climb +2 and success upgrades."
+    ],
+    [
+      [
+        8716
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Lie to Me higher Deception DC replaces Perception DC only in back-and-forth dialogue."
+    ],
+    [
+      [
+        8724
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shard Strike line critical failure Clumsy 1 until next turn start."
+    ],
+    [
+      [
+        8750
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.transform",
+      "Critter Shape hourly Change Shape."
+    ],
+    [
+      [
+        8751
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Rank-1 Pest Form effect restricted to inherent animal, not spell cast."
+    ],
+    [
+      [
+        8771
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.resource-cost",
+      "Historian daily free action Assurance benefits for chosen Occultism or Yaoguai Lore check."
+    ],
+    [
+      [
+        8772
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Fey Fellowship immediate Make Impression on fey at -5; optional normal retry after minute on failure."
+    ],
+    [
+      [
+        8818
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Oracular Warning Cursebound 2/3 determines initiative bonus; not new Cursebound."
+    ],
+    [
+      [
+        8827
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Relinquish Control +4 save vs Controlled or action influence until next turn."
+    ],
+    [
+      [
+        8828,
+        8829
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Charm and Command illustrate influence effects, not invoked or granted."
+    ],
+    [
+      [
+        8830
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Relinquish Control allowed Recall Knowledge among restricted actions; +2 attuned apparition Lore."
+    ],
+    [
+      [
+        8847
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Lengthy Diversion requires critical Create Diversion success."
+    ],
+    [
+      [
+        8848
+      ],
+      "mechanical-dependency",
+      "effect.duration / detection.observer-state",
+      "Hidden lasts beyond turn, GM duration at least one additional round."
+    ],
+    [
+      [
+        8855
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "Stonemason Eye if already trained Crafting grants Specialty Crafting stonemasonry instead."
+    ],
+    [
+      [
+        8856
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Stonemason Eye bonus detects mechanical traps in stone, not applying creature Hidden."
+    ],
+    [
+      [
+        8857
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "If neither Seeking nor Searching, automatic secret unusual stonework check without normal bonus."
+    ],
+    [
+      [
+        8877
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Shoulder Check critical success Off-Guard against own melee through next turn end."
+    ],
+    [
+      [
+        8880
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sinister Appearance +2 Impersonate check only as tiefling version of self."
+    ],
+    [
+      [
+        8881
+      ],
+      "mechanical-constraint",
+      "vitality.recovery / composition.predicate",
+      "Diehard death threshold Dying 5 instead of 4."
+    ],
+    [
+      [
+        8888
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / detection.observer-state",
+      "Harmless Doll may Hide without cover/concealment vs creatures unaware of life in plausible toy location."
+    ],
+    [
+      [
+        8889
+      ],
+      "mechanical-dependency",
+      "sense.illumination / composition.source-reference",
+      "Brightsoul continuous heightened primal Light effects, return 1d4 rounds after counteract; not a voluntary cast."
+    ],
+    [
+      [
+        8890,
+        8891
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Brightsoul +1 saves vs light or effects inflicting Blinded/Dazzled."
+    ],
+    [
+      [
+        8894
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Callow May Deception initiative makes foes not acted off-guard vs owner."
+    ],
+    [
+      [
+        8900
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Sage Jotunborn heritage allows second Additional Lore choice."
+    ],
+    [
+      [
+        8904,
+        8983
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.suppression",
+      "Fadrim variant replaces Light, not retaining both granted cantrips."
+    ],
+    [
+      [
+        8905,
+        8984
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Auf Fadrim Telekinetic Hand or Warrior Fadrim Shield replaces Light as at-will primal innate."
+    ],
+    [
+      [
+        8916
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Catfolk Dance crit success Off-Guard and Reflex penalty until next turn start."
+    ],
+    [
+      [
+        8926
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Remote Detonation physical ammunition ranged hit invokes up to two runes on same target, crit save penalty."
+    ],
+    [
+      [
+        8954
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Raised tome +1 Recall Knowledge to identify using related skill, optional normal item bonus."
+    ],
+    [
+      [
+        8955
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Owned Shield Block allows raised tome as shield, Hardness3 HP12 BT6."
+    ],
+    [
+      [
+        8956
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Courtly Graces Society to Make Impression on noble, normal skill +1."
+    ],
+    [
+      [
+        8964,
+        8965,
+        8966
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Trance Celerity increases speed bonus at Cursebound 2/3/4 during duration to 10/15/20 feet, not condition application."
+    ],
+    [
+      [
+        8977
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Web Walker Web/natural web effects +2 saves AC and save success upgrade."
+    ],
+    [
+      [
+        8978
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Entangling Flora example of other snare effects qualifying for +1; not a spell grant."
+    ],
+    [
+      [
+        8979
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Hunter Defense ignores off-guard AC penalty only, condition remains for sneak attack."
+    ],
+    [
+      [
+        8982
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Vicious Vengeance bonus to enemy damage from Destructive Vengeance by dice count, not own damage or follow-up."
+    ],
+    [
+      [
+        8989
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Group Impression expands single Make Impression check targets by Diplomacy proficiency."
+    ],
+    [
+      [
+        8996
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Overlooked Mastermind +2 Deception DC vs Sense Motive exposing ignorance lie."
+    ],
+    [
+      [
+        8997,
+        8998,
+        8999
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Titan Wrestler size ceiling for Disarm/Grapple/Reposition and other listed maneuvers +2 sizes or +3 legendary."
+    ]
+  ]
+}

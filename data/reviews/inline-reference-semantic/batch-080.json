@@ -1,0 +1,1400 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        11008,
+        11011
+      ],
+      [
+        11038,
+        11039
+      ],
+      [
+        11057,
+        11060
+      ],
+      [
+        11069,
+        11070
+      ],
+      [
+        11116,
+        11124
+      ],
+      [
+        11195,
+        11198
+      ],
+      [
+        11199,
+        11200
+      ],
+      [
+        11201,
+        11202
+      ],
+      [
+        11212,
+        11217
+      ],
+      [
+        11284,
+        11285
+      ],
+      [
+        11297,
+        11299
+      ],
+      [
+        11348,
+        11349
+      ],
+      [
+        11351,
+        11353
+      ],
+      [
+        11362,
+        11363
+      ],
+      [
+        11387,
+        11388
+      ],
+      [
+        11435,
+        11440
+      ],
+      [
+        11449,
+        11450
+      ],
+      [
+        11501,
+        11502
+      ],
+      [
+        11503,
+        11504
+      ],
+      [
+        11612,
+        11615
+      ],
+      [
+        11623,
+        11625
+      ],
+      [
+        11697,
+        11700
+      ],
+      [
+        11709,
+        11710
+      ],
+      [
+        11711,
+        11712
+      ],
+      [
+        11727,
+        11728
+      ],
+      [
+        11732,
+        11733
+      ],
+      [
+        11758,
+        11763
+      ],
+      [
+        11772,
+        11773
+      ],
+      [
+        11796,
+        11804
+      ],
+      [
+        11813,
+        11817
+      ],
+      [
+        11832,
+        11833
+      ],
+      [
+        11834,
+        11838
+      ],
+      [
+        11895,
+        11896
+      ],
+      [
+        11899,
+        11900
+      ],
+      [
+        11932,
+        11933
+      ],
+      [
+        11934,
+        11936
+      ],
+      [
+        11942,
+        11943
+      ],
+      [
+        11963,
+        11964
+      ],
+      [
+        12025,
+        12026
+      ],
+      [
+        12027,
+        12028
+      ],
+      [
+        12103,
+        12111
+      ],
+      [
+        12136,
+        12140
+      ],
+      [
+        12150,
+        12160
+      ],
+      [
+        12162,
+        12166
+      ],
+      [
+        12185,
+        12186
+      ],
+      [
+        12245,
+        12246
+      ],
+      [
+        12291,
+        12297
+      ],
+      [
+        12308,
+        12311
+      ],
+      [
+        12312,
+        12317
+      ],
+      [
+        12318,
+        12319
+      ],
+      [
+        12324,
+        12332
+      ],
+      [
+        12355,
+        12356
+      ],
+      [
+        12374,
+        12375
+      ],
+      [
+        12377,
+        12378
+      ],
+      [
+        12382,
+        12383
+      ],
+      [
+        12384,
+        12385
+      ],
+      [
+        12417,
+        12418
+      ],
+      [
+        12456,
+        12457
+      ],
+      [
+        12466,
+        12470
+      ],
+      [
+        12520,
+        12521
+      ],
+      [
+        12522,
+        12525
+      ],
+      [
+        12542,
+        12544
+      ],
+      [
+        12545,
+        12546
+      ],
+      [
+        12557,
+        12560
+      ],
+      [
+        12563,
+        12564
+      ],
+      [
+        12594,
+        12596
+      ],
+      [
+        12635,
+        12638
+      ],
+      [
+        12642,
+        12644
+      ],
+      [
+        12652,
+        12655
+      ],
+      [
+        12702,
+        12704
+      ],
+      [
+        12754,
+        12755
+      ],
+      [
+        12761,
+        12764
+      ],
+      [
+        12774,
+        12777
+      ],
+      [
+        12794,
+        12798
+      ],
+      [
+        12809,
+        12812
+      ],
+      [
+        12838,
+        12839
+      ],
+      [
+        12894,
+        12896
+      ],
+      [
+        12918,
+        12919
+      ],
+      [
+        12948,
+        12952
+      ]
+    ],
+    "occurrences": 193,
+    "lowOccurrences": 193,
+    "definitions": 126,
+    "groupManifestSha256": "dd40303a7638c52655c1cbaa7d22417dce7e705772915bf55f83042f21df38dc"
+  },
+  "decisions": [
+    [
+      [
+        11008
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Damaged Vengeful Fibers target off-guard and speed penalty until Bolan next turn."
+    ],
+    [
+      [
+        11009,
+        11351,
+        11732,
+        12165,
+        12331,
+        12382,
+        12545,
+        12595,
+        12637,
+        12763,
+        12895
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Isolated effect link needs exact parent/child trigger, owner, scope, branch and expiry verification; no independent activation."
+    ],
+    [
+      [
+        11010
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Item Treachery failure +2 Disarm same item and -2 attacks/firm grasp checks until target next turn."
+    ],
+    [
+      [
+        11038
+      ],
+      "mechanical-dependency",
+      "condition.apply / movement.footprint",
+      "Noose hit grabbed and pulled off ground, Escape DC22."
+    ],
+    [
+      [
+        11057
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Frightening Shush failure Frightened2."
+    ],
+    [
+      [
+        11058
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Frightened by Shush off-guard to velavi only while frightened."
+    ],
+    [
+      [
+        11059
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.branch",
+      "Critical failure additionally Silence effect while frightened, not a separate cast."
+    ],
+    [
+      [
+        11069
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Pinning Strike success Immobilized until next turn, attacker >10ft away, next halberd Strike or Escape DC18."
+    ],
+    [
+      [
+        11116,
+        12138,
+        12702
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Zombie permanently Slowed1 and cannot react."
+    ],
+    [
+      [
+        11117,
+        11118
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Lullaby failure Slowed1 or crit2, no reactions one round."
+    ],
+    [
+      [
+        11119
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Claw of Pain failed Fort save persistent mental; crit failure additionally Sickened1."
+    ],
+    [
+      [
+        11120,
+        11121
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Haunting Echoes Will failure Frightened1 or crit2, corresponding mental damage."
+    ],
+    [
+      [
+        11122,
+        11123
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Nightmare Herald failure Enfeebled1 for 24h upon waking; crit adds Fatigued."
+    ],
+    [
+      [
+        11195
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Leap up to 12ft vertical 20ft horizontal without reactions."
+    ],
+    [
+      [
+        11196,
+        11197
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Stony goat incline Climb requires no check and no off-guard."
+    ],
+    [
+      [
+        11199
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Shove nearest then Stride +20ft Speed."
+    ],
+    [
+      [
+        11201
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Self Petrified1d4 rounds, damage healed at cud value expense."
+    ],
+    [
+      [
+        11212
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Telepathy spell ability qualifies for +4 link formation check, not spell grant."
+    ],
+    [
+      [
+        11213
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Partner death survivor Stupefied2 24h, link lockout month."
+    ],
+    [
+      [
+        11214
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.branch",
+      "Pounce failed save speed penalty then optional Leap."
+    ],
+    [
+      [
+        11215,
+        11216
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure off-guard and immobilized round, optional Leap."
+    ],
+    [
+      [
+        11284
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise / composition.predicate",
+      "Imprecise tremorsense detects web contact."
+    ],
+    [
+      [
+        11297
+      ],
+      "mechanical-constraint",
+      "composition.suppression / condition.apply",
+      "Blinded overrides Dazzled, not additional dazzled application."
+    ],
+    [
+      [
+        11298
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Encounter-specific Gromog blinded for combat duration."
+    ],
+    [
+      [
+        11348,
+        11895
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Fall allows Grab Edge reaction with stated DC, avoid falling on success."
+    ],
+    [
+      [
+        11352
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Chief critical damaging Strike off-guard to his attacks until next turn end."
+    ],
+    [
+      [
+        11362,
+        12110,
+        12312
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Pounce preserves starting Hidden until after Strike, not new Hide."
+    ],
+    [
+      [
+        11387
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Hit Em Hard critical hit failed Fort18 knocks prone."
+    ],
+    [
+      [
+        11435,
+        11436,
+        11437,
+        11438
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Mitflit -4 Will DC vs listed influence actions."
+    ],
+    [
+      [
+        11439
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Not frightened gates +2 status damage against prior tormentor."
+    ],
+    [
+      [
+        11449
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Nonlizardfolk difficult terrain or water without swim Speed off-guard to scout."
+    ],
+    [
+      [
+        11501
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Balance +1, roll twice keep better aboard ship."
+    ],
+    [
+      [
+        11503
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "After two different-target fist Strikes can Knockdown/Trip each hit creature."
+    ],
+    [
+      [
+        11612,
+        12557
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "First round creatures not acted off-guard to creature."
+    ],
+    [
+      [
+        11613
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Both leg Strikes hit same creature grabs until mantis next turn end."
+    ],
+    [
+      [
+        11614
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Any leaves or petals grant concealment for Hide."
+    ],
+    [
+      [
+        11623
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Lunar consort underwater concealed."
+    ],
+    [
+      [
+        11624
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Failed Waltz Will save Fascinated minute, spend at least one action approaching each turn, crit failure no reactions."
+    ],
+    [
+      [
+        11697
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.predicate",
+      "Fascinated by melody must approach, adjacent stays still and cannot act; attack ends."
+    ],
+    [
+      [
+        11698,
+        11699
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical nosoi Strike Fort18 failure Drained1, crit2."
+    ],
+    [
+      [
+        11709
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Failed darkening poison save treats all creatures concealed relative to victim one round."
+    ],
+    [
+      [
+        11711,
+        12524
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Bugbear +3 circumstance damage against own grabbed targets."
+    ],
+    [
+      [
+        11727
+      ],
+      "mechanical-dependency",
+      "condition.adjust / vitality.recovery",
+      "Ferocity at 0HP stays conscious 1HP, increment Wounded; unavailable at3."
+    ],
+    [
+      [
+        11758
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Successful Hide before Pounce target off-guard vs its Strike."
+    ],
+    [
+      [
+        11759,
+        11760
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Maul requires own grabbed/restrained target; two claws same MAP."
+    ],
+    [
+      [
+        11761,
+        11762
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / movement.footprint",
+      "Haul Away requires mandible grabbed/restrained creature, carry during Stride and place adjacent."
+    ],
+    [
+      [
+        11772
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Shred only own grabbed creature, basic Fort18 damage."
+    ],
+    [
+      [
+        11796,
+        11797,
+        11798
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Reef rocky marine Hide/Sneak without cover/concealment."
+    ],
+    [
+      [
+        11799,
+        11800
+      ],
+      "mechanical-dependency",
+      "effect.duration / condition.adjust",
+      "Crushing Drag extends own Grabbed/Restrained to next turn end."
+    ],
+    [
+      [
+        11801
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Crushing Drag attempts Athletics Reposition after constriction."
+    ],
+    [
+      [
+        11802
+      ],
+      "mechanical-constraint",
+      "damage.iwr / composition.predicate",
+      "Shuffler off-guard grants weakness2 physical unless standard/greater cover vs effect."
+    ],
+    [
+      [
+        11803
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Ambushing Snap target off-guard to resulting melee Strike."
+    ],
+    [
+      [
+        11813,
+        11814,
+        11815,
+        11816
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Unimpeded auto succeeds Escape from immobilized/grabbed/restrained effect."
+    ],
+    [
+      [
+        11832
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Inflame Battle failed save Slowed1 in addition to success."
+    ],
+    [
+      [
+        11834
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Thunderous Echo crit failed Fort16 Deafened1d4 rounds."
+    ],
+    [
+      [
+        11835,
+        12109
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Rage concentrate restriction except Seek; Tempest also permits rage trait."
+    ],
+    [
+      [
+        11836,
+        12108
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Unconsciousness ends rage along with source-specific timeout/end encounter."
+    ],
+    [
+      [
+        11837
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Blood Storm Akki concealed through next turn end."
+    ],
+    [
+      [
+        11899
+      ],
+      "mechanical-constraint",
+      "action.reaction / composition.requirement",
+      "Coiled Opportunity as AoO only if Bent Back."
+    ],
+    [
+      [
+        11932
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Destroyed herexen three-action Harm effect Fort20 basic."
+    ],
+    [
+      [
+        11934,
+        11935
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Choose whip Disarm, Strike or Trip per reachable creature, -2 each, deferred MAP increase."
+    ],
+    [
+      [
+        11942
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Firearm crit failed Fort18 Stunned1."
+    ],
+    [
+      [
+        11963
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Wing crit Blinded through target next turn end."
+    ],
+    [
+      [
+        12025
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Piercing/slashing damage +1d4 bleed if target off-guard or crit."
+    ],
+    [
+      [
+        12027
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Blood Frenzy ending causes Fatigued."
+    ],
+    [
+      [
+        12103,
+        12104
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Bore Brain requires Small-Large reachable humanoid unconscious, willing or pollen-fascinated."
+    ],
+    [
+      [
+        12105,
+        12106
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fort18 failure Stupefied1 crit2."
+    ],
+    [
+      [
+        12107,
+        12139
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Failed pollen save Fascinated, compelled approach creeper avoiding obvious dangers, adjacent stays still."
+    ],
+    [
+      [
+        12136
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Conch casts rank2 Summon Animal aquatic only, until slain/dismissed/replaced."
+    ],
+    [
+      [
+        12137
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Adjacent end of movement brute or target end turn failed Reflex15 Grabbed by tendrils."
+    ],
+    [
+      [
+        12150,
+        12151,
+        12652,
+        12653
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Start turn Hidden or Undetected relative to target gates attack benefit."
+    ],
+    [
+      [
+        12152,
+        12654
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Qualifying observer off-guard vs owner attacks through owner turn end."
+    ],
+    [
+      [
+        12153,
+        12154
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Yank only own grabbed/restrained creature, Athletics vs Fort DC redirects attack."
+    ],
+    [
+      [
+        12155
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Yank Athletics includes grapple bonus."
+    ],
+    [
+      [
+        12156
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Arm hit automatic Grabbed, suffocates, cannot speak/cast verbal or activate command."
+    ],
+    [
+      [
+        12157
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / movement.footprint",
+      "Pull Filament requires filament-grabbed creature, Athletics vs Fort pulls closer on success."
+    ],
+    [
+      [
+        12158
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Sticky Filament hit grabs; release beyond 60ft, only one filament, severable."
+    ],
+    [
+      [
+        12159
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / condition.remove",
+      "Filament Escape DC19."
+    ],
+    [
+      [
+        12162
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Walk atop liquid freely but must Swim to submerge."
+    ],
+    [
+      [
+        12163,
+        12164
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Hurl Net hit off-guard and -10 Speed, crit instead restrained; Escape16 or adjacent Interact."
+    ],
+    [
+      [
+        12185
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Flicker is explanation of resistance already added to stat block; no additional resistance or casting; source notes nonofficial addition."
+    ],
+    [
+      [
+        12245
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Grab illustrates inherited animal special Strike effects, not guaranteed grant in every shape."
+    ],
+    [
+      [
+        12291,
+        12292
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Entering/starting smoke aura Fort17 fail Sickened1 crit2; success immunity minute."
+    ],
+    [
+      [
+        12293,
+        12294,
+        12295
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Typical oil/potion examples; broth eligible level-bounded choice, not fixed simultaneous loot grants."
+    ],
+    [
+      [
+        12296
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failed Reflex or Acrobatics17 grease knocks prone."
+    ],
+    [
+      [
+        12308,
+        12309
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Vanish Steps then Hides then Sneaks, Step natural difficult terrain exception."
+    ],
+    [
+      [
+        12310,
+        12316
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Vanish Hide or Fade Away reaction allowed while Observed."
+    ],
+    [
+      [
+        12313
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / composition.predicate",
+      "Cover Tracks benefits always in natural surroundings even full Speed."
+    ],
+    [
+      [
+        12314
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Fade Away Hide vs triggering observer Perception DC."
+    ],
+    [
+      [
+        12315
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.branch",
+      "Successful check becomes Hidden to triggering creature."
+    ],
+    [
+      [
+        12318
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Rearward Rush target off-guard vs Strike unless previously witnessed rush."
+    ],
+    [
+      [
+        12324
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Anointed Ground example of sacred ground, not spell invocation or exclusive requirement."
+    ],
+    [
+      [
+        12325
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Angheuvore Slowed1 on non-evil sacred ground."
+    ],
+    [
+      [
+        12326
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Living jaws hit failed Fort15 Paralyzed."
+    ],
+    [
+      [
+        12327,
+        12328,
+        12329
+      ],
+      "mechanical-constraint",
+      "sense.precise-imprecise / composition.target-eligibility",
+      "Carrion scent detects doomed/dying/wounded only imprecise 30ft."
+    ],
+    [
+      [
+        12330
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.suppression",
+      "Death Gasp immune Paralyzed while undead; existing suspended and resume on breathing."
+    ],
+    [
+      [
+        12355
+      ],
+      "mechanical-dependency",
+      "effect.cover / composition.predicate",
+      "Submerged just below surface cover from out-of-water attackers."
+    ],
+    [
+      [
+        12374
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.damage-adjustment",
+      "Creature grabbing cactus takes 1d8+3 piercing."
+    ],
+    [
+      [
+        12377,
+        12466
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Twisting Thrash/Death Roll jaws hit grabbed creature knocks prone; miss releases."
+    ],
+    [
+      [
+        12384
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Emotionally Unaware -1 Sense Motive Perception checks."
+    ],
+    [
+      [
+        12417
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Fist crit knocks prone."
+    ],
+    [
+      [
+        12456
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Hidden treasure ordinary secret location example, not creature condition."
+    ],
+    [
+      [
+        12467,
+        12761,
+        12774,
+        12794,
+        12809,
+        12948
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sinful Bite success Sickened1."
+    ],
+    [
+      [
+        12468,
+        12762,
+        12775,
+        12795,
+        12810,
+        12949
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sinful Bite failure Sickened2."
+    ],
+    [
+      [
+        12469
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sinful Bite crit failure adds Enfeebled2 minute to Sickened2."
+    ],
+    [
+      [
+        12520
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Tumble Through target off-guard next own attack before turn end."
+    ],
+    [
+      [
+        12522
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Bushwhack Stride10 then Grapple, success fist damage."
+    ],
+    [
+      [
+        12523
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.target-eligibility",
+      "Bushwhack only target by whom attacker undetected."
+    ],
+    [
+      [
+        12542
+      ],
+      "mechanical-constraint",
+      "composition.predicate / composition.damage-adjustment",
+      "Existing Lethargy Poison qualifies exploit, not poison application."
+    ],
+    [
+      [
+        12543
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Poisoned target off-guard to dero stalker."
+    ],
+    [
+      [
+        12558
+      ],
+      "mechanical-dependency",
+      "spell.cast / resource.spend",
+      "Feather fan activation rank1 Gust of Wind."
+    ],
+    [
+      [
+        12559
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "5ft dust burst mutual concealment1d4 rounds."
+    ],
+    [
+      [
+        12563
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Nonboggard in croak aura failed Will18 Frightened1; crit success immunity minute."
+    ],
+    [
+      [
+        12594
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Hydraulic Asphyxiation failed Fort18 immobilized round and loses 1d4 air rounds, double air on crit failure."
+    ],
+    [
+      [
+        12635
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Cower ends if moves, unconscious or free action end."
+    ],
+    [
+      [
+        12636
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Frenzied Slashes self Clumsy2 until next turn start."
+    ],
+    [
+      [
+        12642,
+        12643
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Euphoric Breath failed Fort18 Stupefied2 Slowed1 for 1d4 rounds or crit failure minute."
+    ],
+    [
+      [
+        12703
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Tangle Prey hit immediate Athletics Trip vs Fort DC."
+    ],
+    [
+      [
+        12754
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Compute Drained penalty and HP reduction as one lower; condition value unchanged."
+    ],
+    [
+      [
+        12776,
+        12950
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sinful Bite crit failure adds Drained1 minute to Sickened2, retain other condition branch."
+    ],
+    [
+      [
+        12796,
+        12797,
+        12951
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sinful Bite crit failure adds listed Clumsy1/Enfeebled1 for minute; retain exact variant."
+    ],
+    [
+      [
+        12811
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sinful Bite crit failure adds Stupefied2 minute."
+    ],
+    [
+      [
+        12838
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Haul Away ant Encumbered if carried grabbed creature Medium+."
+    ],
+    [
+      [
+        12894
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Slime hit Clumsy1 and -5 Speed hour or removal."
+    ],
+    [
+      [
+        12918
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Bleeding creatures off-guard to deinonychus."
+    ]
+  ]
+}

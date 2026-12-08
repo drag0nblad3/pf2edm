@@ -1,0 +1,696 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        2511,
+        2512
+      ],
+      [
+        2513,
+        2518
+      ],
+      [
+        2520,
+        2547
+      ],
+      [
+        2549,
+        2550
+      ],
+      [
+        2551,
+        2554
+      ],
+      [
+        2556,
+        2557
+      ],
+      [
+        2558,
+        2567
+      ],
+      [
+        2580,
+        2581
+      ],
+      [
+        2589,
+        2600
+      ],
+      [
+        2601,
+        2606
+      ],
+      [
+        2613,
+        2616
+      ],
+      [
+        2625,
+        2636
+      ],
+      [
+        2638,
+        2641
+      ],
+      [
+        2652,
+        2672
+      ],
+      [
+        2689,
+        2727
+      ],
+      [
+        2740,
+        2741
+      ]
+    ],
+    "occurrences": 140,
+    "lowOccurrences": 140,
+    "definitions": 41,
+    "groupManifestSha256": "e07fb084772f4ff4849ab466749b6438eafac15676e54e3b4ca8e05ff50c1e20"
+  },
+  "decisions": [
+    [
+      [
+        2511
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / effect.owner",
+      "Existing GrantItem grants Reactive Scorch for Passion effect; bind reaction availability to owning flame state, not automatic damage or permanent action."
+    ],
+    [
+      [
+        2513,
+        2549,
+        2553
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "Consumed mixed drink grants one cast of its named primal cantrip (Dancing Lights, Guidance or Prestidigitation respectively) within next day. Track one use and expiry per drink; not ordinary learned cantrip or automatic cast."
+    ],
+    [
+      [
+        2514,
+        2520
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / action.subordinate",
+      "Existing GrantItem grants Rallying Display to active boar or tiger form. One-action automatic success rallying crowd is separate execution, not free success on form entry."
+    ],
+    [
+      [
+        2515,
+        2521
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / movement.footprint",
+      "Existing GrantItem grants Reposition Chains for active form. On paid action move willing chained ally up to ten feet into reach; preserve relationship and geometry, not automatic reposition."
+    ],
+    [
+      [
+        2516
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / action.subordinate",
+      "Existing GrantItem grants Chained Charge to boar form; bind Stride/tusk Strike sequence, chained ally displacement and save rider separately, no automatic action."
+    ],
+    [
+      [
+        2517
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Chained Charge hit target fails Reflex DC35 and falls Prone; bind actual hit, movement sequence and 15-foot chain geometry, no Prone on mere movement."
+    ],
+    [
+      [
+        2522
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / composition.event-trigger",
+      "Existing GrantItem grants Grab, source binds it to tiger jaws hit eligibility. No unconditional restraint or grab access on unrelated attacks; revoke with form."
+    ],
+    [
+      [
+        2523
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / action.subordinate",
+      "Existing GrantItem grants Wrestle in tiger form; preserve claw Strike and source-owned Grabbed/Restrained requirement, not action on form entry."
+    ],
+    [
+      [
+        2524,
+        2525
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / effect.owner",
+      "Wrestle requires target already Grabbed OR Restrained by owner; no new condition or other creature's grab eligibility."
+    ],
+    [
+      [
+        2526
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Wrestle claw Strike hit knocks eligible target Prone in addition to damage; not automatic knockdown on using action."
+    ],
+    [
+      [
+        2527
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Existing +1 item Perception with action:seek matches check modifier. Bind eight-hour effect lifetime, no extra Seek."
+    ],
+    [
+      [
+        2528
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.transform",
+      "Transmigrate event during Act 3 starts living spirit state; retain vitality healing and void susceptibility. Link identifies state transition, not a grant or automatic spell cast."
+    ],
+    [
+      [
+        2529
+      ],
+      "mechanical-dependency",
+      "vitality.recovery / condition.apply",
+      "Death while transmigrated awakens alive in Willowshore mindscape with Doomed 1; replace ordinary death handling, separate soul degradation checks on recovery instead of Wounded."
+    ],
+    [
+      [
+        2530
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Existing +2 circumstance saves with disease/poison/sleep/inflicts:paralyzed corroborates save payload but parent also protects any other defense. Bind applicable incoming effect and defense including DC checks, no paralysis immunity or application."
+    ],
+    [
+      [
+        2531,
+        2532,
+        2533,
+        2534,
+        2535,
+        2536,
+        2537
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Listed minor spirit powers are options for two minor slots, selected/reselected at daily preparations; existing tag-query ChoiceSets and dynamic GrantItems do not yet prove exact candidate cohort or distinct choice ownership. Never grant all seven or cast on selection."
+    ],
+    [
+      [
+        2538,
+        2539,
+        2540,
+        2541,
+        2542,
+        2543,
+        2544,
+        2545,
+        2546
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Listed major spirit powers are candidates for one major slot, reselected at daily preparations. Existing tag-query ChoiceSet/GrantItem needs exact candidate parity and owner lifecycle; no grant of all nine or automatic activation."
+    ],
+    [
+      [
+        2551,
+        2552
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Light in the Dark +1 circumstance Diplomacy only Request Assistance or Make an Impression while adventuring in Razmiran; existing modifier lacks both action and region predicates."
+    ],
+    [
+      [
+        2556
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Existing +1 item Perception with action:sense-motive matches modifier; bind eight-hour lifetime, no additional check."
+    ],
+    [
+      [
+        2558
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Existing +1 circumstance Diplomacy action:request matches check type but source requires adventure primarily in Lands of Linnorm Kings, not global modifier."
+    ],
+    [
+      [
+        2559
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / action.subordinate",
+      "Existing GrantItem grants Quick-Tempered free action; preserve action's actual trigger and ownership, not automatically Rage on acquisition."
+    ],
+    [
+      [
+        2560
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Quick-Tempered action invokes Rage on its own qualifying trigger, not duplicate Rage grant, free Rage at arbitrary times or automatic activation on character creation."
+    ],
+    [
+      [
+        2561
+      ],
+      "corroborating-rule-reference",
+      "composition.grant / action.subordinate",
+      "Existing GrantItem grants Arcane Cascade stance action. Entry requirements, cost and actual stance state remain separate; no automatic activation."
+    ],
+    [
+      [
+        2562
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "First Warpriest doctrine grants Shield Block general feat; not consuming normal feat choice or automatic damage reduction."
+    ],
+    [
+      [
+        2563
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "First doctrine grants Deadly Simplicity only when deity favored weapon is simple or unarmed; no unconditional grant."
+    ],
+    [
+      [
+        2564
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "At level 13 on acquiring Divine Defense, Warpriest also upgrades light/medium armor to expert; not grant Divine Defense early or upgrade at first doctrine."
+    ],
+    [
+      [
+        2565
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Spider Animal Instinct non-damaging web second hit by same owner while first hit's -10 circumstance Speed penalty active replaces penalty with Immobilized; track source identity and first-hit lifetime."
+    ],
+    [
+      [
+        2566
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / condition.remove",
+      "Successful Escape against web owner's class DC releases source-owned Immobilized; not free Escape or removal of independent restraints."
+    ],
+    [
+      [
+        2580
+      ],
+      "unresolved-intent",
+      "composition.acquisition / spell-list",
+      "Fifth-rank Shadow Veils curriculum links Slither feat rather than spell; pinned target grants Quick Squeeze and changes Squeeze degree. Resolve intended spell identity before curriculum inclusion; do not grant unrelated feat."
+    ],
+    [
+      [
+        2589
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing GrantItem grants Recall the Teachings psyche action; actual psyche availability and action cost remain distinct."
+    ],
+    [
+      [
+        2590,
+        2591,
+        2592,
+        2593,
+        2594,
+        2595
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Listed conscious minds are exclusive choice candidates; tag-query ChoiceSet and dynamic GrantItem require exact six-option parity and ownership. Do not grant every conscious mind or its spells on listing."
+    ],
+    [
+      [
+        2596
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Elemental Rage gives Concealed only against ranged attacks during Rage, not global condition or universal perception state."
+    ],
+    [
+      [
+        2597,
+        2598
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Concealment from Elemental Rage does not qualify for Hide or Sneak; preserve other valid cover/concealment and ordinary action checks."
+    ],
+    [
+      [
+        2599
+      ],
+      "descriptive-reference",
+      "composition.action-restriction / composition.predicate",
+      "Kineticist Dedication is illustrative source of matching-element impulses; any owned matching-element impulse may bypass Rage concentrate prohibition. No automatic dedication grant or exclusive acquisition path."
+    ],
+    [
+      [
+        2601
+      ],
+      "corroborating-rule-reference",
+      "effect.aura / effect.owner",
+      "Existing champion Aura predicate excludes unconscious owner, matching termination subrule. Bind suppress/resume concentrate action cost and actual aura lifetime, not apply Unconscious."
+    ],
+    [
+      [
+        2602,
+        2603,
+        2604,
+        2605
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Spend Mythic Point for actual Balance, Maneuver in Flight, Tumble Through or Long Jump at mythic proficiency. First daily combat critical Acrobatics success for first three restores point; Long Jump excluded from recharge. No free movement or unconditional proficiency."
+    ],
+    [
+      [
+        2613,
+        2614
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Blight mystery existing GrantItems grant Whispers of Weakness and Curse of Inevitable Rot; preserve mystery selection and owner lifecycle, not automatic action or curse stage increment."
+    ],
+    [
+      [
+        2615
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Necromancer starts with rank-one Harm in dirge alongside four other chosen spells and eight chosen occult cantrips; prepare/cast Harm as occult. Not automatic casting or additional slot."
+    ],
+    [
+      [
+        2625
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Distant Grasp lists Telekinetic Hand psi cantrip; bind actual class-granted spell and amp option. Existing ItemAlteration changes owned spell only, not acquisition or cast itself."
+    ],
+    [
+      [
+        2626
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Amped Telekinetic Hand targets Medium-or-smaller creature, Shove any direction using spell attack vs Fortitude DC, -10 circumstance Speeds until spell ends; first Sustain each later round may repeat, not free independent action."
+    ],
+    [
+      [
+        2627
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.item-mutation",
+      "Rank-four amped hand may Disarm instead of Shove; knocked-out item caught immediately, ends creature effect and switches to carrying item. Preserve check, rank and replacement, not both maneuvers."
+    ],
+    [
+      [
+        2628
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Telekinetic Projectile psi cantrip access from Distant Grasp; existing item alterations are modifiers to acquired spell, not independent grant or cast."
+    ],
+    [
+      [
+        2629,
+        2631,
+        2632
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Distant Grasp grants unique psi cantrip at respective surface/deeper/deepest stages (Telekinetic Rend, Vector Screen, Dancing Blade). Bind stage progression, no all-at-level-one grant or automatic casting."
+    ],
+    [
+      [
+        2630
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Amped Telekinetic Rend critical save failure Stunned 1 alongside replacement bludgeoning and slashing bursts; no ordinary success rider or duplicate damage."
+    ],
+    [
+      [
+        2633
+      ],
+      "mechanical-dependency",
+      "composition.resource-cost / composition.event-trigger",
+      "Ten-minute Refocus restores two Focus Points if only psychic abilities/amps spent points since last Refocus, otherwise one; cap at max, reset expenditure history, daily preparations refill. No automatic Refocus or global two-point restoration."
+    ],
+    [
+      [
+        2634
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing gated GrantItem for Quick Repair corroborates Metal skill junction; bind actual junction ownership, not all metal gate owners or automatic repair."
+    ],
+    [
+      [
+        2635
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Existing strike-damage precision d6 progression and check:substitution:devise-a-stratagem predicate corroborate linked trigger. Ensure actual Intelligence substitution, not merely having devised or making unrelated Strike; no duplicate damage."
+    ],
+    [
+      [
+        2638,
+        2639,
+        2640
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Expert/Master/Legendary Tactician acquired feature unlocks corresponding tactic tier for folio additions. Not automatic grant of progression feature or all tactics; preserve initial five choices and tier eligibility."
+    ],
+    [
+      [
+        2652,
+        2653,
+        2654,
+        2655,
+        2656,
+        2657,
+        2658,
+        2659,
+        2660,
+        2661,
+        2662,
+        2663,
+        2664,
+        2665,
+        2666,
+        2667,
+        2668
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Listed bloodlines are exclusive candidates for selected bloodline feature. Existing tag-query and dynamic GrantItem need exact candidate parity and selected ownership; derive tradition, skills and spells from chosen bloodline, not all seventeen grants."
+    ],
+    [
+      [
+        2669
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Ruffian critical hit against target Off-Guard to owner gains critical specialization only with qualifying weapon and final die threshold (simple <=d8, martial/advanced <=d6). Existing sneak-attack tag rule alone does not implement this critical specialization gate; no condition application."
+    ],
+    [
+      [
+        2670
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Held Regalia allows visible allies to Follow the Expert with trained leader, +1 circumstance for that activity; do not grant automatic exploration action or require expert rank. Preserve visibility and held item scope."
+    ],
+    [
+      [
+        2671
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Existing Arcane Cascade damage upgrades 3/5/7 with target Off-Guard and truly free hand plus specialization predicates match eligibility. Bind actual stance modifier, no independent additional damage or new condition."
+    ],
+    [
+      [
+        2689
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.choice",
+      "Aberrant child has both unconditional +2 and -1 Will modifiers; parent selects self bonus OR one target penalty for one round on blood magic trigger. Bind mutually exclusive choice, correct recipient and lifetime before activation."
+    ],
+    [
+      [
+        2690
+      ],
+      "unresolved-intent",
+      "composition.acquisition / composition.requirement",
+      "Battle Creed requires using second-level class feat choice for Battle Harbinger Dedication; existing level>=2 GrantItem does not itself prove slot consumption. Preserve mandatory choice and no duplicate free feat."
+    ],
+    [
+      [
+        2691,
+        2692
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.suppression",
+      "Battle Creed explicitly omits Resolute Faith and Miraculous Spell class features, not grant or automatic activation; enforce progression replacement rather than ordinary cleric feature inclusion."
+    ],
+    [
+      [
+        2693,
+        2694
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / spell-list",
+      "Battle font replaces Heal/Harm font preparation, not all ordinary spell access or automatic removal from spell list. Four highest-rank slots restricted to battle aura spells."
+    ],
+    [
+      [
+        2695,
+        2696
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Battle font grants four shared additional slots at highest cleric slot rank, prepare only Bane or Bless, not four of each or learned spell/cast on acquisition. Preserve battle aura identity and daily preparation."
+    ],
+    [
+      [
+        2697,
+        2700,
+        2701,
+        2703,
+        2704,
+        2705,
+        2706
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact GrantItems for Initial/Lesser/Moderate/Greater/Major/True/Final Creed gate progression at 1/5/9/11/13/15/19 respectively. Corroborates feature ownership only; downstream proficiency, save degree and attack mechanics separate."
+    ],
+    [
+      [
+        2698
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.predicate",
+      "Initial Creed grants Deadly Simplicity only for simple or unarmed deity favored weapon; not unconditional or duplicate grant from other doctrine."
+    ],
+    [
+      [
+        2699
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "On gaining Divine Defense at level 13 upgrade light/medium armor expert; not early feature grant."
+    ],
+    [
+      [
+        2702
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Moderate Creed at level nine grants Reactive Strike as cleric feat; preserve progression and reaction eligibility, no automatic Strike."
+    ],
+    [
+      [
+        2707
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Bone specialization grants Bone Spear grave spell; actual focus/slot cost follows spell rules, no automatic cast. Thrall +5 Speed separate."
+    ],
+    [
+      [
+        2708,
+        2709,
+        2710,
+        2711,
+        2712,
+        2713,
+        2714,
+        2715,
+        2716,
+        2717,
+        2718,
+        2719
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Cascade Bearers additional curriculum includes listed spell at indicated cantrip/rank. Extend curriculum eligibility only at actual accessible rank, not all spells automatically learned or cast."
+    ],
+    [
+      [
+        2720,
+        2721,
+        2725
+      ],
+      "corroborating-rule-reference",
+      "composition.acquisition / composition.grant",
+      "Existing exact GrantItem corroborates Bon Mot, Bardic Lore or Fascinating Performance respectively for chosen style/muse; preserve class/style gates, no automatic skill action."
+    ],
+    [
+      [
+        2722
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Enigma muse spell Sure Strike is acquired through muse spell rules, not automatic cast or duplicate feat grant."
+    ],
+    [
+      [
+        2723
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Whisper of Wings grants Murmuration hex cantrip to witch; bind patron choice, not automatic cast."
+    ],
+    [
+      [
+        2724
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Whisper of Wings familiar learns Gentle Landing; assign to familiar spell-knowledge repertoire, not direct innate familiar cast or automatic owner preparation."
+    ],
+    [
+      [
+        2726
+      ],
+      "corroborating-rule-reference",
+      "composition.action-adjustment / composition.predicate",
+      "Existing ItemAlteration and skill-check RollOption add bravado to Perform, matching style clause. Bind actual Perform and panache outcome, not free action or all Performance checks."
+    ],
+    [
+      [
+        2740
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / composition.choice",
+      "Nymph child has unconditional +1 Diplomacy and -1 Will modifiers, but parent chooses self Diplomacy bonus OR one target Will penalty for one round on blood magic. Bind actual trigger, mutually exclusive recipient and lifetime."
+    ]
+  ]
+}

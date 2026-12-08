@@ -1,0 +1,949 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        10000,
+        10002
+      ],
+      [
+        10010,
+        10012
+      ],
+      [
+        10020,
+        10023
+      ],
+      [
+        10031,
+        10032
+      ],
+      [
+        10034,
+        10035
+      ],
+      [
+        10041,
+        10042
+      ],
+      [
+        10079,
+        10082
+      ],
+      [
+        10096,
+        10097
+      ],
+      [
+        10156,
+        10160
+      ],
+      [
+        10164,
+        10165
+      ],
+      [
+        10170,
+        10171
+      ],
+      [
+        10181,
+        10183
+      ],
+      [
+        10184,
+        10186
+      ],
+      [
+        10195,
+        10197
+      ],
+      [
+        10208,
+        10209
+      ],
+      [
+        10213,
+        10217
+      ],
+      [
+        10227,
+        10229
+      ],
+      [
+        10244,
+        10248
+      ],
+      [
+        10252,
+        10253
+      ],
+      [
+        10264,
+        10268
+      ],
+      [
+        10277,
+        10278
+      ],
+      [
+        10284,
+        10288
+      ],
+      [
+        10297,
+        10301
+      ],
+      [
+        10318,
+        10319
+      ],
+      [
+        10323,
+        10324
+      ],
+      [
+        10337,
+        10338
+      ],
+      [
+        10342,
+        10343
+      ],
+      [
+        10362,
+        10364
+      ],
+      [
+        10369,
+        10370
+      ],
+      [
+        10373,
+        10375
+      ],
+      [
+        10378,
+        10380
+      ],
+      [
+        10388,
+        10389
+      ],
+      [
+        10394,
+        10397
+      ],
+      [
+        10400,
+        10402
+      ],
+      [
+        10407,
+        10409
+      ],
+      [
+        10417,
+        10418
+      ],
+      [
+        10425,
+        10426
+      ],
+      [
+        10432,
+        10434
+      ],
+      [
+        10439,
+        10440
+      ],
+      [
+        10443,
+        10445
+      ],
+      [
+        10446,
+        10451
+      ],
+      [
+        10461,
+        10462
+      ],
+      [
+        10469,
+        10470
+      ],
+      [
+        10478,
+        10479
+      ],
+      [
+        10496,
+        10501
+      ],
+      [
+        10502,
+        10503
+      ],
+      [
+        10517,
+        10518
+      ],
+      [
+        10538,
+        10539
+      ],
+      [
+        10550,
+        10552
+      ],
+      [
+        10554,
+        10555
+      ],
+      [
+        10562,
+        10563
+      ],
+      [
+        10565,
+        10568
+      ],
+      [
+        10591,
+        10594
+      ],
+      [
+        10604,
+        10605
+      ],
+      [
+        10614,
+        10615
+      ],
+      [
+        10616,
+        10620
+      ],
+      [
+        10622,
+        10623
+      ],
+      [
+        10630,
+        10631
+      ],
+      [
+        10677,
+        10679
+      ],
+      [
+        10698,
+        10699
+      ],
+      [
+        10715,
+        10717
+      ],
+      [
+        10727,
+        10728
+      ],
+      [
+        10749,
+        10751
+      ],
+      [
+        10754,
+        10756
+      ],
+      [
+        10758,
+        10759
+      ],
+      [
+        10761,
+        10762
+      ],
+      [
+        10779,
+        10782
+      ],
+      [
+        10787,
+        10791
+      ],
+      [
+        10813,
+        10815
+      ],
+      [
+        10895,
+        10896
+      ],
+      [
+        10913,
+        10916
+      ],
+      [
+        10918,
+        10920
+      ],
+      [
+        10975,
+        10976
+      ],
+      [
+        10980,
+        10981
+      ]
+    ],
+    "occurrences": 140,
+    "lowOccurrences": 140,
+    "definitions": 90,
+    "groupManifestSha256": "cb6f850400dce55c8da750d228242ed1236c490f5c068851b6acb9c726e06a51"
+  },
+  "decisions": [
+    [
+      [
+        10000
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Feint-caused off-guard also gives -2 Perception and Reflex saves."
+    ],
+    [
+      [
+        10001,
+        10432,
+        10497,
+        10498,
+        10499,
+        10500,
+        10517,
+        10538,
+        10554,
+        10895
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Linked effect requires exact parent/child trigger, scope, variant and duration comparison; no independent application."
+    ],
+    [
+      [
+        10010,
+        10041,
+        10164,
+        10170,
+        10252,
+        10277,
+        10286,
+        10754
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Learn named grave, conflux, domain or warden spell; keep focus pool changes, tradition and acquisition limits, not immediate casting."
+    ],
+    [
+      [
+        10011
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Drake commands still require Command Animal despite telepathy; no speech/gestures."
+    ],
+    [
+      [
+        10020,
+        10021,
+        10022
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "Forest only Survival replaces Stealth modifier for Avoid Notice, Hide and Sneak, initiative as stated."
+    ],
+    [
+      [
+        10031,
+        10157,
+        10184,
+        10185,
+        10208,
+        10213,
+        10228,
+        10342,
+        10369,
+        10373,
+        10396,
+        10439,
+        10461,
+        10469,
+        10478,
+        10502,
+        10566,
+        10591,
+        10592,
+        10593,
+        10614,
+        10678,
+        10813
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Explicit grant of named action/feat/feature, retain exact prerequisite waivers, skill/tradition, source owner and restrictions, not immediate execution."
+    ],
+    [
+      [
+        10034
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.check-modifier",
+      "Successful Demoralize +1 saves vs same target spells for 24 hours."
+    ],
+    [
+      [
+        10079,
+        10394,
+        10395
+      ],
+      "unresolved-intent",
+      "composition.source-reference",
+      "Isolated embedded stance heading needs grant/ownership and action record equivalence check."
+    ],
+    [
+      [
+        10080,
+        10081
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "First Frost repertoire includes both Frostbite and Frost's Touch, arcane Charisma spontaneous."
+    ],
+    [
+      [
+        10096
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Failed concealment flat check against Eerie Flicker inflicts Frightened 1 with no reduction that turn."
+    ],
+    [
+      [
+        10156
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Additional Lore choose Sailing or connected coastal city."
+    ],
+    [
+      [
+        10158,
+        10159
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / composition.predicate",
+      "PFS Defensive Swap permits prone actor, excludes grabbed/immobilized or unable to move."
+    ],
+    [
+      [
+        10181
+      ],
+      "mechanical-constraint",
+      "composition.crafting / composition.requirement",
+      "Helpers trained in relevant skill can contribute to crafting under direction throughout activity."
+    ],
+    [
+      [
+        10182
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.crafting",
+      "Helper reduction uses Earn Income table with helper level minus one, not separate income."
+    ],
+    [
+      [
+        10195,
+        10196
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Intimidating Strike damaging hit Frightened1, critical hit2."
+    ],
+    [
+      [
+        10214
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Legendary Decipher Writing skill grants expert Loremaster Lore, no other rank growth."
+    ],
+    [
+      [
+        10215
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Additional loremaster feats waive Enigma prerequisite."
+    ],
+    [
+      [
+        10216
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Owned Bardic Lore +1 circumstance checks."
+    ],
+    [
+      [
+        10227
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / vitality.healing",
+      "Treat Wounds success upgrades for target not divinely healed in past 24h."
+    ],
+    [
+      [
+        10244,
+        10245,
+        10246,
+        10247
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Choose two of four named occult cantrips, not all."
+    ],
+    [
+      [
+        10264,
+        10265
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Bestial Snarling successful comparison Frightened1, animal2; each target ten-minute immunity."
+    ],
+    [
+      [
+        10266
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Ten-minute Automatic Writing Recall Knowledge using Occultism for untrained Lore."
+    ],
+    [
+      [
+        10267
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Automatic Writing self Stupefied1 ten minutes."
+    ],
+    [
+      [
+        10284,
+        10285
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Domain Initiate granting Dazzling Flash illustrates general prohibition on acquiring light spells; neither specifically granted or suppressed as whole feat."
+    ],
+    [
+      [
+        10287
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / vitality.recovery",
+      "Refocus by drawing shadow power recovers pool."
+    ],
+    [
+      [
+        10297
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Discover disguised healer toolkit only successful Seek vs Performance DC generally."
+    ],
+    [
+      [
+        10298,
+        10299,
+        10300
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.event-trigger",
+      "Critical failure Treat Disease/Poison/Wounds permits Performance vs patient Perception; success upgrades to failure."
+    ],
+    [
+      [
+        10318
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.choice",
+      "Free Storied Skin tattoo or another eligible <=2 tattoo if owned; no duplicate tattoo."
+    ],
+    [
+      [
+        10323,
+        10750
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell.cast",
+      "Grant casting activity for wizard/witch archetype with stated spellbook or familiar preparation count, Intelligence."
+    ],
+    [
+      [
+        10337
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "+1 saves vs sleep or paralysis-causing effects."
+    ],
+    [
+      [
+        10362,
+        10388,
+        10425,
+        10618,
+        10677,
+        10814
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Additional Lore granted for named specialty (Dueling, Demon, Hell, both Devil and Hellknight, Warfare, Espionage); fallback extra Lore training."
+    ],
+    [
+      [
+        10363
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.predicate",
+      "Access Aldori sword and treat as martial proficiency; not free weapon."
+    ],
+    [
+      [
+        10374
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Follow Expert with guide in favored terrain shares travel speed bonus and ignores nonmagical difficult terrain."
+    ],
+    [
+      [
+        10378,
+        10379
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Avoid Notice group with Follow Expert rolls one Stealth check using lowest modifier, not initiative."
+    ],
+    [
+      [
+        10400,
+        10401
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Shielding Taunt Raise Shield then Taunt with auditory trait."
+    ],
+    [
+      [
+        10407,
+        10408
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Scout simultaneous Avoid Notice exploration; initiative bonus +2."
+    ],
+    [
+      [
+        10417
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / damage.iwr",
+      "Prepare Elemental Medicine Occultism alternative adds resistance/weakness2 by element."
+    ],
+    [
+      [
+        10433
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Exemplar grants Shift Immanence and single ikon; transcendence extinguishes spark until recalled."
+    ],
+    [
+      [
+        10443,
+        10444
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Bright Lion typically bypasses Lie/Impersonate to pass as Walkena faithful; careful scrutiny +4."
+    ],
+    [
+      [
+        10446
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Successful DC20 Treat Wounds permits condition reduction once/day one patient."
+    ],
+    [
+      [
+        10447,
+        10448,
+        10449
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.choice",
+      "Choose one Clumsy, Enfeebled or Stupefied reduce1 or legendary2; affliction stage remains."
+    ],
+    [
+      [
+        10450
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.choice",
+      "Master DC30 adds Drained to eligible conditions, legendary reduce2."
+    ],
+    [
+      [
+        10496
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Arctic favored terrain walk ice/snow full speed without Balance."
+    ],
+    [
+      [
+        10550,
+        10551
+      ],
+      "mechanical-constraint",
+      "vitality.healing / composition.immunity-window",
+      "Successful Treat Wounds or Battle Medicine on owner +5 HP; Battle Medicine immunity only hour."
+    ],
+    [
+      [
+        10562
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Grant Multilingual twice."
+    ],
+    [
+      [
+        10565
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.target-eligibility",
+      "Society instead of Diplomacy Make Impression non-elven intelligent humanoid."
+    ],
+    [
+      [
+        10567
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Discreet Gather Information hides real topic without time/DC penalty."
+    ],
+    [
+      [
+        10604
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Seek to discover other identity vs fixed DC20+Deception proficiency."
+    ],
+    [
+      [
+        10616
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.item-mutation",
+      "Grant owner Razmiri Mask; replacement Craft4h, no sale value, higher class/spell DC."
+    ],
+    [
+      [
+        10617
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Cleric Dedication waives prerequisites and lockout with Razmir deity and occult spell tradition."
+    ],
+    [
+      [
+        10619
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Free Recall Knowledge on visible enemy using appropriate Devil/Hellknight Lore or Society, GM eligibility."
+    ],
+    [
+      [
+        10622
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.acquisition",
+      "Learn spells via downtime Earn Income table using relevant tradition, income becomes learning discount."
+    ],
+    [
+      [
+        10630
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Free Conceal Object on applied rune, discovery uses Crafting DC."
+    ],
+    [
+      [
+        10698
+      ],
+      "mechanical-dependency",
+      "composition.grant / composition.predicate",
+      "Second Beastmaster animal companion grants Call Companion, applies to all companions."
+    ],
+    [
+      [
+        10715
+      ],
+      "mechanical-dependency",
+      "action.subordinate / effect.check-modifier",
+      "Seek then +2 ranged AC/Reflex until next turn start."
+    ],
+    [
+      [
+        10716
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Awakened Overclock optional free Recall Knowledge after Seek forfeits normal defensive bonuses."
+    ],
+    [
+      [
+        10727
+      ],
+      "mechanical-constraint",
+      "composition.crafting / composition.requirement",
+      "Craft magic items subject to other requirements, four eligible formulas on acquisition."
+    ],
+    [
+      [
+        10749
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Witch choose patron tradition only, not other patron benefits; familiar learns two cantrips."
+    ],
+    [
+      [
+        10755
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Meddling Futures Strike damage bonus +6 at Cursebound>=3 instead of +2."
+    ],
+    [
+      [
+        10758
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Dragging Strike eligible hit off-guard until current turn end, separate move."
+    ],
+    [
+      [
+        10761
+      ],
+      "mechanical-constraint",
+      "spell.cast / vitality.healing",
+      "Single-target Heal heals another willing living creature within range for rank HP."
+    ],
+    [
+      [
+        10779
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.acquisition",
+      "Vitality Lash innate divine at-will cantrip, rank scaling and access to Cast Spell."
+    ],
+    [
+      [
+        10780,
+        10781
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.choice",
+      "Either Harm or Heal can prepare in font slots regardless font type."
+    ],
+    [
+      [
+        10787,
+        10788
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Raise Shield and Trace Rune on same shield as combined activity."
+    ],
+    [
+      [
+        10789,
+        10790
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.resource-cost",
+      "Optional Mythic Point for Acrobatics Grab Edge or Disable Device; proficiency requirements waived by mythic proficiency."
+    ],
+    [
+      [
+        10913
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Kneecapper successful Acrobatics vs Reflex DC prone."
+    ],
+    [
+      [
+        10914,
+        10915
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Vicious Attack +1d6 precision vs off-guard, 1d10 if prone instead."
+    ],
+    [
+      [
+        10918
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Bash Back Strike gains Improved Push10ft rider."
+    ],
+    [
+      [
+        10919
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Bash Back target off-guard regardless Strike result until instigator next turn start."
+    ],
+    [
+      [
+        10975
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Pluck flung target cannot Grab Edge."
+    ],
+    [
+      [
+        10980
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Dispose pit fall permits Grab Edge reaction to avoid falling."
+    ]
+  ]
+}

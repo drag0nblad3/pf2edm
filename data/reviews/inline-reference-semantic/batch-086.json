@@ -1,0 +1,969 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        5666,
+        5667
+      ],
+      [
+        5675,
+        5676
+      ],
+      [
+        5679,
+        5685
+      ],
+      [
+        5696,
+        5697
+      ],
+      [
+        5713,
+        5714
+      ],
+      [
+        5717,
+        5718
+      ],
+      [
+        5725,
+        5726
+      ],
+      [
+        5727,
+        5729
+      ],
+      [
+        5738,
+        5740
+      ],
+      [
+        5741,
+        5745
+      ],
+      [
+        5755,
+        5756
+      ],
+      [
+        5760,
+        5762
+      ],
+      [
+        5765,
+        5766
+      ],
+      [
+        5767,
+        5769
+      ],
+      [
+        5785,
+        5788
+      ],
+      [
+        5798,
+        5799
+      ],
+      [
+        5806,
+        5809
+      ],
+      [
+        5820,
+        5822
+      ],
+      [
+        5825,
+        5826
+      ],
+      [
+        5833,
+        5835
+      ],
+      [
+        5842,
+        5843
+      ],
+      [
+        5872,
+        5873
+      ],
+      [
+        5879,
+        5880
+      ],
+      [
+        5884,
+        5887
+      ],
+      [
+        5894,
+        5895
+      ],
+      [
+        5912,
+        5914
+      ],
+      [
+        5925,
+        5929
+      ],
+      [
+        5942,
+        5946
+      ],
+      [
+        5956,
+        5957
+      ],
+      [
+        5958,
+        5959
+      ],
+      [
+        5963,
+        5964
+      ],
+      [
+        5965,
+        5966
+      ],
+      [
+        5974,
+        5975
+      ],
+      [
+        5987,
+        5988
+      ],
+      [
+        5994,
+        5995
+      ],
+      [
+        6017,
+        6018
+      ],
+      [
+        6022,
+        6023
+      ],
+      [
+        6029,
+        6035
+      ],
+      [
+        6041,
+        6042
+      ],
+      [
+        6059,
+        6061
+      ],
+      [
+        6069,
+        6071
+      ],
+      [
+        6084,
+        6085
+      ],
+      [
+        6108,
+        6110
+      ],
+      [
+        6111,
+        6113
+      ],
+      [
+        6118,
+        6119
+      ],
+      [
+        6122,
+        6123
+      ],
+      [
+        6125,
+        6127
+      ],
+      [
+        6128,
+        6130
+      ],
+      [
+        6136,
+        6140
+      ],
+      [
+        6145,
+        6146
+      ],
+      [
+        6148,
+        6151
+      ],
+      [
+        6153,
+        6155
+      ],
+      [
+        6156,
+        6159
+      ],
+      [
+        6166,
+        6167
+      ]
+    ],
+    "occurrences": 100,
+    "lowOccurrences": 100,
+    "definitions": 65,
+    "groupManifestSha256": "dd894c6d06e2a3a9357639cbef89783ad4a7cc2cb1e9f1e10bd8c628e317c57a"
+  },
+  "decisions": [
+    [
+      [
+        5666
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Western Star activation casts rank1 Illusory Disguise, optional disguise obscures orbiting aeon stones until activation ends."
+    ],
+    [
+      [
+        5675
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Tenderizer hit target off-guard only to jaws/fangs/similar mouth Strikes through next turn end, crit minute; separate resistance reduction."
+    ],
+    [
+      [
+        5679
+      ],
+      "corroborating-rule-reference",
+      "composition.source-reference / effect.check-modifier",
+      "Bestial Mutagen child matches moderate +2 item Athletics and unarmed attacks, claw2d6 and jaws2d8, -2 Reflex/Acrobatics/Stealth; retain parent duration and no striking-rune scaling."
+    ],
+    [
+      [
+        5680
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Ghoul stiletto next living target hit emits stench10ft minute; target and start/end-turn occupants Fort17 failure Sickened1, successful save immunity minute."
+    ],
+    [
+      [
+        5681
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ghoul stench critical failure additionally Slowed1 while sickened."
+    ],
+    [
+      [
+        5682
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Ghast stiletto wielded grants +1 status saves against paralysis, not condition application."
+    ],
+    [
+      [
+        5683
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Ghast stiletto next living target hit emits stench10ft minute; target and nearby creatures Fort16 failure Sickened1, additional save penalties while in area."
+    ],
+    [
+      [
+        5684
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Ghast stench critical failure additionally Slowed1 while sickened."
+    ],
+    [
+      [
+        5696
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Portable ram +1 item Force Open doors/gates and similar obstacles."
+    ],
+    [
+      [
+        5713
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Untrained Performance activation Perform with combined attribute/proficiency/item +7, other adjustments normal; instrument becomes mundane."
+    ],
+    [
+      [
+        5717
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.target-eligibility",
+      "Ring focus notices intentional observers within30ft not hidden from wearer; excludes inattentive crowds."
+    ],
+    [
+      [
+        5725
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Primary target damaged by moderate Ghost Charge Enfeebled1 to next thrower turn start."
+    ],
+    [
+      [
+        5727
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Cheery Chime armor child +1 item emotion saves variant matches armor branch."
+    ],
+    [
+      [
+        5728
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Cheery Chime weapon child 1d4 mental after emotion spell activation matches parent chosen weapon through next turn end."
+    ],
+    [
+      [
+        5738
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / effect.check-modifier",
+      "Clay Sphere armor child resistance2 precision and +1 item morph/polymorph saves corroborate armor branch."
+    ],
+    [
+      [
+        5739
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.predicate",
+      "Clay Sphere weapon child versatile B/P/S corroborates minute effect; separate next-turn die-size increase remains parent mechanic."
+    ],
+    [
+      [
+        5741
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.choice",
+      "Alloy Orb child selected cold iron or silver replaces original weapon material; parent level<=8 and minute duration retained."
+    ],
+    [
+      [
+        5742
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Serene Mutagen child describes weapon/unarmed damage penalty but parent includes spell damage too; compare actual rule scope before binding."
+    ],
+    [
+      [
+        5743
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / vitality.recovery",
+      "Orc Ferocity example of qualifying Ferocity ability; first daily use sets HP to ancestry HP instead of1, not grant of feat."
+    ],
+    [
+      [
+        5744
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.item-mutation",
+      "Fashionable Wayfinder inherits normal wayfinder effects plus separate clothing attunement."
+    ],
+    [
+      [
+        5755
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.damage-adjustment",
+      "Hundred Stings catalyst permits piercing damage replacement for Animated Assault."
+    ],
+    [
+      [
+        5760
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.event-trigger",
+      "Artevil Suspension activated as part of Treat Poison orally; successful check against ingested poison can reduce stage1 minimum."
+    ],
+    [
+      [
+        5761
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Choosing successful stage reduction inflicts Sickened2 on patient, not on every Treat Poison."
+    ],
+    [
+      [
+        5765
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Shining Symbol child includes spirit weakness not present in base parent activation; verify variant-specific selectors and aura recipient scope before binding."
+    ],
+    [
+      [
+        5767
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.source-reference",
+      "Helping Hand armor child increases maximum and encumbered Bulk by1 for base variant."
+    ],
+    [
+      [
+        5768
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Helping Hand weapon child +1 item skill checks to Aid while wielding matches weapon branch."
+    ],
+    [
+      [
+        5785
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Mirror Robe selected foe previously unaware of wearer becomes off-guard to wearer's allies until next turn start; wearer becomes observed by all."
+    ],
+    [
+      [
+        5786,
+        5787
+      ],
+      "mechanical-constraint",
+      "composition.requirement / detection.observer-state",
+      "Mirror Robe activation disallowed while invisible or otherwise unable to become observed; no invisibility grant."
+    ],
+    [
+      [
+        5798
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Tabard +1 item Make Impression only on creatures positive toward represented entity."
+    ],
+    [
+      [
+        5806
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.zone",
+      "Wax catalyst area Grease becomes three independent5ft squares within30ft instead of normal area."
+    ],
+    [
+      [
+        5807
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Hagbane biscuit +1 status Recall Knowledge about hags for10min, separate disguise/save and material benefits."
+    ],
+    [
+      [
+        5808
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Hag-related eater failed Fort18 wastes action; critical failure additionally Sickened1."
+    ],
+    [
+      [
+        5820
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.zone",
+      "Seedpod adds one action to Mist casting; pollen one round rather than whole spell, source-specific save and immunity."
+    ],
+    [
+      [
+        5821
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Seedpod pollen failed Fort15 Slowed1 round, success immunity10min."
+    ],
+    [
+      [
+        5825
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Blue coating +2 circumstance Force Open DC for coated surface for minute."
+    ],
+    [
+      [
+        5833
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.event-trigger",
+      "Draw/apply eye drops as part of Seek, adds manipulate trait and30ft darkvision round."
+    ],
+    [
+      [
+        5834
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise / composition.source-reference",
+      "Eye-drop child 30ft darkvision matches one-round benefit, parent Seek activation and added trait retained."
+    ],
+    [
+      [
+        5842
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.resource-cost",
+      "Maestro's Instrument daily activation casts Charm DC17."
+    ],
+    [
+      [
+        5872
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.resource-cost",
+      "Sklar-Quah tattoo daily activation casts Concordant Choir with action count1–3."
+    ],
+    [
+      [
+        5879
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.source-reference",
+      "Cold Iron Blanch child replaces existing material for physical damage; parent low-grade level limit, duration or hit count and ammo expenditure retained."
+    ],
+    [
+      [
+        5884
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Pressure Bomb critical hit knocks target prone."
+    ],
+    [
+      [
+        5885
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Rime Crystal armor child base cold resistance2 corroborates branch."
+    ],
+    [
+      [
+        5886
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Rime Crystal weapon child extra1d4 cold after cold spell activation; parent chosen weapon and next-turn end."
+    ],
+    [
+      [
+        5894
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / vitality.recovery",
+      "Cherry Blossom may target willing unconscious or dying ally within30ft; minute recovery DC10 rather than10+dying."
+    ],
+    [
+      [
+        5912
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "Smoke Veil generic face disguise Impersonate in minute +1 item without kit; specific person or other props require full normal procedure."
+    ],
+    [
+      [
+        5913
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Smoke Veil Demoralize uses visual instead of auditory and no language penalty."
+    ],
+    [
+      [
+        5925
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.event-trigger",
+      "Bracers child +2 circumstance AC versus triggering missile attack only."
+    ],
+    [
+      [
+        5926
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / condition.remove",
+      "Moderate glue bomb Escape DC19 ends effects, speed penalty -15 status minute."
+    ],
+    [
+      [
+        5927
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Glue bomb crit solid-surface target immobilized round; winged flight separate safe fall and no Fly round."
+    ],
+    [
+      [
+        5928
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Glue Bomb child variant speed penalty corroborates moderate -15 status; parent minute, Escape and crit immobilization separate."
+    ],
+    [
+      [
+        5942
+      ],
+      "mechanical-constraint",
+      "composition.acquisition / composition.requirement",
+      "Unbreakable Heart only received as token at successful Heartbond ritual; one tattoo per bond, not extra ritual casting."
+    ],
+    [
+      [
+        5943,
+        5944,
+        5945
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.choice",
+      "When learning bonded beloved's state choose one gift: Guidance on beloved, Stabilize on beloved, or Light on their Heartbond token respectively."
+    ],
+    [
+      [
+        5956
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.zone",
+      "Bougainvillea catalyst modifies Entangling Flora into hazardous terrain, enemy entering affected square takes1 piercing."
+    ],
+    [
+      [
+        5958
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.action-adjustment",
+      "Falcon catalyst Resist Energy Sustain adjacent touch changes resistance type, reduces remaining duration minute (or to round if under minute)."
+    ],
+    [
+      [
+        5963
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Night Sky elixir lesser child +1 item saves vs devil effects and divine spells cast by devils matches parent."
+    ],
+    [
+      [
+        5965
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Face paint child +2 item Stealth checks/DCs when blending in crowd matches parent."
+    ],
+    [
+      [
+        5974
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Algae bomb tracking trail DC19 in water for hour."
+    ],
+    [
+      [
+        5987
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Impossible Cake child +2 item Impersonate and Lie about item-type expertise corroborates parent restricted benefit."
+    ],
+    [
+      [
+        5994
+      ],
+      "mechanical-dependency",
+      "damage.persistent / composition.event-trigger",
+      "Water Bomb hit target with existing persistent acid/fire may immediately attempt recovery flat check with particularly effective assistance; not new persistent damage."
+    ],
+    [
+      [
+        6017
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.predicate",
+      "Pyrefeather activation allowed while unconscious, modifies triggering recovery DC and grants temp HP, no unconscious application."
+    ],
+    [
+      [
+        6022
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Boots double Hustle duration to Con modifier times20 min20."
+    ],
+    [
+      [
+        6029,
+        6030,
+        6031,
+        6032,
+        6033,
+        6034
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.choice",
+      "Gate Attenuator daily rank1 spell determined by chosen attuned element; listed air/earth/fire/metal/water/wood choices, not simultaneous grant; +7/DC17 or eligible kineticist impulse stats."
+    ],
+    [
+      [
+        6041
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Marshal Baton casts Command DC18 treating troop or swarm as one creature."
+    ],
+    [
+      [
+        6059
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.damage-adjustment",
+      "Wemmuth catalyst Entangling Flora failed or critically failed Reflex additionally piercing equal rank."
+    ],
+    [
+      [
+        6060
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.source-reference",
+      "Wemmuth child repeats rank piercing on failed Reflex, no duplicate damage or separate cast."
+    ],
+    [
+      [
+        6069
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Prestidigitation comparison describes perpetually clean garment, no actual spell activation or spell grant."
+    ],
+    [
+      [
+        6070
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Presentable rune +1 item Make Impression on creatures impressed by outfit."
+    ],
+    [
+      [
+        6084
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sun Goggles +1 item saves against effects that could inflict dazzled, not condition grant."
+    ],
+    [
+      [
+        6108
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Silvertongue Recall Knowledge failures become critical failures."
+    ],
+    [
+      [
+        6109
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Silvertongue child matches +2 social skills and downgrade crit failure, -2 knowledge skills, untrained choice and Recall Knowledge failure worsening; duration10min parent."
+    ],
+    [
+      [
+        6111
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.predicate",
+      "Trinity Geode armor child physical resistance1 except adamantine, double non-cantrip; earth activation until next turn end."
+    ],
+    [
+      [
+        6112
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Trinity Geode weapon child 1d4 bludgeoning after earth spell activation, next-turn expiry and weapon owner retained."
+    ],
+    [
+      [
+        6118
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.item-mutation",
+      "Oathlamp functions as hooded lantern except oath fuel, no extra lantern grant."
+    ],
+    [
+      [
+        6122
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Vermin Repellent child variant poison Fort bonus matches lesser +1 for4h; separate arthropod attack save and immunity."
+    ],
+    [
+      [
+        6125
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Arthropod triggering attack Will17 crit failure Fleeing alongside Frightened2."
+    ],
+    [
+      [
+        6126
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Menacing rune +1 item Intimidation Coerce."
+    ],
+    [
+      [
+        6128
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Demon Tongue armor child base resistance2 acid and demon attacks corroborates branch."
+    ],
+    [
+      [
+        6129
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Demon Tongue weapon child acid1d4 after acid spell activation through next turn end."
+    ],
+    [
+      [
+        6136
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Skunk Bomb failure Slowed1 while Sickened1."
+    ],
+    [
+      [
+        6137,
+        6138
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Skunk Bomb crit failure Blinded round and Sickened2, Slowed1 while sickened."
+    ],
+    [
+      [
+        6139
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Skunk odor gives all creatures +1 item Track while odor lasts, separate scent range and cleanup."
+    ],
+    [
+      [
+        6145
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / spell.cast",
+      "Raven Band applies Speak with Animals effect restricted to birds, not general animal communication."
+    ],
+    [
+      [
+        6148
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.target-eligibility",
+      "Wrenchgear +2 item Disable Device against clockwork creatures."
+    ],
+    [
+      [
+        6149
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Juggernaut child matches +2 item Fort,10 temp HP and -2 Will/Perception/initiative; parent temp HP renewal at max HP for minute and 10min duration retained."
+    ],
+    [
+      [
+        6150
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Necrotic Bomb critical hit Sickened2."
+    ],
+    [
+      [
+        6153
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.branch",
+      "Bragging Rights success child +1 status attacks against designated target for minute matches positive branch; target defeated temp HP not included."
+    ],
+    [
+      [
+        6154
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.branch",
+      "Bragging Rights failure child penalty vs designated target matches failure/crit failure -1/-2 for round, separate from positive branch."
+    ],
+    [
+      [
+        6156
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Quicksilver child matches +2 item named checks and Dex attacks, +10 status Speed, -2 Fort and unrecoverable level-times-two damage; parent 10min duration and initial damage event retained."
+    ],
+    [
+      [
+        6157
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Longnight Tea child +1 item sleep saves corroborates one-hour drink, tea ceremony eight-hour variant separately."
+    ],
+    [
+      [
+        6158
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.event-trigger",
+      "Ten-minute tea ceremony removes Fatigued and extends duration8h."
+    ],
+    [
+      [
+        6166
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Frost Vial child variant speed penalty matches moderate -10 status through next target turn end; no duplicate hit damage."
+    ]
+  ]
+}

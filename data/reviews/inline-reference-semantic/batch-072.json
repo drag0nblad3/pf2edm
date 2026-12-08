@@ -1,0 +1,883 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        13026,
+        13028
+      ],
+      [
+        13049,
+        13052
+      ],
+      [
+        13067,
+        13070
+      ],
+      [
+        13074,
+        13075
+      ],
+      [
+        13097,
+        13099
+      ],
+      [
+        13103,
+        13106
+      ],
+      [
+        13109,
+        13110
+      ],
+      [
+        13139,
+        13142
+      ],
+      [
+        13145,
+        13146
+      ],
+      [
+        13169,
+        13170
+      ],
+      [
+        13182,
+        13183
+      ],
+      [
+        13199,
+        13200
+      ],
+      [
+        13212,
+        13215
+      ],
+      [
+        13221,
+        13224
+      ],
+      [
+        13227,
+        13230
+      ],
+      [
+        13236,
+        13240
+      ],
+      [
+        13253,
+        13254
+      ],
+      [
+        13270,
+        13276
+      ],
+      [
+        13287,
+        13288
+      ],
+      [
+        13297,
+        13298
+      ],
+      [
+        13337,
+        13338
+      ],
+      [
+        13357,
+        13358
+      ],
+      [
+        13365,
+        13367
+      ],
+      [
+        13407,
+        13411
+      ],
+      [
+        13443,
+        13444
+      ],
+      [
+        13446,
+        13447
+      ],
+      [
+        13472,
+        13477
+      ],
+      [
+        13551,
+        13554
+      ],
+      [
+        13593,
+        13594
+      ],
+      [
+        13636,
+        13638
+      ],
+      [
+        13651,
+        13652
+      ],
+      [
+        13661,
+        13663
+      ],
+      [
+        13706,
+        13707
+      ],
+      [
+        13812,
+        13813
+      ],
+      [
+        13818,
+        13819
+      ],
+      [
+        13832,
+        13833
+      ],
+      [
+        13839,
+        13840
+      ],
+      [
+        13856,
+        13857
+      ],
+      [
+        13860,
+        13865
+      ],
+      [
+        13873,
+        13874
+      ],
+      [
+        13893,
+        13894
+      ],
+      [
+        13911,
+        13913
+      ],
+      [
+        13923,
+        13924
+      ],
+      [
+        13960,
+        13961
+      ],
+      [
+        14010,
+        14011
+      ],
+      [
+        14015,
+        14017
+      ],
+      [
+        14032,
+        14035
+      ],
+      [
+        14039,
+        14041
+      ],
+      [
+        14049,
+        14050
+      ],
+      [
+        14122,
+        14126
+      ],
+      [
+        14127,
+        14128
+      ],
+      [
+        14134,
+        14135
+      ],
+      [
+        14198,
+        14199
+      ],
+      [
+        14204,
+        14205
+      ],
+      [
+        14209,
+        14210
+      ],
+      [
+        14236,
+        14238
+      ],
+      [
+        14295,
+        14296
+      ],
+      [
+        14344,
+        14347
+      ],
+      [
+        14354,
+        14355
+      ],
+      [
+        14357,
+        14358
+      ],
+      [
+        14371,
+        14375
+      ],
+      [
+        14395,
+        14398
+      ],
+      [
+        14450,
+        14454
+      ],
+      [
+        14458,
+        14459
+      ],
+      [
+        14463,
+        14465
+      ],
+      [
+        14469,
+        14470
+      ],
+      [
+        14501,
+        14502
+      ],
+      [
+        14506,
+        14507
+      ],
+      [
+        14511,
+        14512
+      ],
+      [
+        14521,
+        14526
+      ],
+      [
+        14537,
+        14539
+      ],
+      [
+        14548,
+        14550
+      ],
+      [
+        14552,
+        14554
+      ],
+      [
+        14555,
+        14556
+      ],
+      [
+        14567,
+        14568
+      ],
+      [
+        14574,
+        14575
+      ],
+      [
+        14576,
+        14577
+      ],
+      [
+        14586,
+        14587
+      ],
+      [
+        14590,
+        14593
+      ],
+      [
+        14596,
+        14598
+      ],
+      [
+        14625,
+        14626
+      ],
+      [
+        14645,
+        14646
+      ],
+      [
+        14656,
+        14657
+      ],
+      [
+        14671,
+        14672
+      ],
+      [
+        14698,
+        14699
+      ],
+      [
+        14725,
+        14726
+      ],
+      [
+        14740,
+        14741
+      ],
+      [
+        14744,
+        14746
+      ],
+      [
+        14791,
+        14794
+      ],
+      [
+        14801,
+        14802
+      ],
+      [
+        14808,
+        14810
+      ],
+      [
+        14840,
+        14841
+      ],
+      [
+        14865,
+        14866
+      ],
+      [
+        14869,
+        14873
+      ],
+      [
+        14884,
+        14886
+      ],
+      [
+        14906,
+        14909
+      ],
+      [
+        14931,
+        14933
+      ],
+      [
+        14936,
+        14941
+      ],
+      [
+        14969,
+        14971
+      ],
+      [
+        14976,
+        14978
+      ]
+    ],
+    "occurrences": 187,
+    "lowOccurrences": 187,
+    "definitions": 128,
+    "groupManifestSha256": "d01136016e32e0ddfc25ae70b4a64d9d2ef9f01bb34eca5c051c3161c5238900"
+  },
+  "decisions": [
+    [
+      [
+        13026,
+        13027
+      ],
+      "mechanical-constraint",
+      "composition.immunity / composition.predicate",
+      "Selected incarnation explicitly immune to listed conditions."
+    ],
+    [
+      [
+        13049,
+        13050,
+        13067,
+        13068,
+        13069,
+        13098,
+        13103,
+        13104,
+        13109,
+        13140,
+        13141,
+        13145,
+        13182,
+        13199,
+        13212,
+        13213,
+        13214,
+        13222,
+        13223,
+        13227,
+        13228,
+        13229,
+        13236,
+        13237,
+        13238,
+        13239,
+        13253,
+        13274,
+        13275,
+        13337,
+        13357,
+        13443,
+        13551,
+        13552,
+        13651,
+        13661,
+        13812,
+        13832,
+        13856,
+        13873,
+        13893,
+        13911,
+        13923,
+        14010,
+        14015,
+        14016,
+        14032,
+        14034,
+        14039,
+        14040,
+        14049,
+        14134,
+        14198,
+        14204,
+        14237,
+        14344,
+        14345,
+        14346,
+        14354,
+        14357,
+        14371,
+        14372,
+        14373,
+        14374,
+        14395,
+        14458,
+        14469,
+        14501,
+        14506,
+        14524,
+        14548,
+        14549,
+        14552,
+        14553,
+        14574,
+        14576,
+        14586,
+        14590,
+        14597,
+        14645,
+        14656,
+        14725,
+        14744,
+        14745,
+        14791,
+        14792,
+        14793,
+        14808,
+        14809,
+        14869,
+        14870,
+        14906,
+        14907,
+        14908,
+        14938,
+        14939,
+        14940,
+        14969,
+        14976
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Express condition application or state resulting from this source; retain stated recipient, observer, degree, values, duration, immunity and removal. Invisibility observer transitions and chained conditions are not independent unconditional effects."
+    ],
+    [
+      [
+        13051,
+        13097,
+        13273,
+        13472,
+        13553,
+        13662,
+        13912,
+        14525,
+        14591,
+        14592,
+        14596,
+        14671,
+        14740,
+        14872
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Child effect pointer; compare exact parent outcome, recipient and duration to implementation before considering equivalent or activating."
+    ],
+    [
+      [
+        13074
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.target-eligibility",
+      "Binding Circle treats esipil level as two lower, but can leave or attack absent critical success."
+    ],
+    [
+      [
+        13105
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Quickened extra action restricted to Recall Knowledge or Step."
+    ],
+    [
+      [
+        13139
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / action.subordinate",
+      "Uses Reactive Strike with Coiled requirement."
+    ],
+    [
+      [
+        13169
+      ],
+      "mechanical-constraint",
+      "composition.transform / composition.predicate",
+      "When using Vapor Form retains fly Speed and cat shape."
+    ],
+    [
+      [
+        13221,
+        13473
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Subsist activity or checks waived under stated food/water/garbage requirements."
+    ],
+    [
+      [
+        13270
+      ],
+      "mechanical-dependency",
+      "sense.telepathy / composition.action-restriction",
+      "Restricted empathic telepathy conveys feelings/sensations, no language or hindrance."
+    ],
+    [
+      [
+        13271
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.check-adjustment",
+      "Specious Suggestion uses Suggestion effects with modified degree outcomes, durations and immunity."
+    ],
+    [
+      [
+        13272
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Suggestion saves one degree worse."
+    ],
+    [
+      [
+        13287,
+        14840
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Explicit additional ability granted to selected incarnation or familiar."
+    ],
+    [
+      [
+        13297
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Balance narrow surface waives off-guard and gives Reflex bonus against falling."
+    ],
+    [
+      [
+        13365,
+        13408,
+        13476,
+        13960,
+        14698,
+        14871,
+        14931,
+        14932,
+        14970,
+        14977
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Source directs linked action as part of activity or permits it under stated trigger or choice: tumble, first aid, sneak/reload, grab edge, demoralize, escape, shove/trip."
+    ],
+    [
+      [
+        13366
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.source-reference",
+      "Shadowplay provides flanking, usually causing off-guard to wayang melee attacks; preserve flanking eligibility."
+    ],
+    [
+      [
+        13407
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.acquisition",
+      "Create temporary lesser elixir of life, expires after one round."
+    ],
+    [
+      [
+        13409,
+        13410
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Nature substitutes for Medicine for listed actions; fresh wilderness herbs give +3."
+    ],
+    [
+      [
+        13446
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.target-eligibility",
+      "Gather Information with friendly/helpful innkeeper takes 30 minutes, once per person per day."
+    ],
+    [
+      [
+        13474
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Squeeze speed 5/10 feet per round by degree."
+    ],
+    [
+      [
+        13475
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Squeezing or narrow-space difficult terrain gates precision damage."
+    ],
+    [
+      [
+        13593
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "Practiced Climber is not off-guard climbing."
+    ],
+    [
+      [
+        13636,
+        14295,
+        14884,
+        14936,
+        14937
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Explicitly casts or applies linked spell effects under source's stated trigger, degree, DC and target."
+    ],
+    [
+      [
+        13637
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Religion DC substitutes for Perception against Lie."
+    ],
+    [
+      [
+        13706
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Hustle duration minimum one hour with messenger."
+    ],
+    [
+      [
+        13818
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Demoralize language penalty waived."
+    ],
+    [
+      [
+        13839,
+        14567
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Pounce preserves Hidden until after attack."
+    ],
+    [
+      [
+        13860,
+        14127,
+        14209,
+        14511,
+        14865
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Existing condition gates bonus damage or optional follow movement; not application."
+    ],
+    [
+      [
+        13861,
+        13862,
+        13863,
+        13864,
+        14122,
+        14123,
+        14124,
+        14125
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Self-Loathing -4 Will DC against linked social actions."
+    ],
+    [
+      [
+        14033,
+        14521,
+        14522
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / movement.footprint",
+      "Attach variant of grab moves with creature; does not hold creature in place, preserve relative size and speed modifiers."
+    ],
+    [
+      [
+        14236
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise / composition.predicate",
+      "Web Sense grants imprecise tremorsense for creatures touching web."
+    ],
+    [
+      [
+        14396,
+        14397
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Specified Seek or Recall Knowledge check can detect feigned death."
+    ],
+    [
+      [
+        14450
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Wish or similar magic exception to resurrection prohibition."
+    ],
+    [
+      [
+        14451,
+        14452,
+        14453
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise / composition.transform",
+      "Alternate forms explicitly list scent."
+    ],
+    [
+      [
+        14463
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Critical Trip flips crab on back."
+    ],
+    [
+      [
+        14464
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Flipped crab replaces ordinary off-guard AC penalty with -4."
+    ],
+    [
+      [
+        14523
+      ],
+      "mechanical-constraint",
+      "composition.suppression / composition.predicate",
+      "Attached grabbed creature expressly not immobilized."
+    ],
+    [
+      [
+        14537,
+        14538
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / action.subordinate",
+      "Envelop maintains Grab and applies Engulf with custom save, damage, escape and rupture."
+    ],
+    [
+      [
+        14555,
+        14801
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Mostly uncovered body grants +2 Hide."
+    ],
+    [
+      [
+        14625
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Bravery reduces frightened value by one each time gained."
+    ],
+    [
+      [
+        14885
+      ],
+      "mechanical-dependency",
+      "composition.grant / effect.duration",
+      "Set Defense temporarily grants linked reaction only with set reach weapon."
+    ]
+  ]
+}
