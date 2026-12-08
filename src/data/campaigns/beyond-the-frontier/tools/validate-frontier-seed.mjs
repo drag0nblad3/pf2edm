@@ -49,6 +49,41 @@ export function validateFrontierSeed(manifest, regions, settlement, opportunitie
   }
   if(e.kind==="accomplishment")check([10,30,80].includes(e.xp),`invalid accomplishment budget ${e.id}`);
  }
+
+ // Whole-campaign design consistency (not runtime authorization).
+ const siteById=new Map(regions.sites.map(s=>[s.id,s]));
+ const questById=new Map(all.map(q=>[q.id,q]));
+ const encounterIds=new Set();
+ for(const q of all){
+  check((siteById.get(q.locationId)?.level??99)<=q.level,`site level above opportunity ${q.id}`);
+  for(const e of q.encounters??[]){check(!encounterIds.has(e.id),`global duplicate encounter ${e.id}`);encounterIds.add(e.id)}
+ }
+ for(let l=1;l<=(manifest.detailedThroughLevel??4);l++){
+  const allowed=new Set(regions.sites.filter(s=>s.level<=l).map(s=>s.id));
+  const seen=new Set([manifest.initialLocationId]);let grew=true;
+  while(grew){grew=false;for(const e of regions.edges){if(seen.has(e.from)&&allowed.has(e.to)&&!seen.has(e.to)){seen.add(e.to);grew=true}if(e.bidirectional&&seen.has(e.to)&&allowed.has(e.from)&&!seen.has(e.from)){seen.add(e.from);grew=true}}}
+  for(const site of regions.sites.filter(s=>s.level===l))check(seen.has(site.id),`no level-appropriate route to ${site.id}`);
+ }
+ const tierIds=new Set(settlement.buildingFamilies.flatMap(f=>f.tiers.map(t=>t.id)));
+ const systems=sources?.systems;
+ if(manifest.contentFiles.includes('regional-systems.json')){
+  check(!!systems,'missing regional systems');
+  for(const npc of settlement.specialists){check(questById.has(npc.recruitmentOpportunityId),`unknown recruitment opportunity ${npc.id}`);check((npc.alternativeOpportunityIds??[]).every(id=>questById.has(id)),`unknown alternative recruitment ${npc.id}`);check(!!npc.externalFallback&&!!npc.voluntaryTerms,`missing recruitment fallback ${npc.id}`)}
+  const factionSystemIds=ids(systems?.factions??[],'faction systems');check(factionSystemIds.size===factionIds.size&&[...factionSystemIds].every(id=>factionIds.has(id)),'incomplete faction systems');
+  for(const f of systems?.factions??[]){check(siteIds.has(f.initialProject.siteId)&&siteIds.has(f.followupProject.siteId)&&questById.has(f.keyOpportunityId),`invalid faction project ${f.id}`)}
+  const threatIds=new Set(regions.threats.map(t=>t.id));const threatSystemIds=ids(systems?.threats??[],'threat systems');check(threatSystemIds.size===threatIds.size&&[...threatSystemIds].every(id=>threatIds.has(id)),'incomplete threat systems');
+  for(const t of systems?.threats??[]){check(t.affectedSiteIds.every(id=>siteIds.has(id))&&questById.has(t.activationOpportunityId)&&questById.has(t.resolutionOpportunityId),`invalid threat links ${t.id}`);check(t.pressureEffects.length===6&&t.pressureEffects.every((p,i)=>p.pressure===i+1),`invalid pressure track ${t.id}`);check(t.resolutions.length>=2,`missing alternative threat resolution ${t.id}`)}
+  ids(systems?.tradeRoutes??[],'regional trade routes');for(const t of systems?.tradeRoutes??[]){check(siteIds.has(t.from)&&siteIds.has(t.to)&&factionIds.has(t.factionId)&&tierIds.has(t.facilityTierId)&&questById.has(t.opportunityId),`invalid regional trade ${t.id}`);resourceMap(t.weeklyYield,t.id)}
+  const projectIds=ids(systems?.legendaryProjects??[],'legendary projects');check(projectIds.size===manifest.legendaryProjects.length&&manifest.legendaryProjects.every(id=>projectIds.has(id)),'incomplete legendary projects');
+  for(const p of systems?.legendaryProjects??[]){check(tierIds.has(p.facilityTierId)&&capabilities.has(p.capabilityId)&&siteIds.has(p.siteId)&&questById.has(p.primaryOpportunityId)&&questById.has(p.alternativeOpportunityId)&&p.optional===true,`invalid legendary project ${p.id}`);resourceMap(p.provisionalCost,p.id)}
+  check(questById.has(systems?.endingPolicy?.requiredResolutionOpportunityId)&&questById.has(systems?.endingPolicy?.optionalLegacyOpportunityId),'invalid ending links');
+  resourceMap(settlement.initialStockCaps,'initial caps');for(const k of resourceKeys)check((settlement.initialStock[k]??0)<=(settlement.initialStockCaps?.[k]??-1),`initial stock exceeds cap ${k}`);
+ }
+ if(manifest.contentFiles.includes('dungeons.json')){
+  const ds=sources?.dungeons?.dungeons??[];ids(ds,'dungeons');check(ds.length>=manifest.targets.dungeons,'insufficient dungeon drafts');
+  for(const d of ds){const q=questById.get(d.opportunityId);check(!!q&&q.locationId===d.locationId&&q.level===d.level,`invalid dungeon quest ${d.id}`);const ns=ids(d.nodes,`areas ${d.id}`);const es=new Set((q?.encounters??[]).map(e=>e.id));check(d.nodes.every(n=>n.encounterIds.every(id=>es.has(id))),`invalid dungeon encounter ${d.id}`);check(d.edges.every(e=>ns.has(e.from)&&ns.has(e.to)),`invalid dungeon edge ${d.id}`);const referenced=new Set(d.nodes.flatMap(n=>n.encounterIds));for(const e of q?.encounters??[])check(referenced.has(e.id),`unplaced dungeon encounter ${e.id}`);if(d.hazardPlacement)check(es.has(d.hazardPlacement.encounterId),`invalid dungeon hazard ${d.id}`)}
+ }
+ if(manifest.contentFiles.includes('defenses.json')){const ds=sources?.defenses?.defenses??[];ids(ds,'defenses');for(const d of ds)check(questById.has(d.opportunityId)&&d.success&&d.partial&&d.failure,`invalid defense outcomes ${d.id}`)}
  // This is draft supply, NOT a proof of legal PF2e progression.
  for(let l=1;l<=(manifest.detailedThroughLevel??4);l++)check((xp[l]??0)>=1000,`draft XP supply below 1000 at level ${l}`);
  return {errors,counts:{regions:regionIds.size,sites:siteIds.size,edges:edgeIds.size,factions:factionIds.size,threats:regions.threats.length,specialists:settlement.specialists.length,buildingTiers:settlement.buildingFamilies.reduce((a,f)=>a+f.tiers.length,0),opportunities:all.length},draftXpByLevel:xp};
@@ -59,6 +94,7 @@ export function readFrontierSeed(){
  const sources={creatures:JSON.parse(readFileSync(new URL('../../../compendium/creatures.json',import.meta.url),'utf8')),hazards:JSON.parse(readFileSync(new URL('../../../compendium/source-databases/hazards-001.json',import.meta.url),'utf8')).records};
  const manifest=read('manifest.json'),regions=read('regions.json'),settlement=read('settlement.json'),opportunities=read('opportunities.json');
  for(const name of manifest.contentFiles.filter(n=>/^opportunities-act[2-5]\.json$/.test(n)))opportunities.sideOpportunities.push(...read(name).opportunities);
+ for(const [key,name] of [['systems','regional-systems.json'],['dungeons','dungeons.json'],['defenses','defenses.json']])if(manifest.contentFiles.includes(name))sources[key]=read(name);
  return [manifest,regions,settlement,opportunities,sources];
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
