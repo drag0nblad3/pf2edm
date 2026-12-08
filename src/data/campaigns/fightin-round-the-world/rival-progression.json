@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "status": "candidate-only",
-  "notes": "Candidates are not granted feats, spells, exact level-up choices or legal NPC profiles. Minimum level and rank are imported facts. Class access, tradition, prerequisites, action resource legality and full build must be resolved. Unresolved names remain explicit; never execute by text or silently substitute. Character class themes may differ from NPC combat levels.",
+  "notes": "Candidates are not granted feats, spells, exact level-up choices or legal NPC profiles. Minimum level and rank are imported facts. Class access, tradition, prerequisites, action resource legality and full build must be resolved. Unresolved names remain explicit; never execute by text or silently substitute. Character class themes may differ from NPC combat levels. Source cleanup reconciles exact renamed/variant feat entries, class-feature grants, granted actions and a miscategorized spell. Remaining wrong-class or unresolved candidates require human review. Source link does not imply access or a complete build.",
   "teams": [
     {
       "teamId": "iron-wall",
@@ -51,19 +51,15 @@
             },
             {
               "name": "Reactive Strike",
-              "sourceId": "feats:NMWXHGWUcZGoLDKb",
-              "minLevel": 6,
-              "category": "class",
+              "sourceId": "class-features:hmShTfPOcTaKgbf4",
+              "minLevel": 1,
+              "category": "class-feature",
               "traits": [
-                "barbarian",
-                "champion",
-                "commander",
-                "exemplar",
-                "guardian",
-                "magus",
-                "swashbuckler"
+                "fighter"
               ],
-              "status": "class-access-review"
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "grantedActionSourceId": "actions:KAVf7AmRnbCAHrkT",
+              "originalCandidate": "Reactive Strike"
             },
             {
               "name": "Combat Grab",
@@ -643,8 +639,16 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "debilitating strike",
-              "status": "unresolved-source"
+              "name": "Debilitating Strike",
+              "sourceId": "class-features:9SruVg2lZpNaYLOB",
+              "minLevel": 9,
+              "category": "class-feature",
+              "traits": [
+                "rogue"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "grantedActionSourceId": "actions:bp0Up04x3dzGK5bB",
+              "originalCandidate": "debilitating strike"
             }
           ],
           "spellCandidates": [],
@@ -683,8 +687,16 @@
           ],
           "featCandidates": [
             {
-              "name": "explode",
-              "status": "unresolved-source"
+              "name": "Explode",
+              "sourceId": "class-features:pEm1RTNuzzQVKkR0",
+              "minLevel": 1,
+              "category": "class-feature",
+              "traits": [
+                "inventor"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "grantedActionSourceId": "actions:naKVqd8POxcnGclz",
+              "originalCandidate": "explode"
             },
             {
               "name": "Tamper",
@@ -740,8 +752,15 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "revolutionary innovation",
-              "status": "unresolved-source"
+              "name": "Revolutionary Innovation",
+              "sourceId": "class-features:tXbadIT3LzwuSR19",
+              "minLevel": 15,
+              "category": "class-feature",
+              "traits": [
+                "inventor"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "originalCandidate": "revolutionary innovation"
             }
           ],
           "spellCandidates": [],
@@ -821,8 +840,15 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "directionally dependent bombs",
-              "status": "unresolved-source"
+              "name": "Directional Bombs",
+              "sourceId": "feats:ozvYhY4hG1deXly8",
+              "minLevel": 6,
+              "category": "class",
+              "traits": [
+                "alchemist"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "directionally dependent bombs"
             },
             {
               "name": "Perpetual Breadth",
@@ -893,8 +919,15 @@
               "status": "class-access-review"
             },
             {
-              "name": "tumble behind",
-              "status": "unresolved-source"
+              "name": "Tumble Behind (Swashbuckler)",
+              "sourceId": "feats:fU7d5P6WrfAirgip",
+              "minLevel": 2,
+              "category": "class",
+              "traits": [
+                "swashbuckler"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "tumble behind"
             },
             {
               "name": "Flying Blade",
@@ -1106,10 +1139,6 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "knockdown",
-              "status": "unresolved-source"
-            },
-            {
               "name": "Slam Down",
               "sourceId": "feats:39CqlOzlHjEhh0E4",
               "minLevel": 4,
@@ -1118,11 +1147,19 @@
                 "fighter",
                 "flourish"
               ],
-              "status": "source-linked-prerequisites-unreviewed"
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "knockdown"
             },
             {
-              "name": "improved knockdown",
-              "status": "unresolved-source"
+              "name": "Crashing Slam",
+              "sourceId": "feats:yTh9QwAf0hadP91j",
+              "minLevel": 10,
+              "category": "class",
+              "traits": [
+                "fighter"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "improved knockdown"
             },
             {
               "name": "Whirlwind Strike",
@@ -1184,10 +1221,6 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "stunning fist",
-              "status": "unresolved-source"
-            },
-            {
               "name": "Stunning Blows",
               "sourceId": "feats:8bMmGBO6gsMfWZk3",
               "minLevel": 2,
@@ -1195,7 +1228,8 @@
               "traits": [
                 "monk"
               ],
-              "status": "source-linked-prerequisites-unreviewed"
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "stunning fist"
             },
             {
               "name": "Flurry of Maneuvers",
@@ -1276,10 +1310,6 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "dangerous sorcery",
-              "status": "unresolved-source"
-            },
-            {
               "name": "Advanced Revelation",
               "sourceId": "feats:FPVe3o7YctBicSQa",
               "minLevel": 6,
@@ -1290,8 +1320,19 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "debilitative dichotomy",
-              "status": "unresolved-source"
+              "name": "Debilitating Dichotomy",
+              "sourceId": "feats:iy9XKih5jIAdv67c",
+              "minLevel": 8,
+              "category": "class",
+              "traits": [
+                "concentrate",
+                "cursebound",
+                "divine",
+                "mental",
+                "oracle"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "debilitative dichotomy"
             },
             {
               "name": "Quickened Casting",
@@ -1439,7 +1480,14 @@
               "status": "source-linked-access-unreviewed"
             }
           ],
-          "buildStatus": "candidate-plan-not-legal-build"
+          "buildStatus": "candidate-plan-not-legal-build",
+          "rejectedCandidates": [
+            {
+              "name": "dangerous sorcery",
+              "status": "rejected-candidate",
+              "reason": "No matching oracle source; do not grant another class's ability without an independently validated archetype."
+            }
+          ]
         }
       ]
     },
@@ -1592,12 +1640,26 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "mature animal companion",
-              "status": "unresolved-source"
+              "name": "Mature Animal Companion (Druid)",
+              "sourceId": "feats:yozSCfdLFHVBbTxj",
+              "minLevel": 4,
+              "category": "class",
+              "traits": [
+                "druid"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "mature animal companion"
             },
             {
-              "name": "incredible companion",
-              "status": "unresolved-source"
+              "name": "Incredible Companion (Druid)",
+              "sourceId": "feats:qgW8uHJXJGl3DKBS",
+              "minLevel": 8,
+              "category": "class",
+              "traits": [
+                "druid"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "incredible companion"
             },
             {
               "name": "Reach Spell",
@@ -1948,8 +2010,20 @@
               "status": "class-access-review"
             },
             {
-              "name": "ghost shot",
-              "status": "unresolved-source"
+              "name": "Ghost Shot",
+              "sourceId": "actions:O1iircZOOCo42r9Y",
+              "minLevel": 9,
+              "category": "granted-action",
+              "traits": [
+                "flourish",
+                "gunslinger"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "requiredSourceIds": [
+                "class-features:QWXvksGJhOjXbBqi",
+                "class-features:3JLW5vPshsJf3nCY"
+              ],
+              "originalCandidate": "ghost shot"
             }
           ],
           "spellCandidates": [],
@@ -1993,8 +2067,15 @@
           ],
           "featCandidates": [
             {
-              "name": "tumble behind",
-              "status": "unresolved-source"
+              "name": "Tumble Behind (Swashbuckler)",
+              "sourceId": "feats:fU7d5P6WrfAirgip",
+              "minLevel": 2,
+              "category": "class",
+              "traits": [
+                "swashbuckler"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "tumble behind"
             },
             {
               "name": "Dueling Parry",
@@ -2576,8 +2657,16 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "counterspell",
-              "status": "unresolved-source"
+              "name": "Counterspell (Prepared)",
+              "sourceId": "feats:EpBG4CFMNSZQx7vI",
+              "minLevel": 1,
+              "category": "class",
+              "traits": [
+                "witch",
+                "wizard"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "counterspell"
             },
             {
               "name": "Quickened Casting",
@@ -3038,8 +3127,15 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "dangerous sorcery",
-              "status": "unresolved-source"
+              "name": "Sorcerous Potency",
+              "sourceId": "class-features:yBvGqA6Edp6ImaR3",
+              "minLevel": 1,
+              "category": "class-feature",
+              "traits": [
+                "sorcerer"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "originalCandidate": "dangerous sorcery"
             },
             {
               "name": "Quickened Casting",
@@ -4129,8 +4225,15 @@
           ],
           "featCandidates": [
             {
-              "name": "known weakness",
-              "status": "unresolved-source"
+              "name": "Known Weaknesses",
+              "sourceId": "feats:iWvpq3uDZcXvBJj8",
+              "minLevel": 1,
+              "category": "class",
+              "traits": [
+                "investigator"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "known weakness"
             },
             {
               "name": "That's Odd",
@@ -4678,8 +4781,16 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "explode",
-              "status": "unresolved-source"
+              "name": "Explode",
+              "sourceId": "class-features:pEm1RTNuzzQVKkR0",
+              "minLevel": 1,
+              "category": "class-feature",
+              "traits": [
+                "inventor"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "grantedActionSourceId": "actions:naKVqd8POxcnGclz",
+              "originalCandidate": "explode"
             },
             {
               "name": "Gadget Specialist",
@@ -4714,8 +4825,15 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "revolutionary innovation",
-              "status": "unresolved-source"
+              "name": "Revolutionary Innovation",
+              "sourceId": "class-features:tXbadIT3LzwuSR19",
+              "minLevel": 15,
+              "category": "class-feature",
+              "traits": [
+                "inventor"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "originalCandidate": "revolutionary innovation"
             }
           ],
           "spellCandidates": [],
@@ -4808,8 +4926,20 @@
               "status": "class-access-review"
             },
             {
-              "name": "ghost shot",
-              "status": "unresolved-source"
+              "name": "Ghost Shot",
+              "sourceId": "actions:O1iircZOOCo42r9Y",
+              "minLevel": 9,
+              "category": "granted-action",
+              "traits": [
+                "flourish",
+                "gunslinger"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "requiredSourceIds": [
+                "class-features:QWXvksGJhOjXbBqi",
+                "class-features:3JLW5vPshsJf3nCY"
+              ],
+              "originalCandidate": "ghost shot"
             }
           ],
           "spellCandidates": [],
@@ -4968,10 +5098,6 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "summoner's precaution",
-              "status": "unresolved-source"
-            },
-            {
               "name": "Protective Bond",
               "sourceId": "feats:knJlRpltciLNTZba",
               "minLevel": 10,
@@ -4983,8 +5109,15 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "shared reflexes",
-              "status": "unresolved-source"
+              "name": "Shared Reflexes",
+              "sourceId": "class-features:dZNAXTQovlWVvAyX",
+              "minLevel": 9,
+              "category": "class-feature",
+              "traits": [
+                "summoner"
+              ],
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "originalCandidate": "shared reflexes"
             },
             {
               "name": "Effortless Concentration",
@@ -5109,6 +5242,24 @@
                 "manipulate"
               ],
               "status": "source-linked-access-unreviewed"
+            },
+            {
+              "name": "Summoner's Precaution",
+              "sourceId": "spells:cwXiKPkZrIupjwlQ",
+              "rank": 2,
+              "traditions": [
+                "arcane",
+                "divine",
+                "occult",
+                "primal"
+              ],
+              "traits": [
+                "concentrate",
+                "contingency",
+                "manipulate"
+              ],
+              "status": "source-linked-access-unreviewed",
+              "originalCandidate": "summoner's precaution"
             }
           ],
           "buildStatus": "candidate-plan-not-legal-build"
@@ -5924,19 +6075,15 @@
           "featCandidates": [
             {
               "name": "Reactive Strike",
-              "sourceId": "feats:NMWXHGWUcZGoLDKb",
-              "minLevel": 6,
-              "category": "class",
+              "sourceId": "class-features:hmShTfPOcTaKgbf4",
+              "minLevel": 1,
+              "category": "class-feature",
               "traits": [
-                "barbarian",
-                "champion",
-                "commander",
-                "exemplar",
-                "guardian",
-                "magus",
-                "swashbuckler"
+                "fighter"
               ],
-              "status": "class-access-review"
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "grantedActionSourceId": "actions:KAVf7AmRnbCAHrkT",
+              "originalCandidate": "Reactive Strike"
             },
             {
               "name": "Sudden Charge",
@@ -6222,8 +6369,15 @@
               "status": "class-access-review"
             },
             {
-              "name": "tumble behind",
-              "status": "unresolved-source"
+              "name": "Tumble Behind (Swashbuckler)",
+              "sourceId": "feats:fU7d5P6WrfAirgip",
+              "minLevel": 2,
+              "category": "class",
+              "traits": [
+                "swashbuckler"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "tumble behind"
             },
             {
               "name": "Bleeding Finisher",
@@ -6312,19 +6466,15 @@
             },
             {
               "name": "Reactive Strike",
-              "sourceId": "feats:NMWXHGWUcZGoLDKb",
-              "minLevel": 6,
-              "category": "class",
+              "sourceId": "class-features:hmShTfPOcTaKgbf4",
+              "minLevel": 1,
+              "category": "class-feature",
               "traits": [
-                "barbarian",
-                "champion",
-                "commander",
-                "exemplar",
-                "guardian",
-                "magus",
-                "swashbuckler"
+                "fighter"
               ],
-              "status": "class-access-review"
+              "status": "source-linked-class-feature-grant-unreviewed",
+              "grantedActionSourceId": "actions:KAVf7AmRnbCAHrkT",
+              "originalCandidate": "Reactive Strike"
             },
             {
               "name": "Combat Grab",
@@ -6444,8 +6594,16 @@
               "status": "source-linked-prerequisites-unreviewed"
             },
             {
-              "name": "counterspell",
-              "status": "unresolved-source"
+              "name": "Counterspell (Prepared)",
+              "sourceId": "feats:EpBG4CFMNSZQx7vI",
+              "minLevel": 1,
+              "category": "class",
+              "traits": [
+                "witch",
+                "wizard"
+              ],
+              "status": "source-linked-prerequisites-unreviewed",
+              "originalCandidate": "counterspell"
             },
             {
               "name": "Quickened Casting",
