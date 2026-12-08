@@ -4,7 +4,7 @@ import {explorationSkillModifier} from './rules/exploration/untrainedImprovisati
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
-import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle } from '../types/pf2e';
+import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
 export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
@@ -117,4 +117,21 @@ export function resolvePuzzleBypass(puzzle:OptionalPuzzle,party:CharacterSheet[]
  if(!chosen)return undefined;
  const result=resolveExplorationAttempt(hotspot,chosen,roll,'fixedTotal' in chosen?chosen.fixedTotal as number:undefined);
  return result?.check?{actor:chosen.actor,check:result.check}:undefined;
+}
+
+/** Dialogue skill checks use the same owned proficiency and check degree
+ * logic as exploration. Background ties remain narrative, not a bonus. */
+export function dialogueCheckHotspot(opt:DialogueOption):ExplorationHotspot{
+ return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
+}
+export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string){
+ return resolveExplorationCheck(dialogueCheckHotspot(opt),party,selectedPcId);
+}
+export function resolveDialogueAttempt(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){
+ const hotspot=dialogueCheckHotspot(opt);
+ if(!opt.skill||!validDc(opt.dc))return undefined;
+ const check=resolveExplorationCheck(hotspot,party,selectedPcId);
+ if(!check)return undefined;
+ const attempt=resolveExplorationAttempt(hotspot,check,roll);
+ return attempt?.check?{actor:check.actor,...attempt,check:attempt.check}:undefined;
 }

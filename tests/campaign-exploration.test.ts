@@ -179,3 +179,17 @@ assert.deepEqual(bypassOutcome(fixedPuzzle.check.degree,puzzle.failureHint),{sol
 assert.equal(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>{throw Error('Unowned Assurance rolled');},true),undefined);
 assert.deepEqual(bypassOutcome(resolvePuzzleBypass(puzzle,[weakerPuzzleActor],()=>1)!.check.degree,puzzle.failureHint),{solved:false,hint:undefined});
 console.log('Campaign puzzle bypass: native checks, live HP, check-only proficiency, Assurance and hint policy');
+
+import {resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
+import type {DialogueOption} from '../src/types/pf2e';
+const dialogue:DialogueOption={id:'test-dialogue',label:'Read the glyph',skill:'arcana',dc:21,isSecret:true,outcomes:{success:'True',failure:'Unclear',criticalFailure:'Misleading'}};
+assert.equal(resolveDialogueCheck(dialogue,[weakerPuzzleActor,improvisingPuzzleActor],'auto')?.actor.id,improvisingPuzzleActor.id);
+assert.equal(resolveDialogueCheck({...dialogue,dc:99},[weakerPuzzleActor,improvisingPuzzleActor],'auto')?.actor.id,improvisingPuzzleActor.id);
+assert.equal(resolveDialogueAttempt(dialogue,[weakerPuzzleActor,improvisingPuzzleActor],'auto',()=>18)?.succeeded,true);
+assert.equal(resolveDialogueAttempt(dialogue,[weakerPuzzleActor,improvisingPuzzleActor],'weaker',()=>18)?.succeeded,false);
+assert.equal(resolveDialogueAttempt(dialogue,[weakerPuzzleActor],'auto',()=>1)?.narrative,'Misleading');
+assert.equal(resolveDialogueAttempt({...dialogue,outcomes:{success:'Never reveal this'}},[weakerPuzzleActor],'auto',()=>1)?.narrative,'The investigation reveals nothing conclusive.');
+assert.equal(resolveDialogueAttempt(dialogue,[{...improvisingPuzzleActor,currentHp:0}],'auto',()=>{throw Error('Downed speaker rolled');}),undefined);
+assert.equal(resolveDialogueAttempt({...dialogue,dc:undefined},[improvisingPuzzleActor],'auto',()=>{throw Error('Missing DC rolled');}),undefined);
+assert.equal(resolveDialogueAttempt({...dialogue,skill:undefined},[improvisingPuzzleActor],'auto',()=>{throw Error('Missing skill rolled');}),undefined);
+console.log('Dialogue checks: native proficiency, speaker choice, secret DC independence and fail-closed outcomes');
