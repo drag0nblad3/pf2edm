@@ -69,7 +69,7 @@ export function spendPhysicalThrow(actor:Combatant,b:PhysicalThrowBinding,clock:
 }
 
 type Profile=Omit<WeaponAttack,'group'|'propertyRunes'|'loaded'>;
-type PublishedPair={parentId:string;itemId:string;quantity:number;melee:Profile;thrown:Profile};
+type PublishedPair={parentId:string;itemId:string;quantity:number;initialHands?:0|1;melee:Profile;thrown:Profile};
 const pairs=catalog.records as unknown as readonly PublishedPair[];
 const byRoot=new Map(pairs.map(p=>[p.parentId,p]));
 export const isPublishedPhysicalThrowId=(id:string)=>pairs.some(p=>p.thrown.id===id);
@@ -100,6 +100,18 @@ export function publishedPhysicalThrowPlacementIssue(actor:Combatant,b:PhysicalT
  const p=byRoot.get(b.parentId),placed=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  if(!p||placed.length!==1||placed[0].compendiumId!==p.parentId||actor.id!=='comb-en-'+placed[0].id+'-'+encounter.enemies.indexOf(placed[0])||
   !publishedPhysicalThrowBinding(actor,b.thrownId)||!exactPair(placed[0].weapons,p))return 'Physical weapon modes differ from published encounter placement';
+}
+export function standalonePhysicalBinding(actor:Combatant):PhysicalThrowBinding|undefined{
+ const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
+ return p&&[0,1].includes(p.initialHands??-1)?publishedPhysicalThrowBinding(actor):undefined;
+}
+/** Standalone declarations are limited to one exact carried physical item,
+ * independently rederived from the complete source inventory by fixtures. */
+export function projectStandalonePhysicalGrip(actor:Combatant,encounter:CombatEncounterData):Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>|undefined{
+ const b=standalonePhysicalBinding(actor),p=b&&byRoot.get(b.parentId);
+ if(!b||!p||actor.heldWeaponHands!==undefined||actor.shield||publishedPhysicalThrowPlacementIssue(actor,b,encounter))return;
+ const held:Record<string,number>=p.initialHands===1?{[physicalGripKey(b)]:1}:{};
+ return {heldWeaponHands:held,shieldHeld:false,freeHands:2-(p.initialHands??0)};
 }
 export function publishedPhysicalThrowWeapon(actor:Combatant){
  const b=publishedPhysicalThrowBinding(actor);return b&&actor.weapons.find(w=>w.id===b.thrownId);
