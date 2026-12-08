@@ -36,6 +36,7 @@ import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
 import { ensureDailyResources } from '../../dailyResources';
 import { applyOracularWarning } from '../integration/oracleActions';
+import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
 export interface EncounterInitResult {
   combatants: Combatant[];
@@ -135,6 +136,10 @@ export function initializeEncounterWithExploration(
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const activity = pc.explorationActivity;
     const conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
+    const chronicleBoon = buildChronicleBoonCondition(pc, worldFlags);
+    if (chronicleBoon) {
+      conditions.push(chronicleBoon);
+    }
     if (startBlessed) {
       conditions.push({ name: 'Blessed', durationRounds: 3 });
     }

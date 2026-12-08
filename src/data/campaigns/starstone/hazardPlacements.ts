@@ -37,6 +37,12 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
     location: 'An isolated locked archive alcove, not the chronometer or the required Codex.',
     gmGuidance: 'A higher-level legacy temporal ward is visibly foreshadowed by a suspended ink droplet and unmoving dust. Touching its warded object triggers the published time-disruption and mental effects. Use the exact detection and counteract rules; never make this optional alcove necessary for the chronometer, Codex, or progression.',
   }],
+  'node-s22-maze-sanctum-explore': [{
+    id: 'hazard-s22-memorial-symphony', sourceId: 'hazards:mMXHyWdmmAN0GPvG',
+    name: "Banshee's Symphony", level: 18, complex: true, resolution: 'manual',
+    location: 'A sealed side gallery in the Maze of the Open Road, separate from the Chronicle Crossroads.',
+    gmGuidance: 'The remnant of a corrupted funerary lament is confined to a distant side gallery. Use the published legacy trigger, range, counteract and repeating wail routine without treating the friendly Pathfinder echoes as hostile. Keep the Crossroads outside the published trigger area; the party can avoid this gallery entirely. Resolve separately from combat.',
+  }],
   'node-s22-recon': [{
     id: 'hazard-s22-memorial-symphony', sourceId: 'hazards:mMXHyWdmmAN0GPvG',
     name: "Banshee's Symphony", level: 18, complex: true, resolution: 'manual',

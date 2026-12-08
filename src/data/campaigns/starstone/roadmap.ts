@@ -383,6 +383,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Allied Deans, Tessa Vane, Dalen Korr, and Venture-Captains rally to your squad’s side based on past standing.',
         ],
+        linkedSessionId: 'session-21-siege-of-the-vault-of-keys',
       },
       {
         chapterNumber: 22,
@@ -398,6 +399,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Celebrates your characters’ personal story hooks and grants a bespoke mythic boon for the finale.',
         ],
+        linkedSessionId: 'session-22-echoes-of-the-fallen-pathfinders',
       },
       {
         chapterNumber: 23,
@@ -412,6 +414,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Secures planar stabilization anchors needed to survive the Starstone chasm itself.',
         ],
+        linkedSessionId: 'session-23-the-axis-conjunction',
       },
       {
         chapterNumber: 24,
@@ -426,6 +429,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Earns your squad’s ascension to Level 20 and opens the descent into the Starstone Echo.',
         ],
+        linkedSessionId: 'session-24-the-eve-of-convergence',
       },
     ],
   },
@@ -450,6 +454,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Draws upon every faction alliance and world consequence earned across Acts I–VI.',
         ],
+        linkedSessionId: 'session-25-descent-into-the-starstone-echo',
       },
       {
         chapterNumber: 26,
@@ -464,6 +469,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Resolves every surviving foreshadowing seed and seals your squad’s legend in the Pathfinder Chronicles.',
         ],
+        linkedSessionId: 'session-26-crown-of-the-first-age',
       },
     ],
   },

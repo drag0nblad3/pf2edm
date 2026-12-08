@@ -161,6 +161,48 @@ const files = {
     "sessionTwenty.ts",
     "sessionTwentyNodes01.ts",
     "sessionTwentyNodes02.ts"
+  ],
+  "sessionTwentyOne": [
+    "sessionTwentyOneEncountersTerrain.ts",
+    "sessionTwentyOneEncounters.ts",
+    "sessionTwentyOne.ts",
+    "sessionTwentyOneNodes01.ts",
+    "sessionTwentyOneNodes02.ts"
+  ],
+  "sessionTwentyTwo": [
+    "sessionTwentyTwoEncountersTerrain.ts",
+    "sessionTwentyTwoEncounters.ts",
+    "sessionTwentyTwo.ts",
+    "sessionTwentyTwoNodes01.ts",
+    "sessionTwentyTwoNodes02.ts"
+  ],
+  "sessionTwentyThree": [
+    "sessionTwentyThreeEncountersTerrain.ts",
+    "sessionTwentyThreeEncounters.ts",
+    "sessionTwentyThree.ts",
+    "sessionTwentyThreeNodes01.ts",
+    "sessionTwentyThreeNodes02.ts"
+  ],
+  "sessionTwentyFour": [
+    "sessionTwentyFourEncountersTerrain.ts",
+    "sessionTwentyFourEncounters.ts",
+    "sessionTwentyFour.ts",
+    "sessionTwentyFourNodes01.ts",
+    "sessionTwentyFourNodes02.ts"
+  ],
+  "sessionTwentyFive": [
+    "sessionTwentyFiveEncountersTerrain.ts",
+    "sessionTwentyFiveEncounters.ts",
+    "sessionTwentyFive.ts",
+    "sessionTwentyFiveNodes01.ts",
+    "sessionTwentyFiveNodes02.ts"
+  ],
+  "sessionTwentySix": [
+    "sessionTwentySixEncountersTerrain.ts",
+    "sessionTwentySixEncounters.ts",
+    "sessionTwentySix.ts",
+    "sessionTwentySixNodes01.ts",
+    "sessionTwentySixNodes02.ts"
   ]
 };
 export function readSessionSource(name) {

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
-import {buildRoadmapSessionModule,findRoadmapChapterByNumber} from '../src/lib/roadmapSessionBuilder';
 import archive from '../src/data/compendium/source-databases/hazards-001.json';
 import {withStarstoneHazards} from '../src/data/campaigns/starstone/hazardPlacements';
 
 const campaign=createCampaignState();
-const sessions=[...campaign.sessions,buildRoadmapSessionModule(findRoadmapChapterByNumber(campaign,22)!,campaign)];
+const sessions=campaign.sessions;
 const seen=new Set<string>();
 const expected=[2,6,8,14,18,22];
 const actual:number[]=[];

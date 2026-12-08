@@ -210,8 +210,7 @@ const RAW_S19_CABAL_VANGUARD_ENCOUNTER: CombatEncounterData = {
       name: 'Split-Astrolabe Breacher Commander (Siegebreaker)',
       spawnX: 14,
       spawnY: 10,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.cabalSiegebreaker
-      portraitUrl: FULLBODY_TOKEN_ASSETS.bastionPhalanx,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cabalSiegebreaker,
       falseRecallFact: 'Siegebreakers are lightly armored scouts unable to shatter shields or anchor a front line.',
     }),
     instantiateCreature({
@@ -310,8 +309,7 @@ const RAW_S19_GLASS_CHOIR_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'The Glass Choir Radiant Warden',
       spawnX: 16,
       spawnY: 8,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.radiantWarden
-      portraitUrl: FULLBODY_TOKEN_ASSETS.glassChoirGolem,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.radiantWarden,
       falseRecallFact: 'Radiant Wardens are fragile glass lanterns vulnerable to mundane bludgeoning with no blinding beam attacks.',
     }),
     instantiateCreature({
@@ -320,8 +318,7 @@ const RAW_S19_GLASS_CHOIR_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Prime Cantor Okenevem',
       spawnX: 17,
       spawnY: 15,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.okenevemArchon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.angelEidolon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.okenevemArchon,
       falseRecallFact: 'Okenevem archons fight only at close quarters and cannot project protective radiant chords.',
     }),
   ],

@@ -123,7 +123,8 @@ export type ConditionName =
   | 'Familiar Restored Spirit'
   | 'Goblin Song'
   | 'Catfolk Dance'
-  | 'Scamper';
+  | 'Scamper'
+  | 'Chronicle Boon';
 
 export interface ConditionInstance {
   name: ConditionName;
