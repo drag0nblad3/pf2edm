@@ -50,6 +50,13 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
   if(!equal(oldRest,newRest))return;
   if(old.id!==next.targetId&&!equal(old,updated))return;
   if(!equal(old.conditions,updated.conditions))return; // no condition timeline owner yet
+  if(old.id===next.targetId){
+   const hits=receipt.events.filter(e=>e.type==='damage.after');
+   const checks=receipt.events.filter(e=>e.type==='check.degree');
+   if(checks.length!==1||hits.length>1)return;
+   const hit=checks[0].data.degree==='success'||checks[0].data.degree==='criticalSuccess';
+   if(hit!==Boolean(hits.length)||old.currentHp-updated.currentHp!==(hits[0]?.data.hpLost??0))return;
+  }
   hp[old.id]=updated.currentHp;
   conditions[old.id]=structuredClone(updated.conditions);
  }
