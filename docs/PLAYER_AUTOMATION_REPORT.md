@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`fb04987c31`](https://github.com/drag0nblad3/pf2edm/commit/fb04987c31eead5a9c0f4112975acc4aada7aa87). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`90fa08048e`](https://github.com/drag0nblad3/pf2edm/commit/90fa08048e7ae495bd8c83e5ca6d7141d04babcf). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -207,13 +207,13 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 58; shape-blocked 4593. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 59; shape-blocked 4592. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
-| ActiveEffectLike | yes | 782 | 5 | 212 |
+| ActiveEffectLike | yes | 782 | 6 | 211 |
 | FlatModifier | yes | 1580 | 31 | 188 |
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
