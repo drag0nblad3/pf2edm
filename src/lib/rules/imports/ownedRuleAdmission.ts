@@ -97,10 +97,18 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
   const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
   if(!id||seen.has(id)||overrides.has(id))continue;
   const record=records.get(id);if(!record)continue;
-  if(feat.sourceLink&&(feat.sourceLink.revision!==revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==id)||
-     typeof feat.name!=='string'||norm(feat.name)!==norm(record.name)||feat.sourceBook&&(typeof feat.sourceBook!=='string'||book(feat.sourceBook)!==book(record.publication?.title??''))||
-     feat.actions!==undefined&&feat.actions!=='passive'||owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level)){
-   issues.push({code:'owned-source-identity',ruleId:id,message:'Acquisition does not match pinned passive source'});continue;
+  const invalid=(code:string,message:string)=>issues.push({code,ruleId:id,message});
+  if(feat.sourceLink&&(feat.sourceLink.revision!==revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==id)){
+   invalid('owned-source-revision','Pinned source link revision or ID disagrees');continue;
+  }
+  if(typeof feat.name!=='string'||norm(feat.name)!==norm(record.name)||feat.sourceBook&&(typeof feat.sourceBook!=='string'||book(feat.sourceBook)!==book(record.publication?.title??''))){
+   invalid('owned-source-identity','Acquisition name or publication disagrees with pinned source');continue;
+  }
+  if(owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level)){
+   invalid('owned-source-level','Acquisition or published feature level exceeds current owner level');continue;
+  }
+  if(feat.actions!==undefined&&feat.actions!=='passive'){
+   invalid('owned-source-activation','Owned action requires an activation consumer');continue;
   }
   seen.add(id);
   const blockers=defaultOwnedRuleDisposition(id)!;
