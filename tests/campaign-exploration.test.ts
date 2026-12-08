@@ -193,3 +193,14 @@ assert.equal(resolveDialogueAttempt(dialogue,[{...improvisingPuzzleActor,current
 assert.equal(resolveDialogueAttempt({...dialogue,dc:undefined},[improvisingPuzzleActor],'auto',()=>{throw Error('Missing DC rolled');}),undefined);
 assert.equal(resolveDialogueAttempt({...dialogue,skill:undefined},[improvisingPuzzleActor],'auto',()=>{throw Error('Missing skill rolled');}),undefined);
 console.log('Dialogue checks: native proficiency, speaker choice, secret DC independence and fail-closed outcomes');
+
+const improvisingGymnast={...gymnast,id:'improvising-gymnast',level:5,currentHp:20,
+ attributes:{dex:2},skills:{acrobatics:{modifier:2,profRank:0}},
+ feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]} as unknown as CharacterSheet;
+assert.deepEqual(squeezeEligibility(improvisingGymnast,narrow),{ok:true,requiresCheck:true,modifier:6});
+assert.deepEqual(resolveSqueeze(improvisingGymnast,narrow,undefined,14),{ok:true,crossed:true,stuck:false,minutes:3,degree:'success',total:20});
+assert.equal(squeezeEligibility(improvisingGymnast,{...narrow,minimumRank:6}).ok,false);
+assert.equal(squeezeEligibility({...improvisingGymnast,feats:[]},narrow).ok,false);
+assert.equal(resolveSqueeze(improvisingGymnast,narrow,undefined,undefined,true).ok,false);
+assert.deepEqual(resolveSqueeze({...improvisingGymnast,size:'Small'},narrow,undefined),{ok:true,crossed:true,stuck:false,minutes:0});
+console.log('Source-owned trained-only Squeeze permission, actual-rank limits, and projected check modifier passed');

@@ -363,20 +363,4 @@ test('lead reservation is a minimum total, not duplicate time',()=>{
  assert.equal(remainingLeadMinutes(window,95),0);
 });
 
-import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
-import type {CharacterSheet} from '../src/types/pf2e';
-test('Trained-only Treat Wounds permission is separate from rank and healing tiers',()=>{
- const feat=classifyImportedFeat('Clever Improviser','Ancestry',5);
- const medic={id:'improviser',level:5,skills:{medicine:{profRank:0,modifier:2}},attributes:{wis:2},feats:[feat]} as unknown as CharacterSheet;
- const clock=newRestClock();
- assert.equal(feat.publishedFeatSourceId,'feats:KcbSxOPYC5CUqbZQ');
- assert.equal(wardMedicCapacity(medic),1);
- assert.equal(canTreatWoundsTargets(clock,medic,['a']),true);
- assert.equal(canTreatWoundsTargets(clock,medic,['a','b']),false);
- assert.equal(canTreatWoundsTargets(logTreatWounds(clock,'a','treated'),medic,['a']),false);
- assert.equal(treatWoundsImmunityMinutes(medic),60);
- assert.equal(explorationSkillModifier(medic,'medicine'),6);
- assert.equal(medic.skills.medicine.profRank,0);
- assert.equal(canTreatWoundsTargets(clock,{...medic,feats:[]},['a']),false);
-});
+import './recovery-action-access.cases';

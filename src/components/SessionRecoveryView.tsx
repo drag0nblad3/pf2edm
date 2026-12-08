@@ -1,6 +1,8 @@
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
 import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes } from '../lib/restTracking';
 import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
+import {skillActionCandidates} from '../lib/rules/exploration/skillActionAccess';
+import {explorationSkillModifier} from '../lib/rules/exploration/untrainedImprovisation';
 import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
 import { slotSummary } from '../lib/spellcasting';
 import { familiarFocusAvailable } from '../lib/dailyResources';
@@ -101,9 +103,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
-              const bestMedic = [...party]
-                .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
-                .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+              const bestMedic = skillActionCandidates(party,'medicine',2)[0];
               const assuranceMedic=[...party].filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
                 .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
               const natureMedic=[...party].filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0))
@@ -119,9 +119,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               const wardOthers = wardMedic ? party.filter(p=>p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
                 ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
                 .slice(0,wardMedicCapacity(wardMedic)-1) : [];
-              const bestCrafter = [...party]
-                .filter((a) => (a.skills?.crafting?.profRank ?? 0) >= 2)
-                .sort((a, b) => (b.skills?.crafting?.modifier ?? 0) - (a.skills?.crafting?.modifier ?? 0))[0];
+              const bestCrafter = skillActionCandidates(party,'crafting',0)[0];
               const quickCrafter=[...party].filter(a=>repairMinutes(a)===1)
                 .sort((a,b)=>(b.skills?.crafting?.modifier??0)-(a.skills?.crafting?.modifier??0))[0];
               const assuranceCrafter=[...party].filter(a=>repairAssurance(a)!==undefined)
@@ -205,7 +203,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, {repairMinutes(bestCrafter)} min)
+                      Repair shield ({bestCrafter.name} {formatMod(explorationSkillModifier(bestCrafter,'crafting'))}, {repairMinutes(bestCrafter)} min)
                     </button>
                   )}
                   {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && quickCrafter && quickCrafter.id!==bestCrafter?.id && (
@@ -231,7 +229,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                         ? `Treated · again in ${formatDuration(cooldown)}`
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
-                        : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
+                        : `Treat (${bestMedic.name} ${formatMod(explorationSkillModifier(bestMedic,'medicine'))}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && assuranceMedic && (
