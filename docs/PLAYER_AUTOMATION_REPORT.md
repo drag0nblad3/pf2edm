@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`562f9653d0`](https://github.com/drag0nblad3/pf2edm/commit/562f9653d0670e8831b87cc3e202d6ca1de2f4a9). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`8cc150e896`](https://github.com/drag0nblad3/pf2edm/commit/8cc150e8965a799e9bc615539bb07d2f10891703). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
