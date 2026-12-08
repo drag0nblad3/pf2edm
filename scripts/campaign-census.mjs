@@ -4,8 +4,43 @@ const key = (...parts) => JSON.stringify(parts);
 const unique = values => [...new Set(values)].sort();
 const sort = (a,b) => a.localeCompare(b,'en');
 
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision}) {
+const nameKey = value => typeof value==='string'?value.trim().toLowerCase().replace(/[’‘`]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' '):'';
+/** Search only pinned, licensed standalone archive roots. A unique display
+ * match is a review lead, not proof of the runtime instance's identity. */
+export function createCampaignSourceReview(archiveSources) {
+  const byName=new Map();
+  for(const r of archiveSources){
+    if(r.parentId!==null||!['ORC','OGL'].includes(r.publication?.license)||!['spells','equipment'].includes(r.pack))continue;
+    const k=key(r.pack,nameKey(r.name));
+    const hits=byName.get(k)??[];hits.push(r);byName.set(k,hits);
+  }
+  return (kind,entry,expectedType)=>{
+    if(kind!=='spell'&&kind!=='item')return undefined;
+    const pack=kind==='spell'?'spells':'equipment';
+    const hits=(byName.get(key(pack,nameKey(entry.name)))??[]).filter(r=>{
+      if(kind==='item'&&expectedType&&r.type!==expectedType)return false;
+      if(entry.sourceBook&&nameKey(entry.sourceBook)!==nameKey(r.publication?.title))return false;
+      if(kind==='spell'){
+        if(r.type!=='spell')return false;
+        const isRitual=!!r.system?.ritual||r.file?.split('/').includes('rituals');
+        if(expectedType==='spell'&&isRitual)return false;
+        if(expectedType==='ritual'&&!isRitual)return false;
+        const traits=r.system?.traits?.value??[];
+        if(typeof entry.isCantrip==='boolean'&&entry.isCantrip!==traits.includes('cantrip'))return false;
+        if(entry.rank===0&&!traits.includes('cantrip'))return false;
+        if(Number.isSafeInteger(entry.rank)&&entry.rank>0&&Number.isSafeInteger(r.system?.level?.value)&&r.system.level.value>entry.rank)return false;
+        if(['arcane','divine','occult','primal'].includes(entry.tradition)&&!r.system?.traits?.traditions?.includes(entry.tradition))return false;
+        if(entry.isFocus===true&&!traits.includes('focus'))return false;
+      }
+      return true;
+    }).map(r=>({id:r.id,name:r.name,type:r.type,publication:r.publication?.title??null}));
+    hits.sort((a,b)=>sort(a.id,b.id));
+    return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
+  };
+}
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[]}) {
   const entries = [], seen = new Set();
+  const sourceReview=createCampaignSourceReview(archiveSources);
   const evidence = new Map();
   for (const row of playerReport.rows) {
     const id = row.archiveSource?.id;
@@ -46,6 +81,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     }
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
     add(where,kind,occurrence,entry.name,sourceId,status,blockers,{
+      ...(!sourceId&&kind==='spell'?{sourceReview:sourceReview(kind,entry,occurrence.startsWith('ritual:')?'ritual':'spell')}:{}),
       registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
       evidenceTest:valid?row.review?.test??null:null, ...(kind==='spell'?{rank:entry.rank}:{}),
     });
@@ -73,13 +109,15 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const structuredNames=new Set(structured.map(i=>i.name));
         for (const [i,item] of structured.entries()) {
           add(where,'item','structured:'+i,item.name,item.equipmentSourceId,'manual',
-            [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed']);
-          for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required']);
+            [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
+            item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,typeof item.damageDie==='number'?'weapon':item.quantity!==undefined?'consumable':undefined)});
+          for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
         }
         for (const [i,name] of arr(pc.equipment).entries()) {
-          if (!structuredNames.has(name.replace(/\s*\(×\d+\)\s*$/,''))) add(where,'item','label:'+i,name,null,'manual',['missing-exact-source-identity','equipment-evidence-not-yet-indexed']);
+          const label=name.replace(/\s*\(×\d+\)\s*$/,'');
+          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,null,'manual',['missing-exact-source-identity','equipment-evidence-not-yet-indexed'],{sourceReview:sourceReview('item',{name:label})});
         }
-        if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) add(where,'item','shield',pc.shield.name,null,'manual',['missing-exact-source-identity']);
+        if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) add(where,'item','shield',pc.shield.name,null,'manual',['missing-exact-source-identity'],{sourceReview:sourceReview('item',pc.shield,'shield')});
       }
     }
     for (const [nodeId,node] of Object.entries(session.nodes)) {
@@ -126,8 +164,39 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   const priorities=[...blocked.values()].map(b=>({...b,sourceIds:undefined,uniqueExactSources:b.sourceIds.size})).sort((a,b)=>b.occurrences-a.occurrences||a.firstSession-b.firstSession||sort(a.blocker,b.blocker));
   const registryAdmission=Object.fromEntries(unique(entries.filter(e=>e.registryAdmission).map(e=>e.registryAdmission.status)).map(status=>[status,entries.filter(e=>e.registryAdmission?.status===status).length]));
-  return {schemaVersion:1,revision,registryAdmission,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
+  // Keep exact occurrence counts and actionable roots separate. A root
+  // blocked by multiple keys is not a one-handler unlock.
+  const registryRoots=new Map();
+  for(const e of entries){
+    if(!e.sourceId||!e.registryAdmission)continue;
+    const r=registryRoots.get(e.sourceId)??{sourceId:e.sourceId,names:new Set(),sessions:new Set(),statuses:{},blockers:new Map(),occurrences:0};
+    r.names.add(e.name);r.sessions.add(e.session);r.occurrences++;
+    const status=e.registryAdmission.status;r.statuses[status]=(r.statuses[status]??0)+1;
+    const blockers=unique(e.blockers.filter(b=>b.startsWith('registry:')));
+    for(const blocker of blockers){
+      const b=r.blockers.get(blocker)??{blocker,occurrences:0,soleOccurrences:0};
+      b.occurrences++;if(blockers.length===1)b.soleOccurrences++;
+      r.blockers.set(blocker,b);
+    }
+    registryRoots.set(e.sourceId,r);
+  }
+  const registryRootWorklist=[...registryRoots.values()].map(r=>({...r,names:[...r.names].sort(sort),sessions:[...r.sessions].sort((a,b)=>a-b),blockers:[...r.blockers.values()].sort((a,b)=>b.occurrences-a.occurrences||sort(a.blocker,b.blocker))})).sort((a,b)=>(b.statuses.blocked??0)-(a.statuses.blocked??0)||b.occurrences-a.occurrences||sort(a.sourceId,b.sourceId));
+  const sourceReviewByKind=Object.fromEntries(['spell','item'].map(kind=>{
+    const rows=entries.filter(e=>e.kind===kind);
+    const counts={exact:0,'unique-candidate':0,ambiguous:0,unmatched:0,'not-searched':0};
+    for(const e of rows)counts[e.sourceId?'exact':e.sourceReview?.status??'not-searched']++;
+    return [kind,counts];
+  }));
+  const unresolvedSourceWorklist=new Map();
+  for(const e of entries){
+    if(e.sourceId||!e.sourceReview)continue;
+    const k=key(e.kind,e.name,e.sourceReview.candidates.map(c=>c.id));
+    const r=unresolvedSourceWorklist.get(k)??{kind:e.kind,name:e.name,...e.sourceReview,occurrences:0,sessions:new Set()};
+    r.occurrences++;r.sessions.add(e.session);unresolvedSourceWorklist.set(k,r);
+  }
+  const sourceReviewWorklist=[...unresolvedSourceWorklist.values()].map(r=>({...r,sessions:[...r.sessions].sort((a,b)=>a-b)})).sort((a,b)=>b.occurrences-a.occurrences||sort(a.name,b.name)||sort(a.kind,b.kind));
+  return {schemaVersion:1,revision,registryAdmission,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Name-only features and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused.'],
+    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Name-only features and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
 }
