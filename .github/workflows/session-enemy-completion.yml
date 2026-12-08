@@ -8,6 +8,7 @@ on:
       - 'scripts/player-automation*'
       - 'tests/campaign-census.test.mjs'
       - 'scripts/campaign-census-delta.mjs'
+      - 'scripts/worklist.mjs'
       - 'scripts/integrability-scan.mjs'
       - 'scripts/owned-text-coverage.mjs'
       - 'tests/integrability-scan.test.mjs'
@@ -95,6 +96,7 @@ jobs:
           node scripts/campaign-census-delta.mjs /tmp/census-base.json campaign-census.json census-delta.md > /dev/null
           status=$?
           set -e
+          node scripts/worklist.mjs campaign-census.json --top 10 >> census-delta.md
           cat census-delta.md >> "$GITHUB_STEP_SUMMARY"
           echo "status=$status" >> "$GITHUB_OUTPUT"
           exit $status

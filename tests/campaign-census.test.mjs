@@ -173,3 +173,18 @@ test('spell occurrences follow native execution probes when supplied',()=>{
  assert.equal(get('Heal').status,'manual');assert.deepEqual(get('Heal').blockers,['bind:no-native-route:healing']);
  assert.deepEqual(get('Odd').blockers,['bind:not-castable']);
 });
+
+test('worklist ranks blockers by direct unlocks and marks claims',async()=>{
+ const {buildWorklist,classifyBlocker}=await import('../scripts/worklist.mjs');
+ assert.equal(classifyBlocker('bind:no-native-route:healing').slug,'spell-route-healing');
+ assert.equal(classifyBlocker('registry:ChoiceSet:unsupported-element').slug,'handler-choiceset-unsupported-element');
+ assert.equal(classifyBlocker('manual-ability').type,'enemy ability route');
+ const e=(id,name,blockers,status='manual')=>({id,kind:'spell',name,session:1,sourceId:'spells:'+name,status,blockers});
+ const census={revision:'rev',counts:{total:4,automated:1,partial:0,manual:3},entries:[
+  e('1','Heal',['bind:no-native-route:healing']),e('2','Heal',['bind:no-native-route:healing']),
+  e('3','Bless',['bind:no-native-route:condition-effect','integrability:needs-ruling']),e('4','Fear',[],'automated')]};
+ const w=buildWorklist(census,{claims:[{ref:'#9',text:'[worker] spell-route-healing'}]});
+ assert.deepEqual(w.items.map(i=>i.slug),['spell-route-healing','integrability-needs-ruling','spell-route-condition-effect']);
+ assert.equal(w.items[0].soleOccurrences,2);assert.equal(w.items[0].claimedBy,'#9');
+ assert.equal(w.items[1].claimedBy,null);
+});
