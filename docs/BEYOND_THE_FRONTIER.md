@@ -87,3 +87,13 @@ At revision `5776da50cfff63e6ea6f3da7d66e031bd2d5f4cc`, levels 1–8 have 37 adv
 Read-back validation: 986 assertions, zero errors, including exact encounter inventory, choices/outcomes, dungeon area linkage, roster occurrence counts, distinct and bounded spawn/retreat anchors and terrain bounds. `tests/act2-scenes.test.mjs` contains the same validator as a native Node fixture; native execution and CI remain unverified. The layouts are template-based draft geometry, not polished bespoke maps; actual large/troop/swarm footprints, elevation and swimming/flying placement, line of sight, exact hazard activation geometry and alternative-resolution XP still need review. All files remain campaign-local except this design bible; the campaign stays non-selectable.
 
 Next authoring: level 9–12 scenes and maps, then 13–20, followed by the source footprint/hazard/terrain pass, route-based treasure audit, and settlement economy disruption scenarios. No main-code integration or merge.
+
+### Act III scene expansion
+
+At revision `6825412c878c63b4757bfbaf3ff493613b117fb6`, levels 1–12 have 53 adventure scene inventories and 130 tactical anchor maps. The new `scenes-and-maps-levels-9-12.json` adds 16 opening dialogues, 44 template-based tactical layouts, 28 challenge drafts and five published hazard references. Mid-campaign objectives focus on regional sovereignty, trade agreements, industrial restoration, undead containment and the Brass Regent intelligence trail. Existing encounter rosters and XP remain unchanged.
+
+Four hazard room assignments were reconciled with their existing descriptions: Ironroot slime to fissure passage, Pharaoh's Ward to ancestral records, relay trap to historical log archive, and Lava Flume Tube to a new optional gated molten-material chamber linked to the foundry's furnace gallery. Total dungeon areas now 86. The aqueduct flood is a separate intake side passage; never automatically combine hazard and combat budgets.
+
+Read-back validation: 959 assertions, zero errors, covering encounter inventory, dungeon links and graph reachability (ignoring gate conditions), roster occurrences, anchor/retreat validity and terrain bounds. Native fixture `tests/act3-scenes.test.mjs` persists the scene/map checks; native tests and CI have not been executed. Map templates and DCs remain provisional; source footprints, troop/swarm shape, movement modes, tactical balance, hazard geometry, legal alternative-resolution XP and treasure require review. The campaign is non-selectable; no runtime integration or merge.
+
+Next: levels 13–16 and 17–20 scene inventories, then source-based tactical refinement and economy/treasure verification.
