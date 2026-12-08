@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`d1a9cf700e`](https://github.com/drag0nblad3/pf2edm/commit/d1a9cf700e0c092ef7fc0d4b29c6d13b98a4ce35). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`3340333f7f`](https://github.com/drag0nblad3/pf2edm/commit/3340333f7f05c07152346c9f4600aa689303e55a). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -207,14 +207,14 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 47; shape-blocked 4604. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 54; shape-blocked 4597. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
-| GrantItem | no | 857 | 0 | 286 |
-| ActiveEffectLike | no | 782 | 0 | 213 |
-| FlatModifier | yes | 1580 | 26 | 192 |
+| GrantItem | yes | 857 | 2 | 284 |
+| ActiveEffectLike | yes | 782 | 2 | 211 |
+| FlatModifier | yes | 1580 | 29 | 189 |
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
 | BaseSpeed | no | 120 | 0 | 59 |
@@ -225,7 +225,7 @@ Pinned rule-bearing roots: 4651; shape-admissible 47; shape-blocked 4604. 10274 
 | CriticalSpecialization | no | 89 | 0 | 19 |
 | Aura | no | 87 | 0 | 18 |
 | ChoiceSet | no | 418 | 0 | 17 |
-| RollOption | yes | 977 | 0 | 14 |
+| RollOption | yes | 977 | 0 | 15 |
 | AdjustStrike | no | 77 | 0 | 14 |
 | Sense | no | 43 | 0 | 13 |
 | CraftingAbility | no | 21 | 0 | 10 |

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "d1a9cf700e0c092ef7fc0d4b29c6d13b98a4ce35",
+  "sourceCommit": "3340333f7f05c07152346c9f4600aa689303e55a",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
     "activeRuleCount": 10274,
     "ignoredRuleCount": 0,
     "byStatus": {
-      "admissible": 47,
-      "blocked": 4604
+      "admissible": 54,
+      "blocked": 4597
     },
     "byHandler": [
       {
@@ -23,33 +23,33 @@
       },
       {
         "key": "GrantItem",
-        "registered": false,
+        "registered": true,
         "occurrences": 1073,
         "roots": 857,
-        "admissibleOccurrences": 0,
-        "admissibleRoots": 0,
+        "admissibleOccurrences": 2,
+        "admissibleRoots": 2,
         "lowLevelRoots": 609,
-        "soleBlockingRoots": 286
+        "soleBlockingRoots": 284
       },
       {
         "key": "ActiveEffectLike",
-        "registered": false,
+        "registered": true,
         "occurrences": 1342,
         "roots": 782,
-        "admissibleOccurrences": 0,
-        "admissibleRoots": 0,
+        "admissibleOccurrences": 2,
+        "admissibleRoots": 2,
         "lowLevelRoots": 545,
-        "soleBlockingRoots": 213
+        "soleBlockingRoots": 211
       },
       {
         "key": "FlatModifier",
         "registered": true,
         "occurrences": 1812,
         "roots": 1580,
-        "admissibleOccurrences": 26,
-        "admissibleRoots": 26,
+        "admissibleOccurrences": 29,
+        "admissibleRoots": 29,
         "lowLevelRoots": 653,
-        "soleBlockingRoots": 192
+        "soleBlockingRoots": 189
       },
       {
         "key": "Note",
@@ -159,7 +159,7 @@
         "admissibleOccurrences": 0,
         "admissibleRoots": 0,
         "lowLevelRoots": 399,
-        "soleBlockingRoots": 14
+        "soleBlockingRoots": 15
       },
       {
         "key": "AdjustStrike",
@@ -378,18 +378,18 @@
         "lowLevelRootCount": 312
       },
       {
-        "key": "GrantItem",
-        "code": "unsupported-element",
-        "rootCount": 808,
-        "soleRootCount": 286,
-        "lowLevelRootCount": 590
+        "key": "ActiveEffectLike",
+        "code": "unbound-actor-value",
+        "rootCount": 707,
+        "soleRootCount": 211,
+        "lowLevelRootCount": 531
       },
       {
-        "key": "ActiveEffectLike",
-        "code": "unsupported-element",
-        "rootCount": 711,
-        "soleRootCount": 213,
-        "lowLevelRootCount": 533
+        "key": "GrantItem",
+        "code": "unsupported-grant-pack",
+        "rootCount": 411,
+        "soleRootCount": 157,
+        "lowLevelRootCount": 277
       },
       {
         "key": "FlatModifier",
@@ -413,6 +413,20 @@
         "lowLevelRootCount": 37
       },
       {
+        "key": "GrantItem",
+        "code": "unresolved-grant-target",
+        "rootCount": 165,
+        "soleRootCount": 41,
+        "lowLevelRootCount": 149
+      },
+      {
+        "key": "GrantItem",
+        "code": "unsupported-grant-shape",
+        "rootCount": 228,
+        "soleRootCount": 39,
+        "lowLevelRootCount": 168
+      },
+      {
         "key": "AdjustDegreeOfSuccess",
         "code": "unbound-degree-progression",
         "rootCount": 46,
@@ -427,6 +441,13 @@
         "lowLevelRootCount": 54
       },
       {
+        "key": "GrantItem",
+        "code": "unbound-grant-target",
+        "rootCount": 66,
+        "soleRootCount": 29,
+        "lowLevelRootCount": 59
+      },
+      {
         "key": "Resistance",
         "code": "unsupported-defense-shape",
         "rootCount": 87,
@@ -434,18 +455,18 @@
         "lowLevelRootCount": 47
       },
       {
-        "key": "FlatModifier",
-        "code": "unbound-base-statistic",
-        "rootCount": 118,
-        "soleRootCount": 26,
-        "lowLevelRootCount": 71
-      },
-      {
         "key": "AdjustModifier",
         "code": "unsupported-element",
         "rootCount": 104,
         "soleRootCount": 25,
         "lowLevelRootCount": 61
+      },
+      {
+        "key": "FlatModifier",
+        "code": "unbound-base-statistic",
+        "rootCount": 115,
+        "soleRootCount": 23,
+        "lowLevelRootCount": 69
       },
       {
         "key": "Strike",
@@ -490,18 +511,18 @@
         "lowLevelRootCount": 50
       },
       {
+        "key": "RollOption",
+        "code": "unbound-element-consumer",
+        "rootCount": 349,
+        "soleRootCount": 15,
+        "lowLevelRootCount": 206
+      },
+      {
         "key": "AdjustDegreeOfSuccess",
         "code": "unsupported-degree-adjustment",
         "rootCount": 28,
         "soleRootCount": 15,
         "lowLevelRootCount": 8
-      },
-      {
-        "key": "RollOption",
-        "code": "unbound-element-consumer",
-        "rootCount": 349,
-        "soleRootCount": 14,
-        "lowLevelRootCount": 206
       },
       {
         "key": "AdjustStrike",
@@ -544,6 +565,13 @@
         "rootCount": 18,
         "soleRootCount": 6,
         "lowLevelRootCount": 11
+      },
+      {
+        "key": "GrantItem",
+        "code": "unsupported-grant-lifecycle",
+        "rootCount": 10,
+        "soleRootCount": 5,
+        "lowLevelRootCount": 6
       },
       {
         "key": "MultipleAttackPenalty",
@@ -684,6 +712,13 @@
         "rootCount": 2,
         "soleRootCount": 0,
         "lowLevelRootCount": 2
+      },
+      {
+        "key": "ActiveEffectLike",
+        "code": "unmapped-option",
+        "rootCount": 1,
+        "soleRootCount": 0,
+        "lowLevelRootCount": 1
       }
     ]
   },
@@ -40423,11 +40458,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "a916218fc4e15148d06f72101333b34f3436361d67204906e6d6175807ca43dc",
-        "direct": "44c0a3c77548ec35e8b60425e16105e6376e68bb1ec37f88fad5219933d0ed98",
-        "shared": "4e2362aa5bf07bc372a4953268f831c4d600b0736cb91aaeda5e68ae962b9823",
+        "direct": "7bcc3f132631b72c1ad00a3d954b4a88dff11720378798dec4fb46df2ed16026",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -46782,11 +46817,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "e6017322f7cae030d83d491c9acd446d70fac56d8e8868bf225913bd8b8bb473",
-        "direct": "c12df34e1af55bcc7f272061bb8bf5aa466b8d45e3f2d4accb614bf24f1a6f58",
-        "shared": "594b23feae8895d3d68c4e68b846a70f85523d92b32e5b32f004409cc29de16a",
+        "direct": "73ce5710ced95070b11f29497624b573dc2ca4fdd31a5dc6d63a499b50bc9b29",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -48280,11 +48315,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "05c8a8f72a9ea0d5d35e4e587a5f2f3cd4a194dd9efc13130d99112450892395",
-        "direct": "1dbc3b3d60cd27ca3f49a2f9a644cc8859c6569f5e21a910211e211e017ce9db",
-        "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+        "direct": "2fc5166c91ee0035169739ae057b58947f423778222fcf87afdd8af36139879d",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -50582,11 +50617,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "dc7dac0e118d4f8ac190d57f54c73024d1754b3c2065a6d1583e6d29699db041",
-        "direct": "870a0062f883028cdccee521c9021d9de5332c7731398289a4eaad5c1a219305",
-        "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+        "direct": "bab4119d7517486ff2384b0ff3795a5305a27f84a43a96685417e54a7c08a458",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -50888,11 +50923,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "2864bf877c335f6169a1755b8affa8bce6f61e5f51aeafda0dbd33d31534ca5e",
-        "direct": "85648847291954afa53462e40a16ea1ce09ede04c13d693a6c6d3d93bbf1680c",
-        "shared": "594b23feae8895d3d68c4e68b846a70f85523d92b32e5b32f004409cc29de16a",
+        "direct": "ec022c8338c351b3434a8eb3536b33c1e731ddc309749d754578251901bfc0cb",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -51988,11 +52023,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
-        "direct": "aef18e86ce842f54726005c77ab05fc373fbcbdb4a312d0c8a782817e84c791f",
-        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
+        "direct": "3cd97675173de0ab5fb2b382da7d7f78e89fc110e6bf09f9abc58b2c11fb14a6",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -58374,12 +58409,12 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
-        "direct": "d40d21cdc172ba15fe9611680ca7f4a4673a390b58ad8eb2a9e5035dbe44c64e",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "c526fc1a58465e9b5d1997b8503b4d39489d752866288a9caf0af10cde1de376",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
+        "day": "2026-12-08",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -64914,12 +64949,12 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
-        "direct": "f881d4d3eb39c5220c040a90c0a3d933314ab0d73ec980d1ff1f071f63abc3c0",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "fb45c4f844ba803356ed4cb159d11dfead89278cded1d2d7e2bab0c04bc27ced",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
+        "day": "2026-12-08",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -70480,11 +70515,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "6b9688a8ed7ac7527a806767a2f851eb5a672b00759f4a6c66927b1118fb739b",
-        "direct": "12ccf4c75dfeb035737a6d714a5026859fc1e2e34a78b3874886ce31596ca31a",
-        "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+        "direct": "78ad5cda33261d377c51e964dd3a231b87251ff23eb5bd0831bc9d0bba5b16ad",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -70919,7 +70954,7 @@
         "source": "Pathfinder Player Core",
         "status": "partial",
         "path": "src/lib/rules/integration/ancestryActions.ts",
-        "marker": "equipmentModeEffect(GRASPING_REACH",
+        "marker": "equipmentModeAction(GRASPING_REACH_MODE",
         "note": "Grip toggle, reach and damage die, equipment invalidation; manipulate reaction and all alternate weapon routes need review.",
         "test": "tests/player-verification/grasping-reach.test.ts",
         "testMarker": "Grasping Reach",
@@ -70934,11 +70969,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "0be6f41d5dbc6e6c7c3a2949f8ab8f3ef518df4849edfe1366697414bf5a2a11",
-        "direct": "65892972d9b95abaf4e37ff706ffa6e9563d87ddd6052390dc857c078dfa02be",
-        "shared": "e1fe915d0f193202c5e5705d4b74cc429e623803aa617f890d2cbbf2e7ed0c8e",
+        "direct": "dfbe3c16cbad18389fa5cdcc9689e3bd7c4457ec4cf5883642cc3dc5868f62fd",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -77491,12 +77526,12 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "6d6499dbf4a418b60b2040683d9ecefe978ff4a0ff8332984f0cc8ea768e33e1",
-        "direct": "37380ce107d00acf877d8201874a6dc42f9e82fd124d010f8fecdf5c882d0998",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "86c9bd1cc80d2f2f6bf8d972d6945a902a78c4bf9d00ddc505b453d5d5e3e0ec",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
+        "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -81940,11 +81975,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "56d5d6edd7696048607402239890c0857bfe5a2ab76283760d4870b91c827d76",
-        "direct": "1c6305dd149f17d07dc854420f0bebfe26f05b7cb2e8c9aef970eb0763ac2767",
-        "shared": "4e2362aa5bf07bc372a4953268f831c4d600b0736cb91aaeda5e68ae962b9823",
+        "direct": "c89e23a1cfcb31673776d2c2337f3e1b87c5a7f28fdf2738be7dee78a5b6453f",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "failed",
         "checks": [
@@ -100509,11 +100544,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "fefccd7f6b3b1c9deb0af8cc78d71796483cfb9ac506e891a133972fff9c42fd",
-        "direct": "9b14c9b071193750fae587849aa7d5372fd626f813e2a24e37b4fd8b82b28dba",
-        "shared": "06c8d560d2a15fd19e7aba5527e961ab902827934dd3d25d57419f31509b590e",
+        "direct": "8001acb3b92c8a66d4ec0ab979f0ab13eacbde1a0a90ce7ba559409fca79ce37",
+        "shared": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -165610,14 +165645,19 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "83bb6c31ee661bf4b87d82141d7c9413d5dad042d69a873578d577dfb2f487a2",
+    "sharedFingerprint": "29a4d490ccf1577af6af5603d2c484db93885abf57a24be18e5e4c5f61b8f141",
     "counts": {
       "never": 969,
-      "stale": 3640
+      "stale": 3627,
+      "fresh": 13
     },
     "outcomes": {
       "never": 969,
-      "stale": 3640
+      "stale": 3627,
+      "baseline-pass-needs-case": 4,
+      "scoped-pass-needs-case": 6,
+      "dedicated-scoped-pass-needs-case": 2,
+      "failed": 1
     },
     "byScope": {
       "archive": {
@@ -165626,11 +165666,24 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3526
+        "stale": 3513,
+        "baseline-pass-needs-case": 4,
+        "scoped-pass-needs-case": 6,
+        "dedicated-scoped-pass-needs-case": 2,
+        "failed": 1
       }
     },
-    "selected": 0,
-    "suites": [],
+    "selected": 13,
+    "suites": [
+      "tests/level4-class-feats.test.ts",
+      "tests/player-verification/dread-striker.test.ts",
+      "tests/player-verification/far-shot.test.ts",
+      "tests/player-verification/catfolk-dance.test.ts",
+      "tests/level1-ancestry-rules.test.ts",
+      "tests/player-verification/goblin-song.test.ts",
+      "tests/player-verification/grasping-reach.test.ts",
+      "tests/player-verification/scamper.test.ts"
+    ],
     "pendingDirect": 0
   }
 }
