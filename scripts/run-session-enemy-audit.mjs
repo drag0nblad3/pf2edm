@@ -53,15 +53,18 @@ try{
       });
     }));
     import {enemyTurnIssues,statblockIssues,archiveStatistics} from './src/lib/rules/integration/enemyGreenlight';
+    import {buildTileMap} from './src/lib/rules/combat/gridGeometry';
     export {statblockIssues,archiveStatistics};
     // Whole-enemy greenlight: the production-spawned actor's statistics, its
     // tactical AI turns through the native resolver, and checkpoint restore.
     export const enemyTurns=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
       const enc=n.encounter,flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))],spawned=[];
-      for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),new Map(),'none',undefined,undefined,()=>10);
+      // The board spawns onto the real terrain (elevation), not an empty map.
+      const tiles=buildTileMap(enc.terrainTiles??[]);
+      for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),tiles,'none',undefined,undefined,()=>10);
       return enc.enemies.map((e,idx)=>{
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
-        const turn=actor?enemyTurnIssues(actor,enc):{ai:['Enemy not spawned'],persistence:[]};
+        const turn=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
         return {session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,...turn};
       });
     }));
