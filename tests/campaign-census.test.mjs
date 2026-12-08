@@ -1,0 +1,81 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildCampaignCensus} from '../scripts/campaign-census.mjs';
+
+test('census preserves exact owners, placements, ranks, conditional hazards and conservative evidence',()=>{
+ const enemy={id:'wolf1',name:'Wolf',compendiumId:'npc:wolf',abilities:[{name:'Howl',type:'manual'}],weapons:[{name:'Jaws'}]};
+ const encounter={id:'fight',enemies:[enemy,{...enemy,id:'wolf2'}],terrainTiles:[{terrain:'hazard',x:1,y:2}],terrainModifications:[{flag:'flood',tiles:[{terrain:'hazard',hazardKind:'environmental',x:2,y:2}]}]};
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter}}}];
+ const characters=[{id:'pc1',name:'Hero',level:2,feats:[{name:'Feat',id:'feats:good'},{name:'Feat',publishedFeatSourceId:'feats:wrong'}],specials:['Feat','Feature'],spellcasters:[{spells:[{name:'Spell',rank:1,publishedSpellSourceId:'spells:good'}]}],equipment:['Potion (×2)','Kit'],consumables:[{name:'Potion',equipmentSourceId:'equipment:potion'}]}];
+ const playerReport={sourceCommit:'rev',archiveRevision:'archive',rows:[{name:'Feat',kind:'feat',archiveSource:{id:'feats:good'},status:'engine',review:{test:'tests/feat.ts'}},{name:'Different',kind:'feat',archiveSource:{id:'feats:wrong'},status:'engine'},{name:'Spell',kind:'spell',archiveSource:{id:'spells:good'},status:'partial'}]};
+ const root={id:'root',requirements:[{domain:'ai',status:'review'}]};
+ const enemyAudit={roots:[root],placements:encounter.enemies.map(e=>({placement:JSON.stringify([1,'fight',e.id]),rootId:'root'})),findings:[]};
+ const inputs={sessions,parties:[{session:1,level:2,characters}],playerReport,enemyAudit,revision:'rev'};
+ const report=buildCampaignCensus(inputs);
+ assert.equal(report.counts.automated,0);
+ assert.equal(report.counts.partial,2);
+ assert.equal(report.byKind.feat.total,2);
+ assert.equal(report.byKind.feature.total,1);
+ assert.equal(report.byKind.item.total,2);
+ assert.equal(report.byKind.enemy.total,2);
+ assert.equal(report.byKind.ability.total,4);
+ assert.equal(report.byKind.hazard.total,2);
+ assert.equal(report.entries.find(e=>e.sourceId==='feats:wrong').status,'manual');
+ assert.equal(report.entries.find(e=>e.flag==='flood').kind,'hazard');
+ assert.equal(report.counts.total,report.counts.partial+report.counts.manual);
+ const diagnosed=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],admission:{pc1:[
+  {status:'admitted',sourceId:'feats:good',blockers:[]},
+  {status:'blocked',sourceId:'feats:wrong',blockers:[{key:'GrantItem',code:'unsupported-element'}]}
+ ]}}]});
+ assert.deepEqual(diagnosed.registryAdmission,{admitted:1,blocked:1});
+ assert.ok(diagnosed.entries.find(e=>e.sourceId==='feats:wrong').blockers.includes('registry:GrantItem:unsupported-element'));
+ assert.equal(diagnosed.entries.find(e=>e.sourceId==='feats:good').status,'partial');
+ assert.equal(diagnosed.counts.total,report.counts.total);
+ assert.deepEqual(buildCampaignCensus(inputs),report);
+ assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
+});
+
+test('archive identity leads and grouped blockers never promote a campaign occurrence',()=>{
+ const source=(id,name,pack,type,extra={})=>({id,name,pack,type,parentId:null,publication:{title:'Player Core',license:'ORC'},system:{},...extra});
+ const sources=[
+  source('spells:one','Arc','spells','spell',{system:{level:{value:1},traits:{value:['cantrip'],traditions:['arcane']}}}),
+  source('spells:wrong','Arc','spells','spell',{system:{level:{value:1},traits:{value:['cantrip'],traditions:['divine']}}}),
+  source('equipment:kit1','Kit','equipment','equipment'),
+  source('equipment:kit2','Kit','equipment','equipment'),
+  source('equipment:blade','Blade','equipment','weapon'),
+  source('equipment:bad','Blade','equipment','weapon',{publication:{title:'Closed',license:'closed'}}),
+ ];
+ const pc={id:'p',name:'Hero',level:2,feats:[{name:'Feat',publishedFeatSourceId:'feats:blocked'}],
+  spellcasters:[{spells:[{name:'Arc',rank:0,isCantrip:true,tradition:'arcane'},{name:'Arc',rank:0,isCantrip:true,tradition:'primal'}]}],
+  equipment:['Kit','Blade'],weapons:[{name:'Blade',damageDie:6}]};
+ const admission={p:[{sourceId:'feats:blocked',status:'blocked',blockers:[{key:'ChoiceSet',code:'unsupported-element'},{key:'GrantItem',code:'unsupported-element'}]}]};
+ const sessions=[1,2].map(sessionNumber=>({sessionNumber,nodes:{}}));
+ const inputs={sessions,parties:sessions.map(s=>({session:s.sessionNumber,level:2,characters:[pc],admission})),
+  playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources:sources};
+ const report=buildCampaignCensus(inputs);
+ assert.equal(report.counts.automated,0);
+ assert.equal(report.counts.partial,0);
+ assert.deepEqual(report.sourceReviewByKind.spell,{exact:0,'unique-candidate':2,ambiguous:0,unmatched:2,'not-searched':0});
+ assert.deepEqual(report.sourceReviewByKind.item,{exact:0,'unique-candidate':2,ambiguous:2,unmatched:0,'not-searched':0});
+ assert.equal(report.entries.find(e=>e.sourceReview?.status==='unique-candidate').sourceId,null);
+ assert.deepEqual(report.registryRootWorklist[0].sessions,[1,2]);
+ assert.equal(report.registryRootWorklist[0].occurrences,2);
+ assert.ok(report.registryRootWorklist[0].blockers.every(b=>b.occurrences===2&&b.soleOccurrences===0));
+ assert.equal(report.sourceReviewWorklist.find(e=>e.kind==='item'&&e.name==='Kit').occurrences,2);
+ assert.equal(report.counts.manual,buildCampaignCensus({...inputs,archiveSources:[]}).counts.manual);
+});
+
+test('linked shield uses existing census occurrence and stays manual',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[],spellcasters:[],equipment:['Steel Shield'],weapons:[],consumables:[],
+  shield:{name:'Steel Shield',equipmentSourceId:'equipment:shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}};
+ const inputs={sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:2,characters:[pc]}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const report=buildCampaignCensus(inputs);
+ assert.equal(report.counts.total,1);
+ assert.equal(report.entries[0].occurrence,'label:0');
+ assert.equal(report.entries[0].sourceId,'equipment:shield');
+ assert.equal(report.entries[0].status,'manual');
+ assert.equal(report.sourceReviewByKind.item.exact,1);
+ const unlabeled=buildCampaignCensus({...inputs,parties:[{session:1,level:2,characters:[{...pc,equipment:[]}]}]});
+ assert.equal(unlabeled.entries[0].occurrence,'shield');
+ assert.equal(unlabeled.entries[0].sourceId,'equipment:shield');
+});
