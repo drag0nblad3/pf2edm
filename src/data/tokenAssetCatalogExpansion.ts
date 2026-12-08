@@ -20,6 +20,57 @@ import tokenStringSlimeFullbody from '../assets/images/token_string_slime_179665
 import tokenSarglagonDevilFullbody from '../assets/images/token_sarglagon_devil_1796653615516.jpg';
 import tokenVordineDevilFullbody from '../assets/images/token_vordine_devil_1796653641294.jpg';
 import tokenTombVanyverFullbody from '../assets/images/token_tomb_vanyver_1796653607057.jpg';
+import tokenDanavaTitanFullbody from '../assets/images/token_danava_titan_1796685413874.jpg';
+import tokenKimenhulMastermindFullbody from '../assets/images/token_kimenhul_mastermind_1796685414919.jpg';
+import tokenGrimReaperFullbody from '../assets/images/token_grim_reaper_1796685416003.jpg';
+import tokenGuthallathColossusFullbody from '../assets/images/token_guthallath_colossus_1796685418162.jpg';
+import tokenAolazColossusFullbody from '../assets/images/token_aolaz_colossus_1796685418642.jpg';
+import tokenConspiratorDragonFullbody from '../assets/images/token_conspirator_dragon_1796685419772.jpg';
+import tokenHesperidQueenFullbody from '../assets/images/token_hesperid_queen_1796686942586.jpg';
+import tokenPleromaAeonFullbody from '../assets/images/token_pleroma_aeon_1796686945028.jpg';
+import tokenNornWeaverFullbody from '../assets/images/token_norn_weaver_1796686946125.jpg';
+import tokenYamarajPsychopompFullbody from '../assets/images/token_yamaraj_psychopomp_1796686946926.jpg';
+import tokenEremiteHeraldFullbody from '../assets/images/token_eremite_herald_1796686947043.jpg';
+import tokenSkulltakerJuggernautFullbody from '../assets/images/token_skulltaker_juggernaut_1796686949009.jpg';
+import tokenMirageDragonFullbody from '../assets/images/token_mirage_dragon_1796688722454.jpg';
+import tokenOmenDragonFullbody from '../assets/images/token_omen_dragon_1796688724767.jpg';
+import tokenVrolikaiDemonFullbody from '../assets/images/token_vrolikai_demon_1796688725936.jpg';
+import tokenIzfiitarProteanFullbody from '../assets/images/token_izfiitar_protean_1796688725999.jpg';
+import tokenNessariDevilFullbody from '../assets/images/token_nessari_devil_1796688727277.jpg';
+import tokenEchoSwarmFullbody from '../assets/images/token_echo_swarm_1796688730009.jpg';
+import tokenMelisandreVexFullbody from '../assets/images/token_melisandre_vex_1796689378448.jpg';
+import tokenGraveknightChampionFullbody from '../assets/images/token_graveknight_champion_1796689380982.jpg';
+import tokenTempestIncarnateFullbody from '../assets/images/token_tempest_incarnate_1796689382465.jpg';
+import tokenDeimaviggaDevilFullbody from '../assets/images/token_deimavigga_devil_1796689383598.jpg';
+import tokenBythosAeonFullbody from '../assets/images/token_bythos_aeon_1796689384724.jpg';
+import tokenAdamantSentinelFullbody from '../assets/images/token_adamant_sentinel_1796689386454.jpg';
+import tokenKeketarProteanFullbody from '../assets/images/token_keketar_protean_1796689746097.jpg';
+import tokenPhasmadaemonFullbody from '../assets/images/token_phasmadaemon_1796689746955.jpg';
+import tokenEsenethMonitorFullbody from '../assets/images/token_eseneth_monitor_1796689748875.jpg';
+import tokenKatpaskirDemonFullbody from '../assets/images/token_katpaskir_demon_1796689750688.jpg';
+import tokenThulgantQlippothFullbody from '../assets/images/token_thulgant_qlippoth_1796689751902.jpg';
+import tokenClockworkDragonFullbody from '../assets/images/token_clockwork_dragon_1796689751770.jpg';
+import tokenMorrignaPsychopompFullbody from '../assets/images/token_morrigna_psychopomp_1796690065046.jpg';
+import tokenAstradaemonFiendFullbody from '../assets/images/token_astradaemon_fiend_1796690068021.jpg';
+import tokenSeraptisDemonFullbody from '../assets/images/token_seraptis_demon_1796690067788.jpg';
+import tokenShadowSykeverFullbody from '../assets/images/token_shadow_sykever_1796690069384.jpg';
+import tokenKadamelArchonFullbody from '../assets/images/token_kadamel_archon_1796690073341.jpg';
+import tokenVilderavnFeyFullbody from '../assets/images/token_vilderavn_fey_1796691070788.jpg';
+import tokenLampadQueenFullbody from '../assets/images/token_lampad_queen_1796691073390.jpg';
+import tokenWorldEnderFullbody from '../assets/images/token_world_ender_1796691074283.jpg';
+import tokenSelmiusFosterFullbody from '../assets/images/token_selmius_foster_1796691076034.jpg';
+import tokenEldritchEmeritusFullbody from '../assets/images/token_eldritch_emeritus_1796691078117.jpg';
+import tokenLesserDeathFullbody from '../assets/images/token_lesser_death_1796691079183.jpg';
+import tokenCabalGrandmasterFullbody from '../assets/images/token_cabal_grandmaster_1796691338715.jpg';
+import tokenCabalSiegebreakerFullbody from '../assets/images/token_cabal_siegebreaker_1796691337719.jpg';
+import tokenCurseMongerFullbody from '../assets/images/token_curse_monger_1796691340000.jpg';
+import tokenAzlantiIronWardenFullbody from '../assets/images/token_azlanti_iron_warden_1796691341342.jpg';
+import tokenVasperchamMasterFullbody from '../assets/images/token_vaspercham_master_1796728550872.jpg';
+import tokenDeepOneElderFullbody from '../assets/images/token_deep_one_elder_1796728549849.jpg';
+import tokenAbyssalKrakenFullbody from '../assets/images/token_abyssal_kraken_1796728551707.jpg';
+import tokenRadiantWardenFullbody from '../assets/images/token_radiant_warden_1796728553767.jpg';
+import tokenOkenevemArchonFullbody from '../assets/images/token_okenevem_archon_1796728554165.jpg';
+import tokenAnimatedColossusFullbody from '../assets/images/token_animated_colossus_1796728553816.jpg';
 
 export const TOKEN_ASSET_CATALOG_EXPANSION = {
   greaterHerexen: tokenGreaterHerexenFullbody,
@@ -44,6 +95,57 @@ export const TOKEN_ASSET_CATALOG_EXPANSION = {
   sarglagonDevil: tokenSarglagonDevilFullbody,
   vordineDevil: tokenVordineDevilFullbody,
   tombVanyver: tokenTombVanyverFullbody,
+  danavaTitan: tokenDanavaTitanFullbody,
+  kimenhulMastermind: tokenKimenhulMastermindFullbody,
+  grimReaper: tokenGrimReaperFullbody,
+  guthallathColossus: tokenGuthallathColossusFullbody,
+  aolazColossus: tokenAolazColossusFullbody,
+  conspiratorDragon: tokenConspiratorDragonFullbody,
+  hesperidQueen: tokenHesperidQueenFullbody,
+  pleromaAeon: tokenPleromaAeonFullbody,
+  nornWeaver: tokenNornWeaverFullbody,
+  yamarajPsychopomp: tokenYamarajPsychopompFullbody,
+  eremiteHerald: tokenEremiteHeraldFullbody,
+  skulltakerJuggernaut: tokenSkulltakerJuggernautFullbody,
+  mirageDragon: tokenMirageDragonFullbody,
+  omenDragon: tokenOmenDragonFullbody,
+  vrolikaiDemon: tokenVrolikaiDemonFullbody,
+  izfiitarProtean: tokenIzfiitarProteanFullbody,
+  nessariDevil: tokenNessariDevilFullbody,
+  echoSwarm: tokenEchoSwarmFullbody,
+  melisandreVex: tokenMelisandreVexFullbody,
+  graveknightChampion: tokenGraveknightChampionFullbody,
+  tempestIncarnate: tokenTempestIncarnateFullbody,
+  deimaviggaDevil: tokenDeimaviggaDevilFullbody,
+  bythosAeon: tokenBythosAeonFullbody,
+  adamantSentinel: tokenAdamantSentinelFullbody,
+  keketarProtean: tokenKeketarProteanFullbody,
+  phasmadaemon: tokenPhasmadaemonFullbody,
+  esenethMonitor: tokenEsenethMonitorFullbody,
+  katpaskirDemon: tokenKatpaskirDemonFullbody,
+  thulgantQlippoth: tokenThulgantQlippothFullbody,
+  clockworkDragon: tokenClockworkDragonFullbody,
+  morrignaPsychopomp: tokenMorrignaPsychopompFullbody,
+  astradaemonFiend: tokenAstradaemonFiendFullbody,
+  seraptisDemon: tokenSeraptisDemonFullbody,
+  shadowSykever: tokenShadowSykeverFullbody,
+  kadamelArchon: tokenKadamelArchonFullbody,
+  vilderavnFey: tokenVilderavnFeyFullbody,
+  lampadQueen: tokenLampadQueenFullbody,
+  worldEnderChampion: tokenWorldEnderFullbody,
+  selmiusFosterEcho: tokenSelmiusFosterFullbody,
+  eldritchEmeritus: tokenEldritchEmeritusFullbody,
+  lesserDeath: tokenLesserDeathFullbody,
+  cabalGrandmaster: tokenCabalGrandmasterFullbody,
+  cabalSiegebreaker: tokenCabalSiegebreakerFullbody,
+  curseMonger: tokenCurseMongerFullbody,
+  azlantiIronWarden: tokenAzlantiIronWardenFullbody,
+  vasperchamMaster: tokenVasperchamMasterFullbody,
+  deepOneElder: tokenDeepOneElderFullbody,
+  abyssalKraken: tokenAbyssalKrakenFullbody,
+  radiantWarden: tokenRadiantWardenFullbody,
+  okenevemArchon: tokenOkenevemArchonFullbody,
+  animatedColossus: tokenAnimatedColossusFullbody,
 } as const;
 
 export function resolveEncounterTokenExpansion(hay: string): string | undefined {
@@ -66,6 +168,7 @@ export function resolveEncounterTokenExpansion(hay: string): string | undefined 
   if (hay.includes('unrisen')) return tokenTombUnrisenFullbody;
   if (hay.includes('atrixyl')) return tokenDeepAtrixylFullbody;
   if (hay.includes('sulfur zombie') || hay.includes('black-powder sulfur')) return tokenSulfurZombieFullbody;
+  if (hay.includes('kimenhul') || hay.includes('veiled mastermind')) return tokenKimenhulMastermindFullbody;
   if (hay.includes('nucol') || hay.includes('sahkil')) return tokenNucolSahkilFullbody;
   if (hay.includes('striding fire') || hay.includes('crucible striding')) return tokenStridingFireFullbody;
   if (hay.includes('girtablilu sentry') || hay.includes('girtablilu gallery sentry')) {
@@ -77,5 +180,55 @@ export function resolveEncounterTokenExpansion(hay: string): string | undefined 
   }
   if (hay.includes('vordine')) return tokenVordineDevilFullbody;
   if (hay.includes('vanyver') || hay.includes('tomb-sovereign')) return tokenTombVanyverFullbody;
+  if (hay.includes('danava') || hay.includes('first age echo')) return tokenDanavaTitanFullbody;
+  if (hay.includes('grim reaper') || hay.includes('pale arbiter')) return tokenGrimReaperFullbody;
+  if (hay.includes('guthallath') || hay.includes('starstone ring')) return tokenGuthallathColossusFullbody;
+  if (hay.includes('aolaz') || hay.includes('axiom colossus') || hay.includes('axiom engine')) return tokenAolazColossusFullbody;
+  if (hay.includes('conspirator dragon') || hay.includes('vael-korith')) return tokenConspiratorDragonFullbody;
+  if (hay.includes('hesperid') || hay.includes('sovereign of the open road')) return tokenHesperidQueenFullbody;
+  if (hay.includes('pleroma') || hay.includes('starstone equator')) return tokenPleromaAeonFullbody;
+  if (hay.includes('norn') || hay.includes('fate-weaver')) return tokenNornWeaverFullbody;
+  if (hay.includes('yamaraj') || hay.includes('judge of earthfall')) return tokenYamarajPsychopompFullbody;
+  if (hay.includes('eremite') || hay.includes('herald of the first age')) return tokenEremiteHeraldFullbody;
+  if (hay.includes('skulltaker') || hay.includes('ossuary')) return tokenSkulltakerJuggernautFullbody;
+  if (hay.includes('mirage dragon') || hay.includes('aureliax')) return tokenMirageDragonFullbody;
+  if (hay.includes('omen dragon') || hay.includes('vesperon')) return tokenOmenDragonFullbody;
+  if (hay.includes('vrolikai') || hay.includes('rift-stalker')) return tokenVrolikaiDemonFullbody;
+  if (hay.includes('izfiitar') || hay.includes('unwritten timelines')) return tokenIzfiitarProteanFullbody;
+  if (hay.includes('nessari') || hay.includes('astrolabe-keeper')) return tokenNessariDevilFullbody;
+  if (hay.includes('thousand thieves') || hay.includes('echo-swarm') || hay.includes('memory-swarm')) return tokenEchoSwarmFullbody;
+  if (hay.includes('melisandre') || hay.includes('enchanting ritualist') || hay.includes('veil-cantor')) return tokenMelisandreVexFullbody;
+  if (hay.includes('graveknight') || hay.includes('oathbreaker vault-champion')) return tokenGraveknightChampionFullbody;
+  if (hay.includes('tempest incarnate') || hay.includes('rift-architect orlann')) return tokenTempestIncarnateFullbody;
+  if (hay.includes('deimavigga')) return tokenDeimaviggaDevilFullbody;
+  if (hay.includes('bythos') || hay.includes('time anchor') || hay.includes('chrono anchor')) return tokenBythosAeonFullbody;
+  if (hay.includes('adamant sentinel') || hay.includes('eternal city bulwark')) return tokenAdamantSentinelFullbody;
+  if (hay.includes('keketar') || hay.includes('chorus-lord')) return tokenKeketarProteanFullbody;
+  if (hay.includes('phasmadaemon')) return tokenPhasmadaemonFullbody;
+  if (hay.includes('eseneth') || hay.includes('chronicle adjudicator')) return tokenEsenethMonitorFullbody;
+  if (hay.includes('katpaskir')) return tokenKatpaskirDemonFullbody;
+  if (hay.includes('thulgant')) return tokenThulgantQlippothFullbody;
+  if (hay.includes('clockwork dragon')) return tokenClockworkDragonFullbody;
+  if (hay.includes('morrigna')) return tokenMorrignaPsychopompFullbody;
+  if (hay.includes('astradaemon')) return tokenAstradaemonFiendFullbody;
+  if (hay.includes('seraptis')) return tokenSeraptisDemonFullbody;
+  if (hay.includes('sykever')) return tokenShadowSykeverFullbody;
+  if (hay.includes('kadamel') || hay.includes('dawn-vow sentinel')) return tokenKadamelArchonFullbody;
+  if (hay.includes('vilderavn')) return tokenVilderavnFeyFullbody;
+  if (hay.includes('lampad')) return tokenLampadQueenFullbody;
+  if (hay.includes('world ender') || hay.includes('durvin gest')) return tokenWorldEnderFullbody;
+  if (hay.includes('selmius foster')) return tokenSelmiusFosterFullbody;
+  if (hay.includes('eldritch emeritus') || hay.includes('arch-archivist voth')) return tokenEldritchEmeritusFullbody;
+  if (hay.includes('lesser death') || hay.includes('cabal pale reaper')) return tokenLesserDeathFullbody;
+  if (hay.includes('siege-marshal') || hay.includes('cabal grandmaster')) return tokenCabalGrandmasterFullbody;
+  if (hay.includes('siegebreaker')) return tokenCabalSiegebreakerFullbody;
+  if (hay.includes('curse monger')) return tokenCurseMongerFullbody;
+  if (hay.includes('iron warden')) return tokenAzlantiIronWardenFullbody;
+  if (hay.includes('vaspercham') || hay.includes('xal-oroth')) return tokenVasperchamMasterFullbody;
+  if (hay.includes('deep one elder')) return tokenDeepOneElderFullbody;
+  if (hay.includes('kraken')) return tokenAbyssalKrakenFullbody;
+  if (hay.includes('radiant warden')) return tokenRadiantWardenFullbody;
+  if (hay.includes('okenevem') || hay.includes('prime cantor')) return tokenOkenevemArchonFullbody;
+  if (hay.includes('animated colossus') || hay.includes('talmandor prime colossus')) return tokenAnimatedColossusFullbody;
   return undefined;
 }

@@ -88,5 +88,31 @@ export function starstoneSessionNpcTies(campaign: CampaignState, sessionNumber: 
   if (sessionFlags.includes('s18_failsafe_codex_recovered')) {
     ties.push('Field-Archivist Lyra Morn (Grateful)');
   }
+  if (
+    sessionFlags.includes('s21_vault_of_keys_saved') ||
+    sessionFlags.includes('s21_lodge_militia_mobilized') ||
+    sessionFlags.includes('s26_first_age_echo_defeated')
+  ) {
+    ties.push('Venture-Captain Ambrus Valsin (Helpful)');
+  }
+  if (sessionFlags.includes('s21_vault_of_keys_saved') || sessionFlags.includes('s22_boon_swords_vanguard')) {
+    ties.push('Master Marcos Farabellus (Helpful)');
+  }
+  if (sessionFlags.includes('s22_boon_scrolls_foresight')) {
+    ties.push('Master Kreighton Shaine (Helpful)');
+  }
+  if (sessionFlags.includes('s23_planar_anchors_secured') || sessionFlags.includes('s22_boon_spells_aegis')) {
+    ties.push('Master Sorrina Westyr (Helpful)');
+  }
+  if (sessionFlags.includes('s26_first_age_echo_defeated')) {
+    ties.push('Archivist Tessa Vane (Helpful)');
+  }
+  if (
+    sessionFlags.includes('s24_starstone_chasm_opened') ||
+    sessionFlags.includes('s25_subcathedral_secured') ||
+    sessionFlags.includes('s26_first_age_echo_defeated')
+  ) {
+    ties.push('The Decemvirate (Helpful)');
+  }
   return ties;
 }

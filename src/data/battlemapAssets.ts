@@ -66,6 +66,8 @@ import boilerCarMap from '../assets/images/boiler_car_battlemap_1796594495031.jp
 import crystalBurrowMap from '../assets/images/crystal_burrow_battlemap_1796594495454.jpg';
 import colonnadeLawMap from '../assets/images/colonnade_law_battlemap_1796596550211.jpg';
 import canopicCisternMap from '../assets/images/canopic_cistern_battlemap_1796596552425.jpg';
+import skyreachCourtyardSiegeMap from '../assets/images/skyreach_courtyard_siege_battlemap_1796691343697.jpg';
+import siphonTunnelMap from '../assets/images/siphon_tunnel_battlemap_1796691344219.jpg';
 
 export const FUTURE_SESSION_BATTLEMAPS = {
   precipiceTownhouseMap,
@@ -136,6 +138,8 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   crystalBurrowMap,
   colonnadeLawMap,
   canopicCisternMap,
+  skyreachCourtyardSiegeMap,
+  siphonTunnelMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -298,6 +302,12 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   }
   if (h.includes('maze_open_road') || h.includes('maze') || h.includes('open_road') || h.includes('labyrinth') || h.includes('fallen_pathfinders')) {
     return mazeOpenRoadMap;
+  }
+  if (h.includes('skyreach_courtyard') || h.includes('courtyard_breach') || h.includes('besieged_skyreach')) {
+    return skyreachCourtyardSiegeMap;
+  }
+  if (h.includes('siphon_tunnel') || h.includes('siphon-tunnel') || h.includes('sapping_gallery')) {
+    return siphonTunnelMap;
   }
   if (h.includes('vault_of_keys') || h.includes('vault of keys') || h.includes('reliquary') || h.includes('skyreach')) {
     return vaultOfKeysMap;

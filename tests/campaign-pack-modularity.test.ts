@@ -26,7 +26,7 @@ import { getPf2eDistanceFt } from '../src/lib/rules/combat/gridGeometry';
 assert.equal(campaignDefinition().id, STARSTONE_CAMPAIGN_ID);
 const original = createCampaignState();
 assert.equal(original.campaignDefinitionId, STARSTONE_CAMPAIGN_ID);
-assert.equal(original.sessions.length, 20);
+assert.equal(original.sessions.length, 26);
 const legacy = {...original, campaignDefinitionId: undefined};
 assert.equal(migrateCampaignState(legacy).campaignDefinitionId, STARSTONE_CAMPAIGN_ID);
 const custom = createCampaignState(CUSTOM_CAMPAIGN_ID, 'Independent Adventure');
@@ -52,7 +52,7 @@ const restored = sanitizeAndMigrateSlot(JSON.parse(JSON.stringify(custom)), 1, t
 assert.equal(restored.campaignDefinitionId, CUSTOM_CAMPAIGN_ID);
 assert.equal(restored.sessions.length, 0);
 const savedLegacy = sanitizeAndMigrateSlot({...legacy, sessions: legacy.sessions.slice(0,1)}, 0, false, { getItem: () => null });
-assert.equal(savedLegacy.sessions.length, 20);
+assert.equal(savedLegacy.sessions.length, 26);
 const unknown = {...custom, campaignDefinitionId:'future-adventure'};
 assert.equal(migrateCampaignState(unknown).campaignDefinitionId, 'future-adventure');
 assert.equal(supportsGeneratedSessions(unknown), false);
@@ -157,9 +157,26 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
 {
   const { starstoneSessionNpcTies } = await import('../src/data/campaigns/starstone/sessionNpcTies');
   assert.ok(starstoneSessionNpcTies(original, 1, []).some(tie => tie.includes('Ambrus Valsin')));
-  assert.deepEqual(starstoneSessionNpcTies(custom, 1, ['valsin_impressed', 's4_dalen_loyal']), []);
+  assert.ok(starstoneSessionNpcTies(original, 26, ['s26_first_age_echo_defeated']).some(tie => tie.includes('The Decemvirate')));
+  assert.deepEqual(starstoneSessionNpcTies(custom, 1, ['valsin_impressed', 's4_dalen_loyal', 's26_first_age_echo_defeated']), []);
   const unknown = { ...original, campaignDefinitionId: 'another-story' };
   assert.deepEqual(starstoneSessionNpcTies(unknown, 1, ['valsin_impressed']), []);
+  assert.ok(campaignFlagMetadata(original, 's22_boon_swords_vanguard'));
+  assert.ok(campaignFlagMetadata(original, 's26_first_age_echo_defeated'));
+}
+
+// Session 22 Chronicle Boon applies strictly via native checkModifiers on encounter start.
+{
+  const { initializeCombatants } = await import('../src/lib/rules/combat/encounterInitialization');
+  const { S21_COURTYARD_BREACH_ENCOUNTER } = await import('../src/data/campaigns/starstone/sessionTwentyOneEncounters');
+  const [hero] = original.roster;
+  const plain = initializeCombatants([hero], S21_COURTYARD_BREACH_ENCOUNTER, []).find(c => c.side === 'pc')!;
+  assert.equal(plain.conditions.some(c => c.name === 'Chronicle Boon'), false);
+  const booned = initializeCombatants([hero], S21_COURTYARD_BREACH_ENCOUNTER, ['s22_boon_swords_vanguard']).find(c => c.side === 'pc')!;
+  const cond = booned.conditions.find(c => c.name === 'Chronicle Boon');
+  assert.ok(cond && cond.sourceId === 's22_boon_swords_vanguard');
+  assert.equal(cond.checkModifiers?.length, 8);
+  assert.equal(booned.conditions.some(c => c.name === 'Reinforced'), false);
 }
 
 // Camera constraints and authored presentation remain independent of combat resolution.

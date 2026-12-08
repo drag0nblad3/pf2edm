@@ -19,6 +19,12 @@ import { INITIAL_SESSION_SEVENTEEN as s17 } from '../src/data/campaigns/starston
 import { INITIAL_SESSION_EIGHTEEN as s18 } from '../src/data/campaigns/starstone/sessionEighteen';
 import { INITIAL_SESSION_NINETEEN as s19 } from '../src/data/campaigns/starstone/sessionNineteen';
 import { INITIAL_SESSION_TWENTY as s20 } from '../src/data/campaigns/starstone/sessionTwenty';
+import { INITIAL_SESSION_TWENTY_ONE as s21 } from '../src/data/campaigns/starstone/sessionTwentyOne';
+import { INITIAL_SESSION_TWENTY_TWO as s22 } from '../src/data/campaigns/starstone/sessionTwentyTwo';
+import { INITIAL_SESSION_TWENTY_THREE as s23 } from '../src/data/campaigns/starstone/sessionTwentyThree';
+import { INITIAL_SESSION_TWENTY_FOUR as s24 } from '../src/data/campaigns/starstone/sessionTwentyFour';
+import { INITIAL_SESSION_TWENTY_FIVE as s25 } from '../src/data/campaigns/starstone/sessionTwentyFive';
+import { INITIAL_SESSION_TWENTY_SIX as s26 } from '../src/data/campaigns/starstone/sessionTwentySix';
 import { STANDALONE_ENCOUNTERS } from '../src/data/campaigns/starstone/standaloneEncounters';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
@@ -26,9 +32,9 @@ import { buildTileMap, canShareFootprint, footprintFits, footprintWidth, footpri
 import { enemyCreatureSize, lookupCreature } from '../src/lib/bestiary';
 import type { CombatEncounterData } from '../src/types/pf2e';
 const encounters=new Map<string,CombatEncounterData>();
-for(const session of [s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
+for(const session of [s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
 for(const encounter of STANDALONE_ENCOUNTERS)encounters.set(encounter.id,encounter);
-assert.ok(encounters.size>=80);
+assert.ok(encounters.size>=104);
 
  // Act I type diversity: preserve slot identities, levels, rewards and conditional spawns.
 const diversitySlots = [

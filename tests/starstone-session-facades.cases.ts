@@ -41,6 +41,18 @@ import { INITIAL_SESSION_EIGHTEEN as legacy18 } from '../src/data/sessionEightee
 import { INITIAL_SESSION_NINETEEN as legacy19 } from '../src/data/sessionNineteen';
 import { INITIAL_SESSION_TWENTY as pack20 } from '../src/data/campaigns/starstone/sessionTwenty';
 import { INITIAL_SESSION_TWENTY as legacy20 } from '../src/data/sessionTwenty';
+import { INITIAL_SESSION_TWENTY_ONE as pack21 } from '../src/data/campaigns/starstone/sessionTwentyOne';
+import { INITIAL_SESSION_TWENTY_ONE as legacy21 } from '../src/data/sessionTwentyOne';
+import { INITIAL_SESSION_TWENTY_TWO as pack22 } from '../src/data/campaigns/starstone/sessionTwentyTwo';
+import { INITIAL_SESSION_TWENTY_TWO as legacy22 } from '../src/data/sessionTwentyTwo';
+import { INITIAL_SESSION_TWENTY_THREE as pack23 } from '../src/data/campaigns/starstone/sessionTwentyThree';
+import { INITIAL_SESSION_TWENTY_THREE as legacy23 } from '../src/data/sessionTwentyThree';
+import { INITIAL_SESSION_TWENTY_FOUR as pack24 } from '../src/data/campaigns/starstone/sessionTwentyFour';
+import { INITIAL_SESSION_TWENTY_FOUR as legacy24 } from '../src/data/sessionTwentyFour';
+import { INITIAL_SESSION_TWENTY_FIVE as pack25 } from '../src/data/campaigns/starstone/sessionTwentyFive';
+import { INITIAL_SESSION_TWENTY_FIVE as legacy25 } from '../src/data/sessionTwentyFive';
+import { INITIAL_SESSION_TWENTY_SIX as pack26 } from '../src/data/campaigns/starstone/sessionTwentySix';
+import { INITIAL_SESSION_TWENTY_SIX as legacy26 } from '../src/data/sessionTwentySix';
 
 export function checkStarstoneSessionFacades(): void {
   const pairs = [
@@ -64,6 +76,12 @@ export function checkStarstoneSessionFacades(): void {
     [pack18, legacy18],
     [pack19, legacy19],
     [pack20, legacy20],
+    [pack21, legacy21],
+    [pack22, legacy22],
+    [pack23, legacy23],
+    [pack24, legacy24],
+    [pack25, legacy25],
+    [pack26, legacy26],
   ] as const;
   for (const [pack, legacy] of pairs) {
     assert.equal(pack, legacy);

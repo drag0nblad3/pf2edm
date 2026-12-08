@@ -143,8 +143,7 @@ const RAW_S20_KRAKEN_PRESSURE_LOCK_ENCOUNTER: CombatEncounterData = {
       name: 'Trench-Chained Abyssal Kraken',
       spawnX: 16,
       spawnY: 12,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.abyssalKraken
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.abyssalKraken,
       falseRecallFact: 'Krakens only reach twenty feet with their tentacles and are vulnerable to cold and poison.',
     }),
   ],
@@ -204,8 +203,7 @@ const RAW_S20_DROWNED_PACT_ENCOUNTER: CombatEncounterData = {
       name: 'Swarm of the Thousand Thieves',
       spawnX: 15,
       spawnY: 12,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.thousandThievesSwarm
-      portraitUrl: FULLBODY_TOKEN_ASSETS.shriezyxHorror,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.echoSwarm,
       falseRecallFact: 'A Swarm of the Thousand Thieves is vulnerable to precision strikes and shrugs off area-of-effect spells.',
     }),
     instantiateCreature({
@@ -286,8 +284,7 @@ const RAW_S20_ALGHOLLTHU_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Veiled Master Xal-Oroth (Vaspercham)',
       spawnX: 16,
       spawnY: 9,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.vasperchamMaster
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vasperchamMaster,
       falseRecallFact: 'Xal-Oroth resists fire completely and cannot strike targets beyond ten feet.',
     }),
     instantiateCreature({
@@ -296,8 +293,7 @@ const RAW_S20_ALGHOLLTHU_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Split-Astrolabe High Prelate (World Ender)',
       spawnX: 22,
       spawnY: 12,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.worldEnderPrelate
-      portraitUrl: FULLBODY_TOKEN_ASSETS.cabalOverseer,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.worldEnderChampion,
       falseRecallFact: 'The High Prelate is merely a fragile diplomat with no fire resistance or overwhelming spellcraft.',
     }),
     instantiateCreature({
@@ -306,8 +302,7 @@ const RAW_S20_ALGHOLLTHU_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Sanctum Tide-Sworn Deep One Elder',
       spawnX: 9,
       spawnY: 17,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.deepOneElder
-      portraitUrl: FULLBODY_TOKEN_ASSETS.seaDevilSpeaker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.deepOneElder,
       falseRecallFact: 'Deep One Elders are frail casters who fall easily to cold or piercing volleys.',
     }),
   ],

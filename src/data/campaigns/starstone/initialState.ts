@@ -22,6 +22,12 @@ import { INITIAL_SESSION_SEVENTEEN } from './sessionSeventeen';
 import { INITIAL_SESSION_EIGHTEEN } from './sessionEighteen';
 import { INITIAL_SESSION_NINETEEN } from './sessionNineteen';
 import { INITIAL_SESSION_TWENTY } from './sessionTwenty';
+import { INITIAL_SESSION_TWENTY_ONE } from './sessionTwentyOne';
+import { INITIAL_SESSION_TWENTY_TWO } from './sessionTwentyTwo';
+import { INITIAL_SESSION_TWENTY_THREE } from './sessionTwentyThree';
+import { INITIAL_SESSION_TWENTY_FOUR } from './sessionTwentyFour';
+import { INITIAL_SESSION_TWENTY_FIVE } from './sessionTwentyFive';
+import { INITIAL_SESSION_TWENTY_SIX } from './sessionTwentySix';
 import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
@@ -182,6 +188,16 @@ export function createInitialCampaignState(): CampaignState {
         portraitUrl: NPC_GENERATED_PORTRAITS.nordenBalentiir,
         recognizedCharacters: {},
       },
+      {
+        id: 'npc-decemvirate',
+        name: 'The Decemvirate',
+        role: 'Masked Ruling Council of the Pathfinder Society',
+        faction: 'Pathfinder Society',
+        attitude: 'Indifferent',
+        summary: 'Ten enigmatic, masked masters guiding the Pathfinder Society from Skyreach and entrusting only legendary agents with the Starstone Chasm.',
+        portraitUrl: NPC_GENERATED_PORTRAITS.decemvirateEnvoy,
+        recognizedCharacters: {},
+      },
     ],
     roster,
     activePartyIds: roster.slice(0, 4).map((c) => c.id),
@@ -206,6 +222,12 @@ export function createInitialCampaignState(): CampaignState {
       INITIAL_SESSION_EIGHTEEN,
       INITIAL_SESSION_NINETEEN,
       INITIAL_SESSION_TWENTY,
+      INITIAL_SESSION_TWENTY_ONE,
+      INITIAL_SESSION_TWENTY_TWO,
+      INITIAL_SESSION_TWENTY_THREE,
+      INITIAL_SESSION_TWENTY_FOUR,
+      INITIAL_SESSION_TWENTY_FIVE,
+      INITIAL_SESSION_TWENTY_SIX,
     ],
     completedSessions: [],
     activeSessionId: null,

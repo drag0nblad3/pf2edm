@@ -42,6 +42,7 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'norden balentiir': NPC_GENERATED_PORTRAITS.nordenBalentiir,
   'venture-captain norden balentiir': NPC_GENERATED_PORTRAITS.nordenBalentiir,
   'npc-decemvirate': NPC_GENERATED_PORTRAITS.decemvirateEnvoy,
+  'npc-decemvirate-envoy': NPC_GENERATED_PORTRAITS.decemvirateEnvoy,
   'decemvirate': NPC_GENERATED_PORTRAITS.decemvirateEnvoy,
   'the decemvirate': NPC_GENERATED_PORTRAITS.decemvirateEnvoy,
   'the decemvirate & three deans': NPC_GENERATED_PORTRAITS.decemvirateEnvoy,

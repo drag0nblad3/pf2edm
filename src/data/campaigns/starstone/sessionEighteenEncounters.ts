@@ -166,8 +166,7 @@ const RAW_S18_FROZEN_STACKS_ENCOUNTER: CombatEncounterData = {
       name: 'Azlanti Folio Iron Warden',
       spawnX: 14,
       spawnY: 18,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.azlantiIronWarden
-      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianGuardian,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.azlantiIronWarden,
     }),
   ],
   flagEffects: [
@@ -218,8 +217,7 @@ const RAW_S18_PENDULUM_VAULT_ENCOUNTER: CombatEncounterData = {
       name: 'Gilded Archive Clockwork Dragon',
       spawnX: 13,
       spawnY: 9,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.clockworkDragon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.adamantineDragon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkDragon,
       falseRecallFact: 'Clockwork Dragons are slow groundbound statues unable to fly or exhale flame.',
     }),
     instantiateCreature({
@@ -290,8 +288,7 @@ const RAW_S18_ESCAPEMENT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Chronos-Warden Bythos',
       spawnX: 17,
       spawnY: 15,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.bythosAeon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.axiomiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bythosAeon,
       falseRecallFact: 'Bythos aeons cannot warp time, age targets, or teleport across the chamber.',
     }),
     instantiateCreature({
@@ -300,8 +297,7 @@ const RAW_S18_ESCAPEMENT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Talmandor Prime Colossus',
       spawnX: 16,
       spawnY: 8,
-      // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.animatedColossus
-      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkGolem,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.animatedColossus,
       falseRecallFact: 'Animated Colossi are slow museum relics with short reach and brittle marble plating.',
     }),
     instantiateCreature({
