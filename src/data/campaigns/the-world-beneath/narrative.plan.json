@@ -1,0 +1,164 @@
+{
+  "status": "cross-region narrative draft",
+  "secrets": [
+    {
+      "id": "missing-king",
+      "name": "Missing King",
+      "firstRegion": "gateworks",
+      "evidence": [
+        "barracks captain's record",
+        "ossuary succession archive",
+        "under-veyr court records",
+        "memory-vault preserved testimony"
+      ],
+      "payoff": "Unlock ancestral district, Court legitimacy; alternate witness evidence.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    },
+    {
+      "id": "ninth-station",
+      "name": "Sealed Ninth Station",
+      "firstRegion": "waterways",
+      "evidence": [
+        "lockkeeper route diagram",
+        "iron-roads station ledger",
+        "under-veyr trade map",
+        "engineworks restored power map"
+      ],
+      "payoff": "Open transit link; repair parts and power also required.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    },
+    {
+      "id": "silent-bells",
+      "name": "Silent Bells",
+      "firstRegion": "gateworks",
+      "evidence": [
+        "bells and striker inscription",
+        "ossuary funerary inscription",
+        "under-veyr priest or copied liturgy",
+        "gateworks return with sequence"
+      ],
+      "payoff": "Open sanctuary; no level requirement; alternate liturgy avoids NPC dead end.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    },
+    {
+      "id": "broken-crown",
+      "name": "Broken Crown",
+      "firstRegion": "ossuary",
+      "evidence": [
+        "damaged royal seal",
+        "drowned-halls recovered heirloom",
+        "under-veyr heraldry archive",
+        "memory-vault authenticity evidence"
+      ],
+      "payoff": "Relic or political claim; physical recovery and interpretation separate.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    },
+    {
+      "id": "false-constellation",
+      "name": "False Constellation",
+      "firstRegion": "gateworks",
+      "evidence": [
+        "survey diagram",
+        "glass-wastes star imagery",
+        "inverted-keep observatory alignment",
+        "engineworks reference coordinates"
+      ],
+      "payoff": "Reveal hidden observatory; alternate image copies.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    },
+    {
+      "id": "first-expedition",
+      "name": "First Expedition",
+      "firstRegion": "gateworks",
+      "evidence": [
+        "survey log",
+        "waterways expedition cache",
+        "under-veyr witness testimony",
+        "memory-vault recorded expedition fate"
+      ],
+      "payoff": "Discover missing expedition and route; early log also exists at camp.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    },
+    {
+      "id": "sundering-conspiracy",
+      "name": "Sundering Conspiracy",
+      "firstRegion": "ossuary",
+      "evidence": [
+        "censored succession record",
+        "under-veyr conflicting history",
+        "engineworks maintenance logs",
+        "memory-vault unaltered record"
+      ],
+      "payoff": "Alter faction alliances and expose containment deception.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    },
+    {
+      "id": "original-seal",
+      "name": "Original Seal",
+      "firstRegion": "rootworks",
+      "evidence": [
+        "bloom engraved fragment",
+        "sporewild living record",
+        "engineworks containment schematic",
+        "hollow-sun custodian testimony"
+      ],
+      "payoff": "Expand endings; alternate copy in Memory Vault.",
+      "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
+      "status": "chain outline; exact later location IDs pending"
+    }
+  ],
+  "endings": [
+    {
+      "id": "restoration",
+      "name": "Restore original containment",
+      "prerequisites": "Recovered seal knowledge; functioning containment modules; chosen repair approach",
+      "encounter": "Hold off guardians and hostile intruders while completing ordinary repair and disable actions.",
+      "aftermath": "Stable infrastructure and surviving factions; specific repairs determine services.",
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+    },
+    {
+      "id": "severance",
+      "name": "Disconnect energy distribution from source",
+      "prerequisites": "Learn actual source nature; identify safe shutdown path; protect inhabitants",
+      "encounter": "Defend shutdown team and disable machinery through source-supported hazards; no bespoke finale executor.",
+      "aftermath": "Loss of power-dependent transit; contained source remains isolated.",
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+    },
+    {
+      "id": "new-dominion",
+      "name": "Give chosen faction/coalition control",
+      "prerequisites": "Faction agreement; functioning infrastructure; legal and logistical access",
+      "encounter": "Contest contested control points with existing encounter/objective mechanics.",
+      "aftermath": "Chosen coalition changes trade, access and political consequences.",
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+    },
+    {
+      "id": "descent",
+      "name": "Break containment and confront consequences",
+      "prerequisites": "Open route to Roots of Night and access seal mechanism; adequate warnings",
+      "encounter": "Fight source-backed guardians and aberrations in reachable spaces; retreat routes remain possible.",
+      "aftermath": "Persistent breach, affected regions and faction survival determined by actual actions.",
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+    },
+    {
+      "id": "evacuation",
+      "name": "Protect inhabitants while abandoning threatened areas",
+      "prerequisites": "Identify viable exits; secure evacuation routes; cooperate with affected settlements",
+      "encounter": "Escort and defend evacuation routes, disable obstacles, survive pursuers.",
+      "aftermath": "Record which residents and settlements survive; no generic victory independent of actions.",
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+    }
+  ],
+  "notes": [
+    "Each clue instance must receive a stable ID and exact authored location before implementation.",
+    "Resolve historical mysteries with evidence, not automatic level thresholds. Avoid mandatory dependence on a dead NPC or unique destructible clue.",
+    "Journal exposes only discovered clues and currently known connections."
+  ]
+}
