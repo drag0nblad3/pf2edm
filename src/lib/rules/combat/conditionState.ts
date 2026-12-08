@@ -36,9 +36,10 @@ export function addOrUpdateCondition(
 ): ConditionInstance[] {
   if(incoming.name==='Persistent Damage')return mergePersistentCondition(conditions,incoming);
   let effectiveValue = incoming.value;
-  // Bravery: whenever you gain Frightened, reduce its value by 1.
-  if (incoming.name === 'Frightened' && hasBravery && typeof effectiveValue === 'number') {
-    effectiveValue = Math.max(0, effectiveValue - 1);
+  // Existing Frightened applications without a value mean 1, consistent
+  // with getConditionValue. Apply acquisition reduction before merging.
+  if (incoming.name === 'Frightened' && hasBravery) {
+    effectiveValue = Math.max(0, (effectiveValue ?? 1) - 1);
     if (effectiveValue === 0) return conditions;
   }
 
