@@ -21,7 +21,9 @@
     "regional-systems.json",
     "dungeons.json",
     "defenses.json",
-    "economy-scenarios.json"
+    "economy-scenarios.json",
+    "opening-scenes.json",
+    "tactical-maps-act1.json"
   ],
   "designDocument": "docs/BEYOND_THE_FRONTIER.md",
   "acts": [
