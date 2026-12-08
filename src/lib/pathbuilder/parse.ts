@@ -1,3 +1,4 @@
+import {ownedMaximumHpBonus} from '../rules/imports/ownedVitalityRuntime';
 import { archiveHeritageSize } from '../../data/characterBuilder/ancestryArchive';
 import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
 import { ancestryStartingLanguages } from '../ancestryFeatSlots';
@@ -115,10 +116,10 @@ export function parsePathbuilderJson(
   const classHp = typeof rawAttrs.classhp === 'number' ? rawAttrs.classhp : 8;
   const rawBonusHp = typeof rawAttrs.bonushp === 'number' ? rawAttrs.bonushp : 0;
   const rawBonusHpPerLevel = typeof rawAttrs.bonushpPerLevel === 'number' ? rawAttrs.bonushpPerLevel : 0;
-  const hasToughness = allFeatureLower.includes('toughness');
-  const bonusHpPerLevel = isSlicedDown
-    ? Math.min(rawBonusHpPerLevel, hasToughness ? 1 : 0)
-    : rawBonusHpPerLevel;
+  // Unsliced exports are authoritative; a lower slice may retain only an
+  // acquired, source-backed portion of the reported per-level bonus.
+  const ownedHp=ownedMaximumHpBonus({id:'pathbuilder:hp',level,feats:importedFeats});
+  const bonusHpPerLevel = isSlicedDown ? Math.min(rawBonusHpPerLevel,ownedHp/level) : rawBonusHpPerLevel;
   const bonusHp = isSlicedDown ? (level >= 3 ? Math.min(rawBonusHp, 5) : 0) : rawBonusHp;
   const maxHp = Math.max(6, ancestryHp + (classHp + attributes.con + bonusHpPerLevel) * level + bonusHp);
 

@@ -5,12 +5,11 @@ import type { Combatant, CombatLogEntry, FloatingText } from '../../../types/pf2
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition } from '../../combatEngine';
-import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageBatch } from './persistentDamage';
 import type {CombatDamageInput} from './combatDamage';
 import { oracleCurseFireDamage } from '../../oracleClass';
-import { settleDyingRecovery,settleHeroicRecovery } from './dyingState';
+import { settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC } from './dyingState';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -113,7 +112,7 @@ export function executeBoardDyingRecovery({ activeCombatant, setCombatants, push
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = heritageRecoveryCheckDC(activeCombatant,dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
+    const dc = ownedRecoveryCheckDC(activeCombatant,dyingVal);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
     const newDying=settleDyingRecovery(activeCombatant,deg).value;

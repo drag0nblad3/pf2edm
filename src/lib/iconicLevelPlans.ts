@@ -1,3 +1,4 @@
+import {ownedMaximumHpDelta} from './rules/imports/ownedVitalityRuntime';
 import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey, SpellEntry } from '../types/pf2e';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { listCompendiumFeats, listCompendiumSpells, normalizeRulesName } from './pf2eRulesCompendium';
@@ -57,12 +58,9 @@ export function applyIconicFeatPlan(pc: CharacterSheet): { character: CharacterS
       continue;
     }
     const feat = classifyImportedFeat(picked.n, categories[slot], pc.level);
-    character = { ...character, feats: [...character.feats, feat] };
-    // Existing native level-up accounts for Toughness on subsequent levels.
-    // Account for its retroactive HP when acquired here, without reapplying it later.
-    if (normalizeRulesName(feat.name) === 'toughness') {
-      character = { ...character, maxHp: character.maxHp + pc.level, currentHp: character.currentHp + pc.level };
-    }
+    const acquired = { ...character, feats: [...character.feats, feat] };
+    const hpDelta=ownedMaximumHpDelta(character,acquired);
+    character = {...acquired,maxHp:acquired.maxHp+hpDelta,currentHp:acquired.currentHp+hpDelta};
     highlights.push(`${categories[slot]} feat: ${feat.name}`);
   }
   return { character, highlights };

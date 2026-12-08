@@ -1,9 +1,8 @@
 import type {RuleElement,RuleIssue,RuleSource} from '../core/contracts';
 import type {SourceRecord} from './runtimeModifiers';
 
-/** Native vitality-domain translation. These are candidate elements, not
- * acquisition or execution authority. Keep whole roots blocked until both
- * HP ownership and recovery roll consumers are migrated. */
+/** Native vitality-domain translation. The shared admission gate verifies
+ * the complete source before a native caller may use these elements. */
 export function translateVitalityRule(raw:Record<string,unknown>,level:number):Pick<RuleElement,'type'|'data'>|undefined{
  if(!Number.isSafeInteger(level)||level<1||level>20||
     (raw.ignored!==undefined&&raw.ignored!==false))return;

@@ -1,3 +1,4 @@
+import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
 import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
 import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
 import { psychicMind } from '../../data/characterBuilder/classes';
@@ -206,10 +207,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     }
   }
 
-  // 2. HP Gain (Class HP + CON mod + Toughness + retroactive CON boost HP)
-  const hasToughness = pc.feats.some((f) => f.name.toLowerCase().includes('toughness'));
+  // 2. HP gain: only the delta of already-owned contributions is added to the saved base.
+  const ownedHpGain = ownedMaximumHpDelta(pc,{...pc,level:toLevel},true);
   const retroConHp = attrDeltas.con > 0 ? fromLevel * attrDeltas.con : 0;
-  const hpGain = Math.max(1, getClassHpPerLevel(pc.className) + baseAttrs.con + (hasToughness ? 1 : 0) + retroConHp);
+  const hpGain = Math.max(1, getClassHpPerLevel(pc.className) + baseAttrs.con + ownedHpGain + retroConHp);
   const newMaxHp = pc.maxHp + hpGain;
 
   // 3. Class Proficiency Bumps & Automatic Fundamental Runes / ABP curve
@@ -532,6 +533,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     companions: updatedCompanions,
   };
   const planned = applyIconicFeatPlan(leveled);
+  // A new HP grant also changes the shared eidolon pool.
+  if(planned.character.maxHp!==newMaxHp&&planned.character.companions?.some(c=>c.kind==='eidolon'))
+    planned.character={...planned.character,companions:planned.character.companions.map(c=>c.kind==='eidolon'?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc):c)};
   // A Mature ... Companion feat picked at this level matures the companion now.
   if (hasMatureCompanionFeat(planned.character.feats, toLevel) && planned.character.companions?.some(c => c.kind === 'animal_companion' && !c.isMature))
     planned.character = { ...planned.character, companions: planned.character.companions.map(c =>
