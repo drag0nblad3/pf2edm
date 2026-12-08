@@ -51,8 +51,9 @@ export function vitalSpellDice(actor:Pick<Combatant,'side'|'className'|'level'|'
  if(!Number.isSafeInteger(rank)||rank<1||rank>10||!['heal','harm','lay on hands'].includes(spell))throw Error('Invalid vitality spell dice');
  if(spell==='lay on hands')return rank+'d6';
  const required=spell==='heal'?'healing hands':'harming hands';
- if(actor.side!=='pc')return rank+'d8';
- const automatic=ownedVitalityDiceSize({...actor,id:actor.id??'vitality-dice-caster'},spell as 'heal'|'harm');
+ if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='cleric')return rank+'d8';
+ // This native consumer covers main-class acquisitions, not archetype grants.
+ const automatic=ownedVitalityDiceSize({...actor,feats:actor.feats?.filter(f=>f.category==='Class'),id:actor.id??'vitality-dice-caster'},spell as 'heal'|'harm');
  if(automatic.sides!==undefined)return rank+'d'+automatic.sides;
  if(automatic.issues.some(i=>i.code==='conflicting-dice-overrides'))return rank+'d8';
  // Compatibility for old main-class sheets without source IDs only.
