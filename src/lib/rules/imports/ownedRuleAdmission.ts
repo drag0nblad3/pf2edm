@@ -5,6 +5,7 @@ import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
+import {translateVitalityRule} from './ownedVitalityTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
@@ -102,6 +103,7 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(rule.ignored===true)continue;
   const kind=typeof rule.key==='string'?rule.key:'unknown';
   if(!registry.hasElementHandler(kind)){fail('unsupported-element',index,'No production handler for '+kind);continue;}
+  if(translateVitalityRule(rule,20))continue;
   if(kind==='ActiveEffectLike'){
    const translated=translateDefaultActorValue(rule,OFF_GUARD_PROTECTION_OPTIONS);
    if('code' in translated)fail(translated.code??'unbound-actor-value',index,'No complete actor-value consumer for '+String(rule.path));
@@ -156,6 +158,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   }
  }
  return issues;
+}
+/** Implicit class projection currently owns only the protection domain. */
+export function isNativeProtectionRoot(id:string):boolean{
+ const rules=records.get(id)?.system.rules.filter(r=>r.ignored!==true);
+ return !!rules?.length&&rules.every(r=>r.key==='ActiveEffectLike'&&!('code' in translateDefaultActorValue(r,OFF_GUARD_PROTECTION_OPTIONS)));
 }
 const dispositions=new Map<string,readonly RuleIssue[]>();
 export function defaultOwnedRuleDisposition(id:string):readonly RuleIssue[]|undefined{

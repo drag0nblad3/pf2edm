@@ -1,4 +1,5 @@
 import './rules-strike-scoped.cases';
+import './rules-strike-descriptor-traits.cases';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat,WeaponAttack,GridTile} from '../src/types/pf2e';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';

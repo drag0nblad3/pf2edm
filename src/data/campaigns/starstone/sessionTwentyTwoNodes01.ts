@@ -94,6 +94,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 1: The Thorn-Gate Trial',
     location: 'Maze of the Open Road · Evergreen Entry Arch',
     encounter: S22_THORN_GATE_ENCOUNTER,
+    victoryFlag: 's22_thorn_gate_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s22-maze-sanctum-explore',
     victoryNarration:
@@ -231,6 +232,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 2: Gallery of Lost Expeditions',
     location: 'Maze of the Open Road · Memorial Hedge Court',
     encounter: S22_LOST_EXPEDITIONS_ENCOUNTER,
+    victoryFlag: 's22_lost_expeditions_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s22-three-schools-fight',
     victoryNarration:
@@ -244,6 +246,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 3: Bridge of the Three Schools',
     location: 'Maze of the Open Road · Starlit Span',
     encounter: S22_THREE_SCHOOLS_ENCOUNTER,
+    victoryFlag: 's22_three_schools_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s22-heart-open-road-climax',
     victoryNarration:

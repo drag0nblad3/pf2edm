@@ -1,5 +1,6 @@
 import { RosterCharacterHeader, useRosterPortraitStudio } from './RosterCharacterHeader';
 import {RosterOverview} from './RosterOverview';
+import { RosterInventory, RosterVitalStrip } from './RosterCharacterFacts';
 import { RosterRulesInspector, useRosterRulesInspector } from './RosterRulesInspector';
 import { RosterCompanionsPanel, useRosterCompanions } from './RosterCompanionsPanel';
 import { useRosterPathbuilder } from './useRosterPathbuilder';
@@ -16,7 +17,6 @@ import {
   CharacterNote,
   StoryChoiceRecord,
 } from '../types/pf2e';
-import { formatMod } from '../lib/pf2eRules';
 import {
   createStarterRoster,
 } from '../lib/pathbuilderParser';
@@ -71,7 +71,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   choiceLog = [],
 }) => {
   const [selectedId, setSelectedId] = useState<string>(roster[0]?.id ?? '');
-  const [sheetTab, setSheetTab] = useState<'overview' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
+  const [sheetTab, setSheetTab] = useState<'overview' | 'inventory' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
   const { longPressProps } = useInspect();
 
   // New Character Builder, Iconic Recruiter & Import Drawers
@@ -525,31 +525,15 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Update-Merge from Pathbuilder Panel */}
             {showUpdateMerge && <PathbuilderUpdatePanel workflow={pathbuilder} selected={selected} />}
 
-            {/* Vital Strip */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
-              {[
-                { label: 'HP', value: `${selected.currentHp}/${selected.maxHp}` },
-                { label: 'AC', value: `${selected.ac}` },
-                { label: 'Perception', value: formatMod(selected.perception) },
-                { label: 'Fort', value: formatMod(selected.saves.fortitude) },
-                { label: 'Ref', value: formatMod(selected.saves.reflex) },
-                { label: 'Will', value: formatMod(selected.saves.will) },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-lg bg-[#11141B] border border-white/10 py-2 px-1">
-                  <div className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">{stat.label}</div>
-                  <div className="text-sm md:text-base font-bold text-[#F3F4F6] tabular-nums mt-0.5">
-                    {stat.value}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <RosterVitalStrip character={selected}/>
 
             {/* Sub-Tabs */}
             <div className="flex items-center gap-1 border-b border-white/10 overflow-x-auto">
               {[
                 { id: 'overview', label: 'Combat & Skills' },
+                { id: 'inventory', label: 'Inventory' },
                 { id: 'companions', label: `Companions (${selected.companions?.length ?? 0})` },
-                { id: 'spells', label: `All Spells (${allSpells.length})` },
+                { id: 'spells', label: `Spellcasting (${allSpells.length})` },
                 { id: 'feats', label: `All Feats (${selected.feats.length})` },
                 { id: 'bio', label: 'Story & Description' },
               ].map((t) => (
@@ -588,6 +572,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
             {/* Tab 1: Overview */}
             {sheetTab === 'overview' && <RosterOverview selected={selected} onUpdateCharacter={onUpdateCharacter} showStrikesSection={showStrikesSection} setShowStrikesSection={setShowStrikesSection} showSkillsSection={showSkillsSection} setShowSkillsSection={setShowSkillsSection} longPressProps={longPressProps}/>}
+
+            {sheetTab === 'inventory' && <RosterInventory character={selected} />}
 
             {/* Tab 1B: Companions, Eidolons & Familiars */}
             {sheetTab === 'companions' && <RosterCompanionsPanel selected={selected} workflow={companions} />}

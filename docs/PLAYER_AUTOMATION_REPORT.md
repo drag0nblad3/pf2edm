@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`0ab3054f1f`](https://github.com/drag0nblad3/pf2edm/commit/0ab3054f1f4f1624ec630d8423f598d56680ada0). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`562f9653d0`](https://github.com/drag0nblad3/pf2edm/commit/562f9653d0670e8831b87cc3e202d6ca1de2f4a9). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -207,14 +207,14 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 54; shape-blocked 4597. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 58; shape-blocked 4593. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
-| ActiveEffectLike | yes | 782 | 2 | 211 |
-| FlatModifier | yes | 1580 | 29 | 189 |
+| ActiveEffectLike | yes | 782 | 5 | 212 |
+| FlatModifier | yes | 1580 | 31 | 188 |
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
 | BaseSpeed | no | 120 | 0 | 59 |
@@ -231,12 +231,12 @@ Pinned rule-bearing roots: 4651; shape-admissible 54; shape-blocked 4597. 10274 
 | CraftingAbility | no | 21 | 0 | 10 |
 | MartialProficiency | no | 66 | 0 | 7 |
 | ActorTraits | no | 38 | 0 | 6 |
+| Weakness | yes | 18 | 1 | 3 |
 | RollTwice | no | 7 | 0 | 3 |
 | FastHealing | no | 6 | 0 | 3 |
 | MultipleAttackPenalty | no | 5 | 0 | 3 |
 | DamageAlteration | no | 69 | 0 | 2 |
 | EphemeralEffect | yes | 26 | 4 | 2 |
-| Weakness | yes | 18 | 1 | 2 |
 | SpecialStatistic | no | 12 | 0 | 2 |
 | Immunity | no | 22 | 0 | 1 |
 | CreatureSize | no | 12 | 0 | 1 |

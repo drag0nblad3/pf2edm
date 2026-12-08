@@ -190,7 +190,35 @@ export type SupportEffectKey =
   | 'badger_rage_damage'
   | 'generic_support';
 
+/** Optional sheet projection contract. Missing means unknown, not zero or untrained.
+ * These fields do not authorize rule execution; future source adapters will populate them. */
+export interface ActorSheetDetails {
+  proficiencies?: {
+    perception?: ProficiencyRank;
+    classDC?: ProficiencyRank;
+    saves?: Partial<Record<SaveKey, ProficiencyRank>>;
+    armor?: Partial<Record<'unarmored'|'light'|'medium'|'heavy', ProficiencyRank>>;
+    weapons?: Partial<Record<'unarmed'|'simple'|'martial'|'advanced', ProficiencyRank>>;
+    specializedWeapons?: { name: string; rank: ProficiencyRank }[];
+  };
+  resistances?: { type: string; value: number; exceptions?: string }[];
+  weaknesses?: { type: string; value: number; exceptions?: string }[];
+  immunities?: string[];
+  senses?: { type: string; acuity?: 'precise'|'imprecise'|'vague'; rangeFt?: number }[];
+  alternateSpeeds?: Partial<Record<'climb'|'swim'|'fly'|'burrow', number>>;
+  /** Future rule-engine output; the sheet must not sum or apply these entries. */
+  statistics?: { selector: string; total?: number; modifiers?: { label: string; value: number; type?: string; sourceId?: string; applied?: boolean }[] }[];
+}
+
+export interface CharacterSheetDetails extends ActorSheetDetails {
+  currency?: Partial<Record<'pp'|'gp'|'sp'|'cp', number>>;
+  bulk?: { carried?: number; encumberedAt?: number; maximum?: number };
+  /** Explicit item-instance equipment state, never inferred from a display name. */
+  equippedItems?: { itemId: string; name: string; state: 'held'|'worn'|'stowed'; hands?: 0|1|2; invested?: boolean }[];
+}
+
 export interface CompanionProfile {
+  sheetDetails?: ActorSheetDetails;
   id: string;
   name: string;
   kind: CompanionKind;
@@ -248,6 +276,7 @@ export interface ExternalRuleRequest {
 export type WizardThesis = 'Experimental Spellshaping' | 'Improved Familiar Attunement' | 'Spell Blending' | 'Spell Substitution' | 'Staff Nexus';
 
 export interface CharacterSheet {
+  sheetDetails?: CharacterSheetDetails;
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
   pathbuilderId?: string;
@@ -306,6 +335,9 @@ export interface CharacterSheet {
   formulaBook?: string[];
   languages: string[];
   equipment: string[];
+  /** Exact published identity of display-inventory labels, keyed by the exact
+   * `equipment` label. Identity and provenance only: grants no rules. */
+  equipmentSourceIds?: Readonly<Record<string, string>>;
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Explicit invested held weapon for the native Summoner eidolon. */

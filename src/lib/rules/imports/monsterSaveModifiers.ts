@@ -19,7 +19,26 @@ import {translatePredicate} from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
 import reloadCatalog from '../../../data/compendium/runtime-monster-reload.json';
 import physicalModes from '../../../data/compendium/runtime-monster-physical-modes.json';
+import actionCatalog from '../../../data/compendium/runtime-creature-action-rules.json';
 const isPublishedReloadRoot=(id:string)=>reloadCatalog.revision===catalog.revision&&reloadCatalog.records.some(r=>r.parentId===id)||physicalModes.revision===catalog.revision&&physicalModes.records.some(r=>r.parentId===id&&'initialHands' in r&&[0,1].includes(r.initialHands??-1));
+
+/** Default-on (AGENTS.md priority 1): every situational save modifier on a
+ * pinned bestiary creature's action items whose rule elements are all
+ * supported. Generated from the archive, not reviewed per creature. An
+ * unpredicated modifier is already part of the printed save and is skipped. */
+type SaveRule={id:string;parentId:string;name:string;file:string;publication:{remaster:boolean};rule:{selector:string;type:string;value:number;predicate:unknown}};
+const SAVE_SELECTORS=new Set(['saving-throw','fortitude','reflex','will']);
+const actionByParent=new Map<string,SaveRule[]>();
+if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.records as unknown as {id:string;parentId:string;name:string;file:string;publication:{remaster:boolean};rules:Record<string,unknown>[]}[]){
+ r.rules.forEach((rule,i)=>{
+  if(rule.key!=='FlatModifier'||!SAVE_SELECTORS.has(rule.selector as string)||!['status','circumstance','item'].includes(rule.type as string)||
+     !Number.isSafeInteger(rule.value)||!Array.isArray(rule.predicate)||!rule.predicate.length)return;
+  const list=actionByParent.get(r.parentId)??[];
+  list.push({id:r.id+'/rule:'+i,parentId:r.parentId,name:r.name,file:r.file,publication:r.publication,rule:rule as SaveRule['rule']});
+  actionByParent.set(r.parentId,list);
+ });
+}
+const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
@@ -35,7 +54,7 @@ export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],world
  const flags=new Set(worldFlags);
  enemies.forEach((enemy,index)=>{
   if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
-  if(!enemy.compendiumId||(!byParent.has(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&!isPublishedManeuverRoot(enemy.compendiumId)&&!isPublishedReloadRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId))||!enemy.id)return;
+  if(!enemy.compendiumId||(!savedParent(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&!isPublishedManeuverRoot(enemy.compendiumId)&&!isPublishedReloadRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId))||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
   const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
   roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
@@ -46,7 +65,7 @@ type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'
 function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||
-   root.placementId!==actor.sourceEnemyId||!root.placementId||(!byParent.has(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&!isPublishedManeuverRoot(root.parentId)&&!isPublishedReloadRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId))||
+   root.placementId!==actor.sourceEnemyId||!root.placementId||(!savedParent(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&!isPublishedManeuverRoot(root.parentId)&&!isPublishedReloadRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId))||
    (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
  return root;
 }
@@ -102,6 +121,19 @@ export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,trait
   const ctx:RuleContext={actorId:actor.id,targetIds:[],source,actionId:'check:save',traits:{},facts:{},options:scope.activeOptions};
   if(!matchesPredicate(translated.predicate,ctx))continue;
   candidates.push({source:r.id+'/rule:0',type:rule.type,value:rule.value});
+ }
+ // Default-on generated occurrences; a curated record for the same item wins.
+ for(const g of actionByParent.get(root.parentId)??[]){
+  const itemId=g.id.replace(/\/rule:\d+$/,'');
+  if(byId.has(itemId))continue;
+  const rule=g.rule;
+  if(rule.selector!=='saving-throw'&&rule.selector!==save)continue;
+  const translated=translatePredicate(rule.predicate,scope.options);
+  if(translated.status!=='candidate'||!isPredicate(translated.predicate))continue;
+  const source:RuleSource={id:itemId,kind:'creature',name:g.name,edition:g.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+actionCatalog.revision+':'+g.file};
+  const ctx:RuleContext={actorId:actor.id,targetIds:[],source,actionId:'check:save',traits:{},facts:{},options:scope.activeOptions};
+  if(!matchesPredicate(translated.predicate,ctx))continue;
+  candidates.push({source:g.id,type:rule.type as NumericModifier['type'],value:rule.value});
  }
  return candidates;
 }

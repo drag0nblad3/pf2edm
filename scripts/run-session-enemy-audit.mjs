@@ -70,6 +70,22 @@ try{
         });
       });
     }));
+    import {enemyTurnIssues,statblockIssues,archiveStatistics} from './src/lib/rules/integration/enemyGreenlight';
+    import {buildTileMap} from './src/lib/rules/combat/gridGeometry';
+    export {statblockIssues,archiveStatistics};
+    // Whole-enemy greenlight: the production-spawned actor's statistics, its
+    // tactical AI turns through the native resolver, and checkpoint restore.
+    export const enemyTurns=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
+      const enc=n.encounter,flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))],spawned=[];
+      // The board spawns onto the real terrain (elevation), not an empty map.
+      const tiles=buildTileMap(enc.terrainTiles??[]);
+      for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),tiles,'none',undefined,undefined,()=>10);
+      return enc.enemies.map((e,idx)=>{
+        const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
+        const turn=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
+        return {session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,...turn};
+      });
+    }));
     const campaign=createInitialCampaignState();
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
@@ -88,7 +104,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
- const {sessions,creatures,saves,parties,enemyStrikes,enemyAbilities}=await import(pathToFileURL(output).href);
+const {sessions,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -111,7 +127,9 @@ try{
   const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment','feats','class-features','ancestry-features']);
   const integrability=JSON.parse(readFileSync(join(root,'src/data/compendium/integrability-scan.json'),'utf8'));
   if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,integrability});
+  const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
+  const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
