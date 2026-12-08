@@ -72,14 +72,7 @@
       "status": "planned cross-region route"
     }
   ],
-  "futureStubs": [
-    {
-      "from": "ossuary.ancestor-door",
-      "destinationRegion": "memory-vault",
-      "accessible": false,
-      "reason": "destination content not authored yet"
-    }
-  ],
+  "futureStubs": [],
   "surfaceAccess": [
     {
       "location": "iron-roads.mine-adit",
@@ -126,6 +119,15 @@
       "destinationRegion": "engineworks",
       "bridgeId": "bridge.iron-roads--engineworks",
       "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+    },
+    {
+      "from": "ossuary.ancestor-door",
+      "destinationRegion": "memory-vault",
+      "accessible": false,
+      "reason": "destination content not authored yet",
+      "resolvedBy": "bridge.ossuary--memory-vault",
+      "destinationLocation": "memory-vault.ancestral-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
     }
   ]
 }
