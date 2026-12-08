@@ -9,7 +9,7 @@ import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
-import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions} from './ownedRuleAdmission';
+import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
@@ -175,6 +175,29 @@ export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<
  const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
  return {catalog:{...combatFeatCatalog,records:[...combatFeatCatalog.records,...automatic.records]},
   ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key===kind&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),issues:automatic.issues};
+}
+/** Shared vitality damage/healing formula assembly; only admitted whole
+ * roots are evaluated. Distinct conflicting overrides fail closed rather
+ * than silently applying arbitrary order or stacking an extra die. */
+export function ownedVitalityDiceSize(owner:FeatOwner,spell:'heal'|'harm'){
+ const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
+ const elements:RuleElement[]=[];
+ for(const r of automatic.records){
+  const source:RuleElement['source']={id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',
+    origin:'foundryvtt/pf2e@'+combatFeatCatalog.revision+':'+r.file};
+  for(const [i,raw] of r.system.rules.entries()){
+   if(raw.key!=='DamageDice'||!automatic.ruleIds.has(r.id+'/rule:'+i))continue;
+   const t=translateVitalityDiceOverride(raw);
+   if('code' in t)continue; // same preflight; never translate an unsupported shape
+   elements.push({id:JSON.stringify([owner.id,r.id,i]),source,type:'DamageDice',predicate:t.predicate,data:{selector:vitalityDiceSelector,overrideSides:t.sides}});
+  }
+ }
+ const result=registry.collect(elements,{actorId:owner.id,targetIds:[],source:{id:'spell:'+spell,name:spell,kind:'spell'},
+  actionId:'spell:'+spell,traits:{},facts:{},options:['item:slug:'+spell],roll:{id:'base:'+spell,kind:'other',selector:vitalityDiceSelector,subjectId:owner.id}});
+ const sizes=new Set(result.diceSizeOverrides.map(o=>o.sides));
+ const issues=[...automatic.issues,...result.issues];
+ if(sizes.size>1)issues.push({code:'conflicting-dice-overrides',ruleId:'spell:'+spell,message:'Competing base die-size overrides'});
+ return {sides:sizes.size===1?result.diceSizeOverrides[0].sides:undefined,issues,contributions:result.diceSizeOverrides};
 }
 /** Campaign reports consume the exact same owner and exception set. */
 export function inspectCombatOwnedFeats(owner:FeatOwner){
