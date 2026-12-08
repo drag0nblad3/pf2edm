@@ -1,5 +1,7 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import { meleeReachFt } from './sizeEffects';
+import {rangedStrikeLimitFt} from './weaponRange';
+import {strikeRangeIncrement} from '../../playerRules';
 import { creatureDistanceFt, withinCreatureReach, canStandInFootprint } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
@@ -194,16 +196,19 @@ export function decideEnemyAction(
 
   const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
   const meleeWeapon = meleeWeapons[0];
-  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id));
+  const rangeFor=(w:WeaponAttack,n=6)=>rangedStrikeLimitFt(w,strikeRangeIncrement(enemy,w),n);
+  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
-  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
+  const rangedMaxRangeFt=rangedWeapon?rangeFor(rangedWeapon):0;
+  const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
+  const preferredSpacingFt = Math.min(30,rangedPreferredFt);
 
   // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
   if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
     const losTarget = sortedByDist.find((pc) => {
       const d = creatureDistanceFt(enemy,pc);
       return (
-        d <= Math.min(rangedMaxRangeFt, (rangedWeapon.rangeIncrementFt ?? 60) * 2) &&
+        d <= rangedPreferredFt &&
         !checkCreatureLine(enemy,pc,tileMap).blocked
       );
     });
@@ -213,7 +218,7 @@ export function decideEnemyAction(
           return { type: 'reload', weapon: rangedWeapon };
         }
       } else if (canAttack) {
-        const target=pickTarget(sortedByDist.filter(pc=>{const d=creatureDistanceFt(enemy,pc);return d<=Math.min(rangedMaxRangeFt,(rangedWeapon.rangeIncrementFt??60)*2)&&!checkCreatureLine(enemy,pc,tileMap).blocked;}))??losTarget;
+        const target=pickTarget(sortedByDist.filter(pc=>{const d=creatureDistanceFt(enemy,pc);return d<=rangedPreferredFt&&!checkCreatureLine(enemy,pc,tileMap).blocked;}))??losTarget;
         return { type: 'strike', targetId: target.id, weapon: rangedWeapon };
       }
     }
@@ -325,7 +330,7 @@ export function decideEnemyAction(
       let score = -d;
       if (enemy.tactics === 'ranged_skirmisher' && rangedWeapon) {
         const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
-        score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - 30);
+        score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - preferredSpacingFt);
       } else {
         if (withinCreatureReach({...enemy,x:cx,y:cy,zFt:cz},nearestPc,reach)) {
           score += 50;
@@ -345,7 +350,7 @@ export function decideEnemyAction(
       const currentHasLos = !checkCreatureLine(enemy,nearestPc,tileMap).blocked;
       const currentScore =
         enemy.tactics === 'ranged_skirmisher' && rangedWeapon
-          ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - 30)
+          ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - preferredSpacingFt)
           : -distToNearest + (withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
       if (bestCell.score > currentScore + 2) {
         return { type: flight?'fly':'move', destX: bestCell.x, destY: bestCell.y };
