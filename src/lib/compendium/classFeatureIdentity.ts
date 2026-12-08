@@ -1,0 +1,26 @@
+import type {CharacterSheet,ImportedFeat} from '../../types/pf2e';
+import edges from '../../data/compendium/class-feature-edges.json';
+const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
+
+/** Only actual class progression edges can identify an authored class
+ * feature. This does not grant an item, rewrite a character's level, or
+ * infer an optional subclass/choice feature. Ambiguous edges stay manual. */
+export function findClassFeatureEdge(className:string,name:string){
+ const hits=edges.records.filter(e=>norm(e.className)===norm(className)&&norm(e.name)===norm(name));
+ return hits.length===1?hits[0]:undefined;
+}
+export function linkAuthoredClassFeature(className:string,feat:ImportedFeat):ImportedFeat{
+ if(feat.category!=='Feature'||feat.sourceLink)return feat;
+ const edge=findClassFeatureEdge(className,feat.name);
+ if(!edge)return feat;
+ // The feature's name can be a label distinct from the exact source name;
+ // only exact display/source matches are currently supported by admission.
+ if(norm(edge.sourceName)!==norm(feat.name))return feat;
+ // Authored records previously received an ordinary feat ID by name.
+ // Replace only that namespace or a missing ID; preserve other explicit IDs.
+ if(feat.publishedFeatSourceId&&!feat.publishedFeatSourceId.startsWith('feats:')&&feat.publishedFeatSourceId!==edge.id)return feat;
+ return {...feat,publishedFeatSourceId:edge.id,sourceBook:edge.sourceBook};
+}
+export function linkAuthoredClassFeatures(pc:CharacterSheet):CharacterSheet{
+ return {...pc,feats:pc.feats.map(f=>linkAuthoredClassFeature(pc.className,f))};
+}
