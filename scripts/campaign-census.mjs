@@ -57,7 +57,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     seen.add(id);
     entries.push({id,...where,kind,occurrence,name,sourceId:sourceId??null,status,blockers:unique(blockers),...details});
   };
-  function player(where,kind,occurrence,entry,sourceId,admission) {
+  function player(where,kind,occurrence,entry,sourceId,admission,details={}) {
     const row = sourceId ? evidence.get(sourceId) : undefined;
     const valid = row && row.name===entry.name && (kind==='spell' ? row.kind==='spell' : row.kind==='feat'||row.kind==='archive');
     let status='manual', blockers=[];
@@ -74,7 +74,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         status='partial';
         blockers=blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence');
         blockers.push('campaign-route-verification-required');
-      }else if(admission.status==='blocked'){
+      }else if(admission.status==='blocked'||admission.status==='implicit-unbound'){
         for(const b of admission.blockers??[])blockers.push('registry:'+b.key+':'+b.code);
       }else if(admission.status==='transitional-override')blockers.push('registry:transitional-override');
       else if(admission.status==='no-rule-inventory')blockers.push('registry:no-rule-inventory');
@@ -82,20 +82,31 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
     add(where,kind,occurrence,entry.name,sourceId,status,blockers,{
       ...(!sourceId&&kind==='spell'?{sourceReview:sourceReview(kind,entry,occurrence.startsWith('ritual:')?'ritual':'spell')}:{}),
-      registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
+      ...details,registryAdmission:admission??null,evidenceStatus:valid?row.status:null, evidenceNote:valid?row.review?.note??null:null,
       evidenceTest:valid?row.review?.test??null:null, ...(kind==='spell'?{rank:entry.rank}:{}),
     });
   }
   for (const session of sessions) {
     const sn=session.sessionNumber;
-    for (const {level, characters,admission} of parties.filter(p=>p.session===sn)) {
+    for (const {level, characters,admission,classFeatures} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level};
         for (const [i,f] of arr(pc.feats).entries()) player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,f.sourceLink?.documentId??f.publishedFeatSourceId??(typeof f.id==='string'&&f.id.startsWith('feats:')?f.id:undefined),admission?.[pc.id]?.[i]);
-        // specials are authored feature labels, not proof of a published root.
+        // Mandatory class progression edges supply exact identity independently
+        // of whether the sheet stores the feature as a derived special label.
+        const implied=arr(classFeatures?.[pc.id]);
         const names=new Set(arr(pc.feats).map(f=>f.name));
-        for (const [i,name] of arr(pc.specials).entries()) {
+        const labels=arr(pc.specials);
+        for(const {edge,admission:edgeAdmission} of implied){
+          const matches=labels.filter(name=>name===edge.name||name===edge.sourceName);
+          const exactLabels=matches.filter(name=>implied.filter(row=>name===row.edge.name||name===row.edge.sourceName).length===1);
+          for(const name of exactLabels)names.add(name);
+          player(where,'feature','class-edge:'+edge.classId+':'+edge.edge,{name:edge.sourceName},edge.id,edgeAdmission,
+            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels});
+        }
+        // Decorated/unmatched specials stay unresolved.
+        for (const [i,name] of labels.entries()) {
           if (!names.has(name)) player(where,'feature','special:'+i,{name},null);
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
@@ -185,7 +196,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     }
     registryRoots.set(e.sourceId,r);
   }
-  const registryRootWorklist=[...registryRoots.values()].map(r=>({...r,names:[...r.names].sort(sort),sessions:[...r.sessions].sort((a,b)=>a-b),blockers:[...r.blockers.values()].sort((a,b)=>b.occurrences-a.occurrences||sort(a.blocker,b.blocker))})).sort((a,b)=>(b.statuses.blocked??0)-(a.statuses.blocked??0)||b.occurrences-a.occurrences||sort(a.sourceId,b.sourceId));
+  const registryRootWorklist=[...registryRoots.values()].map(r=>({...r,names:[...r.names].sort(sort),sessions:[...r.sessions].sort((a,b)=>a-b),blockers:[...r.blockers.values()].sort((a,b)=>b.occurrences-a.occurrences||sort(a.blocker,b.blocker))})).sort((a,b)=>((b.statuses.blocked??0)+(b.statuses['implicit-unbound']??0))-((a.statuses.blocked??0)+(a.statuses['implicit-unbound']??0))||b.occurrences-a.occurrences||sort(a.sourceId,b.sourceId));
   const sourceReviewByKind=Object.fromEntries(['spell','item'].map(kind=>{
     const rows=entries.filter(e=>e.kind===kind);
     const counts={exact:0,'unique-candidate':0,ambiguous:0,unmatched:0,'not-searched':0};
@@ -200,8 +211,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     r.occurrences++;r.sessions.add(e.session);unresolvedSourceWorklist.set(k,r);
   }
   const sourceReviewWorklist=[...unresolvedSourceWorklist.values()].map(r=>({...r,sessions:[...r.sessions].sort((a,b)=>a-b)})).sort((a,b)=>b.occurrences-a.occurrences||sort(a.name,b.name)||sort(a.kind,b.kind));
-  return {schemaVersion:1,revision,registryAdmission,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
+  const implicitClassFeatures=counts(entries.filter(e=>e.implicitClassFeature));
+  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Name-only features and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    limitations:['No campaign-specific whole-route evidence adapter yet: existing reviewed or scoped evidence is partial, never automated. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
 }
