@@ -64,3 +64,18 @@ test('archive identity leads and grouped blockers never promote a campaign occur
  assert.equal(report.sourceReviewWorklist.find(e=>e.kind==='item'&&e.name==='Kit').occurrences,2);
  assert.equal(report.counts.manual,buildCampaignCensus({...inputs,archiveSources:[]}).counts.manual);
 });
+
+test('linked shield uses existing census occurrence and stays manual',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[],spellcasters:[],equipment:['Steel Shield'],weapons:[],consumables:[],
+  shield:{name:'Steel Shield',equipmentSourceId:'equipment:shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}};
+ const inputs={sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:2,characters:[pc]}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const report=buildCampaignCensus(inputs);
+ assert.equal(report.counts.total,1);
+ assert.equal(report.entries[0].occurrence,'label:0');
+ assert.equal(report.entries[0].sourceId,'equipment:shield');
+ assert.equal(report.entries[0].status,'manual');
+ assert.equal(report.sourceReviewByKind.item.exact,1);
+ const unlabeled=buildCampaignCensus({...inputs,parties:[{session:1,level:2,characters:[{...pc,equipment:[]}]}]});
+ assert.equal(unlabeled.entries[0].occurrence,'shield');
+ assert.equal(unlabeled.entries[0].sourceId,'equipment:shield');
+});

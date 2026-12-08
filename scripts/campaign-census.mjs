@@ -115,9 +115,14 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         }
         for (const [i,name] of arr(pc.equipment).entries()) {
           const label=name.replace(/\s*\(×\d+\)\s*$/,'');
-          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,null,'manual',['missing-exact-source-identity','equipment-evidence-not-yet-indexed'],{sourceReview:sourceReview('item',{name:label})});
+          const shieldSource=pc.shield?.name===label?pc.shield.equipmentSourceId:undefined;
+          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,shieldSource??null,'manual',[shieldSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
+            shieldSource?{}:{sourceReview:sourceReview('item',{name:label})});
         }
-        if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) add(where,'item','shield',pc.shield.name,null,'manual',['missing-exact-source-identity'],{sourceReview:sourceReview('item',pc.shield,'shield')});
+        if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) {
+          const sourceId=pc.shield.equipmentSourceId;
+          add(where,'item','shield',pc.shield.name,sourceId??null,'manual',[sourceId?'equipment-runtime-verification-required':'missing-exact-source-identity'],sourceId?{}:{sourceReview:sourceReview('item',pc.shield,'shield')});
+        }
       }
     }
     for (const [nodeId,node] of Object.entries(session.nodes)) {
