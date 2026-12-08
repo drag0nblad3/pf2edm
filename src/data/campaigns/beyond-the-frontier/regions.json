@@ -233,7 +233,7 @@
       "id": "witchreed-marsh",
       "name": "Witchreed Marsh",
       "regionId": "blackwater",
-      "level": 7,
+      "level": 6,
       "kind": "resource",
       "initialDiscovery": "hidden",
       "weeklyYield": {
@@ -2134,17 +2134,17 @@
       "bidirectional": true
     },
     {
-      "id": "witchreed-marsh--saltreed-hamlet",
-      "from": "witchreed-marsh",
-      "to": "saltreed-hamlet",
-      "days": 1,
-      "bidirectional": true
-    },
-    {
       "id": "frostspine-pass--snow-beacon",
       "from": "frostspine-pass",
       "to": "snow-beacon",
       "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "southgate--saltreed-hamlet",
+      "from": "southgate",
+      "to": "saltreed-hamlet",
+      "days": 2,
       "bidirectional": true
     }
   ],
