@@ -4,7 +4,7 @@ import type { Combatant, WeaponAttack } from '../../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../../src/lib/pf2eBuilderData';
 import { titanSlingerApplies } from '../../src/lib/ancestryFeatEffects';
 import { planStrikeDamage } from '../../src/lib/rules/integration/strikeDamage';
-import {collectOwnedWeaponSteps,TITAN_SLINGER_SOURCE} from '../../src/lib/rules/integration/weaponStepRules';
+import {collectOwnedWeaponSteps,collectOwnedWeaponAdjustments,TITAN_SLINGER_SOURCE} from '../../src/lib/rules/integration/weaponStepRules';
 
 const sling = { id: 'sling', name: 'Sling', attackBonus: 7, damageDice: 1, damageDie: 6, damageBonus: 0, damageType: 'bludgeoning', isRanged: true, rangeIncrementFt: 50, reload: 1, traits: ['propulsive'], propertyRunes: [], handsRequired: 1, group: 'sling' } as unknown as WeaponAttack;
 const bow = { ...sling, id: 'bow', name: 'Shortbow', damageType: 'piercing', group: 'bow' } as WeaponAttack;
@@ -25,6 +25,10 @@ test('Titan Slinger: source-pinned sling damage die upgrade vs Large+ targets, o
   const bandit = { ...ogre, id: 'e-bandit', size: 'Medium' as const } as Combatant;
 
   assert.equal(titanSlingerApplies(actor, ogre, sling), true);
+  assert.deepEqual(collectOwnedWeaponAdjustments(actor,sling),[]);
+  assert.deepEqual(collectOwnedWeaponAdjustments(actor,sling,ogre),[
+    {sourceId:TITAN_SLINGER_SOURCE,dieStep:'upgrade'}
+  ]);
   assert.equal(titanSlingerApplies({...actor,feats:[{...feat,name:'Renamed'}]},ogre,sling),true);
   assert.equal(titanSlingerApplies({...actor,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},ogre,sling),false);
   assert.equal(titanSlingerApplies({...actor,feats:[{...feat,slot:undefined}]},ogre,sling),false);

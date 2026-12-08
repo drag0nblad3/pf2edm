@@ -4,11 +4,26 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'scripts/*session-enemy*'
+      - 'scripts/*campaign-census*'
+      - 'scripts/player-automation*'
+      - 'tests/campaign-census.test.mjs'
+      - 'package.json'
+      - 'bun.lock'
       - 'tests/session-enemy-inventory.test.mjs'
       - 'src/data/**'
       - 'data/pf2e-source/**'
       - 'src/lib/**'
       - 'src/types/**'
+      - '.github/workflows/session-enemy-completion.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'data/pf2e-source/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'bun.lock'
       - '.github/workflows/session-enemy-completion.yml'
   workflow_dispatch:
 permissions:
@@ -25,6 +40,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -37,5 +54,20 @@ jobs:
         with:
           name: session-enemy-audit
           path: session-enemy-audit.json
+      - run: node --test tests/campaign-census.test.mjs
+      - name: Generate campaign census
+        shell: bash
+        run: |
+          node scripts/run-session-enemy-audit.mjs --campaign-census campaign-census.json | tee /tmp/campaign-census-summary.json
+          echo '## Campaign census' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/campaign-census-summary.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: campaign-census
+          path: campaign-census.json
+          if-no-files-found: error
       - run: bun tests/bestiary-runtime.test.ts
       - run: bun tests/monster-rules.test.ts

@@ -1,0 +1,191 @@
+import type {RuleIssue} from '../core/contracts';
+import {RuleRegistry} from '../core/ruleRegistry';
+import {isPredicate} from '../core/predicates';
+import {translateRule,translatePredicate} from './foundryTranslation.mjs';
+import {effectTraitScope} from './effectTraitScope';
+import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
+import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
+import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
+
+export const SAVE_EFFECT_TRAITS=['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'] as const;
+const registry=new RuleRegistry();
+const catalog=inventory as unknown as FeatRuleCatalog;
+const records=new Map(catalog.records.map(r=>[r.id,r]));
+const saveSelectors=['saving-throw','fortitude','reflex','will'];
+const saveOptions=effectTraitScope([],SAVE_EFFECT_TRAITS).options;
+const attackOptions=new Map(['strike','aid','escape'].map(a=>['action:'+a,'action:'+a]));
+const acOptions=new Map([['self:effect:rage','self:effect:rage']]);
+export const vitalityDiceSelector='spell-vitality-dice';
+export const vitalityDiceOptions=()=>new Map<string,string>(['heal','harm'].map(s=>['item:slug:'+s,'item:slug:'+s]));
+/** Both damage and healing selectors must be present: the native vitality
+ * spell assembles one shared base formula before choosing recipient mode.
+ * Other spell dice domains remain blocked until they have native consumers. */
+export function translateVitalityDiceOverride(rule:Record<string,unknown>){
+ const override=rule.override;
+ const selectors=rule.selector;
+ if(Object.keys(rule).some(k=>!['key','override','predicate','selector','ignored'].includes(k))||
+    (rule.ignored!==undefined&&rule.ignored!==false)||
+    !Array.isArray(selectors)||selectors.length!==2||!selectors.includes('spell-damage')||!selectors.includes('spell-healing')||
+    !override||typeof override!=='object'||Array.isArray(override)||Object.keys(override).length!==1||
+    !Object.hasOwn(override,'dieSize'))return {code:'unsupported-dice-override-shape'} as const;
+ const die=(override as Record<string,unknown>).dieSize;
+ if(typeof die!=='string'||!/^d(4|6|8|10|12)$/.test(die))return {code:'unsupported-dice-size'} as const;
+ const options=vitalityDiceOptions();
+ // A positive slug conjunct ensures there is no unseen non-vitality spell
+ // domain to which this rule ought to apply.
+ if(!Array.isArray(rule.predicate)||!rule.predicate.some(p=>typeof p==='string'&&options.has(p)))
+  return {code:'unbound-dice-spell'} as const;
+ const translated=translatePredicate(rule.predicate,options);
+ if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
+  return {code:translated.code??'unmapped-dice-predicate'} as const;
+ return {sides:Number(die.slice(1)),predicate:translated.predicate} as const;
+}
+export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid'] as const;
+export const contextualActionOptions=()=>new Map<string,string>(CONTEXTUAL_ACTIONS.map(a=>['action:'+a,'action:'+a]));
+export const initiativeOptions=()=>new Map<string,string>(['perception','stealth','deception'].flatMap<[string,string]>(s=>[
+ [s,'initiative:'+s],['check:statistic:base:'+s,'initiative:'+s]
+]));
+const contextualSkillSelectors=['skill-check','athletics','acrobatics'];
+// An explicit positive action conjunct confines the broad skill domain to
+// a connected native roll consumer.
+const scopedSkillPredicate=(p:unknown)=>Array.isArray(p)&&p.some(x=>typeof x==='string'&&contextualActionOptions().has(x));
+const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
+
+/** The native save degree consumer matches the original outcome and does not
+ * cascade upgrades. Only conditional, one-step improvements have a complete
+ * binding here; unconditional progression remains with its existing owner. */
+export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:ReadonlyMap<string,string>){
+ const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
+ if(!selectors.length||new Set(selectors).size!==selectors.length||selectors.some(s=>typeof s!=='string'||!saveSelectors.includes(s))||
+    Object.keys(rule).some(k=>!['key','selector','adjustment','predicate','type','ignored'].includes(k))||
+    (rule.type!==undefined&&rule.type!=='save'&&rule.type!=='saves')||
+    (rule.ignored!==undefined&&rule.ignored!==false))return {code:'unsupported-degree-shape'} as const;
+ const adjustment=rule.adjustment;
+ if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||!Object.keys(adjustment).length||
+    Object.entries(adjustment).some(([from,to])=>!['criticalFailure','failure','success'].includes(from)||to!=='one-degree-better'))
+  return {code:'unsupported-degree-adjustment'} as const;
+ if(!Array.isArray(rule.predicate)||!rule.predicate.length)return {code:'unbound-degree-progression'} as const;
+ const translated=translatePredicate(rule.predicate,new Map(options));
+ if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
+  return {code:translated.code??'unmapped-degree-predicate'} as const;
+ return {from:Object.keys(adjustment),predicate:translated.predicate} as const;
+}
+
+/** Whole-root preflight. A registered handler alone does not establish
+ * selector, predicate, acquisition or base-stat ownership. All occurrences
+ * must have a complete currently native consumer before any is enabled.
+ * Typed initiative and action-scoped skill modifiers join conditional
+ * combat modifiers and save degree checks.
+ * Other registered keys still need their complete source translators/consumers. */
+export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
+ const issues:RuleIssue[]=[];
+ const fail=(code:string,index:number,message:string)=>issues.push({code,ruleId:source.id+'/rule:'+index,message});
+ if(source.type!=='feat'||source.parentId!==null||source.system.actionType.value!=='passive'||!['ORC','OGL'].includes(source.publication?.license)){
+  fail('owned-source-lifecycle',-1,'Only open licensed standalone passive feat/feature lifecycle is connected');return issues;
+ }
+ if(!source.system.rules.some(rule=>rule.ignored!==true)){fail('owned-source-empty',-1,'No declarative rule elements');return issues;}
+ for(const [index,rule] of source.system.rules.entries()){
+  if(rule.ignored===true)continue;
+  const kind=typeof rule.key==='string'?rule.key:'unknown';
+  if(!registry.hasElementHandler(kind)){fail('unsupported-element',index,'No production handler for '+kind);continue;}
+  if(kind==='AdjustDegreeOfSuccess'){
+   const translated=translateDefaultSaveDegree(rule,saveOptions);
+   if('code' in translated)fail(translated.code??'unsupported-degree',index,'Unbound save degree adjustment');
+   continue;
+  }
+  if(kind==='EphemeralEffect'){
+   const translated=translateEphemeralOffGuard(rule,allEphemeralOptions(),allEphemeralNumericFacts());
+   if('code' in translated)fail(translated.code??'unsupported-ephemeral',index,'Unbound target-local ephemeral effect');
+   continue;
+  }
+  if(kind==='DamageDice'){
+   const translated=translateVitalityDiceOverride(rule);
+   if('code' in translated)fail(translated.code??'unsupported-dice-override',index,'Unbound base die-size override');
+   continue;
+  }
+  if(kind==='Resistance'||kind==='Weakness'){
+   const translated=translateOwnedDamageDefense(rule,20);
+   if('code' in translated)fail(translated.code??'unsupported-defense',index,'Unbound damage defense');
+   continue;
+  }
+  if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
+  // Unconditional bonuses may already be included in authored/imported
+  // sheet bases. Do not blindly add them a second time.
+  const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
+  const initiativeOnly=selectors.length===1&&selectors[0]==='initiative';
+  if((!initiativeOnly&&(!Array.isArray(rule.predicate)||!rule.predicate.length))||!['circumstance','status','item'].includes(String(rule.type))){
+   fail('unbound-base-statistic',index,'Conditional typed modifier required except for separate initiative rolls');continue;
+  }
+  if(!selectors.length||selectors.some(s=>typeof s!=='string')){fail('unsupported-selector',index,'Invalid selector');continue;}
+  for(const selector of selectors as string[]){
+   const route=saveSelectors.includes(selector)?{selector:'save',options:saveOptions}:
+     selector==='strike-attack-roll'?{selector:'attack',options:attackOptions}:
+     selector==='ac'?{selector:'ac',options:acOptions}:
+     selector==='initiative'?{selector:'initiative',options:initiativeOptions()}:
+     contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(rule.predicate)?{selector:'skill-check',options:contextualActionOptions()}:undefined;
+   if(!route){fail('unbound-selector',index,'No complete consumer for '+selector);continue;}
+   const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,allowDisplayLabel:true});
+   if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier||!Number.isSafeInteger(translated.modifier.value)||!isPredicate(translated.modifier.predicate)){
+    fail(translated.code??'unsupported-modifier',index,'message' in translated?String(translated.message):'Unsupported modifier');
+   }
+  }
+ }
+ return issues;
+}
+const dispositions=new Map<string,readonly RuleIssue[]>();
+export function defaultOwnedRuleDisposition(id:string):readonly RuleIssue[]|undefined{
+ const record=records.get(id);if(!record)return undefined;
+ if(!dispositions.has(id))dispositions.set(id,defaultOwnedSourceIssues(record));
+ return dispositions.get(id);
+}
+
+/** Existing reviewed catalogs are transitional overrides, never required
+ * for admission of a new source. Exact duplicate grants collapse by ID.
+ * No name-only acquisition or partial-source activation. */
+export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,revision:string){
+ if(revision!==catalog.revision)throw Error('Owned rule archive revision mismatch');
+ const admitted:SourceRecord[]=[],issues:RuleIssue[]=[],seen=new Set<string>();
+ const ruleIds=new Set<string>();
+ for(const feat of owner.feats??[]){
+  const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
+  if(!id||seen.has(id)||overrides.has(id))continue;
+  const record=records.get(id);if(!record)continue;
+  const invalid=(code:string,message:string)=>issues.push({code,ruleId:id,message});
+  if(feat.sourceLink&&(feat.sourceLink.revision!==revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==id)){
+   invalid('owned-source-revision','Pinned source link revision or ID disagrees');continue;
+  }
+  if(typeof feat.name!=='string'||norm(feat.name)!==norm(record.name)||feat.sourceBook&&(typeof feat.sourceBook!=='string'||book(feat.sourceBook)!==book(record.publication?.title??''))){
+   invalid('owned-source-identity','Acquisition name or publication disagrees with pinned source');continue;
+  }
+  if(owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level)){
+   invalid('owned-source-level','Acquisition or published feature level exceeds current owner level');continue;
+  }
+  if(feat.actions!==undefined&&feat.actions!=='passive'){
+   invalid('owned-source-activation','Owned action requires an activation consumer');continue;
+  }
+  seen.add(id);
+  const blockers=defaultOwnedRuleDisposition(id)!;
+  if(blockers.length){issues.push(...blockers);continue;}
+  admitted.push(record);
+  for(const [i,rule] of record.system.rules.entries())if(rule.ignored!==true)ruleIds.add(id+'/rule:'+i);
+ }
+ return {records:admitted,ruleIds,issues};
+}
+
+/** Read-only diagnostics from the same admission decision used at runtime.
+ * No name matching, no alternative eligibility policy. */
+export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number],overrides:ReadonlySet<string>,revision:string){
+ const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
+ if(!id)return {status:'missing-identity',blockers:[]};
+ const record=records.get(id);
+ if(!record)return {status:'no-rule-inventory',sourceId:id,blockers:[]};
+ if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[]};
+ const result=defaultOwnedRules({...owner,feats:[feat]},overrides,revision);
+ const blockers=result.issues.map(issue=>{
+  const index=Number(issue.ruleId?.split('/rule:')[1]);
+  return {code:issue.code,key:Number.isSafeInteger(index)&&index>=0?String(record.system.rules[index]?.key??'unknown'):'source',occurrence:issue.ruleId,message:issue.message};
+ });
+ return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers};
+}

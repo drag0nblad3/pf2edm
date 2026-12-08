@@ -3,12 +3,14 @@ import type { RuleContext,RuleElement,RuleModifier,RuleIssue } from '../core/con
 import { isPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
-import { translateRule,translatePredicate } from './foundryTranslation.mjs';
+import { translateRule } from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
+import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
+import {translateEphemeralOffGuard,attackEphemeralScope,suppressEphemeralSource,type AttackEphemeralContext} from './ownedEphemeral';
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
@@ -38,6 +40,9 @@ export interface SelectorBinding {
  scopedRollOptions?:ReadonlyMap<string,{rawOption:string;activationOption:string}>;
  /** Explicit target of a transient attack-only condition contribution. */
  ephemeralTargetId?:string;
+ /** Authoritative numeric domains from the native attack snapshot. */
+ numericFacts?:ReadonlyMap<string,string>;
+ facts?:RuleContext['facts'];
 }
 export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[];options:readonly string[]}
 /** Resolve acquisition to a pinned document ID before evaluating any occurrence.
@@ -55,12 +60,8 @@ export function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourc
 
 const attackTargetSelectors=['strike-attack-roll','spell-attack-roll'] as const;
 function ephemeralElement(raw:Record<string,unknown>,id:string,source:RuleElement['source'],binding:SelectorBinding):RuleElement|undefined{
- if(raw.key!=='EphemeralEffect'||raw.uuid!=='Compendium.pf2e.conditionitems.Item.Off-Guard'||
-    Object.keys(raw).some(k=>!['key','uuid','predicate','selectors'].includes(k))||
-    !Array.isArray(raw.selectors)||!raw.selectors.length||
-    !raw.selectors.every(s=>typeof s==='string'&&['strike-attack-roll','spell-attack-roll','strike-damage','attack-spell-damage'].includes(s)))return;
- const translated=translatePredicate(raw.predicate??[],new Map(binding.options));
- if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))return;
+ const translated=translateEphemeralOffGuard(raw,binding.options,binding.numericFacts);
+ if('code' in translated)return;
  return {id,source,type:'EphemeralEffect',predicate:translated.predicate,data:{selector:'ac',condition:'off-guard'}};
 }
 
@@ -151,7 +152,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
  }
  const context:RuleContext={actorId:owner.id,targetIds:binding.ephemeralTargetId?[binding.ephemeralTargetId]:[],
    actionId:'stat:'+binding.selector,source:{id:'stat:'+binding.selector,kind:'basic',name:'Statistic'},
-   traits:{},options:binding.activeOptions,facts:{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
+   traits:{},options:binding.activeOptions,facts:binding.facts??{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
  const collected=registry.collect(elements,context,[...new Set([...optionMap.values()].filter(o=>o.startsWith('owned-option:')))]);
  return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues],options:collected.options};
 }
@@ -167,6 +168,43 @@ export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBindin
 export const combatFeatCatalog:FeatRuleCatalog={...checkCatalog,records:[
  ...checkCatalog.records,...statisticCatalog.records
 ]};
+const reviewedOverrides=new Set([...catalog.records,...contextualCatalog.records,...checkCatalog.records,...statisticCatalog.records].map(r=>r.id));
+/** Shared default-on admission feeds the existing statistic collector, not a
+ * parallel executor. Explicit scoped/legacy override calls stay unchanged. */
+export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<string>,kind='FlatModifier'){
+ const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
+ return {catalog:{...combatFeatCatalog,records:[...combatFeatCatalog.records,...automatic.records]},
+  ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key===kind&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),
+  // Excluded roots are manual admission diagnostics, not failed native rolls.
+  issues:[] as RuleIssue[],admissionIssues:automatic.issues};
+}
+/** Shared vitality damage/healing formula assembly; only admitted whole
+ * roots are evaluated. Distinct conflicting overrides fail closed rather
+ * than silently applying arbitrary order or stacking an extra die. */
+export function ownedVitalityDiceSize(owner:FeatOwner,spell:'heal'|'harm'){
+ const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
+ const elements:RuleElement[]=[];
+ for(const r of automatic.records){
+  const source:RuleElement['source']={id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',
+    origin:'foundryvtt/pf2e@'+combatFeatCatalog.revision+':'+r.file};
+  for(const [i,raw] of r.system.rules.entries()){
+   if(raw.key!=='DamageDice'||!automatic.ruleIds.has(r.id+'/rule:'+i))continue;
+   const t=translateVitalityDiceOverride(raw);
+   if('code' in t)continue; // same preflight; never translate an unsupported shape
+   elements.push({id:JSON.stringify([owner.id,r.id,i]),source,type:'DamageDice',predicate:t.predicate,data:{selector:vitalityDiceSelector,overrideSides:t.sides}});
+  }
+ }
+ const result=registry.collect(elements,{actorId:owner.id,targetIds:[],source:{id:'spell:'+spell,name:spell,kind:'spell'},
+  actionId:'spell:'+spell,traits:{},facts:{},options:['item:slug:'+spell],roll:{id:'base:'+spell,kind:'other',selector:vitalityDiceSelector,subjectId:owner.id}});
+ const sizes=new Set(result.diceSizeOverrides.map(o=>o.sides));
+ const issues=[...result.issues];
+ if(sizes.size>1)issues.push({code:'conflicting-dice-overrides',ruleId:'spell:'+spell,message:'Competing base die-size overrides'});
+ return {sides:sizes.size===1?result.diceSizeOverrides[0].sides:undefined,issues,admissionIssues:automatic.issues,contributions:result.diceSizeOverrides};
+}
+/** Campaign reports consume the exact same owner and exception set. */
+export function inspectCombatOwnedFeats(owner:FeatOwner){
+ return (owner.feats??[]).map(feat=>inspectOwnedFeat(owner,feat,reviewedOverrides,combatFeatCatalog.revision));
+}
 export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.flatMap(r=>
  r.system.rules.flatMap((rule,index)=>rule.key==='FlatModifier'?[r.id+'/rule:'+index]:[]));
 
@@ -178,22 +216,25 @@ export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',
  const activeOptions:string[]=[];
  if(selector==='ac'&&context.raging!==undefined){options.set('self:effect:rage','self:effect:rage');if(context.raging)activeOptions.push('self:effect:rage');}
  if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);if(action==='strike')activeOptions.push(key);}
+ const overrideIds=new Set([...newCombatFlatRuleIds,...reviewedCheckRules]);
+ const automatic=selector==='ac'&&context.raging===undefined?{catalog:combatFeatCatalog,ruleIds:overrideIds,issues:[],admissionIssues:[]}:collectDefaultCombatSources(owner,overrideIds);
  const result=resolveInheritedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
    options,activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
-   ruleIds:new Set([...newCombatFlatRuleIds,...reviewedCheckRules])
- },0,[],combatFeatCatalog);
- return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
+   ruleIds:automatic.ruleIds
+ },0,[],automatic.catalog);
+ return {candidates:result.trace.map(t=>t.modifier),issues:result.issues,admissionIssues:automatic.admissionIssues};
 }
 
 /** Off-guard is resolved from the attacker's owned effects against exactly
  * this target. Geometry supplies effective (including source-scoped) conditions. */
-export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,conditions:{has(name:string):boolean},ruleIds?:ReadonlySet<string>):boolean{
- const option='target:condition:frightened';
- const result=collectFeatModifiers(owner,{selector:'ac',baseIncludesFeatModifiers:false,
-   options:new Map([[option,option]]),activeOptions:conditions.has('frightened')?[option]:[],
-   requireCompendiumId:true,ephemeralTargetId:targetId,ruleIds},statisticCatalog);
- return result.modifiers.some(m=>m.selector==='ac'&&m.type==='circumstance'&&m.value===-2);
+const reviewedEphemeralIds=new Set(statisticCatalog.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key==='EphemeralEffect'?[r.id+'/rule:'+i]:[])));
+export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,conditions:{has(name:string):boolean},ruleIds?:ReadonlySet<string>,context?:AttackEphemeralContext):boolean{
+ const scope=attackEphemeralScope(owner.id,targetId,conditions,context);
+ const automatic=ruleIds?undefined:collectDefaultCombatSources(owner,reviewedEphemeralIds,'EphemeralEffect');
+ const result=collectFeatModifiers(owner,{selector:'ac',baseIncludesFeatModifiers:false,...scope,
+   requireCompendiumId:true,ephemeralTargetId:targetId,ruleIds:ruleIds??automatic?.ruleIds},automatic?.catalog??statisticCatalog);
+ return result.modifiers.some(m=>m.selector==='ac'&&m.type==='circumstance'&&m.value===-2&&!suppressEphemeralSource(m.source.id,context));
 }
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
@@ -211,11 +252,24 @@ export interface NativeInitiativeObservation {
  readonly result:ReturnType<typeof resolveInitiativeModifier>;
 }
 const initiativeCatalog:FeatRuleCatalog={...catalog,records:[...new Map([...catalog.records,...contextualCatalog.records].map(r=>[r.id,r])).values()]};
+/** Legacy identity fallback stays confined to exception catalogs.
+ * Exact default-on contributions stack once with existing native candidates. */
+function resolveDefaultScopedStatistic(owner:FeatOwner,binding:SelectorBinding,base:number,existing:readonly NumericModifier[],legacy:FeatRuleCatalog){
+ if(!Number.isSafeInteger(base))throw Error('Invalid base statistic');
+ const old=collectFeatModifiers(owner,binding,legacy);
+ const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
+ const flatIds=new Set(automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key==='FlatModifier'&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[])));
+ const next=collectFeatModifiers(owner,{...binding,requireCompendiumId:true,allowDisplayLabel:true,ruleIds:flatIds},
+   {...combatFeatCatalog,records:automatic.records});
+ const modifiers=[...old.modifiers,...next.modifiers];
+ const stacked=stackModifiers([...existing,...modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))]);
+ return {total:base+stacked.total,base,modifiers,issues:[...old.issues,...next.issues],admissionIssues:automatic.issues,trace:stacked.trace};
+}
 export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
  // Both Foundry spellings describe the base statistic used for initiative.
  // Do not infer a complete option domain if the caller cannot establish it.
- const options=statistic?new Map([['perception','initiative:perception'],['stealth','initiative:stealth'],['deception','initiative:deception'],['check:statistic:base:deception','initiative:deception'],['check:statistic:base:perception','initiative:perception'],['check:statistic:base:stealth','initiative:stealth']]):new Map<string,string>();
- return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
+ const options=statistic?initiativeOptions():new Map<string,string>();
+ return resolveDefaultScopedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
 }
 
 export type ContextualFeatAction='climb'|'tumble-through'|'escape'|'aid';
@@ -233,9 +287,8 @@ const reviewedCheckRules=new Set([
 /** These reviewed action-specific bonuses are not included in ordinary sheet
  * skill modifiers. Bind only the executing check, not all its sibling domains. */
 export function resolveContextualFeatCheck(owner:FeatOwner,action:ContextualFeatAction,selector:SkillKey|'attack',base:number,existing:readonly NumericModifier[]=[]){
- const actions:ContextualFeatAction[]=['climb','tumble-through','escape','aid'];
- const options=new Map(actions.map(a=>['action:'+a,'action:'+a]));
- return resolveInheritedStatistic(owner,{
+ const options=contextualActionOptions();
+ return resolveDefaultScopedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],
    sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
    ruleIds:reviewedCheckRules,allowDisplayLabel:true

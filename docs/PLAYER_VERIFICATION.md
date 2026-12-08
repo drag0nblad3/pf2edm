@@ -2,18 +2,20 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: b49b44800deb37c4fc8e16db0de970093f85577a
+Input revision: 36caad18391babddc03b5cec8593235412f6dc7d
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 6 | 0 |
-| never | 85 | 916 |
-| scoped-pass-needs-case | 53 | 0 |
-| stale | 3467 | 82 |
+| baseline-pass-needs-case | 5 | 0 |
+| failed | 1 | 0 |
+| never | 85 | 884 |
+| scoped-pass-needs-case | 1 | 0 |
+| stale | 3519 | 114 |
 
 Pending direct changes: 0
 
 ## Current failures and source-review blockers
+- spell:gravity weapon: Error: Unsafe test path tests/rules-atomic-strike.ranger-and-sustain.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.

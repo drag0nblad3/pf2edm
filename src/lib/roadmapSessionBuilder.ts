@@ -12,6 +12,7 @@ import { prepareSessionAndPartyTokens } from './sessionPrep';
 import { levelDc, buildScaledEnemy, buildFlipMatTerrain } from './campaigns/generatedEncounter';
 import { selectChapterTheme, buildChapterRuneOrTreasure } from '../data/campaigns/starstone/generationTheme';
 import { polishStarstoneFinale } from '../data/campaigns/starstone/finalePolish';
+import { draftFinaleScenes } from '../data/campaigns/starstone/finaleScenes';
 
 export interface NextSessionTargetInfo {
   sessionNumber: number;
@@ -24,10 +25,7 @@ export interface NextSessionTargetInfo {
   roadmapChapter?: CampaignChapterSlot;
 }
 
-/**
- * Finds the next chapter/session in the campaign after `afterSessionNumber`
- * (or after the highest completed session if omitted).
- */
+/** Find the next chapter after the supplied or highest completed session. */
 export function findNextRoadmapSessionInfo(
   campaign: CampaignState,
   afterSessionNumber?: number
@@ -137,7 +135,6 @@ export function buildRoadmapSessionModule(
     },
   ];
 
-  // PF2e Table 10-9 modest per-PC debrief gold scaled smoothly by level
   const debriefGoldPerPc = Math.max(12, Math.round(10 * Math.pow(1.36, Math.max(0, lvl - 2))));
   const skirmishCash = Math.max(10, Math.round(12 * Math.pow(1.32, Math.max(0, lvl - 2))));
   const mainLoot = buildChapterRuneOrTreasure(lvl, chapter.title);
@@ -626,6 +623,7 @@ export function buildRoadmapSessionModule(
   };
 
   polishStarstoneFinale(rawSession);
+  draftFinaleScenes(rawSession);
   const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
   return prepareSessionAndPartyTokens(activeParty, rawSession).preparedSession;
 }

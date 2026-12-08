@@ -1,5 +1,9 @@
 # Development recovery index
 
+## Top priority (2026-12-08)
+
+User-directed after the second engine assessment (main `f547b87a`: still 3 engine / 171 partial / 3,431 unverified; 7 feats admitted for statistic rules; legacy board executors grew to 3,346 lines). [AGENTS.md top priority](AGENTS.md#top-priority-user-directed-2026-12-08-supported-rules-on-by-default-coverage-measured-by-the-campaign) now leads: supported rule elements on by default, and a campaign census (party feats/spells/items plus session 1–6 enemies) as the coverage metric. Next slices: census generator, then default-on admission in the registry.
+
 ## Active priority — composable native rules (2026-12-06)
 
 User-directed pivot: generalize once, declare many. [Canonical composition milestones](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06) govern all workers. Preserve campaign-first delivery and pinned RAW evidence. #319–#322 merged in parallel; retain their bounded reference implementations, not new templates for spell-specific executors. #309 remains a separate board workstream.

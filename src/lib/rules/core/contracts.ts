@@ -249,6 +249,14 @@ export interface RuleDamageDice {
   readonly criticalOnly: boolean;
   readonly doubleOnCritical?: boolean;
 }
+/** Replace the sides of an existing base dice term; this does not add dice,
+ * change flat bonuses, or roll anything. The native formula owner settles it. */
+export interface RuleDiceSizeOverride {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly selector: string;
+  readonly sides: number;
+}
 /** A bound damage defense candidate, not a second mitigation operation. */
 export interface RuleDamageDefense {
   readonly id: RuleId;
@@ -260,6 +268,7 @@ export interface RuleDamageDefense {
 export interface RuleContributions {
   readonly damageDefenses?: readonly RuleDamageDefense[];
   readonly damageDice?: readonly RuleDamageDice[];
+  readonly diceSizeOverrides?: readonly RuleDiceSizeOverride[];
   readonly rollOptions?: readonly RuleRollOption[];
   readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
   readonly elements?: readonly RuleElement[];
