@@ -66,6 +66,11 @@ for(const p of catalog.records){
  assert.equal(rider.snapshot.receipts.at(-1).changes.filter(c=>c.type===STRIKE_FOLLOWUP).length,1);
  assert.deepEqual(dispatchCombatAction(rider.snapshot,request,hit.snapshot.revision,geometry,{next:()=>{throw Error('Unexpected replay RNG')}}).snapshot,rider.snapshot);
  if(p.effect==='improved-grab'){
+  const fabricated={...hit.snapshot,receipts:[]};
+  const stale={...hit.snapshot,revision:hit.snapshot.revision+1};
+  for(const unproved of [fabricated,stale]){
+   const rejected=previewBasicAction(unproved,request,geometry);assert.ok(rejected.route!=='resolver'||!rejected.result.allowed);
+  }
   const noActions={...hit.snapshot,state:hit.snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:0}:a)};
   const zeroActor=noActions.state.find(a=>a.id===actor.id);
   assert.deepEqual(decideEnemyAction(zeroActor,noActions.state,encounter,tileMap,1,[],[],geometry,()=>0),{type:'improved-grab',targetId:target.id});
