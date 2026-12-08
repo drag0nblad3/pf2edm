@@ -13,7 +13,7 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 
 ## 2. Choose and claim
 
-1. `bun run census`, then `bun run worklist` (add `--audit` with `bun scripts/owned-feat-audit.ts 6 /tmp/feat-audit.json /tmp/x.md` output for catalog unlocks). The worklist marks blockers claimed by open PRs.
+1. `bun run census`, then `bun run worklist` (add `--audit` with `bun scripts/owned-feat-audit.ts 8 /tmp/feat-audit.json /tmp/x.md` output for catalog unlocks). The worklist marks blockers claimed by open PRs.
 2. **Priority 0, main health.** If the latest main CI typecheck or tests fail on code outside any open PR (for example the Starstone session 21–24 data errors: `tokenUrl`, `lootDrop`, combat node shape), fix that first as its own slice. Red main blocks every merge.
 3. Otherwise take the highest-ranked unclaimed worklist item that one slice can resolve. Skip items whose recipe says "needs a human decision".
 4. Claim before building: branch `rules/worker-<slug>-<YYYYMMDDHH>`, push an empty commit, and open a draft PR titled `[worker] <slug>` (the worklist matches claims by slug). Treat any open PR, or any `rules/worker-*` branch pushed in the last 3 hours, as owning its slug.

@@ -1,7 +1,7 @@
 // Unified ranked worklist for the rules wiring pipeline (docs/RULES_WIRING_PIPELINE.md
 // step D1). Groups every non-automated campaign census occurrence by its
 // blocker, ranks blockers by what resolving them unlocks, adds catalog unlock
-// counts from the level <= 6 feat audit when available, and marks blockers
+// counts from the level <= 8 feat audit when available, and marks blockers
 // already claimed by an open PR or worker branch.
 // Usage: node scripts/worklist.mjs census.json [--audit feat-audit.json] [--claims] [--json out.json] [--top N]
 import {readFileSync,writeFileSync} from 'node:fs';
