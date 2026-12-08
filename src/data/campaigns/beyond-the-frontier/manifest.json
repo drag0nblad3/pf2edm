@@ -18,7 +18,9 @@
     "opportunities-act3.json",
     "opportunities-act4.json",
     "opportunities-act5.json",
-    "regional-systems.json"
+    "regional-systems.json",
+    "dungeons.json",
+    "defenses.json"
   ],
   "designDocument": "docs/BEYOND_THE_FRONTIER.md",
   "acts": [

@@ -5,48 +5,48 @@
       "id": "goldenfields",
       "name": "Goldenfields",
       "minLevel": 1,
-      "maxLevel": 4,
+      "maxLevel": 20,
       "theme": "Farms and homesteads"
     },
     {
       "id": "greenveil",
       "name": "Greenveil Forest",
       "minLevel": 1,
-      "maxLevel": 8,
+      "maxLevel": 12,
       "theme": "Timber, herbs, fey"
     },
     {
       "id": "southern-reach",
       "name": "Southern Reach",
-      "minLevel": 2,
-      "maxLevel": 9,
+      "minLevel": 1,
+      "maxLevel": 19,
       "theme": "Trade and roads"
     },
     {
       "id": "ironridge",
       "name": "Ironridge",
       "minLevel": 4,
-      "maxLevel": 11,
+      "maxLevel": 13,
       "theme": "Mining and metallurgy"
     },
     {
       "id": "blackwater",
       "name": "Blackwater Fen",
       "minLevel": 5,
-      "maxLevel": 13,
+      "maxLevel": 18,
       "theme": "Alchemy and lost villages"
     },
     {
       "id": "empire-ruins",
       "name": "Old Empire Ruins",
       "minLevel": 7,
-      "maxLevel": 17,
+      "maxLevel": 20,
       "theme": "Artifacts and infrastructure"
     },
     {
       "id": "frostspine",
       "name": "Frostspine Mountains",
-      "minLevel": 10,
+      "minLevel": 8,
       "maxLevel": 18,
       "theme": "Rare metals and clans"
     },
@@ -2131,6 +2131,20 @@
       "from": "aethergate-foundation",
       "to": "world-road-crossing",
       "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "witchreed-marsh--saltreed-hamlet",
+      "from": "witchreed-marsh",
+      "to": "saltreed-hamlet",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "frostspine-pass--snow-beacon",
+      "from": "frostspine-pass",
+      "to": "snow-beacon",
+      "days": 1,
       "bidirectional": true
     }
   ],
