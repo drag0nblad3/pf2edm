@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {packs,revision,convert} from './build-pf2e-bestiary.mjs';
-import {ordinaryShieldReview,stowedOnlyReview} from './primitive-unmapped-inventory-review.mjs';
+import {ordinaryShieldReview,stowedOnlyReview,thrownInventoryReview} from './primitive-unmapped-inventory-review.mjs';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources.ts';
 
 const declaredReload=JSON.parse(readFileSync(new URL('../src/data/compendium/runtime-monster-reload.json',import.meta.url),'utf8'));
@@ -261,7 +261,12 @@ export function auditReloadStock(output){
   for(const {reason} of review.blockers)inventorySummary.blockers[reason]=(inventorySummary.blockers[reason]??0)+1;
  }
  summary.inventoryReview=inventorySummary;
- summary.traitOnlyThrownRecovery={count:recoveredThrown.length,scope:'Pinned level <=6 review projection; reviewed runtime supplements remain separate from the compact catalog'};
+ const ownershipCounts={};
+ for(const row of recoveredThrown){
+  row.ownershipReview=thrownInventoryReview(rootIndex.get(row.parentId),row,declaredPairs.records,sharedPhysicalWeaponModes);
+  const reason=row.ownershipReview.reason;ownershipCounts[reason]=(ownershipCounts[reason]??0)+1;
+ }
+ summary.traitOnlyThrownRecovery={count:recoveredThrown.length,ownershipCounts,scope:'Pinned level <=6 review projection; reviewed runtime supplements remain separate from the compact catalog'};
  writeFileSync(output,JSON.stringify({...summary,rows,inventoryReviews,recoveredThrown},null,2)+'\n',{flag:'wx'});
  console.log('RELOAD_STOCK_WIRING '+JSON.stringify({...summary,examples:candidates.slice(0,10).map(r=>({strikeId:r.strikeId,ammoId:r.ammoId,quantity:r.quantity}))}));
  return {summary,rows};
