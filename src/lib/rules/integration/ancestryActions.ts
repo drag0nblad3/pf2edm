@@ -17,7 +17,7 @@ import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmun
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
-import {GRASPING_REACH_SOURCE,equipmentModeEffect} from './equipmentModeDefinitions';
+import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 
 export const GOBLIN_SONG = 'feat:goblin-song';
 export const CATFOLK_DANCE = 'feat:catfolk-dance';
@@ -26,7 +26,6 @@ export const SCAMPER = 'feat:scamper';
 
 const goblinSongSource: RuleSource = { id: 'feats:QZb0Utg0WFPf2Qg0', kind: 'feat', name: 'Goblin Song' };
 const catfolkDanceSource: RuleSource = { id: 'feats:Iqv8qj7ym63YjexN', kind: 'feat', name: 'Catfolk Dance' };
-const graspingReachSource: RuleSource = { id: GRASPING_REACH_SOURCE, kind: 'feat', name: 'Grasping Reach' };
 const scamperSource: RuleSource = { id: 'feats:xzpMQ2ZRn9zC23XG', kind: 'feat', name: 'Scamper' };
 
 /** One skill roll opposed by each selected defense DC. Conditions and
@@ -67,15 +66,7 @@ export const catfolkDanceDefinition: ActionDefinition = {
   effects: [defenseEffect(CATFOLK_DANCE,dancePolicy)],
 };
 
-export const graspingReachDefinition: ActionDefinition = {
-  id: GRASPING_REACH,
-  source: graspingReachSource,
-  automation: 'automated',
-  traits: { action: [{ id: 'manipulate' }] },
-  costs: [{ id: GRASPING_REACH + ':action', resource: 'actions', amount: 1 }],
-  target: { min: 0, max: 0, kind: 'self' },
-  effects: [equipmentModeEffect(GRASPING_REACH + ':effect','weapon')],
-};
+export const graspingReachDefinition=equipmentModeAction(GRASPING_REACH_MODE);
 
 export const scamperDefinition: ActionDefinition = {
   id: SCAMPER,

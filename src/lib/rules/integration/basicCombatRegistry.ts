@@ -1,7 +1,7 @@
-import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP, agileGripSource } from './fighterStances';
+import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
-import {equipmentModeEffect} from './equipmentModeDefinitions';
+import {AGILE_SHIELD_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
@@ -57,8 +57,7 @@ registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'au
  costs:[{id:DEVOTED_GUARDIAN+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(DEVOTED_GUARDIAN+':ward',{operation:'grant-target',name:'Devoted Guardian',rounds:1,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:'held-shield-protection'})]});
  registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:EVERSTAND_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:EVERSTAND_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:EVERSTAND_STANCE}}]});
- registry.registerAction({id:AGILE_SHIELD_GRIP,source:agileGripSource,automation:'automated',traits:{action:[]},
- costs:[{id:AGILE_SHIELD_GRIP+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[equipmentModeEffect(AGILE_SHIELD_GRIP+':activate','self')]});
+ registry.registerAction(equipmentModeAction(AGILE_SHIELD_MODE));
  export function fighterShieldGripRequest(id:string,actorId:string,stance:boolean):ActionRequest{return {id,actorId,actionId:stance?EVERSTAND_STANCE:AGILE_SHIELD_GRIP,targetIds:[]};}
  registry.registerAction({id:POINT_BLANK_STANCE,source:pointBlankSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:POINT_BLANK_STANCE}}]});

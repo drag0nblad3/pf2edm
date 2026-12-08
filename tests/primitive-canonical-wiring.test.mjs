@@ -42,3 +42,26 @@ assert.equal(normalizeDamagePacket({...ordinary,formula:'-3'},'spell').code,'pac
 assert.equal(normalizeDamagePacket({...ordinary,type:'choose'},'spell').code,'packet-type');
 assert.equal(normalizeDamagePacket({...ordinary,criticalOnly:true},'spell').code,'packet-fields:criticalOnly');
 console.log('Native damage packet normalization and kernel fixtures passed');
+
+import {createHash} from 'node:crypto';
+import {probeEquipmentMode,equipmentModeSourceWitness} from '../scripts/primitive-canonical-wiring.mjs';
+import {equipmentModeAction,equipmentModeProfile,GRASPING_REACH_SOURCE,AGILE_SHIELD_GRIP_SOURCE} from '../src/lib/rules/integration/equipmentModeDefinitions.ts';
+const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+for(const id of [GRASPING_REACH_SOURCE,AGILE_SHIELD_GRIP_SOURCE]){
+ const source=equipmentModeSourceWitness(id),profile=equipmentModeProfile(id),rules=source.system.rules;
+ const translated={id,name:source.name,type:'feat',parentId:null,sourceFingerprint:digest(source),
+  operations:[field('resource.cost','system.actionType/actions/time',{actionType:'action',cost:1}),
+   ...rules.map((rule,i)=>({evidence:'system.rules.'+i,input:{fields:rule}}))],
+  structuredRuleReview:rules.map((rule,index)=>({id:id+'/rule:'+index,index,key:rule.key,status:'lowered',sourceFingerprint:digest(rule)}))};
+ const result=probeEquipmentMode(translated);
+ assert.equal(result.stage,'existing-profile-match',JSON.stringify(result));
+ assert.deepEqual(result.matchedRuleIds,translated.structuredRuleReview.map(r=>r.id));
+ assert.equal(result.evidence.effectId,equipmentModeAction(profile).effects[0].id);
+ assert.equal(probeEquipmentMode({...translated,sourceFingerprint:'b'.repeat(64)}).issues[0].code,'equipment-mode-source-mismatch');
+ assert.equal(probeEquipmentMode({...translated,operations:translated.operations.slice(0,-1)}).issues[0].code,'equipment-mode-translation-incomplete');
+ const forged=structuredClone(translated);forged.operations[1].input.fields.option='forged';
+ assert.equal(probeEquipmentMode(forged).issues[0].code,'equipment-mode-occurrence-mismatch');
+ assert.equal(probeEquipmentMode(translated,()=>undefined).issues[0].code,'equipment-mode-native-mismatch');
+}
+assert.equal(probeEquipmentMode(row),null);
+console.log('Pinned equipment-mode translated occurrence binding passed');
