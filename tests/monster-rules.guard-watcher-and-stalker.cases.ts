@@ -45,7 +45,7 @@ assert.ok(guardActor.hasReactiveStrike);
 assert.equal(decideEnemyAction(guardActor,[guardActor,guardTarget],guardEncounter,guardGeometry.tileMap,1).weapon?.id,guardBow.id);
 assert.equal(decideEnemyAction(guardActor,[guardActor,{...guardTarget,x:1}],guardEncounter,guardGeometry.tileMap,1).weapon?.name,'Sap');
 let guardSnapshot=initialCombatantSnapshot([guardActor,guardTarget]);
-for(let n=0;n<10;n++){
+for(let n=0;n<12;n++){
  const round=n+1,g={...guardGeometry,strike:{...guardGeometry.strike,round}};
  guardSnapshot=initialCombatantSnapshot(guardSnapshot.state.map(c=>c.id===guardActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
  if(n>0){
@@ -62,15 +62,15 @@ for(let n=0;n<10;n++){
  assert.equal(shot.snapshot.state[0].actionsRemaining,n===0?2:1);
  assert.equal(shot.snapshot.state[0].attacksThisTurn,1);
  assert.equal(reviewedGuardCrossbow(shot.snapshot.state[0])?.loaded,false);
- assert.equal(shot.snapshot.state[1].currentHp,100,'miss consumes bolt but deals no damage');
+ assert.equal(shot.snapshot.state[1].currentHp,100,'miss unloads weapon but deals no damage');
  assert.deepEqual(dispatchCombatAction(shot.snapshot,req,guardSnapshot.revision,g,{next:()=>0.5}).snapshot,shot.snapshot);
  guardSnapshot=JSON.parse(JSON.stringify(shot.snapshot));
 }
-const spentGuard=guardSnapshot.state[0],guardClock={encounterId:guardEncounter.id,round:11};
-assert.ok(guardBoltIssue(spentGuard,guardClock));
-assert.ok(guardReloadIssue(spentGuard,guardSnapshot.state,guardClock,guardGeometry.tileMap));
-assert.notEqual(decideEnemyAction({...spentGuard,actionsRemaining:3,attacksThisTurn:0},guardSnapshot.state,guardEncounter,guardGeometry.tileMap,11).weapon?.id,guardBow.id);
-console.log('Guard native crossbow, stronger melee choice, ten bolts, reload and restore passed.');
+const spentGuard=guardSnapshot.state[0],guardClock={encounterId:guardEncounter.id,round:13};
+assert.equal(guardBoltIssue(spentGuard,guardClock),undefined);
+assert.equal(guardReloadIssue(spentGuard,guardSnapshot.state,guardClock,guardGeometry.tileMap),undefined);
+assert.equal(decideEnemyAction({...spentGuard,actionsRemaining:3,attacksThisTurn:0},guardSnapshot.state,guardEncounter,guardGeometry.tileMap,13).type,'reload');
+console.log('Guard native crossbow, stronger melee choice, unlimited ammunition, paid reload and restore passed.');
 
 export const watcherEncounter=defenseEncounter('Halfling Street Watcher');
 export const watcher={...defenseActor('Halfling Street Watcher'),x:0,y:0,zFt:0};
@@ -107,21 +107,21 @@ assert.equal(twins.length,2);
 assert.deepEqual(npcCombatInventory(twins[0],twinFight.id).map(i=>[i.id,i.remaining]),[['bottle',3],['whiskey',1]]);
 assert.deepEqual(npcCombatInventory(emptyBottles,bottleEncounter.id).map(i=>[i.id,i.remaining]),[['bottle',0],['whiskey',1]]);
 assert.deepEqual(npcCombatInventory(twins[1],twinFight.id).map(i=>[i.id,i.remaining]),[['bottle',3],['whiskey',1]]);
-assert.deepEqual(npcCombatInventory(spentGuard,guardEncounter.id).map(i=>[i.id,i.remaining,i.ready]),[['bolt',0,false]]);
+assert.deepEqual(npcCombatInventory(spentGuard,guardEncounter.id),[]);
 const newFight={...guardEncounter,id:'next-fight'};
 const freshGuard=initializeCombatants([],newFight,[]).find(c=>c.side==='enemy')!;
-assert.deepEqual(npcCombatInventory(freshGuard,newFight.id).map(i=>[i.id,i.remaining,i.ready]),[['bolt',10,true]]);
+assert.deepEqual(npcCombatInventory(freshGuard,newFight.id),[]);
 assert.equal(freshGuard.abilityResources,undefined);
 assert.equal(npcCombatStockIssue(spentGuard,newFight.id,11),'Enemy resource history belongs to another fight');
 assert.ok(npcCombatStockIssue(spentGuard,guardEncounter.id,1));
-assert.ok(npcCombatStockIssue({...spentGuard,weapons:spentGuard.weapons.map(w=>w.id===guardBow.id?{...w,loaded:true}:w)},guardEncounter.id,11));
+assert.equal(npcCombatStockIssue({...spentGuard,weapons:spentGuard.weapons.map(w=>w.id===guardBow.id?{...w,loaded:true}:w)},guardEncounter.id,13),undefined);
 assert.ok(npcCombatStockIssue({...spentGuard,monsterSaveRoot:undefined},guardEncounter.id,11));
 assert.equal(npcStockKey('bolt'),'pathfinder-npc-core:Aktz95gNNzfAiTzk/item:IHyqTYfxD95yGZQe');
 assert.deepEqual(npcStockPolicy('whiskey'),{kind:'scope',scope:'encounter',limit:1});
 assert.deepEqual(npcCombatInventory(JSON.parse(JSON.stringify(spentGuard)),guardEncounter.id),npcCombatInventory(spentGuard,guardEncounter.id));
-const guardSave:EncounterCheckpoint={...crateCheckpoint,identity:'guard-stock',snapshot:{...guardSnapshot,state:guardSnapshot.state.map(c=>({...c,wornSaveAcquisition:undefined,wornSkillState:undefined,eidolonWeaponLink:undefined}))},ownerId:spentGuard.id,round:11,presentedReceipts:0};
+const guardSave:EncounterCheckpoint={...crateCheckpoint,identity:'guard-stock',snapshot:{...guardSnapshot,state:guardSnapshot.state.map(c=>({...c,wornSaveAcquisition:undefined,wornSkillState:undefined,eidolonWeaponLink:undefined}))},ownerId:spentGuard.id,round:13,presentedReceipts:0};
 const guardSaveRaw=JSON.stringify(guardSave),guardAuthority=expectedMonsterSaveRoots(guardEncounter.enemies);
-assert.equal(npcCombatInventory(decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,guardEncounter).snapshot.state[0],guardEncounter.id)[0].remaining,0);
+assert.deepEqual(npcCombatInventory(decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,guardEncounter).snapshot.state[0],guardEncounter.id),[]);
 assert.throws(()=>decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,newFight),/Ability resource encounter differs from authoritative checkpoint/);
 console.log('Encounter-only stock, independent owners, fresh battle, checkpoint and DM quantities passed.');
 

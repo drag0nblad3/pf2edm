@@ -89,9 +89,17 @@ for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSource
  for(let i=2;i<quantity;i++)exhausted=spendAbilityResource(exhausted,actor.id,row.ammoId,row.policy,clock);
  assert.ok(abilityResourceIssue(exhausted,actor.id,row.ammoId,row.policy,clock));
  const depleted={...final,actionsRemaining:1,abilityResources:exhausted};
- assert.equal(allowed(initialCombatantSnapshot([depleted,target]),publishedReloadRequest('depleted:'+id,depleted,weaponId)),false);
+ assert.equal(allowed(initialCombatantSnapshot([depleted,target]),publishedReloadRequest('depleted:'+id,depleted,weaponId)),true);
  const forged={...depleted,weapons:depleted.weapons.map(w=>w.id===weaponId?{...w,loaded:true}:w)};
- assert.ok(publishedReloadCheckpointIssue(forged));assert.ok(publishedReloadCheckpointIssue({...depleted,monsterSaveRoot:undefined}));
+ assert.equal(publishedReloadCheckpointIssue(forged),undefined);assert.ok(publishedReloadCheckpointIssue({...depleted,monsterSaveRoot:undefined}));
+ const extraStart=initialCombatantSnapshot([{...depleted,actionsRemaining:2,attacksThisTurn:0},target]);
+ const extraReload=dispatchCombatAction(extraStart,publishedReloadRequest('extra-reload:'+id,depleted,weaponId),0,geometry,{next:()=>{throw Error('Reload rolled');}});
+ assert.equal(extraReload.route.result.status,'completed');
+ const extraShot=dispatchCombatAction(extraReload.snapshot,strikeRequest('extra-shot:'+id,actor.id,target.id,weaponId),extraReload.snapshot.revision,geometry,{next:()=>0.01});
+ assert.equal(extraShot.route.result.status,'completed');
+ const extraActor=extraShot.snapshot.state.find(a=>a.id===actor.id);
+ assert.equal(extraActor.actionsRemaining,0);assert.equal(extraActor.weapons.find(w=>w.id===weaponId).loaded,false);
+ assert.equal(extraActor.abilityResources.entries.find(e=>e.key===row.ammoId).uses.length,quantity);
  verified.push(id);
 }
 assert.equal(verified.length,5);
