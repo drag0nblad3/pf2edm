@@ -3,7 +3,6 @@ import type {ActionRequest,RandomSource,ReactionDecision,Json} from '../core/con
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature} from '../../bestiary';
-import {ancestryLuckOptions,ancestryMagicSaveReactions} from '../../ancestryReactions';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
@@ -46,11 +45,7 @@ function planIssue(snapshot:RuleSnapshot<Combatant[]>,d:ReviewedSaveAbility,r:Ac
  if(!actor)return 'Missing monster ability owner';
  const targets=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
  if(!targets?.length)return 'No recipients in reviewed area';
- if(targets.some(t=>snapshot.state.some(a=>a.id===t.id&&a.side==='pc'&&(
-   a.heroPoints>0&&!g.outcomeWindows||a.conditions.some(c=>c.name==='Monster Warden')||
-   ancestryLuckOptions(a,{kind:'save',save:d.save},'failure').length>0||
-   ancestryMagicSaveReactions(a,d.traits).length>0
- ))))return 'Save outcome choice or scoped reward not yet migrated';
+
 }
 
 export function routePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,r:ActionRequest,g:SaveAbilityGeometry,random:RandomSource,decision?:ReactionDecision){

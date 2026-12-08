@@ -10,6 +10,11 @@ const labels:Record<string,string>={
  'reaction:orc-ferocity':'Orc Ferocity (once per day)',
  'reaction:reactive-shield':'Reactive Shield',
  'fortune:hero-point':'Spend Hero Point — reroll',
+ 'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
+ 'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
+ 'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',
+ 'fortune:ancestry-save:Halfling Luck':'Halfling Luck — reroll',
+ "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
 };
 export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const pending=snapshot.pending;
