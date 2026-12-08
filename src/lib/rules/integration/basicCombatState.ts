@@ -7,7 +7,8 @@ import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
 import { reconcileCombatTemporaryHp } from './combatTemporaryHp';
 import { CONDITION_TRANSITION, applyConditionTransition, applyTargetConditionTransition } from './conditionTransitions';
-import { agileGripAvailable } from './fighterStances';
+import { agileGripSource } from './fighterStances';
+import {toggleAgileShieldMode} from './equipmentModeState';
 import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaumaturgeActions';
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
 import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceActions';
@@ -194,8 +195,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       }
       case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
       case 'shield.agile-grip': {
-        if(!agileGripAvailable(c))throw Error('Agile Shield Grip unavailable');
-        return {...c,shieldAgileGrip:!c.shieldAgileGrip};
+        if(change.source.id!==agileGripSource.id||change.source.kind!==agileGripSource.kind||Object.keys(change.data).length!==0)throw Error('Unbound shield mode receipt');
+        return toggleAgileShieldMode(c);
       }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {

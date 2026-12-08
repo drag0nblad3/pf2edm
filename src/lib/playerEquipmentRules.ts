@@ -1,5 +1,6 @@
 import type { Combatant, WeaponAttack } from '../types/pf2e';
 import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
+import {agileShieldModeActive} from './rules/integration/equipmentModeState';
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
 import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
 import {normalizeTraits,hasTrait} from './rules/traits/traitRegistry';
@@ -19,13 +20,13 @@ export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):
 export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>):number{
  return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0);
 }
-export function effectiveShieldWeapon(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shieldAgileGrip'>,w:WeaponAttack):WeaponAttack{
+export function effectiveShieldWeapon(actor:Pick<Combatant,'stanceState'|'shieldHeld'>&Partial<Combatant>,w:WeaponAttack):WeaponAttack{
  if(!actor.shieldHeld||!isShieldAttachment(w))return w;
  if(everstandGrip(actor)){
    const next=[4,6,8,10,12].find(n=>n>w.damageDie)??w.damageDie;
    return {...w,damageDie:next};
  }
- return actor.shieldAgileGrip?{...w,damageDie:4,traits:w.traits.some(t=>t.trim().toLowerCase()==='agile')?w.traits:[...w.traits,'agile']}:w;
+ return agileShieldModeActive(actor)?{...w,damageDie:4,traits:w.traits.some(t=>t.trim().toLowerCase()==='agile')?w.traits:[...w.traits,'agile']}:w;
 }
 export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:boolean){
  const heldWeaponHands:Record<string,number>={};let used=0;
