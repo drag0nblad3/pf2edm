@@ -4,7 +4,7 @@ import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt
 import { graspingReachActive } from '../../ancestryFeatEffects';
 export type SizeSpellMode='Large'|'Huge'|'Tiny';
 export type SizeGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
-type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'graspingReachWeaponId'>>;
+type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'>>;
 export const sizeEffect=(actor:SizeOwner)=>actor.conditions?.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
 export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>&Partial<Pick<WeaponAttack,'id'|'handsRequired'|'damageDie'|'traits'>>):number{
   const effect=sizeEffect(actor);
