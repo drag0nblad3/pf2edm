@@ -174,7 +174,9 @@ const reviewedOverrides=new Set([...catalog.records,...contextualCatalog.records
 export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<string>,kind='FlatModifier'){
  const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
  return {catalog:{...combatFeatCatalog,records:[...combatFeatCatalog.records,...automatic.records]},
-  ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key===kind&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),issues:automatic.issues};
+  ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key===kind&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),
+  // Excluded roots are manual admission diagnostics, not failed native rolls.
+  issues:[] as RuleIssue[],admissionIssues:automatic.issues};
 }
 /** Shared vitality damage/healing formula assembly; only admitted whole
  * roots are evaluated. Distinct conflicting overrides fail closed rather
@@ -195,9 +197,9 @@ export function ownedVitalityDiceSize(owner:FeatOwner,spell:'heal'|'harm'){
  const result=registry.collect(elements,{actorId:owner.id,targetIds:[],source:{id:'spell:'+spell,name:spell,kind:'spell'},
   actionId:'spell:'+spell,traits:{},facts:{},options:['item:slug:'+spell],roll:{id:'base:'+spell,kind:'other',selector:vitalityDiceSelector,subjectId:owner.id}});
  const sizes=new Set(result.diceSizeOverrides.map(o=>o.sides));
- const issues=[...automatic.issues,...result.issues];
+ const issues=[...result.issues];
  if(sizes.size>1)issues.push({code:'conflicting-dice-overrides',ruleId:'spell:'+spell,message:'Competing base die-size overrides'});
- return {sides:sizes.size===1?result.diceSizeOverrides[0].sides:undefined,issues,contributions:result.diceSizeOverrides};
+ return {sides:sizes.size===1?result.diceSizeOverrides[0].sides:undefined,issues,admissionIssues:automatic.issues,contributions:result.diceSizeOverrides};
 }
 /** Campaign reports consume the exact same owner and exception set. */
 export function inspectCombatOwnedFeats(owner:FeatOwner){
@@ -215,13 +217,13 @@ export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',
  if(selector==='ac'&&context.raging!==undefined){options.set('self:effect:rage','self:effect:rage');if(context.raging)activeOptions.push('self:effect:rage');}
  if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);if(action==='strike')activeOptions.push(key);}
  const overrideIds=new Set([...newCombatFlatRuleIds,...reviewedCheckRules]);
- const automatic=selector==='ac'&&context.raging===undefined?{catalog:combatFeatCatalog,ruleIds:overrideIds,issues:[]}:collectDefaultCombatSources(owner,overrideIds);
+ const automatic=selector==='ac'&&context.raging===undefined?{catalog:combatFeatCatalog,ruleIds:overrideIds,issues:[],admissionIssues:[]}:collectDefaultCombatSources(owner,overrideIds);
  const result=resolveInheritedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
    options,activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
    ruleIds:automatic.ruleIds
  },0,[],automatic.catalog);
- return {candidates:result.trace.map(t=>t.modifier),issues:[...automatic.issues,...result.issues]};
+ return {candidates:result.trace.map(t=>t.modifier),issues:result.issues,admissionIssues:automatic.admissionIssues};
 }
 
 /** Off-guard is resolved from the attacker's owned effects against exactly
@@ -260,7 +262,7 @@ function resolveDefaultScopedStatistic(owner:FeatOwner,binding:SelectorBinding,b
    {...combatFeatCatalog,records:automatic.records});
  const modifiers=[...old.modifiers,...next.modifiers];
  const stacked=stackModifiers([...existing,...modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))]);
- return {total:base+stacked.total,base,modifiers,issues:[...old.issues,...next.issues],trace:stacked.trace};
+ return {total:base+stacked.total,base,modifiers,issues:[...old.issues,...next.issues],admissionIssues:automatic.issues,trace:stacked.trace};
 }
 export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
  // Both Foundry spellings describe the base statistic used for initiative.
