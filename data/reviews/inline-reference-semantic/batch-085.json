@@ -1,0 +1,1188 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        1867,
+        1868
+      ],
+      [
+        1961,
+        1963
+      ],
+      [
+        2231,
+        2232
+      ],
+      [
+        2287,
+        2288
+      ],
+      [
+        2941,
+        2942
+      ],
+      [
+        3075,
+        3076
+      ],
+      [
+        3093,
+        3094
+      ],
+      [
+        3300,
+        3302
+      ],
+      [
+        3591,
+        3593
+      ],
+      [
+        4244,
+        4245
+      ],
+      [
+        4500,
+        4501
+      ],
+      [
+        4810,
+        4811
+      ],
+      [
+        4865,
+        4866
+      ],
+      [
+        4879,
+        4880
+      ],
+      [
+        4891,
+        4892
+      ],
+      [
+        4974,
+        4976
+      ],
+      [
+        4983,
+        4985
+      ],
+      [
+        5029,
+        5030
+      ],
+      [
+        5044,
+        5045
+      ],
+      [
+        5049,
+        5053
+      ],
+      [
+        5055,
+        5058
+      ],
+      [
+        5059,
+        5060
+      ],
+      [
+        5067,
+        5070
+      ],
+      [
+        5076,
+        5079
+      ],
+      [
+        5100,
+        5101
+      ],
+      [
+        5114,
+        5115
+      ],
+      [
+        5127,
+        5128
+      ],
+      [
+        5132,
+        5134
+      ],
+      [
+        5135,
+        5136
+      ],
+      [
+        5138,
+        5139
+      ],
+      [
+        5152,
+        5153
+      ],
+      [
+        5155,
+        5157
+      ],
+      [
+        5164,
+        5166
+      ],
+      [
+        5171,
+        5172
+      ],
+      [
+        5191,
+        5192
+      ],
+      [
+        5197,
+        5198
+      ],
+      [
+        5200,
+        5203
+      ],
+      [
+        5208,
+        5210
+      ],
+      [
+        5217,
+        5219
+      ],
+      [
+        5228,
+        5230
+      ],
+      [
+        5275,
+        5278
+      ],
+      [
+        5287,
+        5288
+      ],
+      [
+        5306,
+        5309
+      ],
+      [
+        5325,
+        5326
+      ],
+      [
+        5330,
+        5331
+      ],
+      [
+        5338,
+        5339
+      ],
+      [
+        5352,
+        5353
+      ],
+      [
+        5354,
+        5356
+      ],
+      [
+        5370,
+        5371
+      ],
+      [
+        5373,
+        5375
+      ],
+      [
+        5381,
+        5382
+      ],
+      [
+        5395,
+        5396
+      ],
+      [
+        5401,
+        5403
+      ],
+      [
+        5419,
+        5422
+      ],
+      [
+        5431,
+        5432
+      ],
+      [
+        5437,
+        5439
+      ],
+      [
+        5441,
+        5443
+      ],
+      [
+        5463,
+        5464
+      ],
+      [
+        5479,
+        5481
+      ],
+      [
+        5486,
+        5487
+      ],
+      [
+        5488,
+        5490
+      ],
+      [
+        5510,
+        5511
+      ],
+      [
+        5520,
+        5521
+      ],
+      [
+        5528,
+        5529
+      ],
+      [
+        5536,
+        5540
+      ],
+      [
+        5546,
+        5551
+      ],
+      [
+        5563,
+        5567
+      ],
+      [
+        5568,
+        5569
+      ],
+      [
+        5576,
+        5577
+      ],
+      [
+        5593,
+        5594
+      ],
+      [
+        5602,
+        5603
+      ],
+      [
+        5632,
+        5634
+      ],
+      [
+        5636,
+        5637
+      ],
+      [
+        5659,
+        5660
+      ]
+    ],
+    "occurrences": 120,
+    "lowOccurrences": 120,
+    "definitions": 85,
+    "groupManifestSha256": "84c6ff3b029a0f436b9e2904613fc0b5ef1aed03f17c1b1d21c3be8fe7b6ecef"
+  },
+  "decisions": [
+    [
+      [
+        1867
+      ],
+      "mechanical-constraint",
+      "condition.suppress / composition.event-trigger",
+      "Delay Condition suppresses incoming Confused until binumir next turn end, not immunity or application."
+    ],
+    [
+      [
+        1961,
+        1962
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Haunt activation PCs in A22 Will20 failure Frightened1 or critical failure2 before initiative."
+    ],
+    [
+      [
+        2231
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Crescendo critical failure Frightened3 and grabbed while frightened."
+    ],
+    [
+      [
+        2287
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Capture failure Off-Guard until manacles removed by three-action activity."
+    ],
+    [
+      [
+        2941
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Untrained Recall Knowledge proficiency equals level rather than zero."
+    ],
+    [
+      [
+        3075
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "The Proud child exact origin signature predicates corroborate +1 against exemplar and -1 against others; parent controls chosen target, range and next turn start."
+    ],
+    [
+      [
+        3093
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Bravery reduces newly gained frightened value by one."
+    ],
+    [
+      [
+        3300,
+        3301
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "After Spark Transcendence choose Steal or Palm an Object."
+    ],
+    [
+      [
+        3591
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / composition.grant",
+      "Grant Diehard, retrain existing copy if already owned."
+    ],
+    [
+      [
+        3592
+      ],
+      "mechanical-constraint",
+      "condition.adjust / composition.event-trigger",
+      "First daily increase to Dying3+ stays at2 instead."
+    ],
+    [
+      [
+        4244
+      ],
+      "mechanical-dependency",
+      "composition.grant",
+      "Grant Extract Element action."
+    ],
+    [
+      [
+        4500
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "After Spark Transcendence chosen witnessing enemy within30ft Dazzled to next turn start then immunity10min."
+    ],
+    [
+      [
+        4810
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.item-mutation",
+      "Corpse Compass otherwise functions as ordinary compass; inherit baseline utility not a second compass."
+    ],
+    [
+      [
+        4865
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Umbrella child +1 item Survival matches separate activated umbrella branch; not lantern activation."
+    ],
+    [
+      [
+        4879
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Aerial Cloak +1 item Acrobatics Maneuver in Flight."
+    ],
+    [
+      [
+        4891
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Spine cone critical Reflex failure Dazzled through target next turn end."
+    ],
+    [
+      [
+        4974,
+        4975
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Bendy Arm moderate +2 item Squeeze and Tumble Through Acrobatics, alongside Escape and reach."
+    ],
+    [
+      [
+        4983
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Overcharged hit critical failed Reflex18 Clumsy2 instead of1 for round, metal armor save penalty applies."
+    ],
+    [
+      [
+        4984
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Child chosen weapon electricity DamageDice1d6 corroborates overcharge rider; parent restricts next Strike, not permanent damage or clumsy application."
+    ],
+    [
+      [
+        5029
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.check-adjustment",
+      "Ghostly Carrier catalyst restricts range60ft and +1 status hand AC/Reflex."
+    ],
+    [
+      [
+        5044
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Blood Booster origin-specific child corroborates resistance5 persistent bleed/poison and easier recovery checks; preserve ten minutes and separate GM counteract discretion."
+    ],
+    [
+      [
+        5049,
+        5050
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Helm chosen creature within30ft failed Will16+condition adjustment Frightened1 or crit2."
+    ],
+    [
+      [
+        5051,
+        5052
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Helm DC16 plus own Doomed and Wounded values capped20; no condition application to owner."
+    ],
+    [
+      [
+        5055
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Perform is one qualifying action to avoid theatrical drawback alongside Interact/Step/Stride."
+    ],
+    [
+      [
+        5056
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Round without listed actions self Off-Guard through next turn start."
+    ],
+    [
+      [
+        5057
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Child repeats theatrical benefits and drawbacks, FlatModifiers implement subset; do not double bonuses or assume action-history rider implemented."
+    ],
+    [
+      [
+        5059
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Moderate bottled lightning hit Off-Guard to thrower next turn start."
+    ],
+    [
+      [
+        5067
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Martial Mayhem melee extra1d4 precision against existing Off-Guard, separate next attack vulnerability."
+    ],
+    [
+      [
+        5068
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Failed melee attack self Clumsy1 until next turn end."
+    ],
+    [
+      [
+        5069
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Child matches moderate mutagen bonuses, damage and drawbacks; preserve parent success/failure riders independently, no duplication."
+    ],
+    [
+      [
+        5076
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Tail +1 item Acrobatics Balance."
+    ],
+    [
+      [
+        5077
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.requirement",
+      "Tail can Grab Edge despite occupied hands."
+    ],
+    [
+      [
+        5078
+      ],
+      "corroborating-rule-reference",
+      "vitality.healing / composition.source-reference",
+      "Oil child variant-specific fast healing corroborates applied oil; parent sets recipient, value and expiration."
+    ],
+    [
+      [
+        5100
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate Peshpine grenade target Stupefied1 on hit, alongside damage."
+    ],
+    [
+      [
+        5114
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Bracelet child +10 status Speed matches activated speed bonus, not additional stack."
+    ],
+    [
+      [
+        5127
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Tattoo casts Ventriloquism on activation."
+    ],
+    [
+      [
+        5132
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Covenant Tea child +1 item Diplomacy and Perception DC matches drink, duration depends on ceremony."
+    ],
+    [
+      [
+        5133
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Witch's Finger child cold resistance3 matches one-hour benefit; environmental temperature protection separately retained."
+    ],
+    [
+      [
+        5135
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.predicate",
+      "Merciful Charm child chosen weapon gains nonlethal trait; parent requires trained affixed weapon triggering Strike and minute duration."
+    ],
+    [
+      [
+        5138
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.predicate",
+      "Epaulet child +1 status attack/strike damage and fear saves matches qualifying recipients; parent order compliance,60ft and next turn start required."
+    ],
+    [
+      [
+        5152
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Child illusion predicates cover general illusion Perception/Will rather than expressly disbelief only; verify scope, hour duration and embedding before binding."
+    ],
+    [
+      [
+        5155
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Rosebud enter/start cloud failed Fort18 Sickened1, success immunity24h."
+    ],
+    [
+      [
+        5156
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure animal/beast also Fleeing round."
+    ],
+    [
+      [
+        5164
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Chalice armor after casting via activation self Concealed to next turn start."
+    ],
+    [
+      [
+        5165
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Weapon child text end of current turn differs from parent next turn end; verify +1 void, recipient and once/round temp HP, do not bind as equivalent."
+    ],
+    [
+      [
+        5171
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Moderate Daisy hit Fort18 failure Dazzled round."
+    ],
+    [
+      [
+        5191
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / movement.footprint",
+      "Coating square difficult and uneven Balance20 except Step/Crawl."
+    ],
+    [
+      [
+        5197
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Scarf activation self Concealed until next turn start."
+    ],
+    [
+      [
+        5200
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.item-mutation",
+      "Tattoo becomes visible when owner gains Doomed; brightness scales value, not condition grant."
+    ],
+    [
+      [
+        5201
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Existing Invisible is mist eligibility; no invisibility grant."
+    ],
+    [
+      [
+        5202
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Mist renders invisible creatures concealed rather than undetected in area, not general removal of invisibility."
+    ],
+    [
+      [
+        5208,
+        5209
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Blast boots activation choose High Jump or Long Jump without initial Stride."
+    ],
+    [
+      [
+        5217
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Flaming Star armor variant child resistance2 fire corroborates affixed armor benefit."
+    ],
+    [
+      [
+        5218
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Weapon child chosen weapon 1d4 fire rider corroborates fire spell activation benefit to next turn end."
+    ],
+    [
+      [
+        5228
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.action-adjustment",
+      "Stew +1 item Track and full speed either tracking activity or half speed both,24h or preparations."
+    ],
+    [
+      [
+        5229
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Child +1 item Track/Cover Tracks matches stew; preserve travel-speed rules separately."
+    ],
+    [
+      [
+        5275
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Instrument casts Command bard spell DC17 on activation."
+    ],
+    [
+      [
+        5276
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Cerebral Barbell armor child origin-specific force resistance2 corroborates armor benefit."
+    ],
+    [
+      [
+        5277
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Weapon child current-turn-end wording differs from parent next turn end; verify force2 affixed weapon activation expiry."
+    ],
+    [
+      [
+        5287
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint / effect.check-modifier",
+      "Lesser Spiderfoot child climb Speed15 and +1 item Climb match parent minute duration."
+    ],
+    [
+      [
+        5306
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Rosebud critical failure Fascinated by rosebush alongside -2 penalty."
+    ],
+    [
+      [
+        5307,
+        5308
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dread Ampoule hit Frightened1 or critical hit2 instead."
+    ],
+    [
+      [
+        5325
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Pepper child optional1d6 electricity corresponds to one successful unarmed/metal weapon Strike; free-action discharge and next turn expiry remain parent constraints."
+    ],
+    [
+      [
+        5330
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Blasting stone adjacent creatures failed Fort20 Deafened through own next turn end."
+    ],
+    [
+      [
+        5338
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.event-trigger",
+      "Wood root catalyst modifies Oaken Resilience with spore rider when caster takes physical damage during spell."
+    ],
+    [
+      [
+        5352
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Atrophy bomb hit Enfeebled1 to next thrower turn start, separate persistent void."
+    ],
+    [
+      [
+        5354
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Tattoo activation casts Liberating Command."
+    ],
+    [
+      [
+        5355
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Prey mutagen child +20 status Speed, Timely Dodge and animal/beast attack bonus corroborate; scent/tremorsense and exact reaction behavior still parent constraints."
+    ],
+    [
+      [
+        5370
+      ],
+      "mechanical-constraint",
+      "composition.source-reference / effect.check-modifier",
+      "Gaffe Glasses impersonate Glasses of Sociability but suppress supposed +1 Diplomacy; GM secret adjustment, not genuine item grant."
+    ],
+    [
+      [
+        5373
+      ],
+      "corroborating-rule-reference",
+      "sense.illumination / effect.check-modifier",
+      "Assisted Flight child light and Hide/Sneak penalty corroborate base golden wings; preserve 20ft Leap and solid landing, no higher-variant fly Speed."
+    ],
+    [
+      [
+        5374
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.source-reference",
+      "Chalice creates one vial holy water with source-specific potency expiry."
+    ],
+    [
+      [
+        5381
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.event-trigger",
+      "Deadlock mint modifies Mystic Armor casting with size-dependent concussive air burst, not extra cast."
+    ],
+    [
+      [
+        5395
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell.cast",
+      "Gloves allow innate occult Telekinetic Hand."
+    ],
+    [
+      [
+        5401
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.suppression",
+      "Sprite apple visible wearer cannot be concealed while shedding light."
+    ],
+    [
+      [
+        5402
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Invisible wearer concealed instead of undetected while light active, not invisibility grant."
+    ],
+    [
+      [
+        5419
+      ],
+      "mechanical-constraint",
+      "composition.item-mutation / composition.action-adjustment",
+      "Connected bottled air usable free action hands-free; item required, not granted."
+    ],
+    [
+      [
+        5420
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Armor over diving suit self Clumsy1 until suit removed."
+    ],
+    [
+      [
+        5421
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation / composition.source-reference",
+      "Burial Oil child weapon vitalizing rune effect corresponds to temporary base variant, not permanent rune or greater benefit."
+    ],
+    [
+      [
+        5431
+      ],
+      "descriptive-reference",
+      "ordinary-language",
+      "Purposefully concealed glitter refers to physically hiding specks, not detection condition on creature."
+    ],
+    [
+      [
+        5437
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Nightmare is example of mental effect during sleep, not spell granted or sole qualifying effect."
+    ],
+    [
+      [
+        5438
+      ],
+      "corroborating-rule-reference",
+      "vitality.healing / composition.source-reference",
+      "Bedroll child temp HP5 corroborates sleep benefit; parent lasts sleep plus minute and separate mental save modifier."
+    ],
+    [
+      [
+        5441
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Tattoo activation casts Cleanse Cuisine."
+    ],
+    [
+      [
+        5442
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Ointment child resistance5 and persistent damage recovery DC-2 match attuned type; parent selects up to five willing recipients,10min."
+    ],
+    [
+      [
+        5463
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Storied Skin chosen Lore Recall Knowledge may add visual trait for +1 item."
+    ],
+    [
+      [
+        5479
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Grim Sandglass armor child origin-specific resistance2 void matches armor."
+    ],
+    [
+      [
+        5480
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Weapon child void damage die matches activated spell rider, source next turn end and chosen weapon retained."
+    ],
+    [
+      [
+        5486
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Perfect Droplet source prose truncated after introductory paragraph in extracted parent context; need full armor branch and value/predicate comparison before binding."
+    ],
+    [
+      [
+        5488
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Creature targeting drinker with attack/ability failed Fort17 Dazzled round; successful save immunity24h."
+    ],
+    [
+      [
+        5489
+      ],
+      "corroborating-rule-reference",
+      "sense.illumination / effect.check-modifier",
+      "Child light radius20+20 and -20 Stealth corroborate minute potion; separate target save rider not automatic."
+    ],
+    [
+      [
+        5510
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell.cast",
+      "Aeon stone allows daily innate primal Grease, surfaces only."
+    ],
+    [
+      [
+        5520
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Oil applied to item casts rank2 Mending."
+    ],
+    [
+      [
+        5528
+      ],
+      "mechanical-dependency",
+      "condition.adjust",
+      "Coin activation reduces own Frightened by one."
+    ],
+    [
+      [
+        5536
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.predicate",
+      "Imprecise scent requires Seek to detect wearer; precise scent concealment and +4 item scent-only Seek defense distinct."
+    ],
+    [
+      [
+        5537,
+        5538
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Dye permits Hide/Sneak without cover or concealment10min; hostile action or >half Speed ends."
+    ],
+    [
+      [
+        5539
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.event-trigger",
+      "After hostile action or too-fast movement dye ends and creature ceases Hidden/undetected."
+    ],
+    [
+      [
+        5546,
+        5547
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Lenses +1 item Perception DC vs Hide/Sneak; remove cover circumstance bonus from Sneak checks."
+    ],
+    [
+      [
+        5548
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / detection.observer-state",
+      "Activation seeking Hidden creature/object, successful detection enables free Point Out."
+    ],
+    [
+      [
+        5549
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Lenses activation Seek +1 item, free Point Out after detection."
+    ],
+    [
+      [
+        5550
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Little Love performs Leap or Vault if Spring-Heeled Jack."
+    ],
+    [
+      [
+        5563,
+        5564,
+        5565,
+        5566
+      ],
+      "mechanical-constraint",
+      "composition.requirement / effect.check-modifier",
+      "Expanded toolkit satisfies named Medicine checks and provides +1 item; worn kit draw/replace included."
+    ],
+    [
+      [
+        5568
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.source-reference",
+      "Energy mutagen moderate child resistance10 selected type, melee1d4 damage, weakness5 other three match10min parent."
+    ],
+    [
+      [
+        5576
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Robe bite basic Fort18 critical failure also Sickened1."
+    ],
+    [
+      [
+        5593
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell.cast",
+      "Mage hat allows arcane innate Prestidigitation."
+    ],
+    [
+      [
+        5602
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier / composition.source-reference",
+      "Megaphone mutagen child matching auditory checks and penalties corroborates; parent range+15 and10min retained."
+    ],
+    [
+      [
+        5632
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / composition.predicate",
+      "Thorn child additional holy spirit damage corroborates triggering hit rider only, not later strikes."
+    ],
+    [
+      [
+        5633
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.event-trigger",
+      "Separate Thorn child weakness1 unholy through next turn end corroborates drawback, not additional damage."
+    ],
+    [
+      [
+        5636
+      ],
+      "corroborating-rule-reference",
+      "sense.precise-imprecise / composition.source-reference",
+      "Stalk Goggles greater child all-around vision, unflankable and +1 sight Perception match minute activation; no major low-light vision."
+    ],
+    [
+      [
+        5659
+      ],
+      "corroborating-rule-reference",
+      "sense.illumination / composition.zone",
+      "Daybreak child bright light10ft matches hit-centered aura for round; separate area save and condition outcomes retained."
+    ]
+  ]
+}
