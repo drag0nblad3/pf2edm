@@ -1,6 +1,6 @@
 {
   "region": "memory-vault",
-  "status": "keyed-creature-source-linked-hazards-unbound-design-only",
+  "status": "keyed-source-linked-design-only",
   "typicalPartyLevels": [
     14,
     18
@@ -877,88 +877,182 @@
     {
       "id": "memory-vault.haz.01",
       "locationId": "memory-vault.pale-gallery",
-      "name": "Epitaph niche",
-      "targetLevel": 14,
-      "targetType": "haunt",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Malevolent Mannequins",
+      "sourceId": "hazards:4jAJh3cTLIgkqtou",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Three clockwork mannequins possessed by spirits; reserve suitable separate alcove. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Epitaph niche",
+        "targetLevel": 14,
+        "targetType": "haunt"
+      },
+      "siteName": "Epitaph niche",
+      "sourceFile": "hazards/malevolent-mannequins.json",
+      "level": 14,
+      "complex": true,
+      "traits": [
+        "clockwork",
+        "haunt",
+        "mechanical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "memory-vault.haz.02",
       "locationId": "memory-vault.crown-room",
-      "name": "Relic plinth",
-      "targetLevel": 15,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Relic plinth",
+        "targetLevel": 15,
+        "targetType": "simple"
+      },
+      "siteName": "Relic plinth",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "memory-vault.haz.03",
       "locationId": "memory-vault.censor-hall",
-      "name": "Sealed purge aisle",
-      "targetLevel": 15,
-      "targetType": "complex",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Malevolent Mannequins",
+      "sourceId": "hazards:4jAJh3cTLIgkqtou",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Three clockwork mannequins possessed by spirits; reserve suitable separate alcove. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Sealed purge aisle",
+        "targetLevel": 15,
+        "targetType": "complex"
+      },
+      "siteName": "Sealed purge aisle",
+      "sourceFile": "hazards/malevolent-mannequins.json",
+      "level": 14,
+      "complex": true,
+      "traits": [
+        "clockwork",
+        "haunt",
+        "mechanical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "memory-vault.haz.04",
       "locationId": "memory-vault.copy-room",
-      "name": "Corrupted copy frame",
-      "targetLevel": 14,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Corrupted copy frame",
+        "targetLevel": 14,
+        "targetType": "simple"
+      },
+      "siteName": "Corrupted copy frame",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "memory-vault.haz.05",
       "locationId": "memory-vault.testimony",
-      "name": "Memory alcove",
-      "targetLevel": 16,
-      "targetType": "haunt",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Dance Of Death",
+      "sourceId": "hazards:ZUCGvc2dTJUlM9dC",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Eerie orchestra; place in an isolated memorial recital chamber, not generic damage field. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Memory alcove",
+        "targetLevel": 16,
+        "targetType": "haunt"
+      },
+      "siteName": "Memory alcove",
+      "sourceFile": "hazards/dance-of-death.json",
+      "level": 16,
+      "complex": true,
+      "traits": [
+        "haunt"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "memory-vault.haz.06",
       "locationId": "memory-vault.quarantine",
-      "name": "Isolation chamber",
-      "targetLevel": 17,
-      "targetType": "complex",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Banshee's Symphony",
+      "sourceId": "hazards:mMXHyWdmmAN0GPvG",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Invisible mummified elf containing contagious wail; preserve required physical anchor and warning. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Isolation chamber",
+        "targetLevel": 17,
+        "targetType": "complex"
+      },
+      "siteName": "Isolation chamber",
+      "sourceFile": "hazards/banshees-symphony.json",
+      "level": 18,
+      "complex": true,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "memory-vault.haz.07",
       "locationId": "memory-vault.chronicle",
-      "name": "Archive vault door",
-      "targetLevel": 17,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Frozen Moment",
+      "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Temporal ward on protected object or location; use published trigger, disable and effect. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Archive vault door",
+        "targetLevel": 17,
+        "targetType": "simple"
+      },
+      "siteName": "Archive vault door",
+      "sourceFile": "hazards/frozen-moment.json",
+      "level": 17,
+      "complex": false,
+      "traits": [
+        "magical"
+      ],
+      "automation": "not assessed"
     },
     {
       "id": "memory-vault.haz.08",
       "locationId": "memory-vault.heart-road",
-      "name": "Service stair ward",
-      "targetLevel": 18,
-      "targetType": "simple",
-      "sourceId": null,
-      "sourceBindingStatus": "unresolved; not executable",
-      "placement": "separate site; combined budget not approved"
+      "name": "Vorpal Executioner",
+      "sourceId": "hazards:J4YChuob7MIPT5Mq",
+      "sourceBindingStatus": "pinned ID and mechanics verified; tactical placement pending",
+      "placement": "Separate hazard site; Actual descending saw and grooved path required; visible bypass/escape, not a generic magical ward. Combined encounter budget not approved.",
+      "originalDesign": {
+        "siteName": "Service stair ward",
+        "targetLevel": 18,
+        "targetType": "simple"
+      },
+      "siteName": "Service stair ward",
+      "sourceFile": "hazards/vorpal-executioner.json",
+      "level": 19,
+      "complex": false,
+      "traits": [
+        "mechanical",
+        "trap"
+      ],
+      "automation": "not assessed"
     }
   ],
   "notes": [
     "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
     "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal.",
-    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review."
+    "All creature members retrieved from the exact pinned source revision. Original targets retained in rosterRevision; substitute ecology and threat budgets are intentional proposals, not stat modifications. Large/Gargantuan maps, creature motives, spirit/construct behavior and encounter eligibility require tactical review.",
+    "Hazard substitutions preserve actual source level and complexity; some lower-level hazards are intentional environmental obstacles, not intended severe encounters. Source binding is not verification of a usable tactical layout. Remaining null IDs explicitly block activation."
   ],
   "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
 }
