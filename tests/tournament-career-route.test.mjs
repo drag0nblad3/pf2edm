@@ -39,3 +39,24 @@ function runCases(chapters,fallback){
  return scenarios;
 }
 test('regional and world route previews maintain fixed levels, actual opponents, finite makeup and payout caps',()=>runCases(chapters,fallback));
+
+import {planOpeningRoute} from '../src/lib/campaigns/tournament/careerRoute.mjs';
+import {simulateSeason,makeSimulationConfig} from '../src/lib/campaigns/tournament/seasonSimulation.mjs';
+function sweep(api,chapters,opening,fallback,rivals,regions){
+ const cfg=api.makeSimulationConfig(rivals,regions,chapters);
+ const counts={seasons:0,plans:0,ranked:0,generic:0,extra:0,replays:0,makeups:0,notQualified:0,maxWildcard:0},variants=new Set();
+ for(const strength of [20,50,80])for(let seed=1;seed<=200;seed++){
+  const s=api.simulateSeason(cfg,seed,strength);
+  const first=api.planOpeningRoute(opening,s.regions[0],fallback);variants.add(first.openingFinalVariantId);
+  const routes=[first,...s.regions.slice(1).map(e=>api.planRegionalRoute(chapters.find(c=>c.regionId===e.regionId),e,fallback)),api.planWorldRoute(chapters.at(-1),s,fallback)];
+  if(routes.length!==10||routes.flatMap(r=>r.levels.map(l=>l.level)).join(",")!==Array.from({length:20},(_,i)=>i+1).join(","))throw Error("Broken level progression");
+  for(const p of routes){counts.plans++;for(const l of p.levels){
+   if(l.appearances.filter(x=>x.coreAppearanceSlot!==null).length!==3)throw Error("Wrong paid slot count");
+   for(const a of l.appearances){if(a.rankingEligible){counts.ranked++;if(!a.templateId)counts.generic++;if(a.coreAppearanceSlot===null)counts.extra++;if(a.replayId)counts.replays++;}if(a.phase==="makeup")counts.makeups++;}
+  }}
+  const w=routes.at(-1);if(!w.qualified)counts.notQualified++;counts.maxWildcard=Math.max(counts.maxWildcard,w.levels[0].appearances.filter(a=>a.phase==="wildcard").length);counts.seasons++;
+ }
+ if(variants.size!==6)throw Error("Not all opening variants exercised");
+ return {...counts,variants:[...variants].sort()};
+}
+test('600 actual synthetic seasons project into full level 1–20 routes',()=>sweep({simulateSeason,makeSimulationConfig,planRegionalRoute,planWorldRoute,planOpeningRoute},chapters,load('rust-belt-rumble.json'),fallback,load('rivals.json'),load('regions.json')));
