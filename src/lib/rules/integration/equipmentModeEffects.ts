@@ -49,7 +49,7 @@ function binding(lookup:Lookup,actionId:string,effectId:string){
  return {action,effect,policy};
 }
 function plan(actor:Combatant,b:ReturnType<typeof binding>,selected:Value){
- const traits=b.action.traits.action.map(t=>t.id);
+ const traits=(b.action.traits.action??[]).map(t=>t.id);
  if(actor.defeated||cannotAct(actor)||traits.includes('manipulate')&&
   (combatActionRestrictions(actor,{id:b.action.id,traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')))
   throw Error('Actor cannot change equipment mode');
