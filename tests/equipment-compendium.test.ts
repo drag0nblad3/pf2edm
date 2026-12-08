@@ -85,3 +85,25 @@ const valuation=estimatePathbuilderGearValueGp({equipment:[[potion.n,2],['Fake M
 assert.equal(valuation.totalGp,2*equipmentUnitPrice(potion)!+equipmentUnitPrice(sword)!);
 assert.deepEqual(valuation.unresolvedItems,['Fake Major Ring']);
 console.log('Derived equipment metadata regressions passed');
+
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {linkAuthoredWeapon,linkAuthoredShield,linkAuthoredConsumable} from '../src/lib/compendium/authoredEquipmentIdentity';
+const roster=createStarterRoster();
+const val=roster.find(pc=>pc.name.toLowerCase().includes('valeros'))!,kyra=roster.find(pc=>pc.name.toLowerCase().includes('kyra'))!,ez=roster.find(pc=>pc.name.toLowerCase().includes('ezren'))!,mer=roster.find(pc=>pc.name.toLowerCase().includes('merisiel'))!;
+assert.equal(val.weapons[0].equipmentSourceId,'equipment:LJdbVTOZog39EEbi');
+assert.equal(val.weapons[0].potency,1);
+assert.equal(val.weapons[0].attackBonus,11);
+assert.equal(val.weapons[1].equipmentSourceId,'equipment:hIgqLgH3YcLZBeoT');
+assert.equal(kyra.weapons[0].equipmentSourceId,'equipment:grmaV4GdoGD7sKbn');
+assert.equal(mer.weapons[0].equipmentSourceId,'equipment:tH5GirEy7YB3ZgCk');
+assert.equal(ez.weapons[0].equipmentSourceId,undefined);
+assert.equal(val.shield?.equipmentSourceId,'equipment:Yr9yCuJiAlFh3QEB');
+assert.equal(val.consumables.find(x=>x.name==='Minor Healing Potion')?.equipmentSourceId,'equipment:2RuepCemJhrpKKao');
+const baseBow={...val.weapons[1],equipmentSourceId:undefined};
+assert.equal(linkAuthoredWeapon({...baseBow,damageDie:8}).equipmentSourceId,undefined);
+assert.equal(linkAuthoredWeapon({...baseBow,traits:[]}).equipmentSourceId,undefined);
+assert.equal(linkAuthoredWeapon({...baseBow,name:'Custom Bow'}).equipmentSourceId,undefined);
+assert.equal(linkAuthoredShield({...val.shield!,equipmentSourceId:undefined,hardness:8}).equipmentSourceId,undefined);
+const basePotion={...val.consumables.find(x=>x.name==='Minor Healing Potion')!,equipmentSourceId:undefined};
+assert.equal(linkAuthoredConsumable({...basePotion,healFormula:'1d10'}).equipmentSourceId,undefined);
+console.log('Authored equipment links preserve native stats, explicit rune provenance, exact structured facts and unresolved aliases');
