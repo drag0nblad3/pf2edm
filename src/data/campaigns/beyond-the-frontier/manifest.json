@@ -25,7 +25,8 @@
     "opening-scenes.json",
     "tactical-maps-act1.json",
     "progression-audit.json",
-    "scenes-and-maps-levels-2-4.json"
+    "scenes-and-maps-levels-2-4.json",
+    "scenes-and-maps-levels-5-8.json"
   ],
   "designDocument": "docs/BEYOND_THE_FRONTIER.md",
   "acts": [
@@ -82,6 +83,6 @@
     "worldwatch-observatory"
   ],
   "detailedThroughLevel": 20,
-  "sceneAuthoredThroughLevel": 4,
-  "tacticalAnchorDraftThroughLevel": 4
+  "sceneAuthoredThroughLevel": 8,
+  "tacticalAnchorDraftThroughLevel": 8
 }
