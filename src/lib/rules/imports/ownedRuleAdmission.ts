@@ -44,7 +44,7 @@ export function translateDefaultActorValue(rule:Record<string,unknown>,options:R
  if(Object.keys(rule).some(k=>!['key','mode','path','predicate','value','ignored'].includes(k))||
     rule.path!=='system.attributes.flanking.offGuardable'||rule.mode!=='override'||rule.value!=='@actor.level'||
     (rule.ignored!==undefined&&rule.ignored!==false))return {code:'unbound-actor-value'} as const;
- const translated=translatePredicate(rule.predicate??[],new Map(options));
+ const translated=translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],new Map(options));
  if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
    return {code:translated.code??'unmapped-actor-value-predicate'} as const;
  return {predicate:translated.predicate,data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}} as const;

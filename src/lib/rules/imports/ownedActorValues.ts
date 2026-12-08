@@ -25,7 +25,7 @@ export function inspectImplicitClassFeatures(owner:ProgressionOwner){
  * edges supply identity when the sheet exposes a derived class feature
  * only implicitly. Explicit feats still require a pinned owned ID. */
 export function ownedOffGuardProtectionLevel(owner:Combatant,conditions:ReadonlySet<string>){
- if(owner.side!=='pc'||!Number.isSafeInteger(owner.level)||owner.level<0||owner.level>30)return {level:undefined,issues:[]};
+ if(owner.side!=='pc'||!Number.isSafeInteger(owner.level)||owner.level<0||owner.level>30)return {level:undefined,issues:[],admissionIssues:[]};
  const acquired=[...(owner.feats??[]),...inspectImplicitClassFeatures(owner).flatMap(row=>row.feat?[row.feat]:[])];
  const automatic=collectDefaultCombatSources({...owner,feats:acquired},new Set(),'ActiveEffectLike');
  const elements:RuleElement[]=[];
@@ -46,5 +46,5 @@ export function ownedOffGuardProtectionLevel(owner:Combatant,conditions:Readonly
  // Every admitted value currently resolves to the same authoritative
  // owner level; taking the maximum is idempotent for duplicate grants.
  const values=result.actorValues.map(v=>v.value);
- return {level:values.length?Math.max(...values):undefined,issues:[...automatic.issues,...result.issues]};
+ return {level:values.length?Math.max(...values):undefined,issues:result.issues,admissionIssues:automatic.issues};
 }

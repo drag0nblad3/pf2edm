@@ -55,7 +55,8 @@ export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits
    activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,
    ruleIds:automatic.ruleIds,allowDisplayLabel:true,requireCompendiumId:true,
  },0,[],automatic.catalog);
- return {candidates:result.trace.map(t=>t.modifier),issues:[...automatic.issues,...result.issues]};
+ // Ineligible sources contribute nothing; they must not invalidate the save.
+ return {candidates:result.trace.map(t=>t.modifier),issues:result.issues,admissionIssues:automatic.issues};
 }
 
 const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
@@ -67,7 +68,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
  const automatic=scope.kind==='save'&&scope.options.size?collectDefaultCombatSources(owner,reviewedDegreeIds,'AdjustDegreeOfSuccess'):undefined;
  const degreeCatalog=automatic?{...catalog,records:[...catalog.records,...automatic.catalog.records.filter(r=>r.system.rules.some((rule,i)=>rule.key==='AdjustDegreeOfSuccess'&&automatic.ruleIds.has(r.id+'/rule:'+i)&&!reviewedDegreeIds.has(r.id+'/rule:'+i)))]}:catalog;
  const degreeIds=automatic?.ruleIds??reviewedDegreeIds;
- if(automatic)issues.push(...automatic.issues);
+ // Admission diagnostics are not execution errors.
  const ownedIds=new Set<string>();
  for(const feat of owner.feats??[]){
    const records=sourceRecords(feat,degreeCatalog,{requireCompendiumId:true});
@@ -127,7 +128,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
  const matches:DegreeAdjustment[]=collected.degreeAdjustments.filter(a=>a.from.includes(initial))
    .map(a=>({source:a.id,from:initial,shift:a.shift}));
  const resolved=applyDegreeAdjustments(initial,matches.slice(0,1));
- return {...resolved,issues:[...issues,...collected.issues],matchingSources:matches.map(m=>m.source)};
+ return {...resolved,issues:[...issues,...collected.issues],admissionIssues:automatic?.issues??[],matchingSources:matches.map(m=>m.source)};
 }
 export function inheritedEffectSaveDegree(owner:FeatOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[]){
  return inheritedDegree(owner,initial,saveScope(save,traits));

@@ -198,7 +198,8 @@ export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',
    options,activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
    ruleIds:automatic.ruleIds
  },0,[],automatic.catalog);
- return {candidates:result.trace.map(t=>t.modifier),issues:[...automatic.issues,...result.issues]};
+ // A rejected source is manual, not a broken check. Preserve diagnostics separately.
+ return {candidates:result.trace.map(t=>t.modifier),issues:result.issues,admissionIssues:automatic.issues};
 }
 
 /** Off-guard is resolved from the attacker's owned effects against exactly

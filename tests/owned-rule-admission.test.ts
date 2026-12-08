@@ -5,6 +5,7 @@ import {ownedOffGuardProtectionLevel} from '../src/lib/rules/imports/ownedActorV
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import type {RuleContext,RuleElement} from '../src/lib/rules/core/contracts';
 import type {Combatant} from '../src/types/pf2e';
+import {ownedCombatFlatModifiers,inspectCombatOwnedFeats} from '../src/lib/rules/imports/runtimeModifiers';
 import type {FeatOwner,SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
 import inventory from '../src/data/compendium/owned-rule-inventory.json';
 
@@ -88,3 +89,18 @@ assert.equal(reg.collect([actorElement],{...context,facts:{}}).actorValues.lengt
 assert.equal(reg.collect([{...actorElement,data:{...actorElement.data,selector:'arbitrary-path'}}],context).actorValues.length,0);
 assert.equal(reg.collect([{...actorElement,data:{...actorElement.data,valueFrom:'@actor.level+1'}}],context).actorValues.length,0);
 console.log('Default actor value projections: published sources, mandatory progression, predicate misses, invalid paths and duplicate grants passed');
+
+const mixedOwner:FeatOwner={...degreeOwner,feats:[...degreeOwner.feats!,{id:'blocked',name:'Shield Your Eyes',level:2,publishedFeatSourceId:'feats:3SiZ4hrNi8aWjP8J',actions:'passive'}]};
+const cleanSave=inheritedEffectSaveModifiers(mixedOwner,'fortitude',['poison']);
+assert.equal(cleanSave.candidates.filter(m=>m.value===1).length,1);
+assert.equal(cleanSave.issues.length,0);
+assert.ok(cleanSave.admissionIssues.length>0);
+const cleanAttack=ownedCombatFlatModifiers(mixedOwner,'attack');
+assert.equal(cleanAttack.issues.length,0);
+assert.ok(cleanAttack.admissionIssues.length>0);
+assert.equal(inspectCombatOwnedFeats(mixedOwner).at(-1)?.status,'blocked');
+const cleanDegree=inheritedEffectSaveDegree(mixedOwner,'fortitude','success',['poison']);
+assert.equal(cleanDegree.degree,'criticalSuccess');
+assert.equal(cleanDegree.issues.length,0);
+assert.ok(cleanDegree.admissionIssues.length>0);
+console.log('Manual source blockers remain observable without rejecting unrelated valid rolls');
