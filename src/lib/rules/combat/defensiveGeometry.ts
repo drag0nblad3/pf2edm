@@ -8,6 +8,7 @@ import {ownsSureFeet} from '../../ancestryHeritageRules';
 import {mastermindOffGuard,unbalancingBlowOffGuard,scoundrelFeintOffGuard} from '../../playerRules';
 import {ownedAttackTargetOffGuard} from '../imports/runtimeModifiers';
 import {hasLinkedSurpriseAttack} from '../imports/ownedEphemeral';
+import {ownedOffGuardProtectionLevel} from '../imports/ownedActorValues';
 import {effectiveConditions} from '../effects/conditions';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {feintAttackOffGuard} from '../integration/feintAttackEffects';
@@ -103,15 +104,13 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   offGuard: boolean;
   flanked: boolean;
 } {
-  // Rogue level 3, progression edge sjjee, class-features:PNpmVmD21zViDtGC.
-  // This protects against the individual attacker, not against the geometry
-  // they provide to a higher-level ally. Explicit Off-Guard remains separate.
-  const denies=!!attacker&&target.side==='pc'&&target.className?.trim().toLowerCase()==='rogue'&&
-    Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
+  // Source-owned projection protects against one individual attacker.
+  const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
+  const protection=attacker?ownedOffGuardProtectionLevel(target,names).level:undefined;
+  const denies=!!attacker&&protection!==undefined&&Number.isSafeInteger(attacker.level)&&attacker.level<=protection;
   // Player Core: a flanked creature is off-guard only to melee attacks from its flankers.
   const flanked = attacker&&meleeAttack ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
-  const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&!hasLinkedSurpriseAttack(attacker)&&surpriseAttackApplies(attacker,target);
   const offGuard=flanked||hidden||surprise||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
