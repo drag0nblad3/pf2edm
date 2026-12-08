@@ -1,0 +1,7 @@
+# Campaign census (initial generator)
+
+Run `bun install --frozen-lockfile`, then `node scripts/run-session-enemy-audit.mjs --campaign-census campaign-census.json`. This bundles the actual authored six session graphs with only image imports stubbed, advances the default active roster using the existing level-up function, regenerates player evidence into a temporary directory, and reuses the archive-backed enemy audit. Run `node --test tests/campaign-census.test.mjs` for the report contract.
+
+The JSON records revision, per-session and per-kind totals, exact source IDs where available, occurrence-level blockers, and a ranked blocker list. Repeated placements, conditional routes and conditional hazard tiles remain separate. Counts are exposure counts, not unique unlock estimates. The initial conservative classification leaves whole-entry automation at zero until an exact campaign-route evidence adapter is wired; existing source-matched reviewed/partial evidence is partial. Manual means no verified route yet, not necessarily broken. No runtime admission changes occur here.
+
+Next: run the actual generator in CI and publish the baseline artifact; attach exact campaign-path verification evidence to enable automated classification, add source-aware item/feature grant resolution and narrative hazard inventory, then implement default-on registry admission with exact all-or-nothing blockers. Keep this report current on rules PRs and compare identical scope before claiming deltas.
