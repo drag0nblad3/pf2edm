@@ -65,7 +65,7 @@ const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success',
 function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeScope){
  const issues:RuleIssue[]=[],elements:RuleElement[]=[];
  const automatic=scope.kind==='save'&&scope.options.size?collectDefaultCombatSources(owner,reviewedDegreeIds,'AdjustDegreeOfSuccess'):undefined;
- const degreeCatalog=automatic?.catalog??catalog;
+ const degreeCatalog=automatic?{...catalog,records:[...catalog.records,...automatic.catalog.records.filter(r=>r.system.rules.some((rule,i)=>rule.key==='AdjustDegreeOfSuccess'&&automatic.ruleIds.has(r.id+'/rule:'+i)&&!reviewedDegreeIds.has(r.id+'/rule:'+i)))]}:catalog;
  const degreeIds=automatic?.ruleIds??reviewedDegreeIds;
  if(automatic)issues.push(...automatic.issues);
  const ownedIds=new Set<string>();
