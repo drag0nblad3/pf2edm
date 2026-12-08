@@ -3,7 +3,7 @@ import {findClassFeatureEdge,linkAuthoredClassFeature} from '../src/lib/compendi
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 import {inspectCombatOwnedFeats} from '../src/lib/rules/imports/runtimeModifiers';
 import type {ImportedFeat} from '../src/types/pf2e';
-const feat:ImportedFeat={id:'test',name:'Surprise Attack',category:'Feature',level:1,actions:'passive',summary:'Existing authored mechanic',publishedFeatSourceId:'feats:io6eJGrw701WbmYe'};
+const feat:ImportedFeat={id:'test',name:'Surprise Attack',category:'Feature',level:1,actions:'passive',summary:'Existing authored mechanic',ruleStatus:'resolved',publishedFeatSourceId:'feats:io6eJGrw701WbmYe'};
 assert.equal(findClassFeatureEdge('Rogue','Surprise Attack')?.id,'class-features:w6rMqmGzhUahdnA7');
 assert.equal(findClassFeatureEdge('Fighter','Bravery')?.level,3);
 assert.equal(findClassFeatureEdge('Wizard','Surprise Attack'),undefined);
