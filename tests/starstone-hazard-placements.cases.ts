@@ -141,3 +141,17 @@ assert.equal(critical.snapshot.state.combatants[0].currentHp,9);
 const immuneSnap={...snap,state:{...snap.state,combatants:[{...victim,immunities:['piercing']}]}};
 assert.equal(settleReservedHazardStrike(immuneSnap,bound,0,authority,{next:()=>0.5})!.snapshot.state.combatants[0].currentHp,40);
 console.log('Reserved hazard Strike: native check/damage, resistance, temporary HP, critical/miss, one atomic receipt, no reroll after reload');
+
+import {hazardPerceptionRank} from '../src/lib/rules/exploration/hazardChecks';
+assert.equal(hazardPerceptionRank({source:'builder',className:'Wizard',level:1}),2);
+assert.equal(hazardPerceptionRank({source:'iconic',className:'Rogue',level:3}),4);
+assert.equal(hazardPerceptionRank({source:'builder',className:'Cleric',level:5}),4);
+assert.equal(hazardPerceptionRank({source:'builder',className:'Unknown class',level:1}),undefined);
+assert.equal(hazardPerceptionRank({source:'builder',className:'Rogue',level:15}),undefined);
+assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Rogue',level:3}),undefined);
+const blueprint={rawBuild:{class:'Wizard',proficiencies:{perception:4}},sourceLevel:11};
+assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Wizard',level:11,pathbuilderBlueprint:blueprint}),4);
+assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Wizard',level:3,pathbuilderBlueprint:blueprint}),2);
+assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Rogue',level:3,pathbuilderBlueprint:blueprint}),undefined);
+assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Wizard',level:11,pathbuilderBlueprint:{...blueprint,rawBuild:{class:'Wizard',proficiencies:{perception:3}}}}),undefined);
+console.log('Low-level hazard eligibility: source class rank and explicit Pathbuilder rank, not inferred from modifier');

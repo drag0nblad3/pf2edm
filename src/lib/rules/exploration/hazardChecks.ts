@@ -1,4 +1,7 @@
 import {resolveCheck,type DieRoller} from '../resolution/checks';
+import type {CharacterSheet} from '../../../types/pf2e';
+import {classSourceFacts} from '../../characterSourceFacts';
+import {computeProfAtLevel,getClassProgressionProfile} from '../../pf2eClassProgression';
 
 type Rank=0|2|4|6|8;
 type Statistic='perception'|'thievery'|'athletics';
@@ -59,4 +62,31 @@ export function resolveHazardCheck(evidence:CheckEvidence,actor:HazardCheckActor
   ![0,2,4,6,8].includes(evidence.minimumRank)||actor.rank<evidence.minimumRank||
   !Number.isSafeInteger(actor.modifier)||!validDc(evidence.dc))return undefined;
  return resolveCheck({baseModifier:actor.modifier,dc:evidence.dc},roll);
+}
+
+/** Conservative proficiency authority for low-level hazard eligibility.
+ * A source-level Pathbuilder export can supply an exact explicit rank.
+ * A sliced import uses the existing progression/cap contract. Native sheets
+ * use the known class minimum; additional feat-based rank increases are not
+ * inferred from a total modifier. Unknown/ambiguous sources fail closed. */
+export function hazardPerceptionRank(pc:Pick<CharacterSheet,'source'|'className'|'level'|'pathbuilderBlueprint'>):Rank|undefined{
+ if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return;
+ const source=classSourceFacts(pc.className);
+ if(!source)return;
+ const profile=getClassProgressionProfile(source.name);
+ const start=source.perception*2;
+ if(![0,2,4,6,8].includes(start))return;
+ if(pc.source==='pathbuilder'){
+  const bp=pc.pathbuilderBlueprint,raw=bp?.rawBuild;
+  if(!bp||!raw||typeof raw.class!=='string'||classSourceFacts(raw.class)?.id!==source.id||
+   !Number.isSafeInteger(bp.sourceLevel)||bp.sourceLevel<pc.level||bp.sourceLevel>20||
+   !raw.proficiencies||typeof raw.proficiencies!=='object')return;
+  const rank=(raw.proficiencies as Record<string,unknown>).perception;
+  if(typeof rank!=='number'||![0,2,4,6,8].includes(rank))return;
+  if(pc.level===bp.sourceLevel)return rank as Rank;
+  if(pc.level>6||profile.startProf.perception!==start)return;
+  return computeProfAtLevel(profile.startProf.perception,profile.perceptionBumpLevels,pc.level,rank as Rank);
+ }
+ if(!['builder','iconic'].includes(pc.source)||pc.level>6||profile.startProf.perception!==start)return;
+ return computeProfAtLevel(profile.startProf.perception,profile.perceptionBumpLevels,pc.level);
 }
