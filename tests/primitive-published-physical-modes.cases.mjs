@@ -5,7 +5,8 @@ import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,share
 import {traitOnlyThrownRange,convert} from '../scripts/build-pf2e-bestiary.mjs';
 const doc=row=>({_id:row.sourceId,name:row.name,type:row.type,system:row.system,items:row.items?.map(doc)});
 import {publishedReloadBinding,publishedReloadHistoryIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
-import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding,projectExpendedPhysicalCopies,physicalPickupGeometryIssue} from '../src/lib/rules/integration/physicalWeaponModes.ts';
+import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding} from '../src/lib/rules/integration/physicalWeaponModes.ts';
+import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies,physicalPickupGeometryIssue} from '../src/lib/rules/integration/physicalGroundInventory.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
@@ -176,6 +177,20 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
     snapshot={...snapshot,state:snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:3,attacksThisTurn:0}:a)};
    }
    assert.equal(allowed({...draw,id:'exhausted:'+parentId}),false);
+   const beforeGround=projectExpendedPhysicalCopies(snapshot,encounter,1),selected=beforeGround[0];
+   const pickup=equipmentRequest('pickup:'+parentId,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:meleeId,groundItemId:selected.id});
+   assert.equal(allowed({...pickup,id:'unknown-pickup:'+parentId,choices:{...pickup.choices,groundItemId:'foreign'}}),false);
+   take(pickup);const recoveredOwner=snapshot.state.find(a=>a.id===actor.id);
+   assert.equal(recoveredOwner.actionsRemaining,2);assert.equal(recoveredOwner.abilityResources.entries.find(e=>e.key===item.id).uses.length,pair.quantity);
+   assert.equal(recoveredOwner.weapons.find(w=>w.id===thrownId).loaded,true);assert.equal(projectExpendedPhysicalCopies(snapshot,encounter,1).length,pair.quantity-1);
+   assert.equal(allowed({...pickup,id:'duplicate-pickup:'+parentId}),false);
+   const erasedPickup=structuredClone(snapshot);erasedPickup.receipts.at(-1).changes=erasedPickup.receipts.at(-1).changes.filter(c=>c.type!=='equipment.change');
+   assert.ok(publishedReloadHistoryIssue(erasedPickup,encounter,1));
+   take({...thrownRequest,id:'rethrow:'+parentId},{next:()=>0.01});
+   const again=projectExpendedPhysicalCopies(snapshot,encounter,1),reused=again.find(c=>c.id===selected.id);
+   assert.equal(again.length,pair.quantity);assert.ok(reused);assert.notEqual(reused.dropId,selected.dropId);assert.equal(reused.ordinal,selected.ordinal);
+   assert.equal(snapshot.state.find(a=>a.id===actor.id).abilityResources.entries.find(e=>e.key===item.id).uses.length,pair.quantity);
+   assert.equal(publishedReloadHistoryIssue(snapshot,encounter,1),undefined);
   }
   verified.push({parentId,physicalId,meleeId,thrownId});
  }
