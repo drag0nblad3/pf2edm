@@ -1,7 +1,8 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {RuleContext} from '../core/contracts';
 import {weaponAttachedToShield} from '../../weaponEquipmentFacts';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
-import {AGILE_SHIELD_GRIP_SOURCE,EVERSTAND_STANCE} from './equipmentModeDefinitions';
+import {AGILE_SHIELD_GRIP_SOURCE,EVERSTAND_STANCE,collectWeaponAdjustmentRows,type OwnedWeaponAdjustment} from './equipmentModeDefinitions';
 const pinnedRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type ModeOwner=Partial<Pick<Combatant,'id'|'sourceScopedEffects'>>;
 type AcquiredFeat=NonNullable<Combatant['feats']>[number];
@@ -55,4 +56,19 @@ export function clearAgileShieldMode(actor:Combatant):Combatant{
 export function reconcileAgileShieldMode(actor:Combatant):Combatant{
  if(!agileShieldModeActive(actor))return clearAgileShieldMode(actor);
  return actor.shieldAgileGrip?{...actor,shieldAgileGrip:undefined}:actor;
+}
+
+/** The low-level shield adapter supplies only shield facts and already
+ * validated active-mode authority. It never imports ancestry gameplay. */
+export function collectShieldWeaponAdjustments(actor:ShieldModeActor,weapon:WeaponAttack):OwnedWeaponAdjustment[]{
+ if(!actor.shieldHeld||!weaponAttachedToShield(weapon))return [];
+ const stance=actor.stanceState?.active?.id===EVERSTAND_STANCE;
+ const agile=!stance&&agileShieldModeActive(actor);
+ const context:RuleContext={actorId:actor.id??'',targetIds:[],actionId:'basic:strike',
+  source:{id:'basic:strike',name:'Strike',kind:'basic'},traits:{},
+  options:stance?['stance:'+EVERSTAND_STANCE]:agile?['weapon:mode:'+AGILE_SHIELD_GRIP_SOURCE]:[],
+  facts:{'weapon.shieldAttachment':true}};
+ return collectWeaponAdjustmentRows(context,(id,authority)=>
+  authority.kind==='stance'&&id===EVERSTAND_STANCE&&stance||
+  authority.kind==='equipment-mode'&&id===AGILE_SHIELD_GRIP_SOURCE&&agile);
 }
