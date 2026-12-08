@@ -274,3 +274,15 @@ export function importedMaximumHp(rawAttrs:Record<string,unknown>,con:number,lev
   const bonusHp = isSlicedDown ? (level >= 3 ? Math.min(rawBonusHp, 5) : 0) : rawBonusHp;
   return Math.max(6, ancestryHp + (classHp + con + bonusHpPerLevel) * level + bonusHp);
 }
+
+/** Keep explicit Pathbuilder ranks separate from guessed legacy fallback totals. */
+export function importedSheetProficiencies(raw: Record<string,unknown>, sliced: boolean, ranks: readonly [ProficiencyRank,ProficiencyRank,ProficiencyRank,ProficiencyRank,ProficiencyRank], doctrine: boolean): CharacterSheet['sheetDetails'] {
+  const explicit = (key: string): ProficiencyRank|undefined => typeof raw[key]==='number' && [0,2,4,6,8].includes(raw[key] as number) ? raw[key] as ProficiencyRank : undefined;
+  const [perception,classDC,fortitude,reflex,will]=ranks;
+  return {proficiencies:{
+    perception:explicit('perception')===undefined?undefined:perception,
+    classDC:explicit('classDC')===undefined?undefined:classDC,
+    saves:{fortitude:explicit('fortitude')===undefined&&!doctrine?undefined:fortitude,reflex:explicit('reflex')===undefined?undefined:reflex,will:explicit('will')===undefined?undefined:will},
+    ...(!sliced?{armor:{unarmored:explicit('unarmored'),light:explicit('light'),medium:explicit('medium'),heavy:explicit('heavy')},weapons:{unarmed:explicit('unarmed'),simple:explicit('simple'),martial:explicit('martial'),advanced:explicit('advanced')}}:{}),
+  }};
+}

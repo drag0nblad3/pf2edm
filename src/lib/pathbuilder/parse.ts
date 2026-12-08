@@ -42,7 +42,7 @@ import {
 } from '../pf2eClassProgression';
 import { ALL_SKILLS } from '../pf2eRules';
 import type { PathbuilderParseOptions } from './types';
-import { isDedicationName, computeAttributesAtLevel, PORTRAIT_COLORS, normalizeProf, profBonus, extractConsumables, importedMaximumHp } from './support';
+import { isDedicationName, computeAttributesAtLevel, PORTRAIT_COLORS, normalizeProf, profBonus, extractConsumables, importedMaximumHp, importedSheetProficiencies } from './support';
 import { importFeats } from './feats';
 import { importWeapons } from './weapons';
 import { importSpellcasters } from './spells';
@@ -112,7 +112,6 @@ export function parsePathbuilderJson(
   const speedFt = Math.max(15, baseSpeed + effectiveSpeedBonus);
 
   const rawProfs = (build.proficiencies ?? {}) as Record<string, unknown>;
-  const explicitRank = (key: string): ProficiencyRank | undefined => typeof rawProfs[key] === 'number' && [0,2,4,6,8].includes(rawProfs[key] as number) ? rawProfs[key] as ProficiencyRank : undefined;
   const percRank = isSlicedDown
     ? computeProfAtLevel(profile.startProf.perception, profile.perceptionBumpLevels, level, normalizeProf(rawProfs.perception ?? 2))
     : normalizeProf(rawProfs.perception ?? 2);
@@ -472,12 +471,7 @@ export function parsePathbuilderJson(
     speedFt,
     perception,
     classDC,
-    sheetDetails: { proficiencies: {
-      perception: explicitRank('perception') === undefined ? undefined : percRank,
-      classDC: explicitRank('classDC') === undefined ? undefined : classDcRank,
-      saves: { fortitude: explicitRank('fortitude') === undefined && !doctrineRanks ? undefined : fortRank, reflex: explicitRank('reflex') === undefined ? undefined : refRank, will: explicitRank('will') === undefined ? undefined : willRank },
-      ...(!isSlicedDown ? { armor: { unarmored: explicitRank('unarmored'), light: explicitRank('light'), medium: explicitRank('medium'), heavy: explicitRank('heavy') }, weapons: { unarmed: explicitRank('unarmed'), simple: explicitRank('simple'), martial: explicitRank('martial'), advanced: explicitRank('advanced') } } : {}),
-    } },
+    sheetDetails: importedSheetProficiencies(rawProfs, isSlicedDown, [percRank,classDcRank,fortRank,refRank,willRank], Boolean(doctrineRanks)),
     saves: finalSaves,
     skills,
     lores,
