@@ -102,6 +102,8 @@
       "basePrizes": 20,
       "exhibitions": 15,
       "performanceBonuses": 20
-    }
+    },
+    "budgetFile": "economy.json",
+    "payoutPolicy": "65% core participation/completion floor; 15% optional contract pool attainable irrespective of victory; 20% performance cap; sponsorship substitutes within optional budget"
   }
 }
