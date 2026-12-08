@@ -4,6 +4,7 @@ import {isPredicate} from '../core/predicates';
 import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
+import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
@@ -110,7 +111,13 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
    if('code' in translated)fail(translated.code??'unsupported-defense',index,'Unbound damage defense');
    continue;
   }
+  if(kind==='GrantItem'){
+   const translated=translateOwnedGrant(source,rule);
+   if('code' in translated)fail(translated.code??'unsupported-grant',index,'Unbound passive acquisition edge');
+   continue;
+  }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
+  if(translateUntrainedProficiency(rule,20)!==undefined)continue;
   // Unconditional bonuses may already be included in authored/imported
   // sheet bases. Do not blindly add them a second time.
   const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
