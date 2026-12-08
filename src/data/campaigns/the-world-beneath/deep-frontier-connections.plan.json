@@ -84,32 +84,8 @@
   ],
   "futureStubs": [
     {
-      "from": "sporewild.gravity-ridge",
-      "destinationRegion": "inverted-keep",
-      "accessible": false,
-      "reason": "destination not authored"
-    },
-    {
       "from": "sporewild.deep-mycelium",
       "destinationRegion": "memory-vault",
-      "accessible": false,
-      "reason": "destination not authored"
-    },
-    {
-      "from": "under-veyr.keep-road",
-      "destinationRegion": "inverted-keep",
-      "accessible": false,
-      "reason": "destination not authored"
-    },
-    {
-      "from": "under-veyr.sea-stairs",
-      "destinationRegion": "blackwater",
-      "accessible": false,
-      "reason": "destination not authored"
-    },
-    {
-      "from": "glass-wastes.conduit",
-      "destinationRegion": "engineworks",
       "accessible": false,
       "reason": "destination not authored"
     }
@@ -119,6 +95,32 @@
       "location": "glass-wastes.ascent",
       "condition": "open from below and verify return route",
       "status": "planned"
+    }
+  ],
+  "resolvedStubs": [
+    {
+      "from": "sporewild.gravity-ridge",
+      "destinationRegion": "inverted-keep",
+      "bridgeId": "bridge.sporewild--inverted-keep",
+      "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+    },
+    {
+      "from": "under-veyr.keep-road",
+      "destinationRegion": "inverted-keep",
+      "bridgeId": "bridge.under-veyr--inverted-keep",
+      "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+    },
+    {
+      "from": "under-veyr.sea-stairs",
+      "destinationRegion": "blackwater",
+      "bridgeId": "bridge.under-veyr--blackwater",
+      "status": "superseded by Lost Domains bridge design; not runtime-accessible"
+    },
+    {
+      "from": "glass-wastes.conduit",
+      "destinationRegion": "engineworks",
+      "bridgeId": "bridge.glass-wastes--engineworks",
+      "status": "superseded by Lost Domains bridge design; not runtime-accessible"
     }
   ]
 }
