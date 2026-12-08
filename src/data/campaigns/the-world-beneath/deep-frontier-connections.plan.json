@@ -1,0 +1,124 @@
+{
+  "status": "design-only",
+  "bridges": [
+    {
+      "id": "bridge.ossuary--sporewild",
+      "fromRegion": "ossuary",
+      "toRegion": "sporewild",
+      "from": "ossuary.lower-stair",
+      "to": "sporewild.pilgrim-mouth",
+      "bidirectional": true,
+      "condition": "ordinary stair; scout lower ecology",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.drowned-halls--under-veyr",
+      "fromRegion": "drowned-halls",
+      "toRegion": "under-veyr",
+      "from": "drowned-halls.veyr-road",
+      "to": "under-veyr.water-gate",
+      "bidirectional": true,
+      "condition": "service road; alternative dry ledges",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.iron-roads--glass-wastes",
+      "fromRegion": "iron-roads",
+      "toRegion": "glass-wastes",
+      "from": "iron-roads.glass-rail",
+      "to": "glass-wastes.iron-terminus",
+      "bidirectional": true,
+      "condition": "walkable service path independent of repaired rail",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.iron-roads--under-veyr",
+      "fromRegion": "iron-roads",
+      "toRegion": "under-veyr",
+      "from": "iron-roads.veyr-junction",
+      "to": "under-veyr.iron-gate",
+      "bidirectional": true,
+      "condition": "ordinary road; trade disputes have noncombat paths",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.sporewild--under-veyr",
+      "fromRegion": "sporewild",
+      "toRegion": "under-veyr",
+      "from": "sporewild.hollow-road",
+      "to": "under-veyr.spore-gate",
+      "bidirectional": true,
+      "condition": "ordinary protected road; neutral passage available",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.under-veyr--glass-wastes",
+      "fromRegion": "under-veyr",
+      "toRegion": "glass-wastes",
+      "from": "under-veyr.glass-gate",
+      "to": "glass-wastes.veyr-gate",
+      "bidirectional": true,
+      "condition": "ordinary road; visible danger warnings",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.waterways--sporewild",
+      "fromRegion": "waterways",
+      "toRegion": "sporewild",
+      "from": "first-descent.maintenance",
+      "to": "sporewild.drain-mouth",
+      "bidirectional": true,
+      "condition": "redirect drainage and clear maintenance access; shortcut",
+      "status": "planned cross-region route"
+    },
+    {
+      "id": "bridge.rootworks--under-veyr",
+      "fromRegion": "rootworks",
+      "toRegion": "under-veyr",
+      "from": "first-descent.smugglers-stair",
+      "to": "under-veyr.smuggler-gate",
+      "bidirectional": true,
+      "condition": "recover and interpret trade cipher; shortcut",
+      "status": "planned cross-region route"
+    }
+  ],
+  "futureStubs": [
+    {
+      "from": "sporewild.gravity-ridge",
+      "destinationRegion": "inverted-keep",
+      "accessible": false,
+      "reason": "destination not authored"
+    },
+    {
+      "from": "sporewild.deep-mycelium",
+      "destinationRegion": "memory-vault",
+      "accessible": false,
+      "reason": "destination not authored"
+    },
+    {
+      "from": "under-veyr.keep-road",
+      "destinationRegion": "inverted-keep",
+      "accessible": false,
+      "reason": "destination not authored"
+    },
+    {
+      "from": "under-veyr.sea-stairs",
+      "destinationRegion": "blackwater",
+      "accessible": false,
+      "reason": "destination not authored"
+    },
+    {
+      "from": "glass-wastes.conduit",
+      "destinationRegion": "engineworks",
+      "accessible": false,
+      "reason": "destination not authored"
+    }
+  ],
+  "surfaceAccess": [
+    {
+      "location": "glass-wastes.ascent",
+      "condition": "open from below and verify return route",
+      "status": "planned"
+    }
+  ]
+}
