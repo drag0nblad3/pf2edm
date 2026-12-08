@@ -1,4 +1,5 @@
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {clearAgileShieldMode} from './equipmentModeState';
 /**
  * Class stances (monk stances, magus Arcane Cascade) as rules-engine actions.
  * Each stance is a registered 1-action stance-trait action; entry goes through
@@ -101,7 +102,7 @@ export function applyStanceEnterChange(actor:Combatant,change:StateChange):Comba
  if(!plan.ok)throw Error(plan.reason);
  const entered={...actor,stanceState:plan.state};
  const entry=binding.entry;
- if(entry&&'grip'in entry)return {...entered,shieldAgileGrip:false,freeHands:0};
+ if(entry&&'grip'in entry)return clearAgileShieldMode({...entered,freeHands:0});
  if(entry&&'temporaryHp'in entry)return grantCombatTemporaryHp(entered,inexorableIronTempHp(entered),'arcane-cascade:'+entered.id);
  return entered;
 }
