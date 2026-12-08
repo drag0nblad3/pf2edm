@@ -39,8 +39,12 @@
           ],
           "markers": [
             [
-              6,
-              5
+              3,
+              4
+            ],
+            [
+              9,
+              3
             ],
             [
               11,
@@ -49,6 +53,10 @@
             [
               16,
               5
+            ],
+            [
+              9,
+              12
             ]
           ],
           "partyStarts": [
@@ -317,7 +325,7 @@
           "phase": "entry",
           "format": "elimination",
           "opponent": "published-creatures",
-          "brief": "Dockside sparring on dry planks; use existing nonlethal options.",
+          "brief": "Two level-2 opponents, 60 XP: dry-plank sparring with nonlethal options.",
           "slots": [
             {
               "slotId": "seat-1",
@@ -328,14 +336,14 @@
             },
             {
               "slotId": "seat-2",
-              "sourceId": "pathfinder-npc-core:Wv4jaiD6X8negvH2",
-              "sourceName": "Dockhand",
-              "level": 0,
+              "sourceId": "pathfinder-npc-core:5KojtpJA0T5xoum4",
+              "sourceName": "Acrobat",
+              "level": 2,
               "automationStatus": "unreviewed"
             }
           ],
           "stages": [],
-          "xpBudget": 45,
+          "xpBudget": 60,
           "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
           "status": "source-roster-draft",
           "optional": false,
@@ -1577,25 +1585,25 @@
           "phase": "entry",
           "format": "monster-hunt",
           "opponent": "published-creatures",
-          "brief": "Royal hunt exhibition uses a released beast and training construct; no third competitive faction.",
+          "brief": "Two level-7 published opponents: released beast and training construct; no third competitive faction.",
           "slots": [
             {
               "slotId": "seat-1",
-              "sourceId": "pathfinder-monster-core:bVn0EUj4xrOWjtna",
-              "sourceName": "Chimera",
-              "level": 8,
+              "sourceId": "pathfinder-monster-core-2:RfpphckQI1o3qOWO",
+              "sourceName": "Allosaurus",
+              "level": 7,
               "automationStatus": "unreviewed"
             },
             {
               "slotId": "seat-2",
-              "sourceId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
-              "sourceName": "Clockwork Soldier",
-              "level": 6,
+              "sourceId": "pathfinder-monster-core:I00S3LWnDJfCn4zv",
+              "sourceName": "Giant Animated Statue",
+              "level": 7,
               "automationStatus": "unreviewed"
             }
           ],
           "stages": [],
-          "xpBudget": 90,
+          "xpBudget": 80,
           "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
           "status": "source-roster-draft",
           "optional": false,

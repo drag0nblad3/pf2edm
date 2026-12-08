@@ -447,7 +447,7 @@
           "phase": "exhibition",
           "format": "elimination",
           "opponent": "published-creatures",
-          "brief": "Published martial masters exhibition; actual 65 XP, not a full team.",
+          "brief": "Published martial masters exhibition: 70 XP, a level-17 Grandmaster and level-12 Black Belt against level-16 PCs.",
           "slots": [
             {
               "slotId": "seat-1",
@@ -887,25 +887,18 @@
           "phase": "entry",
           "format": "monster-hunt",
           "opponent": "published-creatures",
-          "brief": "Dangerous exhibition; two source creatures, severe budget only if computed; separate footing and flight access.",
+          "brief": "A single level-19 dragon against level-17 PCs, 80 XP. Dangerous exhibition; flight access and published defenses require review.",
           "slots": [
             {
               "slotId": "seat-1",
-              "sourceId": "pathfinder-monster-core:KdUMMd6ol83JpP62",
-              "sourceName": "Adamantine Dragon (Ancient)",
-              "level": 18,
-              "automationStatus": "unreviewed"
-            },
-            {
-              "slotId": "seat-2",
-              "sourceId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
-              "sourceName": "Radiant Warden",
-              "level": 17,
+              "sourceId": "pathfinder-monster-core-2:dbcJTXE93zLQQ3Vx",
+              "sourceName": "Cinder Dragon (Ancient)",
+              "level": 19,
               "automationStatus": "unreviewed"
             }
           ],
           "stages": [],
-          "xpBudget": 100,
+          "xpBudget": 80,
           "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
           "status": "source-roster-draft",
           "optional": false,
@@ -992,7 +985,7 @@
           "phase": "exhibition",
           "format": "survival",
           "opponent": "published-creatures",
-          "brief": "Optional extreme challenge against separate published creatures; not required for leveling or title.",
+          "brief": "Optional single-wave extreme challenge: survive 12 complete rounds or defeat all opponents. All three creatures active together; no mandatory progression or ranking reward.",
           "slots": [
             {
               "slotId": "seat-1",
@@ -1010,14 +1003,14 @@
             },
             {
               "slotId": "seat-3",
-              "sourceId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
-              "sourceName": "Clockwork Dragon",
-              "level": 16,
+              "sourceId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+              "sourceName": "Adamant Sentinel",
+              "level": 18,
               "automationStatus": "unreviewed"
             }
           ],
           "stages": [],
-          "xpBudget": 140,
+          "xpBudget": 160,
           "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
           "status": "source-roster-draft",
           "optional": true,
@@ -1210,7 +1203,15 @@
           "markers": [
             [
               14,
+              4
+            ],
+            [
+              14,
               10
+            ],
+            [
+              14,
+              16
             ]
           ],
           "partyStarts": [

@@ -2831,7 +2831,7 @@
           "name": "Gate-breach demonstration",
           "kind": "contract",
           "format": "siege",
-          "arenaId": "dragon-bowl",
+          "arenaId": "broken-bastion",
           "slots": [
             {
               "slotId": "opponent-1",
@@ -2995,7 +2995,7 @@
           "name": "Gate-breach demonstration",
           "kind": "contract",
           "format": "siege",
-          "arenaId": "dragon-bowl",
+          "arenaId": "broken-bastion",
           "slots": [
             {
               "slotId": "opponent-1",
