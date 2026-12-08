@@ -1,4 +1,4 @@
-import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,WeaponAttack,ShieldProfile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/transactions';
 import {lookupCreature} from '../../bestiary';
@@ -14,7 +14,9 @@ const revision=catalog.revision;
 /** Declaration data shared with the independently derived actor-root owner.
  * The fixture rederives the carried weapon, stock and grip links. */
 export const publishedReloadSources=catalog.records.map(r=>[r.parentId.split(':')[1],r.weaponId,r.carriedId,r.ammoId,r.quantity,r.hands] as const);
-const rows=catalog.records.map(r=>({...r,key:r.parentId+'/item:'+r.ammoId,actionId:'reload:'+r.parentId+'/item:'+r.weaponId}));
+type ShieldBinding=ShieldProfile&{itemId:string;initialHands:0|1};
+type StockRecord={parentId:string;weaponId:string;carriedId:string;ammoId:string;quantity:number;hands:number;physicalItems:{itemId:string;strikeId:string|null;hands:number;initialHands:number}[];shield?:ShieldBinding};
+const rows=(catalog.records as StockRecord[]).map(r=>({...r,key:r.parentId+'/item:'+r.ammoId,actionId:'reload:'+r.parentId+'/item:'+r.weaponId}));
 type Binding=typeof rows[number];
 const byAction=new Map(rows.map(row=>[row.actionId,row]));
 const byRootStrike=new Map(rows.map(row=>[JSON.stringify([row.parentId,row.weaponId]),row]));
@@ -30,6 +32,10 @@ function ownerBinding(a:Combatant){
  return b&&ownsRoot(a,b)?b:undefined;
 }
 export function publishedReloadEquipmentOwner(a:Combatant){return !!ownerBinding(a);}
+export function publishedPhysicalShield(a:Combatant):boolean{
+ const s=ownerBinding(a)?.shield,w=a.shield;
+ return !!s&&!!w&&w.name===s.name&&w.acBonus===s.acBonus&&w.hardness===s.hardness&&w.maxHp===s.maxHp&&w.brokenThreshold===s.brokenThreshold&&Number.isInteger(w.currentHp)&&w.currentHp>=0&&w.currentHp<=s.currentHp;
+}
 export function publishedReloadBinding(a:Combatant,weaponId:string){
  const b=byRootStrike.get(JSON.stringify([a.monsterSaveRoot?.parentId,weaponId]));
  return b&&ownsRoot(a,b)?b:undefined;
@@ -71,22 +77,26 @@ export function publishedPhysicalWeaponIssue(a:Combatant,w:WeaponAttack):string|
 }
 /** Spawn acquisition only. Unknown or overfull initial inventory is not
  * silently discarded to create an extra hand. */
-export function projectPublishedReloadGrip(a:Combatant,encounter:CombatEncounterData):Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>|undefined{
+export function projectPublishedReloadGrip(a:Combatant,encounter:CombatEncounterData):Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'shield'>|undefined{
  const b=ownerBinding(a),w=b&&exactOwnedWeapon(a,b);
  if(!b||!w||a.heldWeaponHands!==undefined||a.shield||!exactPublishedRangedPlacement(a,w,encounter))return;
  const pair=publishedPhysicalThrowBinding(a);
  if(b.physicalItems.some(i=>i.strikeId&&isPublishedPhysicalMeleeId(i.strikeId))&&(!pair||publishedPhysicalThrowPlacementIssue(a,pair,encounter)))return;
  const held:Record<string,number>={};
+ const s=b.shield;
+ if(s&&(![0,1].includes(s.initialHands)||b.physicalItems.filter(i=>i.itemId===s.itemId&&i.strikeId===null&&i.hands===1&&i.initialHands===s.initialHands).length!==1))return;
  for(const item of b.physicalItems){
+  if(s&&item.itemId===s.itemId)continue;
   if(!item.strikeId||publishedPhysicalWeaponHands(a,item.strikeId)!==item.hands||![0,item.hands].includes(item.initialHands))return;
   const placed=encounter.enemies.find(e=>e.id===a.sourceEnemyId)?.weapons.filter(v=>v.id===item.strikeId);
   const source=lookupCreature(b.parentId)?.strikes.find(v=>v.id===item.strikeId);
   if(placed?.length!==1||!source||!samePublishedRangedWeapon(source,placed[0]))return;
   if(item.initialHands){if(Object.hasOwn(held,item.strikeId))return;held[item.strikeId]=item.initialHands;}
  }
- const used=Object.values(held).reduce((n,h)=>n+h,0);
+ const used=Object.values(held).reduce((n,h)=>n+h,0)+(s?.initialHands??0);
  if(used>2)return;
- return {heldWeaponHands:held,shieldHeld:false,freeHands:2-used};
+ const shield=s?{name:s.name,acBonus:s.acBonus,hardness:s.hardness,maxHp:s.maxHp,currentHp:s.currentHp,brokenThreshold:s.brokenThreshold}:undefined;
+ return {heldWeaponHands:held,shieldHeld:s?.initialHands===1,freeHands:2-used,...(shield?{shield}:{})};
 }
 /** Require explicit acquired or paid current grip. */
 function handIssue(a:Combatant,b:Binding,reloading:boolean){
@@ -139,6 +149,8 @@ export function publishedReloadRequest(id:string,a:Combatant,weaponId:string):Ac
 /** Same source/quantity guard used at checkpoint admission. Historical
  * completeness still belongs to the independent encounter replay owner. */
 export function publishedReloadCheckpointIssue(a:Combatant):string|undefined{
+ const owner=ownerBinding(a);
+ if(owner?.shield&&(!publishedPhysicalShield(a)||typeof a.shieldHeld!=='boolean'||!a.heldWeaponHands||Object.values(a.heldWeaponHands).reduce((n,h)=>n+h,0)+Number(a.shieldHeld)+(a.combatGrabHands??0)>2))return 'Invalid published shield ownership or grip';
  for(const b of rows){
   const e=a.abilityResources?.entries.find(e=>e.key===b.key);
   if(!e)continue;
