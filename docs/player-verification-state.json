@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+  "shared": "d39caca7add6aae5c071e8ca161b54bfda747334036e5fb1a14a7b97aa459158",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -19259,6 +19259,326 @@
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "source-identity"
+      ]
+    },
+    "archive:class-features:eNZnx4LISDNftbx2": {
+      "source": "43cf0657d82496c26ab035b79bf9971efb9e637d507aeacfd14b7e11125543af",
+      "direct": "a99901a0f9ad5393f1240c97df344a1d5eb4594e46a6888810b3a405ecd8e9b3",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:EQ6DVIQHAUXUhY6Y": {
+      "source": "6c57b7ac4cac6c2bd6548174277d8c23c9f22add6c2b11640086b71b3c39abd1",
+      "direct": "9f254f5b04c28c684a496c8bc10eb4c64076dc59c80b8fc8fd4963de2e4b6770",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:ERwuazupczhUSZ73": {
+      "source": "e0e906c5a29cfce06cf7584ac4a22c085073b285df5e0dac25fbbe33c552e580",
+      "direct": "9373f7f5ccb843dc6c3c80cc438a7ed6aed128312db6e1b5e2c10d7ff7db81ae",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:EtltLdiy9kNfHU0c": {
+      "source": "e6cf3bf455e27d4b491cbecc3eec9669fc5017a20baa8b59301794c6fa355a44",
+      "direct": "23a1b500002492802431254f26150aeabc3b565fab12489c2fe6e5a319f4c414",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:evKUM58ymuuypRn9": {
+      "source": "264fc016fafe8ae5865c1c96131b87a3c660c7c9859b2020c730282e22b654f2",
+      "direct": "3d76d12d467de495b264cb9faeaead0e200870e2db2f39324670625e7fd1585a",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:eW3cfCH7Wpx2vik2": {
+      "source": "89ab688b57f180bba0772201e2e9f691b659435118348a02ee9544c73969e918",
+      "direct": "427b649bdbcae2a4754df2af1ad953e8b7f4373c0450225fdec7dc06550441e0",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:eZNCckLzbH3GyncH": {
+      "source": "7b682fc5e2dee2cc1bff63365adaeb468a4ef12f498ab39d304369e883882d9e",
+      "direct": "8f908ec73a054685287f0d2814bd5c0ec490c50332230ac8b00e250c51008e7d",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:F57Na5VxfBp56kke": {
+      "source": "3bf9bccfa81be0a171189306310f40d6a03a9efd4162db18242b9f24a7561a83",
+      "direct": "9d9d8061f90bcb044674563b4b5ae07ef1cab5e4bc820dc000dbd5aa4be5bd67",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:F5BHEav90oOJ2LwN": {
+      "source": "78c84af2afe3ad693024fecaf8847ad062aa506554169b71b0ef8285f4226061",
+      "direct": "2f859148378da2e6a85af9c81ac49d4ce236cd8d00c289d8f0586794b1c62435",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:FCoMFUsth4xB4veC": {
+      "source": "89e5488245a36f8408ee98f81e978ef6727bc6ff6205a18f7910a07004946327",
+      "direct": "63e7abab56103efa70c79aef7169a243a47d24c417fa5b5243868ac9654ceb1b",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:fctFBBqWwwwdbgdx": {
+      "source": "08b09bbaf69bed615c60f10b440db37c627a5c4aef842f44d56e35271605172c",
+      "direct": "6fb6a6384d25200ce5ed9bd949acc6e62a79593a052d302333b25342621b7c2e",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:FdLx4VODZEYLGOK9": {
+      "source": "11fdf84dcfb8272ce76e5c34211e71ff0054e7c4fe00b4901c661f8f2c8475e3",
+      "direct": "565429d5c11a36c8650b9b902d9ca306a294152d18d0e6f2a435760a7fc6c309",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:FeBsYn2mHfMVDZvw": {
+      "source": "c37722a751a85378d07a2176ecf3c280aea5f8708bc2a39e1f25467b69129450",
+      "direct": "c122a06aa67097210f07e4897e2b8cd01e3841f80af0e83850f9fc58c4a03a26",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:fEOj0eOBe34qYdAa": {
+      "source": "bdf8f798d26135377c3f4707b1dc7bf2ae56e1b28fa6fed37382f5c1c00fc113",
+      "direct": "497f5753eccb2ee92f84bf01d1e1d70da5ea7ced665f14774ca34660f11cf524",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:fOWKDtenCzLRWCgu": {
+      "source": "50a163bab0663fe4b903e01a886d42cd0e28a3889ed97ff0aa52f1cac6528d1d",
+      "direct": "602abc65fee5701bafba9fb917758f3399dec8578168dfe1240de301eb554921",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:FuOHRoEU8nHOXZnk": {
+      "source": "10362732d5ae4a9ca7ff328a17c71bbd33eafea550b3d315dda4b01acf6b6c9b",
+      "direct": "1015b7a4381cc8f1eaa4afbb4cd62e57fedf381fa7241c61de2afa8e91710991",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:g3mNzNphtVxyR9Xr": {
+      "source": "8f0753bfd883e99ea32774cd9a1aa5d848a83fb872fdf0931a0306e4003102e2",
+      "direct": "8fd24066a89d7af2a1cb51c6a4c226b147d2e8180be17efb05e62d910a6266f4",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:gApJtAdNb9ST4Ms9": {
+      "source": "a9946532a40f0a331b4bbf3dc5045424da6972f6fcdacdc7f3946602c3a47c1e",
+      "direct": "09f96dba5971e38b82fb6b3f8e055907768669af49508310adf79f47ec98778a",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:gblTFUOgolqFS9v4": {
+      "source": "7ced6d52657c28d9cbab1b386773cb6fce746d0a9e5cfb45e3210ebe0daebbed",
+      "direct": "815b14f6389ec26a3e64da9d256795e856dc2b5baa9c725f025ada14ddd793a1",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:ghIsqhEsJTvjJiNl": {
+      "source": "53b2ccac86ef0f7b0a441c43bdf61575212c0b443c21b5cee080a31f8f809f26",
+      "direct": "71d7db20cffff93adb01f964301281ed0933524cff1d8f80cbbb4a4c3fcc0002",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:GJKJafDGuX4BeAeN": {
+      "source": "a7122e4169d00527a91e958ae89a4a11316a93b0cfdc8c0b36ff2f387a2a71e7",
+      "direct": "2c34fc9122c78b89fcfd8dbb41c3c7f4e7270524d73c57e8698cb31a0597040a",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:gjOGOR30Czpnx3tM": {
+      "source": "f09471ff8cd3c9a91a3891374a39ff52850f51bf1d5e10fb4224ec775f8574dc",
+      "direct": "0dc6fdeca4d0712de293d4e74ac7f79185cbefb927d0983bb38972bcaa44471a",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:gmnx7e1g08bppbqt": {
+      "source": "43c9c384a856b3cf765f07d8082ba38550fd4a1a5609baa5713a9c70dbc991d2",
+      "direct": "22d41e79bccb3ea18a0aefd5caccdb927dada0f034084ccb31d04ecc61a32a5a",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:GTSvbFb36InvuH0w": {
+      "source": "8256f67a06d3c316e16ab3234a22cc75439b1e41e5c0d3225271a112a1c41615",
+      "direct": "492ce1c1e7bf2fb85a7410e2744381c89d77177805e2f054a9dc577fc7b0c85f",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:h1NGH4TVeBljftni": {
+      "source": "95b2397a80315d932ee4bc19fb3a32deb6e77d74f9eeab853f5ddbd21ee15831",
+      "direct": "08b7947e2f07caa1c2fbc0e070ee2565ede0339f8a33340daad6812a35640038",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:H6ziAPvCipTPG8SH": {
+      "source": "14658eb7e434f8ecf0b6ccb1f09ceafd46c711f8cef865866275626f75f0fefa",
+      "direct": "252d5bd85440ef77eeffe5cab91f94a4ad788118acefa723efcef655c068f8b2",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:HbREpzudMXPscgCj": {
+      "source": "1311690063260d1a04c10633e7338b611b3d486a3a5a93f4981a6c532b0c4b5e",
+      "direct": "232232824e9c87d139720dc6a35908bf8ef2b93fb667dd55ab5b9177b22922d2",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:HiIvez0TqESbleB5": {
+      "source": "379590b5fc72c9e163290641d51db928bcee80071c424f5f61af9d68f3d4fddf",
+      "direct": "499fa7e6a5dc1dfb4f9495114179b72c664a220ce2504d3ce2d80291ffd4bbcd",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:hmShTfPOcTaKgbf4": {
+      "source": "6cc8d99d41c646a95f60ef7043f87d7dfdb50bb13aba55bb62850dd4899d8515",
+      "direct": "468a6a748c3ff9bcc2e0c11e0866cf50f0e4e5fa85afe6abb599e69b9b0127b2",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:IaxmCkdsPlA52spu": {
+      "source": "a850753a66df29279c3531695e27a15f8f12ac8a9b768b46da4201de65def0aa",
+      "direct": "831d290c0c71477d288dd3dbe00910ac3b951278d07881a8edf66fb825a3fbf7",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:ibX2EhKkyUtbOHLj": {
+      "source": "6e76f12f9addce553ebcd5687d52a1f6eb7cf298f4bbca2ee3249c8eaba3fb7e",
+      "direct": "ebc8132c74b4b13c1ebed7c4fb59d34f9f8bde6d7a4be944bd43a49ac9573d9d",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
+      ]
+    },
+    "archive:class-features:IxxPEahbqXwIXum7": {
+      "source": "97be8fc7dbc4fad5e2343febcfd3cd80b8cac262147accde911020be24012df1",
+      "direct": "79554cc106c9e5ccf451852406c0ab7c8623b093a9c9731bec85d68675bed5c8",
+      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
+      "day": "2026-12-08",
+      "outcome": "baseline-pass-needs-case",
+      "checks": [
+        "hash-checked-archive-root"
       ]
     },
     "feat:aberration kinship": {
@@ -63266,326 +63586,6 @@
         "catalog-exact-archive-identity",
         "catalog-projection-fingerprint",
         "cast-materialization-rank-3"
-      ]
-    },
-    "archive:class-features:eNZnx4LISDNftbx2": {
-      "source": "43cf0657d82496c26ab035b79bf9971efb9e637d507aeacfd14b7e11125543af",
-      "direct": "a99901a0f9ad5393f1240c97df344a1d5eb4594e46a6888810b3a405ecd8e9b3",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:EQ6DVIQHAUXUhY6Y": {
-      "source": "6c57b7ac4cac6c2bd6548174277d8c23c9f22add6c2b11640086b71b3c39abd1",
-      "direct": "9f254f5b04c28c684a496c8bc10eb4c64076dc59c80b8fc8fd4963de2e4b6770",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:ERwuazupczhUSZ73": {
-      "source": "e0e906c5a29cfce06cf7584ac4a22c085073b285df5e0dac25fbbe33c552e580",
-      "direct": "9373f7f5ccb843dc6c3c80cc438a7ed6aed128312db6e1b5e2c10d7ff7db81ae",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:EtltLdiy9kNfHU0c": {
-      "source": "e6cf3bf455e27d4b491cbecc3eec9669fc5017a20baa8b59301794c6fa355a44",
-      "direct": "23a1b500002492802431254f26150aeabc3b565fab12489c2fe6e5a319f4c414",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:evKUM58ymuuypRn9": {
-      "source": "264fc016fafe8ae5865c1c96131b87a3c660c7c9859b2020c730282e22b654f2",
-      "direct": "3d76d12d467de495b264cb9faeaead0e200870e2db2f39324670625e7fd1585a",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:eW3cfCH7Wpx2vik2": {
-      "source": "89ab688b57f180bba0772201e2e9f691b659435118348a02ee9544c73969e918",
-      "direct": "427b649bdbcae2a4754df2af1ad953e8b7f4373c0450225fdec7dc06550441e0",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:eZNCckLzbH3GyncH": {
-      "source": "7b682fc5e2dee2cc1bff63365adaeb468a4ef12f498ab39d304369e883882d9e",
-      "direct": "8f908ec73a054685287f0d2814bd5c0ec490c50332230ac8b00e250c51008e7d",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:F57Na5VxfBp56kke": {
-      "source": "3bf9bccfa81be0a171189306310f40d6a03a9efd4162db18242b9f24a7561a83",
-      "direct": "9d9d8061f90bcb044674563b4b5ae07ef1cab5e4bc820dc000dbd5aa4be5bd67",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:F5BHEav90oOJ2LwN": {
-      "source": "78c84af2afe3ad693024fecaf8847ad062aa506554169b71b0ef8285f4226061",
-      "direct": "2f859148378da2e6a85af9c81ac49d4ce236cd8d00c289d8f0586794b1c62435",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:FCoMFUsth4xB4veC": {
-      "source": "89e5488245a36f8408ee98f81e978ef6727bc6ff6205a18f7910a07004946327",
-      "direct": "63e7abab56103efa70c79aef7169a243a47d24c417fa5b5243868ac9654ceb1b",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:fctFBBqWwwwdbgdx": {
-      "source": "08b09bbaf69bed615c60f10b440db37c627a5c4aef842f44d56e35271605172c",
-      "direct": "6fb6a6384d25200ce5ed9bd949acc6e62a79593a052d302333b25342621b7c2e",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:FdLx4VODZEYLGOK9": {
-      "source": "11fdf84dcfb8272ce76e5c34211e71ff0054e7c4fe00b4901c661f8f2c8475e3",
-      "direct": "565429d5c11a36c8650b9b902d9ca306a294152d18d0e6f2a435760a7fc6c309",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:FeBsYn2mHfMVDZvw": {
-      "source": "c37722a751a85378d07a2176ecf3c280aea5f8708bc2a39e1f25467b69129450",
-      "direct": "c122a06aa67097210f07e4897e2b8cd01e3841f80af0e83850f9fc58c4a03a26",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:fEOj0eOBe34qYdAa": {
-      "source": "bdf8f798d26135377c3f4707b1dc7bf2ae56e1b28fa6fed37382f5c1c00fc113",
-      "direct": "497f5753eccb2ee92f84bf01d1e1d70da5ea7ced665f14774ca34660f11cf524",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:fOWKDtenCzLRWCgu": {
-      "source": "50a163bab0663fe4b903e01a886d42cd0e28a3889ed97ff0aa52f1cac6528d1d",
-      "direct": "602abc65fee5701bafba9fb917758f3399dec8578168dfe1240de301eb554921",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:FuOHRoEU8nHOXZnk": {
-      "source": "10362732d5ae4a9ca7ff328a17c71bbd33eafea550b3d315dda4b01acf6b6c9b",
-      "direct": "1015b7a4381cc8f1eaa4afbb4cd62e57fedf381fa7241c61de2afa8e91710991",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:g3mNzNphtVxyR9Xr": {
-      "source": "8f0753bfd883e99ea32774cd9a1aa5d848a83fb872fdf0931a0306e4003102e2",
-      "direct": "8fd24066a89d7af2a1cb51c6a4c226b147d2e8180be17efb05e62d910a6266f4",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:gApJtAdNb9ST4Ms9": {
-      "source": "a9946532a40f0a331b4bbf3dc5045424da6972f6fcdacdc7f3946602c3a47c1e",
-      "direct": "09f96dba5971e38b82fb6b3f8e055907768669af49508310adf79f47ec98778a",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:gblTFUOgolqFS9v4": {
-      "source": "7ced6d52657c28d9cbab1b386773cb6fce746d0a9e5cfb45e3210ebe0daebbed",
-      "direct": "815b14f6389ec26a3e64da9d256795e856dc2b5baa9c725f025ada14ddd793a1",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:ghIsqhEsJTvjJiNl": {
-      "source": "53b2ccac86ef0f7b0a441c43bdf61575212c0b443c21b5cee080a31f8f809f26",
-      "direct": "71d7db20cffff93adb01f964301281ed0933524cff1d8f80cbbb4a4c3fcc0002",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:GJKJafDGuX4BeAeN": {
-      "source": "a7122e4169d00527a91e958ae89a4a11316a93b0cfdc8c0b36ff2f387a2a71e7",
-      "direct": "2c34fc9122c78b89fcfd8dbb41c3c7f4e7270524d73c57e8698cb31a0597040a",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:gjOGOR30Czpnx3tM": {
-      "source": "f09471ff8cd3c9a91a3891374a39ff52850f51bf1d5e10fb4224ec775f8574dc",
-      "direct": "0dc6fdeca4d0712de293d4e74ac7f79185cbefb927d0983bb38972bcaa44471a",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:gmnx7e1g08bppbqt": {
-      "source": "43c9c384a856b3cf765f07d8082ba38550fd4a1a5609baa5713a9c70dbc991d2",
-      "direct": "22d41e79bccb3ea18a0aefd5caccdb927dada0f034084ccb31d04ecc61a32a5a",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:GTSvbFb36InvuH0w": {
-      "source": "8256f67a06d3c316e16ab3234a22cc75439b1e41e5c0d3225271a112a1c41615",
-      "direct": "492ce1c1e7bf2fb85a7410e2744381c89d77177805e2f054a9dc577fc7b0c85f",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:h1NGH4TVeBljftni": {
-      "source": "95b2397a80315d932ee4bc19fb3a32deb6e77d74f9eeab853f5ddbd21ee15831",
-      "direct": "08b7947e2f07caa1c2fbc0e070ee2565ede0339f8a33340daad6812a35640038",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:H6ziAPvCipTPG8SH": {
-      "source": "14658eb7e434f8ecf0b6ccb1f09ceafd46c711f8cef865866275626f75f0fefa",
-      "direct": "252d5bd85440ef77eeffe5cab91f94a4ad788118acefa723efcef655c068f8b2",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:HbREpzudMXPscgCj": {
-      "source": "1311690063260d1a04c10633e7338b611b3d486a3a5a93f4981a6c532b0c4b5e",
-      "direct": "232232824e9c87d139720dc6a35908bf8ef2b93fb667dd55ab5b9177b22922d2",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:HiIvez0TqESbleB5": {
-      "source": "379590b5fc72c9e163290641d51db928bcee80071c424f5f61af9d68f3d4fddf",
-      "direct": "499fa7e6a5dc1dfb4f9495114179b72c664a220ce2504d3ce2d80291ffd4bbcd",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:hmShTfPOcTaKgbf4": {
-      "source": "6cc8d99d41c646a95f60ef7043f87d7dfdb50bb13aba55bb62850dd4899d8515",
-      "direct": "468a6a748c3ff9bcc2e0c11e0866cf50f0e4e5fa85afe6abb599e69b9b0127b2",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:IaxmCkdsPlA52spu": {
-      "source": "a850753a66df29279c3531695e27a15f8f12ac8a9b768b46da4201de65def0aa",
-      "direct": "831d290c0c71477d288dd3dbe00910ac3b951278d07881a8edf66fb825a3fbf7",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:ibX2EhKkyUtbOHLj": {
-      "source": "6e76f12f9addce553ebcd5687d52a1f6eb7cf298f4bbca2ee3249c8eaba3fb7e",
-      "direct": "ebc8132c74b4b13c1ebed7c4fb59d34f9f8bde6d7a4be944bd43a49ac9573d9d",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
-      ]
-    },
-    "archive:class-features:IxxPEahbqXwIXum7": {
-      "source": "97be8fc7dbc4fad5e2343febcfd3cd80b8cac262147accde911020be24012df1",
-      "direct": "79554cc106c9e5ccf451852406c0ab7c8623b093a9c9731bec85d68675bed5c8",
-      "shared": "be8c2d6da7424783f3b60350fbf6699dcd18198aadf323c7ada7d4d6b31ca9ed",
-      "day": "2026-12-08",
-      "outcome": "baseline-pass-needs-case",
-      "checks": [
-        "hash-checked-archive-root"
       ]
     }
   }
