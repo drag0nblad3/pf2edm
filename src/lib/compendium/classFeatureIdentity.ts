@@ -1,3 +1,4 @@
+import { classifyImportedFeat } from './characterRules';
 import type {CharacterSheet,ImportedFeat} from '../../types/pf2e';
 import edges from '../../data/compendium/class-feature-edges.json';
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
@@ -23,4 +24,32 @@ export function linkAuthoredClassFeature(className:string,feat:ImportedFeat):Imp
 }
 export function linkAuthoredClassFeatures(pc:CharacterSheet):CharacterSheet{
  return {...pc,feats:pc.feats.map(f=>linkAuthoredClassFeature(pc.className,f))};
+}
+
+/** Mandatory progression grants, not choices. The class name is the
+ * existing native class identity; a unique archived class must own each edge. */
+export function acquiredClassFeatureEdges(className:string,level:number){
+ const hits=edges.records.filter(e=>norm(e.className)===norm(className));
+ if(new Set(hits.map(e=>e.classId)).size!==1||!Number.isSafeInteger(level))return [];
+ return hits.filter(e=>e.level<=level);
+}
+
+/** Exact progression edges not already represented by an acquired ID.
+ * This is read-only inventory, not an automatic choice/grant executor. */
+export function implicitClassFeatureEdges(owner:{className?:string;level:number;feats?:readonly Pick<ImportedFeat,'id'|'sourceLink'|'publishedFeatSourceId'>[]}){
+ if(!owner.className)return [];
+ const present=new Set((owner.feats??[]).map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId??f.id));
+ return acquiredClassFeatureEdges(owner.className,owner.level).filter(edge=>!present.has(edge.id));
+}
+export function passiveClassEdgeFeat(edge:ReturnType<typeof acquiredClassFeatureEdges>[number]):ImportedFeat|undefined{
+ if(edge.actionType!=='passive')return undefined;
+ return {id:'class-edge:'+edge.edge,name:edge.sourceName,level:edge.level,actions:'passive',category:'Feature',ruleStatus:'resolved',publishedFeatSourceId:edge.id,sourceBook:edge.sourceBook,summary:''};
+}
+
+/** Native encounter synthesis uses the actual class progression edge, not an unrelated same-name feat. */
+export function classifyNativeClassFeature(className:string,level:number,name:string):ImportedFeat{
+ const edge=findClassFeatureEdge(className,name);
+ const acquired=edge&&edge.level<=level;
+ const feature=classifyImportedFeat(name,'Feature',acquired?edge.level:1);
+ return acquired?linkAuthoredClassFeature(className,feature):feature;
 }

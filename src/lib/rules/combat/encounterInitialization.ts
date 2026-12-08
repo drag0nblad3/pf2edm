@@ -21,7 +21,7 @@ import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmen
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
-import { classifyImportedFeat } from '../../pf2eCompendium';
+import { classifyNativeClassFeature } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
 import { rollD20 } from '../../pf2eRules';
@@ -355,7 +355,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
+      feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
       formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,
       hasReactiveStrike: pc.hasReactiveStrike,
