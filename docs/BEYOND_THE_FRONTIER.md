@@ -53,5 +53,21 @@ Reusable shared systems: location/route graph, discovery/access/ownership, NPC c
 4. Author playable levels 1–4 sandbox (map, recruitment, production, trade, defense) and source-backed encounter IDs; audit XP/wealth, hazard and enemy automation census.
 5. Add faction/threat/expedition systems and alternate outcomes. Expand levels 5–12, then 13–20.
 6. Register only after playable initializer, independent saves, backups and campaign selection tests; run bun run campaign:test, lint, existing rules regressions and normal build. Follow AGENTS.md campaign-first census, native handler and manual-blocker policy.
-## Development checkpoint
-The draft now includes 34 sites, 43 travel links, 19 detailed level 1–4 adventures plus the level 5 mine concept, 38 pinned combat rosters (35 distinct creature IDs), and 10 pinned manual hazard placements (7 distinct hazard IDs). Draft XP supply by level is 1120 / 1338 / 1354 / 1374; this is not a route-dependent progression proof. Generic route preview and settlement-ledger prototypes are implemented with isolated regression fixtures. See `docs/SANDBOX_CAMPAIGN_CONTRACT.md` for integration boundaries. The campaign remains unregistered and unplayable; the next integration gate is a native, atomic inter-session travel and elapsed-time transaction, then persistent discovery/recruitment/outcome state and opening tactical maps. Costs, accomplishments, alternate-route rewards and wealth still need playtesting.
+## Standalone authoring checkpoint
+
+The user has explicitly deferred all integration with the main codebase. The branch is an isolated authoring pack: no changes to shared runtime, package commands, registry, factory, save schema, combat, or other campaigns. The previously proposed shared prototypes and regression fixtures are parked under the campaign folder and not imported by application code. Do not merge or activate this pack without direction.
+
+The level 1–20 draft includes 90 sites, 162 travel links, 85 adventure opportunities, 218 published-creature combat rosters (168 distinct IDs), 27 published manual hazard placements (21 distinct sources), 26 productive sites, 30 recruits with voluntary terms and external alternatives, 48 building tiers with differentiated costs, six faction agendas/trade routes, seven threat tracks, six optional legendary projects, 17 dungeon topology drafts (85 areas), seven settlement defense designs, five level-one scene sequences, and 11 exact level-one tactical grid drafts. The last two counts cover every level-one opportunity and combat. Higher-level encounters are roster and objective drafts, not fully mapped sessions.
+
+`progression-audit.json` records two sample advancement paths: 54 quests without optional content and 60 quests including 17 optional quests. Both reach level 20 under stated successful-resolution assumptions. Every level 1–19 has at least 1000 draft XP remaining after removing its largest single adventure, but that is an aggregate margin, not a guarantee that every route, skipped encounter, or alternate resolution grants sufficient XP. No level scaling or repeatable XP farming is intended. Accomplishment awards, actual treasure and wealth progression, manual hazard resolutions and encounter tactics still require review.
+
+`economy-scenarios.json` records three successful isolated eight-week budgets for food-, housing-, and defense-first openings. All rely on timely voluntary access to farm, quarry and trade; two routes reach zero treasury temporarily. Shortage responses and emergency contracts are provisional. Growth, workforce assignments, advanced tiers, project availability and production under disruptions are not fully balanced.
+
+Standalone verification at content revision `ce48fc23378c3b7338fc4ffccda0084e02996579`: whole-pack cross-reference validator zero errors; 37 fixture checks passed in an isolated JavaScript harness executing committed logic and data, not a native repository test run. Reproduce on a checkout:
+```sh
+node src/data/campaigns/beyond-the-frontier/tools/validate-frontier-seed.mjs
+node src/data/campaigns/beyond-the-frontier/tools/audit-progression.mjs
+node --test src/data/campaigns/beyond-the-frontier/tests/*.test.mjs
+```
+
+Next **authoring-only** work: exact level 2–4 tactical geometry and scene dialogue, then detailed maps and encounter tactics for the other acts; richer skill challenges, route-specific treasure and accomplishment review; economic stress simulations including delayed recruitment and disruptions. Do not wire shared game state, time, save, UI, or campaign registration while integration is deferred. See the separate sandbox contract for eventual integration blockers. Campaign is not selectable or playable.
