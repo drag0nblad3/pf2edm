@@ -13,8 +13,10 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {actionDisruption} from '../effects/conditionChecks';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {spellEffectImmunity} from './spellDisruption';
+import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
+import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunter';
 import {damageReactionCandidate} from './damageReactionEligibility';
-import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,paySaveHeroPoint,resolveSaveWithHeroPoint,type DamageDecision} from './nativeDamageWindows';
+import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
@@ -119,6 +121,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(!targets)return 'Illegal target plan';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
+   if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&!g.defensiveWindows&&damageReactionCandidate(state,target.id,d.magical))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
@@ -127,7 +130,8 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
 }
 function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
- const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
+ const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
+ const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...transition,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
@@ -147,25 +151,24 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
-    const fortuneEnabled=!isOwnedSaveAbility(d)&&g.outcomeWindows===true;
+    const fortuneEnabled=g.outcomeWindows===true;
     const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions):undefined;
     const batch=composeSaveBatch(state,actor.id,targets,{
-      check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess;heroPointSpent:boolean},string>=>{
+      check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
         if(d.target.kind==='single-hostile'){
           const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
           if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
-        const resolve=(natural:number)=>{
-          const check=resolveRolledEffectSave(target,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus}],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
-          return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&target.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
-        };
-        return {kind:'resolved',check:resolveSaveWithHeroPoint(target,resolve,roll,windows,fortuneEnabled)};
+        return {kind:'resolved',check:resolveNativeSaveResponses(target,{save:d.save,traits:d.traits,magical:d.magical},(subject,natural,extra)=>{
+          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...extra],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
+          return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
+        },roll,windows,fortuneEnabled)};
       },
       rollDamage:roll=>d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total})),
       settle:(working,target,check,base,roll)=>{
-        const run=()=>settle(paySaveHeroPoint(working,target.id,check.heroPointSpent),d,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
+        const run=()=>settle(applyNativeSaveResponses(working,target.id,{save:d.save,traits:d.traits,magical:d.magical},saveResponseData(check),fortuneEnabled),d,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
         return windows?windows.record(target.id,run):run();
       }
     },dieRollerFromRandom(random));
@@ -174,7 +177,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const id=entry.recipient.id,prefix='recipient:'+index+':';
       if(entry.kind==='skipped'){events.push(event(prefix+'skipped','check.after',{reason:entry.detail},id));continue;}
       const {check,settlement,basePackets,recoveryDice}=entry;
-      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...(check.heroPointSpent?{heroPointSpent:true}:{}),...windows?.receipt(id)}});
+      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...saveResponseData(check),...windows?.receipt(id)}});
       events.push(event(prefix+'save','check.degree',{subjectId:id,degree:check.degree,saveType:d.save},id));
       if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},id));
       if('boneArmor' in settlement)for(const hit of settlement.boneArmor?.hits??[]){
@@ -206,9 +209,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
     const windows=damageWindowsForReceipt(r,change.data);
-    const spent=change.data.heroPointSpent;
-    if(spent!==undefined&&(spent!==true||isOwnedSaveAbility(d)||!g.outcomeWindows))throw Error('Unexpected save fortune expenditure');
-    const result=settle(paySaveHeroPoint(state,change.entityId,spent===true),d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
+    const paid=applyNativeSaveResponses(state,change.entityId,{save:d.save,traits:d.traits,magical:d.magical},change.data,g.outcomeWindows===true);
+    const result=settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
       const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;
     },windows);
     windows?.finish();
