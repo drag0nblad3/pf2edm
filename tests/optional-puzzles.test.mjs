@@ -40,3 +40,25 @@ test('all six bypass checks are Very Hard or harder, and only failure gives a hi
 test('each session uses a distinct thematic bypass skill',()=>{
  assert.deepEqual(puzzles.map(p=>p.match(/bypassSkill:\s*'([a-z]+)'/)[1]),['occultism','performance','crafting','society','thievery','nature']);
 });
+
+test('later Starstone puzzle bypasses are Very Hard and the switchyard has a valid round trip',()=>{
+  for (const [name, id, dc] of [
+    ['sessionTen','puz-s10-switchyard-route',31],
+    ['sessionTwelve','puz-s12-emerald-chime',32],
+    ['sessionEighteen','puz-s18-grand-escapement-chronometer',39],
+    ['sessionTwenty','puz-s20-abyssal-ballast-valves',40],
+  ]) {
+    const source=readSessionSource(name);
+    const puzzle=source.slice(source.indexOf("id: '"+id+"'"));
+    assert.equal(Number(puzzle.match(/bypassDc: (\d+)/)[1]),dc);
+  }
+  const src=readSessionSource('sessionTen');
+  const puzzle=src.slice(src.indexOf("id: 'puz-s10-switchyard-route'"),src.indexOf("setsFlagOnSolve: 's10_rail_route_solved'"));
+  const passages=[...puzzle.matchAll(/\{ from: '([^']+)', to: '([^']+)', cost: (\d+), closesAt: (\d+) \}/g)]
+    .map(([,from,to,cost,closesAt])=>({from,to,cost:Number(cost),closesAt:Number(closesAt)}));
+  assert.equal(passages.length,6);
+  assert.equal(new Set(passages.map(p=>[p.from,p.to].sort().join(':'))).size,passages.length);
+  const route={kind:'route',start:'platform',cache:'armory_car',budget:8,passages,places:[]};
+  assert.ok(routeSolved(route,['platform','coal_spur','armory_car','signal_gantry','turntable','platform']));
+  assert.ok(!routeSolved(route,['platform','coal_spur','armory_car','coal_spur','platform']));
+});
