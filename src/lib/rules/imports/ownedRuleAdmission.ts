@@ -14,6 +14,31 @@ const saveSelectors=['saving-throw','fortitude','reflex','will'];
 const saveOptions=effectTraitScope([],SAVE_EFFECT_TRAITS).options;
 const attackOptions=new Map(['strike','aid','escape'].map(a=>['action:'+a,'action:'+a]));
 const acOptions=new Map([['self:effect:rage','self:effect:rage']]);
+export const vitalityDiceSelector='spell-vitality-dice';
+export const vitalityDiceOptions=()=>new Map<string,string>(['heal','harm'].map(s=>['item:slug:'+s,'item:slug:'+s]));
+/** Both damage and healing selectors must be present: the native vitality
+ * spell assembles one shared base formula before choosing recipient mode.
+ * Other spell dice domains remain blocked until they have native consumers. */
+export function translateVitalityDiceOverride(rule:Record<string,unknown>){
+ const override=rule.override;
+ const selectors=rule.selector;
+ if(Object.keys(rule).some(k=>!['key','override','predicate','selector','ignored'].includes(k))||
+    (rule.ignored!==undefined&&rule.ignored!==false)||
+    !Array.isArray(selectors)||selectors.length!==2||!selectors.includes('spell-damage')||!selectors.includes('spell-healing')||
+    !override||typeof override!=='object'||Array.isArray(override)||Object.keys(override).length!==1||
+    !Object.hasOwn(override,'dieSize'))return {code:'unsupported-dice-override-shape'} as const;
+ const die=(override as Record<string,unknown>).dieSize;
+ if(typeof die!=='string'||!/^d(4|6|8|10|12)$/.test(die))return {code:'unsupported-dice-size'} as const;
+ const options=vitalityDiceOptions();
+ // A positive slug conjunct ensures there is no unseen non-vitality spell
+ // domain to which this rule ought to apply.
+ if(!Array.isArray(rule.predicate)||!rule.predicate.some(p=>typeof p==='string'&&options.has(p)))
+  return {code:'unbound-dice-spell'} as const;
+ const translated=translatePredicate(rule.predicate,options);
+ if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
+  return {code:translated.code??'unmapped-dice-predicate'} as const;
+ return {sides:Number(die.slice(1)),predicate:translated.predicate} as const;
+}
 export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid'] as const;
 export const contextualActionOptions=()=>new Map<string,string>(CONTEXTUAL_ACTIONS.map(a=>['action:'+a,'action:'+a]));
 export const initiativeOptions=()=>new Map<string,string>(['perception','stealth','deception'].flatMap<[string,string]>(s=>[
@@ -66,6 +91,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(kind==='AdjustDegreeOfSuccess'){
    const translated=translateDefaultSaveDegree(rule,saveOptions);
    if('code' in translated)fail(translated.code??'unsupported-degree',index,'Unbound save degree adjustment');
+   continue;
+  }
+  if(kind==='DamageDice'){
+   const translated=translateVitalityDiceOverride(rule);
+   if('code' in translated)fail(translated.code??'unsupported-dice-override',index,'Unbound base die-size override');
    continue;
   }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
