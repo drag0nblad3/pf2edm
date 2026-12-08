@@ -2,6 +2,7 @@ import {campaignStorage} from './indexedSaveStorage';
 import type {LeadTimeWindow} from './explorationTime';
 import type { CharacterNote, ConditionInstance, ConsumableItem, ConversationScene, DailyResources, SessionModule, SpellcasterProfile, StoryChoiceRecord } from '../../types/pf2e';
 import type { SqueezeProgress } from '../rules/exploration/squeeze';
+import type { SimpleHazardState } from '../rules/exploration/hazardState';
 import type { RestClock } from '../restTracking';
 import type { DowntimeProgress } from '../../components/DowntimeSceneView';
 
@@ -80,6 +81,9 @@ export interface SavedSessionProgress {
   shortRestsAtNode?: Record<string, number>;
   hotspotResults: Record<string, string>;
   squeezeProgress?:Record<string,SqueezeProgress>;
+  /** Per-placement state, including the reserved native effect transaction ID.
+   * Validate with restoreSimpleHazardState against the exact source before use. */
+  simpleHazardStates?:Record<string,SimpleHazardState>;
   convTurnId: string | null;
   convTranscript: ConvLogEntry[];
   convCompleted: boolean;

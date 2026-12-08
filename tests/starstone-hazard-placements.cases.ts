@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import archive from '../src/data/compendium/source-databases/hazards-001.json';
-import {withStarstoneHazards} from '../src/data/campaigns/starstone/hazardPlacements';
+import {withStarstoneHazards,STARSTONE_SIMPLE_HAZARD_BINDINGS} from '../src/data/campaigns/starstone/hazardPlacements';
 
 const campaign=createCampaignState();
 const sessions=campaign.sessions;
@@ -66,9 +66,8 @@ console.log('Published hazard check evidence: exact identities, detection ranks,
 import {bindSimpleStrikeHazard,initialSimpleHazardState,detectSimpleHazard,disableSimpleHazard,reserveSimpleHazardTrigger,restoreSimpleHazardState} from '../src/lib/rules/exploration/hazardState';
 const spearPlacement=sessions.flatMap(s=>Object.values(s.nodes)).flatMap(n=>n.type==='exploration'?n.hazardPlacements??[]:[]).find(h=>h.sourceId===spearId)!;
 const pitPlacement=sessions.flatMap(s=>Object.values(s.nodes)).flatMap(n=>n.type==='exploration'?n.hazardPlacements??[]:[]).find(h=>h.sourceId===pitId)!;
-const binding={sourceId:spearId,triggerItemId:spearId+'/item:0KrOaCLFSEcIdcej',strikeItemId:spearId+'/item:B486xwl3ZYYCqNyw',
- triggerDescription:'<p><strong>Trigger</strong> Pressure is applied to the floor tile.</p>\n<hr />\n<p><strong>Effect</strong> The trap shoots a spear, making a Strike against the creature or object on the floor tile.</p>',
- disableClause:'@Check[thievery|dc:18|name:Disable Thievery] (trained) on the floor tile or wall socket'};
+const binding=STARSTONE_SIMPLE_HAZARD_BINDINGS[spearPlacement.id];
+assert.ok(binding);
 const bound=bindSimpleStrikeHazard(spearPlacement,sourceRecords[spearId],binding)!;
 assert.deepEqual(bound.strike,{sourceId:binding.strikeItemId,triggerId:binding.triggerItemId,bonus:14,formula:'2d6+6',damageType:'piercing'});
 assert.equal(bindSimpleStrikeHazard(pitPlacement,sourceRecords[pitId],binding),undefined);
@@ -95,3 +94,16 @@ assert.equal(restoreSimpleHazardState(bound,{...pending,transactionId:''}),undef
 assert.equal(reserveSimpleHazardTrigger(bound,hidden,scout.id,'entry-1',false),undefined);
 assert.equal(reserveSimpleHazardTrigger(bound,hidden,scout.id,'entry-1',true)?.phase,'trigger-pending');
 console.log('Simple published hazard: exact Strike binding, detection/disable transitions and serializable one-use trigger reservation');
+
+import {saveSessionProgress,loadSessionProgress,type SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
+const hazardSession=sessions.find(s=>Object.values(s.nodes).some(n=>n.type==='exploration'&&n.hazardPlacements?.some(h=>h.id===spearPlacement.id)))!;
+const hazardNode=Object.values(hazardSession.nodes).find(n=>n.type==='exploration'&&n.hazardPlacements?.some(h=>h.id===spearPlacement.id))!;
+const storageMap=new Map<string,string>();
+const storage={get length(){return storageMap.size;},key:(i:number)=>[...storageMap.keys()][i]??null,getItem:(k:string)=>storageMap.get(k)??null,setItem:(k:string,v:string)=>{storageMap.set(k,v);},removeItem:(k:string)=>{storageMap.delete(k);}};
+const progress={schemaVersion:hazardSession.schemaVersion,currentNodeId:hazardNode.id,simpleHazardStates:{[spearPlacement.id]:pending}} as SavedSessionProgress;
+saveSessionProgress('hazard-save-a',hazardSession,progress,storage);
+const loaded=loadSessionProgress('hazard-save-a',hazardSession,storage)!;
+assert.deepEqual(restoreSimpleHazardState(bound,loaded.simpleHazardStates?.[spearPlacement.id]),pending);
+assert.equal(loadSessionProgress('hazard-save-b',hazardSession,storage),null);
+assert.equal(reserveSimpleHazardTrigger(bound,restoreSimpleHazardState(bound,loaded.simpleHazardStates?.[spearPlacement.id])!,scout.id,'duplicate',true),undefined);
+console.log('Simple hazard pending transaction survives session save/load and stays isolated by campaign');
