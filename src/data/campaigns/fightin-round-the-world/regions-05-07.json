@@ -1,0 +1,1727 @@
+{
+  "schemaVersion": 1,
+  "chapters": [
+    {
+      "regionId": "trial-of-ancestors",
+      "entryLevel": 9,
+      "climaxLevel": 10,
+      "status": "authored-planning-draft",
+      "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+      "arenaLayouts": [
+        {
+          "id": "glacier-crossing",
+          "width": 26,
+          "height": 18,
+          "feetPerSquare": 5,
+          "description": "Broad icy crossing with rough snow islands and an exposed central path.",
+          "terrainRects": [
+            {
+              "x1": 6,
+              "y1": 3,
+              "x2": 9,
+              "y2": 14,
+              "kind": "difficult"
+            },
+            {
+              "x1": 16,
+              "y1": 3,
+              "x2": 19,
+              "y2": 14,
+              "kind": "difficult"
+            },
+            {
+              "x1": 11,
+              "y1": 7,
+              "x2": 13,
+              "y2": 8,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              8,
+              9
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              18,
+              9
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              23,
+              5
+            ],
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              7
+            ],
+            [
+              23,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "mammoth-bowl",
+          "width": 28,
+          "height": 20,
+          "feetPerSquare": 5,
+          "description": "Wide snow enclosure, boulder cover at edges and room for huge creature footprints.",
+          "terrainRects": [
+            {
+              "x1": 6,
+              "y1": 4,
+              "x2": 7,
+              "y2": 5,
+              "kind": "cover"
+            },
+            {
+              "x1": 20,
+              "y1": 14,
+              "x2": 21,
+              "y2": 15,
+              "kind": "cover"
+            },
+            {
+              "x1": 12,
+              "y1": 2,
+              "x2": 15,
+              "y2": 3,
+              "kind": "difficult"
+            },
+            {
+              "x1": 12,
+              "y1": 16,
+              "x2": 15,
+              "y2": 17,
+              "kind": "difficult"
+            }
+          ],
+          "markers": [
+            [
+              14,
+              10
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              25,
+              5
+            ],
+            [
+              25,
+              6
+            ],
+            [
+              25,
+              7
+            ],
+            [
+              25,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "stone-circle",
+          "width": 24,
+          "height": 18,
+          "feetPerSquare": 5,
+          "description": "Separated megaliths and snowy terraces, central ring open on four sides.",
+          "terrainRects": [
+            {
+              "x1": 7,
+              "y1": 4,
+              "x2": 7,
+              "y2": 6,
+              "kind": "wall"
+            },
+            {
+              "x1": 16,
+              "y1": 11,
+              "x2": 16,
+              "y2": 13,
+              "kind": "wall"
+            },
+            {
+              "x1": 8,
+              "y1": 11,
+              "x2": 10,
+              "y2": 13,
+              "kind": "platform"
+            },
+            {
+              "x1": 13,
+              "y1": 4,
+              "x2": 15,
+              "y2": 6,
+              "kind": "platform"
+            }
+          ],
+          "markers": [
+            [
+              8,
+              9
+            ],
+            [
+              12,
+              5
+            ],
+            [
+              16,
+              9
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              21,
+              5
+            ],
+            [
+              21,
+              6
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              21,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        }
+      ],
+      "regionalTeams": [
+        {
+          "id": "bonebanner",
+          "name": "The Bonebanner Company",
+          "tactics": "melee endurance",
+          "introducedAt": 9,
+          "homeRegionId": "trial-of-ancestors",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "white-wolves",
+          "name": "The White Wolves",
+          "tactics": "tracking and flanking",
+          "introducedAt": 9,
+          "homeRegionId": "trial-of-ancestors",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "tundra-wardens",
+          "name": "The Tundra Wardens",
+          "tactics": "protective tactics",
+          "introducedAt": 9,
+          "homeRegionId": "trial-of-ancestors",
+          "rosterStatus": "unbuilt"
+        }
+      ],
+      "matches": [
+        {
+          "id": "across-ice",
+          "partyLevel": 9,
+          "arenaId": "glacier-crossing",
+          "phase": "entry",
+          "format": "hazard-course",
+          "opponent": "local",
+          "brief": "Secure three checkpoints by Interact in order; enemy contests routes; marked ice uses shared terrain rules.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 7,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 7,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "great-hunt",
+          "partyLevel": 9,
+          "arenaId": "mammoth-bowl",
+          "phase": "entry",
+          "format": "monster-hunt",
+          "opponent": "published-creatures",
+          "brief": "Large-animal challenge; frost drake flight and cold effects are explicit review needs.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-monster-core:jkp7THTZMc0ivN8Y",
+              "sourceName": "Mammoth",
+              "level": 10,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-monster-core:2SixuEUfKpEyfOEY",
+              "sourceName": "Frost Drake",
+              "level": 7,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "winter-endurance",
+          "partyLevel": 9,
+          "arenaId": "stone-circle",
+          "phase": "entry",
+          "format": "gauntlet",
+          "opponent": "seeded",
+          "brief": "Two low-threat bouts, ten-minute interval; disclose fatigue and limited recovery.",
+          "slots": [],
+          "stages": [
+            {
+              "stageId": "stage-1",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "level": 8,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-2",
+                  "level": 8,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            },
+            {
+              "stageId": "stage-2",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "level": 8,
+                  "status": "profile-required"
+                },
+                {
+                  "slotId": "seat-2",
+                  "level": 8,
+                  "status": "profile-required"
+                }
+              ],
+              "xpBudget": 60
+            }
+          ],
+          "xpBudget": 60,
+          "budgetMeaning": "maximum simultaneous stage XP; total not simultaneous",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "10 minutes between stages; no implicit restoration"
+        },
+        {
+          "id": "broken-ground",
+          "partyLevel": 10,
+          "arenaId": "stone-circle",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "red-tide",
+          "brief": "Megaliths break charges; four approaches around center.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 8,
+              "rivalId": "rakka-redhand",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 8,
+              "rivalId": "doran-ash",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 8,
+              "rivalId": "suri-stone",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 8,
+              "rivalId": "veska-omen",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "ancestral-stones",
+          "partyLevel": 10,
+          "arenaId": "glacier-crossing",
+          "phase": "group",
+          "format": "territory",
+          "opponent": "local",
+          "brief": "Control separated stone markers; ice and rough snow slow reinforcement.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 8,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 8,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "whiteout",
+          "partyLevel": 10,
+          "arenaId": "mammoth-bowl",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "long-hunt",
+          "brief": "Dim snowy visibility variant; provide published concealment rules rather than invented attack penalties.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 8,
+              "rivalId": "elan-thorn",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 8,
+              "rivalId": "mira-reed",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 8,
+              "rivalId": "sable-fox",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 8,
+              "rivalId": "tavin-flint",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "trial-final",
+          "partyLevel": 10,
+          "arenaId": "stone-circle",
+          "phase": "final",
+          "format": "elimination",
+          "opponent": "seeded",
+          "brief": "Severe open-air final.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 9,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 120,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        }
+      ],
+      "progression": {
+        "milestone": "Resolve three entry appearances regardless of outcomes; advance to climax level once",
+        "groupPolicy": "16 teams, four groups of four; top two advance; use group-format fixtures as authored map/format templates for scheduled rivals; explicit variant selection, never replay for rewards",
+        "exit": "Complete scheduled knockout or placement route; award one placement, advance once to next region even on defeat",
+        "exhibitions": "Optional, no duplicate rewards; do not gate level advancement on success"
+      }
+    },
+    {
+      "regionId": "five-winds",
+      "entryLevel": 11,
+      "climaxLevel": 12,
+      "status": "authored-planning-draft",
+      "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+      "arenaLayouts": [
+        {
+          "id": "elemental-court",
+          "width": 26,
+          "height": 20,
+          "feetPerSquare": 5,
+          "description": "Four quadrants marked by elemental motifs; two contain actual rough terrain, no free elemental immunity.",
+          "terrainRects": [
+            {
+              "x1": 5,
+              "y1": 4,
+              "x2": 8,
+              "y2": 7,
+              "kind": "difficult"
+            },
+            {
+              "x1": 17,
+              "y1": 12,
+              "x2": 20,
+              "y2": 15,
+              "kind": "water"
+            },
+            {
+              "x1": 10,
+              "y1": 8,
+              "x2": 11,
+              "y2": 9,
+              "kind": "cover"
+            },
+            {
+              "x1": 14,
+              "y1": 10,
+              "x2": 15,
+              "y2": 11,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              6,
+              5
+            ],
+            [
+              19,
+              14
+            ],
+            [
+              13,
+              10
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              23,
+              5
+            ],
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              7
+            ],
+            [
+              23,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "sky-terraces",
+          "width": 26,
+          "height": 20,
+          "feetPerSquare": 5,
+          "description": "Two raised platforms and crossing ramps; ground route remains traversable.",
+          "terrainRects": [
+            {
+              "x1": 6,
+              "y1": 3,
+              "x2": 10,
+              "y2": 6,
+              "kind": "platform"
+            },
+            {
+              "x1": 15,
+              "y1": 13,
+              "x2": 19,
+              "y2": 16,
+              "kind": "platform"
+            },
+            {
+              "x1": 11,
+              "y1": 8,
+              "x2": 14,
+              "y2": 11,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              8,
+              4
+            ],
+            [
+              13,
+              10
+            ],
+            [
+              17,
+              14
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              23,
+              5
+            ],
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              7
+            ],
+            [
+              23,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "prism-forum",
+          "width": 24,
+          "height": 18,
+          "feetPerSquare": 5,
+          "description": "Crystal walls and wide cross passages; bright light, spell line-of-effect tests.",
+          "terrainRects": [
+            {
+              "x1": 8,
+              "y1": 2,
+              "x2": 8,
+              "y2": 6,
+              "kind": "wall"
+            },
+            {
+              "x1": 15,
+              "y1": 11,
+              "x2": 15,
+              "y2": 15,
+              "kind": "wall"
+            },
+            {
+              "x1": 5,
+              "y1": 8,
+              "x2": 6,
+              "y2": 9,
+              "kind": "cover"
+            },
+            {
+              "x1": 17,
+              "y1": 8,
+              "x2": 18,
+              "y2": 9,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              12,
+              9
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              21,
+              5
+            ],
+            [
+              21,
+              6
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              21,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        }
+      ],
+      "regionalTeams": [
+        {
+          "id": "prism-syndicate",
+          "name": "The Prism Syndicate",
+          "tactics": "spell control",
+          "introducedAt": 11,
+          "homeRegionId": "five-winds",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "brass-orbit",
+          "name": "The Brass Orbit",
+          "tactics": "construct support",
+          "introducedAt": 11,
+          "homeRegionId": "five-winds",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "aether-riders",
+          "name": "The Aether Riders",
+          "tactics": "mobility and ranged casting",
+          "introducedAt": 11,
+          "homeRegionId": "five-winds",
+          "rosterStatus": "unbuilt"
+        }
+      ],
+      "matches": [
+        {
+          "id": "elemental-exhibition",
+          "partyLevel": 11,
+          "arenaId": "elemental-court",
+          "phase": "entry",
+          "format": "monster-hunt",
+          "opponent": "published-creatures",
+          "brief": "Two published elementals with contrasting defenses; no bonus effects beyond source.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-monster-core:Oq31fcKwH0EE9R89",
+              "sourceName": "Elemental Avalanche",
+              "level": 11,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-monster-core:yYicb7uJH4EaBO4v",
+              "sourceName": "Elemental Inferno",
+              "level": 11,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "high-platforms",
+          "partyLevel": 11,
+          "arenaId": "sky-terraces",
+          "phase": "entry",
+          "format": "territory",
+          "opponent": "local",
+          "brief": "Three banners across ground and platforms; ramps are explicit map-authoring requirement.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 9,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 9,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "rival-scholars",
+          "partyLevel": 11,
+          "arenaId": "prism-forum",
+          "phase": "entry",
+          "format": "elimination",
+          "opponent": "arcane-assembly",
+          "brief": "Break line of effect with crystal walls and flank casters.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 9,
+              "rivalId": "orren-quill",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 9,
+              "rivalId": "lysa-ink",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 9,
+              "rivalId": "soren-glass",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 9,
+              "rivalId": "vey-rune",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "engines-of-war",
+          "partyLevel": 12,
+          "arenaId": "prism-forum",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "clockwork-collective",
+          "brief": "Separate construct support from its controllers; independent bodies included in budget.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 10,
+              "rivalId": "otto-rivet",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 10,
+              "rivalId": "greta-lock",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 10,
+              "rivalId": "bex-spark",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 10,
+              "rivalId": "klem-gear",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "elemental-mastery",
+          "partyLevel": 12,
+          "arenaId": "elemental-court",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "cataclysm",
+          "brief": "Terrain quadrants encourage spreading and elemental preparation.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 10,
+              "rivalId": "ash-cinder",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 10,
+              "rivalId": "syl-wind",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 10,
+              "rivalId": "briar-storm",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 10,
+              "rivalId": "vasha-ember",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "magical-gauntlet",
+          "partyLevel": 12,
+          "arenaId": "sky-terraces",
+          "phase": "exhibition",
+          "format": "gauntlet",
+          "opponent": "published-creatures",
+          "brief": "Two source-backed stages, 10-minute interval; distinct movement and resistance demands.",
+          "slots": [],
+          "stages": [
+            {
+              "stageId": "stage-1",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "sourceId": "pathfinder-monster-core:mx2Xpra7bRJP0GuX",
+                  "sourceName": "Elemental Hurricane",
+                  "level": 11,
+                  "automationStatus": "unreviewed"
+                }
+              ],
+              "xpBudget": 30
+            },
+            {
+              "stageId": "stage-2",
+              "partySize": 4,
+              "slots": [
+                {
+                  "slotId": "seat-1",
+                  "sourceId": "pathfinder-monster-core:R427CMT90S7fv7MY",
+                  "sourceName": "Elemental Tsunami",
+                  "level": 11,
+                  "automationStatus": "unreviewed"
+                }
+              ],
+              "xpBudget": 30
+            }
+          ],
+          "xpBudget": 30,
+          "budgetMeaning": "maximum simultaneous stage XP; total not simultaneous",
+          "status": "source-roster-draft",
+          "optional": true,
+          "recovery": "10 minutes between stages; no implicit restoration"
+        },
+        {
+          "id": "invitational-final",
+          "partyLevel": 12,
+          "arenaId": "prism-forum",
+          "phase": "final",
+          "format": "elimination",
+          "opponent": "seeded",
+          "brief": "Severe final with multiple safe approaches.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 11,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 120,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        }
+      ],
+      "progression": {
+        "milestone": "Resolve three entry appearances regardless of outcomes; advance to climax level once",
+        "groupPolicy": "16 teams, four groups of four; top two advance; use group-format fixtures as authored map/format templates for scheduled rivals; explicit variant selection, never replay for rewards",
+        "exit": "Complete scheduled knockout or placement route; award one placement, advance once to next region even on defeat",
+        "exhibitions": "Optional, no duplicate rewards; do not gate level advancement on success"
+      }
+    },
+    {
+      "regionId": "emerald-crucible",
+      "entryLevel": 13,
+      "climaxLevel": 14,
+      "status": "authored-planning-draft",
+      "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+      "arenaLayouts": [
+        {
+          "id": "canopy-crossing",
+          "width": 28,
+          "height": 20,
+          "feetPerSquare": 5,
+          "description": "Canopy bridges above ground routes; no mandatory flight; large spaces beneath platforms.",
+          "terrainRects": [
+            {
+              "x1": 5,
+              "y1": 3,
+              "x2": 9,
+              "y2": 6,
+              "kind": "platform"
+            },
+            {
+              "x1": 18,
+              "y1": 13,
+              "x2": 22,
+              "y2": 16,
+              "kind": "platform"
+            },
+            {
+              "x1": 10,
+              "y1": 5,
+              "x2": 12,
+              "y2": 6,
+              "kind": "cover"
+            },
+            {
+              "x1": 15,
+              "y1": 13,
+              "x2": 17,
+              "y2": 14,
+              "kind": "cover"
+            }
+          ],
+          "markers": [
+            [
+              7,
+              4
+            ],
+            [
+              20,
+              14
+            ],
+            [
+              14,
+              9
+            ],
+            [
+              7,
+              14
+            ],
+            [
+              20,
+              4
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              25,
+              5
+            ],
+            [
+              25,
+              6
+            ],
+            [
+              25,
+              7
+            ],
+            [
+              25,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "rooted-temple",
+          "width": 26,
+          "height": 20,
+          "feetPerSquare": 5,
+          "description": "Temple walls, trees, open central nave; pillars allow large footprints to pass.",
+          "terrainRects": [
+            {
+              "x1": 8,
+              "y1": 3,
+              "x2": 8,
+              "y2": 7,
+              "kind": "wall"
+            },
+            {
+              "x1": 17,
+              "y1": 12,
+              "x2": 17,
+              "y2": 16,
+              "kind": "wall"
+            },
+            {
+              "x1": 5,
+              "y1": 11,
+              "x2": 7,
+              "y2": 13,
+              "kind": "difficult"
+            },
+            {
+              "x1": 18,
+              "y1": 6,
+              "x2": 20,
+              "y2": 8,
+              "kind": "difficult"
+            }
+          ],
+          "markers": [
+            [
+              13,
+              10
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              20,
+              14
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              23,
+              5
+            ],
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              7
+            ],
+            [
+              23,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        },
+        {
+          "id": "shrine-forks",
+          "width": 28,
+          "height": 22,
+          "feetPerSquare": 5,
+          "description": "Three broad approach corridors with central shrine; each faction can reach objectives without flight.",
+          "terrainRects": [
+            {
+              "x1": 9,
+              "y1": 3,
+              "x2": 9,
+              "y2": 7,
+              "kind": "wall"
+            },
+            {
+              "x1": 18,
+              "y1": 14,
+              "x2": 18,
+              "y2": 18,
+              "kind": "wall"
+            },
+            {
+              "x1": 8,
+              "y1": 14,
+              "x2": 11,
+              "y2": 16,
+              "kind": "difficult"
+            },
+            {
+              "x1": 16,
+              "y1": 5,
+              "x2": 19,
+              "y2": 7,
+              "kind": "difficult"
+            }
+          ],
+          "markers": [
+            [
+              14,
+              5
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              18,
+              11
+            ]
+          ],
+          "partyStarts": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "opponentStarts": [
+            [
+              25,
+              5
+            ],
+            [
+              25,
+              6
+            ],
+            [
+              25,
+              7
+            ],
+            [
+              25,
+              8
+            ]
+          ],
+          "status": "layout-concept",
+          "notes": "Inclusive rects; platform elevation, ramps, water depth, terrain collisions and footprint/path validation remain map translation work."
+        }
+      ],
+      "regionalTeams": [
+        {
+          "id": "root-and-spear",
+          "name": "Root and Spear",
+          "tactics": "terrain mastery",
+          "introducedAt": 13,
+          "homeRegionId": "emerald-crucible",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "canopy-echo",
+          "name": "The Canopy Echo",
+          "tactics": "vertical mobility",
+          "introducedAt": 13,
+          "homeRegionId": "emerald-crucible",
+          "rosterStatus": "unbuilt"
+        },
+        {
+          "id": "emerald-lions",
+          "name": "The Emerald Lions",
+          "tactics": "rush and protection",
+          "introducedAt": 13,
+          "homeRegionId": "emerald-crucible",
+          "rosterStatus": "unbuilt"
+        }
+      ],
+      "matches": [
+        {
+          "id": "canopy-scramble",
+          "partyLevel": 13,
+          "arenaId": "canopy-crossing",
+          "phase": "entry",
+          "format": "relic-scramble",
+          "opponent": "local",
+          "brief": "Five relics split between canopy and ground; all reachable via ramps or stairs.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 11,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 11,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "temple-guardians",
+          "partyLevel": 13,
+          "arenaId": "rooted-temple",
+          "phase": "entry",
+          "format": "monster-hunt",
+          "opponent": "published-creatures",
+          "brief": "Construct and plant exhibition; sources require independent ability review.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+              "sourceName": "Iron Warden",
+              "level": 13,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-monster-core-2:rEjKVZqLfEC5jdVV",
+              "sourceName": "Viper Vine",
+              "level": 13,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "hunters-become-hunted",
+          "partyLevel": 13,
+          "arenaId": "canopy-crossing",
+          "phase": "entry",
+          "format": "elimination",
+          "opponent": "long-hunt",
+          "brief": "Ranged lanes interrupted by terrain; ground routes keep melee builds relevant.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 11,
+              "rivalId": "elan-thorn",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 11,
+              "rivalId": "mira-reed",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 11,
+              "rivalId": "sable-fox",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 11,
+              "rivalId": "tavin-flint",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "hidden-contest",
+          "partyLevel": 14,
+          "arenaId": "rooted-temple",
+          "phase": "group",
+          "format": "elimination",
+          "opponent": "unseen-hand",
+          "brief": "Dim interior and broken sightlines; detection remains native.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 12,
+              "rivalId": "shade-merrow",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 12,
+              "rivalId": "ira-clue",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 12,
+              "rivalId": "moth-veil",
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 12,
+              "rivalId": "nyra-dusk",
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "contested-shrine",
+          "partyLevel": 14,
+          "arenaId": "shrine-forks",
+          "phase": "group",
+          "format": "three-way",
+          "opponent": "multi",
+          "brief": "Two independent two-member teams contest three shrine markers; joint opposition nominal XP, playtest multi-faction behavior.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 12,
+              "status": "profile-required",
+              "factionId": "opponent-a"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 12,
+              "status": "profile-required",
+              "factionId": "opponent-a"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 12,
+              "status": "profile-required",
+              "factionId": "opponent-b"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 12,
+              "status": "profile-required",
+              "factionId": "opponent-b"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 80,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "predator-trial",
+          "partyLevel": 14,
+          "arenaId": "rooted-temple",
+          "phase": "exhibition",
+          "format": "monster-hunt",
+          "opponent": "published-creatures",
+          "brief": "Creature exhibition with flanking threats; independent budgets, no ranking effect.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "sourceId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
+              "sourceName": "Grisantian Lion",
+              "level": 12,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-2",
+              "sourceId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
+              "sourceName": "Grisantian Lion",
+              "level": 12,
+              "automationStatus": "unreviewed"
+            },
+            {
+              "slotId": "seat-3",
+              "sourceId": "pathfinder-monster-core:zQraVA7SUjd6qGNh",
+              "sourceName": "Deadly Mantis",
+              "level": 11,
+              "automationStatus": "unreviewed"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 55,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "source-roster-draft",
+          "optional": true,
+          "recovery": "normally one day between scheduled appearances"
+        },
+        {
+          "id": "crucible-final",
+          "partyLevel": 14,
+          "arenaId": "shrine-forks",
+          "phase": "final",
+          "format": "elimination",
+          "opponent": "seeded",
+          "brief": "Two-team severe final using third approach as terrain only.",
+          "slots": [
+            {
+              "slotId": "seat-1",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-2",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-3",
+              "level": 13,
+              "status": "profile-required"
+            },
+            {
+              "slotId": "seat-4",
+              "level": 13,
+              "status": "profile-required"
+            }
+          ],
+          "stages": [],
+          "xpBudget": 120,
+          "budgetMeaning": "simultaneous opposition XP; objectives/terrain not priced",
+          "status": "roster-profiles-required",
+          "optional": false,
+          "recovery": "normally one day between scheduled appearances"
+        }
+      ],
+      "progression": {
+        "milestone": "Resolve three entry appearances regardless of outcomes; advance to climax level once",
+        "groupPolicy": "16 teams, four groups of four; top two advance; use group-format fixtures as authored map/format templates for scheduled rivals; explicit variant selection, never replay for rewards",
+        "exit": "Complete scheduled knockout or placement route; award one placement, advance once to next region even on defeat",
+        "exhibitions": "Optional, no duplicate rewards; do not gate level advancement on success"
+      }
+    }
+  ]
+}
