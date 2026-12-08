@@ -147,7 +147,7 @@ test('text coverage holds partially encoded published sources at partial',async(
  const {readSourcePacks}=await import('../scripts/audit-content-fidelity.mjs');
  const {readFileSync}=await import('node:fs');
  const dir=new URL('../data/pf2e-source/',import.meta.url).pathname;
- const rows=readSourcePacks(dir,JSON.parse(readFileSync(dir+'manifest.json','utf8')),['feats','class-features']);
+ const rows=readSourcePacks(dir,JSON.parse(readFileSync(dir+'manifest.json','utf8')),['feats','class-features','ancestry-features']);
  const get=id=>rows.find(r=>r.id===id);
  // Fully encoded: Healing Hands (die size), Deny Advantage (off-guard), Surprise Attack.
  for(const id of ['feats:zYhcEX4JnrZ08HfV','class-features:PNpmVmD21zViDtGC','class-features:w6rMqmGzhUahdnA7'])
@@ -156,5 +156,10 @@ test('text coverage holds partially encoded published sources at partial',async(
  // Improviser grants a feat but not untrained skill actions.
  assert.deepEqual(textCoverage(get('class-features:GJKJafDGuX4BeAeN')).uncovered,['In addition, anytime you gain the Frightened condition, reduce its value by 1.']);
  assert.equal(textCoverage(get('feats:KcbSxOPYC5CUqbZQ')).status,'uncovered');
+ // Clause-level: one sentence carrying two mechanics; ally bonuses; the
+ // conditional critical-failure step is not the encoded success step.
+ for(const id of ['feats:X7s1EtZBb6m4w9u1','feats:aGpH394T1xr2ey88','feats:h11M3QrIHKLj2ezy'])assert.equal(textCoverage(get(id)).status,'uncovered',id);
+ assert.deepEqual(textCoverage(get('feats:X7s1EtZBb6m4w9u1')).uncovered,['You only take half the normal damage from falling']);
+ assert.equal(textCoverage(get('ancestry-features:gZvgt5n5OYO3av2V')).status,'covered');
  assert.equal(textCoverage({system:{rules:[]}}).status,'source-unavailable');
 });
