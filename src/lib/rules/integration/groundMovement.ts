@@ -1,7 +1,7 @@
 import {jumpCells} from '../combat/jumping';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {assuranceResult} from '../exploration/medicineFeats';
-import {movementConsequenceIssue,type MovementConsequenceAuthority} from './movementEntryConsequences';
+import {movementConsequenceIssue,enteredHazardTiles,type MovementConsequenceAuthority} from './movementEntryConsequences';
 import { scoundrelCanStepAfterFeint } from '../../playerRules';
 import {reconcileReachBoundConditions} from '../combat/conditionState';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
@@ -47,15 +47,19 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
+  // A path with any actual ground consequence must not fall through to
+  // the old board placement (which only checked its final tile).
+  const points=(jumping?[cell.path[0],cell.path.at(-1)!]:cell.path).map(key=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,tileMap)};});
+  const groundConsequences=contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
+  const fallback=(reason:string):GroundPlan=>({route:groundConsequences||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
   // hidden movement still needs the explicit detection transition.
-  if(mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return {route:allowsLegacyGroundMovement(mode)?'legacy':'rejected',reason:'Stealth movement requires detection handling'};
-  if(rider&&!geometry.movementConsequences)return {route:allowsLegacyGroundMovement(mode)?'legacy':'rejected',reason:'Mounted movement requires encounter authority'};
-  if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return {route:mode==='fly'||special?'rejected':'legacy',reason:'Special movement requires legacy handling'};
-  const groundConsequences=contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||(!geometry.movementConsequences?.hazardsDisabled&&cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');})));
+  if(mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
+  if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
+  if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
     if(rider)return {route:'rejected',reason:'Mounted hazard and fall settlement requires reviewed rider consequences'};
-    if(mode==='fly'||!geometry.movementConsequences)return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
+    if(mode==='fly'||!geometry.movementConsequences)return {route:'rejected',reason:'Path requires native falling or hazard handling'};
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }

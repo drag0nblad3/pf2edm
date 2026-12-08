@@ -1,10 +1,6 @@
-import { basicDamage } from '../../spellEffects';
-import {contactsGroundDuringMove} from '../combat/groundContact';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
-import { occupiedSquareKeys, getEffectiveSave, getTileElevationFt, tileKey } from '../../combatEngine';
-import { ancestryFallingDamage } from '../../ancestryHeritageRules';
-import { rollD20, evaluateDegreeOfSuccess, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
+import { getTileElevationFt, tileKey } from '../../combatEngine';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
 import { allowsLegacyGroundMovement, planGroundMovement, type GroundGeometry, type BoardMoveMode as ResolverMoveMode } from './groundMovement';
@@ -50,7 +46,7 @@ interface BoardMovementContext {
 }
 
 /** Execute a selected movement destination, preserving resolver-first routing and legacy fallback. */
-export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
+export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, triggerUnitSlide, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode))return;
     if (activeCombatant.mountedOnId) {
@@ -108,8 +104,13 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     }
     const legacyMode=moveMode as 'step'|'stride'|'crawl';
     // Only unsupported ordinary ground movement retains the transitional fallback.
+    // Independently refuse a stale or incorrectly routed consequence-bearing path.
+    const fallbackPlan=planGroundMovement(storedCombatants,activeCombatant.id,legacyMode,x,y,boardStrikeGeometry(),cellInfo.path,!!assuranceChoice);
+    if(fallbackPlan.route!=='legacy'){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Movement unavailable',detail:'Native movement or adjudication required.'});
+      setMoveMode('none');return;
+    }
     const nextZ=getTileElevationFt(x,y,tileMap);
-    const groundContact=contactsGroundDuringMove(activeCombatant,legacyMode);
 
     spendActions(activeCombatant.id, 1,0,legacyMode);
     pushLog({
@@ -119,22 +120,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
     });
 
-    // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
-    if (cellInfo.dropFt && cellInfo.dropFt >= 5 && groundContact) {
-      const fallDmg = ancestryFallingDamage(activeCombatant,cellInfo.dropFt);
-      if (fallDmg > 0) {
-        applyDamageToCombatant(activeCombatant.id,fallDmg,'bludgeoning',false,'Falling',{falling:true});
-        pushLog({
-          actorName: activeCombatant.name,
-          side: 'pc',
-          action: 'Drop',
-          detail: `Dropped ${cellInfo.dropFt} ft with ${fallDmg} raw falling damage.`,
-        });
-      }
-    }
-
     // Move token smoothly (and carry mounted rider simultaneously if moving a Mount!)
-    const movedActor: Combatant = { ...activeCombatant, x, y, zFt: nextZ };
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
@@ -147,25 +133,6 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Revealed',detail:'Moving openly gives away your position; you are observed.'});
     }
     playSfx('move');
-
-    // Check Arcane Sigil Hazard
-    const destTile = occupiedSquareKeys({...activeCombatant,x,y}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
-    if (groundContact&&!boardStrikeGeometry().movementConsequences?.hazardsDisabled&&destTile?.terrain === 'hazard') {
-      const saveMod = getEffectiveSave(movedActor, 'reflex',{trap:destTile.hazardKind==='trap'});
-      const nat = rollD20();
-      const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
-      const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);
-      const dmg = rollFormula(destTile.hazardDamage ?? '1d8').total;
-      const final = basicDamage(dmg,deg);
-      if (final > 0) applyDamageToCombatant(movedActor.id, final, 'force', deg === 'criticalFailure', destTile.label ?? 'Hazard');
-      pushLog({
-        actorName: movedActor.name,
-        side: 'pc',
-        action: destTile.label ?? 'Hazard Triggered',
-        detail: `Reflex ${nat + saveMod} vs DC ${hazDc} → ${degreeLabel(deg)} (${final} damage).`,
-        degree: deg,
-      });
-    }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
     if (!movementSuppressesReactions(activeCombatant,legacyMode,cellInfo.cost)) {
