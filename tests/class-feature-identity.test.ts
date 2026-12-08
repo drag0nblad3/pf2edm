@@ -26,3 +26,28 @@ const low=inspectCombatOwnedFeats({...fighter,level:2,feats:[bravery]})[0];
 assert.equal(low.status,'blocked');
 assert.ok(low.blockers.some(b=>b.code==='owned-source-level'));
 console.log('Pinned class feature edge resolution, authored acquisition preservation, starter roster, and level diagnostics passed');
+
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+import {linkSpellAcquisition} from '../src/lib/compendium/spellIdentity';
+const arc=resolveSpellEntry('Electric Arc',0,'arcane',2);
+const light=resolveSpellEntry('Light',0,'divine',2);
+const grease=resolveSpellEntry('Grease',1,'arcane',2);
+assert.equal(arc.publishedSpellSourceId,'spells:kBhaPuzLUSwS6vVf');
+assert.equal(light.publishedSpellSourceId,'spells:WBmvzNDfpwka3qT4');
+assert.equal(grease.publishedSpellSourceId,'spells:Wu0xFpewMKRK3HG8');
+assert.equal(grease.manualOnly,true);
+const arcHit=lookupCompendiumSpell('Electric Arc')!;
+const unlinked={...arc,publishedSpellSourceId:undefined};
+for(const patch of [{name:'Different Spell'},{ruleStatus:'custom' as const},{sourceBook:'Different Book'},{isCantrip:false},{rank:1},{tradition:'divine' as const}]){
+ const altered={...unlinked,...patch};
+ assert.equal(linkSpellAcquisition(altered,arcHit),altered);
+}
+const foreign={...arc,publishedSpellSourceId:'spells:foreign'};
+assert.equal(linkSpellAcquisition(foreign,arcHit),foreign);
+assert.equal(reviewedAtomicDirectSaveSource(arc,2),reviewedAtomicDirectSaveSource(unlinked,2));
+assert.equal(reviewedAtomicDirectSaveSource(foreign,2),undefined);
+const alias=resolveSpellEntry('Magic Missile',1,'arcane',2);
+assert.equal(alias.publishedSpellSourceId,undefined);
+assert.equal(resolveSpellEntry('Nonexistent test spell',1,'arcane',2).publishedSpellSourceId,undefined);
+console.log('Spell acquisition provenance: published native and manual entries, identity/type/tradition mismatch, legacy direct-save compatibility');
