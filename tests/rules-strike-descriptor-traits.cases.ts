@@ -108,3 +108,13 @@ console.log('strike descriptor traits ok');
  assert.equal(supportedStrikeTraits(['Range 60 ft.','Concussive']),false,'other mechanical traits remain blocked');
  assert.equal(supportedStrikeTraits(['Thrown 20 ft.']),false,'finite thrown stock is not inferred');
 }
+
+// Vexen's authored physical firearm uses its recorded 60-ft increment,
+// not the finite magical-attack range. Other traits still require ownership.
+{
+ const {actor,weapon,enc}=placed(INITIAL_SESSION_THREE as unknown as Session,'s3-overseer-vexen','Runed Repeating Musket');
+ assert.equal(fixedStrikeRange(weapon),undefined);
+ assert.equal(weaponRangeLabel(weapon),'60 ft increment');
+ assert.equal(rangedStrikeLimitFt(weapon,60),360);
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait','Concussive remains blocked');
+}
