@@ -5,7 +5,6 @@
     "Creature size, troop/swarm occupied squares, movement modes and starting elevation require source review.",
     "Draft water, cover and elevation annotations are not runtime terrain types.",
     "Hazards remain manual; exact triggers, map placement and combined encounter budgets need review.",
-    "Crown of Roots hazard description and dungeon node conflict; preserve existing node reference pending explicit repair.",
     "Skill DC and accomplishment significance are provisional."
   ],
   "scenes": [
@@ -387,9 +386,9 @@
         {
           "kind": "hazard",
           "encounterId": "crown-of-roots-site-hazard",
-          "areaId": "crown-of-roots-area-1",
+          "areaId": "crown-of-roots-area-4",
           "sourceName": "Yellow Mold",
-          "briefing": "Yellow mold belongs to the withered cistern; the existing dungeon node assignment conflicts with its description. Use separate hazard review before moving it.",
+          "briefing": "Yellow mold colonizes the withered cistern; leave healthy roots alone. The cistern is a separate optional passage, not part of the root arch combat.",
           "resolution": "Published source routine, trigger, reset, detection and disable only. Manual until verified. Do not combine with combat without rebudgeting."
         }
       ],
