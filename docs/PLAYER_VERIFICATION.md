@@ -6,8 +6,9 @@ Input revision: 17090e6f93560563ea0f58107372c58fcbf0e331
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| never | 85 | 916 |
-| stale | 3526 | 82 |
+| baseline-pass-needs-case | 0 | 64 |
+| never | 85 | 884 |
+| stale | 3526 | 50 |
 
 Pending direct changes: 0
 
