@@ -1,0 +1,300 @@
+import React, { useMemo, useState } from 'react';
+import { Shield } from 'lucide-react';
+import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
+import { addInventoryItem } from '../lib/inventoryState';
+import { searchEquipment } from '../lib/equipmentCompendium';
+import { formatMod } from '../lib/pf2eRules';
+import { eligibleEidolonWeapon, ownedEidolonHandwraps } from '../lib/rules/imports/eidolonWeaponLink';
+import {
+  ownedWornItemSources,
+  resolveWornItemModifier,
+  reviewedInvestmentUsage,
+  setEidolonInvestment,
+  setWornItemRule,
+} from '../lib/rules/imports/wornItemModifiers';
+
+interface AddGearFormProps {
+  selected: CharacterSheet;
+  onUpdateCharacter: (char: CharacterSheet) => void;
+  onNotice: (msg: string | null) => void;
+  onClose: () => void;
+}
+
+export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
+  selected,
+  onUpdateCharacter,
+  onNotice,
+  onClose,
+}) => {
+  const [newName, setNewName] = useState('');
+  const [newQty, setNewQty] = useState(1);
+  const [newCarryState, setNewCarryState] = useState<ItemCarryState>('stowed');
+  const [newHands, setNewHands] = useState<1 | 2>(1);
+  const [newCategory, setNewCategory] = useState<InventoryItemCategory | 'auto'>('auto');
+  const [newWornSlot, setNewWornSlot] = useState('');
+  const [newBulk, setNewBulk] = useState('L');
+  const [newInvestable, setNewInvestable] = useState(false);
+
+  const suggestions = useMemo(() => {
+    const q = newName.trim();
+    return q.length < 2 ? [] : searchEquipment({ query: q }).slice(0, 6);
+  }, [newName]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const rawBulk = newBulk.trim().toUpperCase();
+    const parsedBulk = rawBulk === 'L' ? 0.1 : rawBulk === '-' || rawBulk === '' ? 0 : Math.max(0, Number(rawBulk) || 0);
+    const result = addInventoryItem(selected, {
+      name: newName,
+      quantity: newQty,
+      category: newCategory === 'auto' ? undefined : newCategory,
+      carryState: newCarryState,
+      hands: newCarryState === 'held' ? newHands : undefined,
+      wornSlot: newWornSlot.trim() || undefined,
+      bulk: parsedBulk,
+      investable: newInvestable || undefined,
+    });
+    if (!result.ok) {
+      onNotice(result.reason);
+      return;
+    }
+    onNotice(null);
+    onUpdateCharacter(result.sheet);
+    onClose();
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="rounded-xl bg-[#11141B] border border-[#D4A24C]/40 p-3 space-y-2.5 text-xs">
+      <div className="font-semibold text-[#E5B85C]">Add Equipment to Character Inventory</div>
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <div className="sm:col-span-2">
+          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Item Name</label>
+          <input
+            type="text"
+            required
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="e.g. Coyote Cloak, Goggles of Night, Torch..."
+            className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+          />
+          {suggestions.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {suggestions.map((rec) => (
+                <button
+                  key={rec.id}
+                  type="button"
+                  onClick={() => {
+                    setNewName(rec.n);
+                    setNewBulk(rec.bulk !== undefined ? String(rec.bulk) : 'L');
+                    setNewInvestable(rec.t.includes('invested'));
+                    if (rec.usage?.startsWith('worn')) {
+                      setNewCarryState('worn');
+                      setNewWornSlot(rec.usage.replace(/-/g, ' '));
+                    } else if (rec.usage?.startsWith('held')) {
+                      setNewCarryState('held');
+                      setNewHands(rec.usage.includes('two') ? 2 : 1);
+                    }
+                  }}
+                  className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] text-[#E5B85C] cursor-pointer"
+                >
+                  {rec.n} (L{rec.l})
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div>
+          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Carry State</label>
+          <select
+            value={newCarryState}
+            onChange={(e) => setNewCarryState(e.target.value as ItemCarryState)}
+            className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+          >
+            <option value="stowed">Stowed (Pack)</option>
+            <option value="worn">Worn</option>
+            <option value="held">Held in Hand</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Bulk / Qty</label>
+          <div className="flex gap-1">
+            <input
+              type="text"
+              value={newBulk}
+              onChange={(e) => setNewBulk(e.target.value)}
+              placeholder="L"
+              className="w-1/2 px-2 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+            />
+            <input
+              type="number"
+              min={1}
+              value={newQty}
+              onChange={(e) => setNewQty(Math.max(1, Number(e.target.value) || 1))}
+              className="w-1/2 px-2 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+        <div>
+          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Category</label>
+          <select
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value as InventoryItemCategory | 'auto')}
+            className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+          >
+            <option value="auto">Auto-detect</option>
+            <option value="worn">Worn Magic / Gear</option>
+            <option value="held">Held Item</option>
+            <option value="armor">Armor</option>
+            <option value="adventuring">Adventuring Gear</option>
+            <option value="container">Container / Pack</option>
+          </select>
+        </div>
+        {newCarryState === 'held' ? (
+          <div>
+            <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Hands</label>
+            <select
+              value={newHands}
+              onChange={(e) => setNewHands(Number(e.target.value) as 1 | 2)}
+              className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+            >
+              <option value={1}>1 Hand</option>
+              <option value={2}>2 Hands</option>
+            </select>
+          </div>
+        ) : (
+          <div>
+            <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Worn Slot (optional)</label>
+            <input
+              type="text"
+              value={newWornSlot}
+              onChange={(e) => setNewWornSlot(e.target.value)}
+              placeholder="e.g. worn cloak, worn boots"
+              className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+            />
+          </div>
+        )}
+        <label className="inline-flex items-center gap-2 text-[#B4BAC6] pt-3">
+          <input type="checkbox" checked={newInvestable} onChange={(e) => setNewInvestable(e.target.checked)} />
+          <span>Investable / Attunable</span>
+        </label>
+        <div className="flex justify-end gap-2 pt-3">
+          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded bg-white/5 text-[#B4BAC6] cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" className="px-3 py-1.5 rounded bg-[#D4A24C] text-[#11141B] font-semibold cursor-pointer">
+            Add Item
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+};
+
+interface InventoryRulesFooterProps {
+  selected: CharacterSheet;
+  onUpdateCharacter: (char: CharacterSheet) => void;
+}
+
+export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
+  selected,
+  onUpdateCharacter,
+}) => {
+  const wornSources = useMemo(() => ownedWornItemSources(selected), [selected]);
+  const reviewedUsage = useMemo(() => reviewedInvestmentUsage(selected), [selected]);
+
+  return (
+    <>
+      {selected.className.trim().toLowerCase() === 'summoner' && (
+        <div className="rounded-xl bg-[#11141B] border border-white/10 p-3 space-y-2 text-xs">
+          <div className="flex items-center gap-1.5 font-semibold text-[#E5B85C]">
+            <Shield className="w-3.5 h-3.5" />
+            <span>Summoner Eidolon Linked Investment ({reviewedUsage.count}/10 reviewed)</span>
+          </div>
+          {reviewedUsage.issues.map((issue) => (
+            <div key={issue} className="text-amber-300">{issue}</div>
+          ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label className="block text-[#B4BAC6]">
+              Invested Weapon (fundamental runes while held)
+              <select
+                value={selected.eidolonInvestedWeaponId ?? ''}
+                onChange={(e) =>
+                  onUpdateCharacter(setEidolonInvestment(selected, 'weapon', e.target.value || undefined))
+                }
+                className="w-full mt-1 px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+              >
+                <option value="">No confirmed weapon</option>
+                {selected.weapons.filter(eligibleEidolonWeapon).map((w) => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-[#B4BAC6]">
+              Worn &amp; Invested Handwraps
+              <select
+                value={selected.eidolonInvestedHandwraps ?? ''}
+                onChange={(e) =>
+                  onUpdateCharacter(setEidolonInvestment(selected, 'handwraps', e.target.value || undefined))
+                }
+                className="w-full mt-1 px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
+              >
+                <option value="">No confirmed handwraps</option>
+                {ownedEidolonHandwraps(selected).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {wornSources.length > 0 && (
+        <details className="rounded-xl bg-[#11141B] border border-white/10 p-3 text-xs">
+          <summary className="cursor-pointer font-semibold text-[#E5B85C]">
+            Verified Passive Worn Item Bonuses ({selected.wornItemRules?.length ?? 0} active)
+          </summary>
+          {selected.passiveItemBase !== 'pathbuilder-skill-perception-v1' ? (
+            <p className="mt-2 text-[#9CA3AF]">
+              Item carry &amp; investment state is tracked above; automated combat skill/save item bonuses require verified Pathbuilder baseline provenance.
+            </p>
+          ) : (
+            <div className="mt-2 space-y-1.5">
+              {wornSources.map((item) => (
+                <label key={item.id} className="flex items-start gap-2 p-1.5 rounded bg-[#1A1F2B] border border-white/5">
+                  <input
+                    type="checkbox"
+                    checked={selected.wornItemRules?.some((x) => x.sourceId === item.id) ?? false}
+                    onChange={(event) =>
+                      onUpdateCharacter(setWornItemRule(selected, item.id, event.target.checked))
+                    }
+                  />
+                  <span>
+                    <strong className="text-[#F3F4F6]">{item.name}</strong> · {item.publication}
+                    {item.invested ? ' · Invested' : ''}
+                    <span className="block text-[#9CA3AF]">
+                      {[
+                        ...item.modifiers.map((m) => `${formatMod(m.value)} ${m.selector}`),
+                        ...(item.saveModifiers ?? []).map(
+                          (m) => `${formatMod(m.value)} ${m.type} ${m.selectors.join('/')}${m.predicate.length ? ' (conditional)' : ''}`
+                        ),
+                      ].join(', ')}
+                    </span>
+                  </span>
+                </label>
+              ))}
+              <div className="text-[#B4BAC6] pt-1">
+                Projected Encounter Perception:{' '}
+                <strong className="font-mono text-[#E5B85C]">
+                  {formatMod(resolveWornItemModifier(selected, 'perception', selected.perception).total)}
+                </strong>
+              </div>
+            </div>
+          )}
+        </details>
+      )}
+    </>
+  );
+};

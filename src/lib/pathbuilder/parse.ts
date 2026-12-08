@@ -10,18 +10,8 @@ import { classGrantsShieldBlock } from '../rules/imports/actionGrants';
 import { importedArmorRunes, explicitRuneTier } from '../rules/imports/equipmentProvenance';
 import {
   AttributeKey,
-  CharacterDiffItem,
   CharacterSheet,
-  ClericDoctrineChoice,
-  CompanionProfile,
-  ConsumableItem,
-  CharacterImportReport,
-  ImportedFeat,
   ProficiencyRank,
-  SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
 } from '../../types/pf2e';
 import {
   classifyImportedFeat,
@@ -57,6 +47,7 @@ import { importFeats } from './feats';
 import { importWeapons } from './weapons';
 import { importSpellcasters } from './spells';
 import { importCompanions } from './companions';
+import { withPathbuilderRecords } from '../characterBuildRecord';
 
 /**
  * Parses official Pathbuilder 2e JSON — importing 100% of spells (prepared, spontaneous,
@@ -443,7 +434,7 @@ export function parsePathbuilderJson(
     );
   }
 
-  return {
+  return withPathbuilderRecords(build, {
     id: `pc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     source: 'pathbuilder',
     pathbuilderId,
@@ -519,5 +510,5 @@ export function parsePathbuilderJson(
     startingWealthStipendGp,
     equipmentResetNote,
     importReport: report,
-  };
+  });
 }

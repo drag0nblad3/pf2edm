@@ -4,6 +4,7 @@ import { carryIntrinsicChoiceHints } from './rules/integration/reviewedChoiceSel
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 import { divineFontCount, ensurePreparedSlots, slotRanks } from './spellcasting';
 import { resliceReviewedCurriculum } from './rules/integration/curriculumResources';
+import { mergePreservedBuildRecords } from './characterBuildRecord';
 const norm = (s: string) => s.trim().toLowerCase();
 const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
 
@@ -143,6 +144,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     equipment: old.equipment,
     // Label identities describe the kept display inventory.
     equipmentSourceIds: old.equipmentSourceIds,
+    inventory: old.inventory ?? next.inventory,
     eidolonInvestedHandwraps:typeof next.className==='string'&&next.className.trim().toLowerCase()==='summoner'&&!!old.eidolonInvestedHandwraps&&old.equipment.filter(n=>n===old.eidolonInvestedHandwraps).length===1?old.eidolonInvestedHandwraps:undefined,
     eidolonInvestedWeaponId:typeof next.className==='string'&&next.className.trim().toLowerCase()==='summoner'&&!!old.eidolonInvestedWeaponId&&old.weapons.filter(w=>w.id===old.eidolonInvestedWeaponId).length===1?old.eidolonInvestedWeaponId:undefined,
     wornItemRules:old.wornItemRules,
@@ -159,6 +161,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     // Source links are inert hints until independently revalidated at runtime.
     feats: carryFeatSourceHints(old.id === next.id ? old.feats : [], feats),
     intrinsicGrantChoices: carryIntrinsicChoiceHints(old,next),
+    ...mergePreservedBuildRecords(old, next),
     companions: next.companions?.length ? next.companions.map(c => {
       const prior = old.companions?.find(o => o.id === c.id || (o.kind === c.kind && norm(o.name) === norm(c.name)));
       return prior ? { ...c, id: prior.id, portraitUrl: prior.portraitUrl ?? c.portraitUrl, tokenArtRequest: prior.tokenArtRequest, dailyAbilities: prior.dailyAbilities } : c;

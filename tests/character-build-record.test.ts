@@ -1,0 +1,194 @@
+import assert from 'node:assert/strict';
+import {
+  buildCharacterSheetFromDraft,
+  createRecommendedDraft,
+} from '../src/lib/pf2eBuilderData';
+import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+import { parsePathbuilderJson, sliceCharacterFromBlueprint } from '../src/lib/pathbuilderParser';
+import { preserveCampaignCharacterState } from '../src/lib/characterSync';
+import { addLevelChoiceNote, resolveDisplayBuildRecord } from '../src/lib/characterBuildRecord';
+import { createStarterRoster } from '../src/data/characterBuilder/iconics/roster/starter';
+
+// 1. Native character builder records exact Level 1 creation choices & initial level history
+{
+  const base = createRecommendedDraft('Wizard');
+  const draft = {
+    ...base,
+    name: 'Elara Vance',
+    level: 5,
+    ancestryName: 'Elf',
+    heritageName: 'Whisper Elf',
+    backgroundName: 'Scholar',
+    subclassName: 'School of Ars Grammatica',
+    wizardThesis: 'Experimental Spellshaping' as const,
+    wizardExperimentalFeat: 'Reach Spell',
+    useAlternateAncestryBoosts: true,
+    ancestryFreeBoosts: ['int', 'dex'] as const,
+    freeBoostsLvl1: ['int', 'dex', 'con', 'wis'] as const,
+    freeBoostsLvl5: ['int', 'dex', 'con', 'wis'] as const,
+    trainedSkills: ['arcana', 'occultism', 'society', 'stealth', 'crafting'] as const,
+  };
+  const sheet = buildCharacterSheetFromDraft({
+    ...draft,
+    ancestryFreeBoosts: [...draft.ancestryFreeBoosts],
+    freeBoostsLvl1: [...draft.freeBoostsLvl1],
+    freeBoostsLvl5: [...draft.freeBoostsLvl5],
+    trainedSkills: [...draft.trainedSkills],
+  });
+
+  assert.ok(sheet.creationRecord, 'Builder sheet must persist creationRecord');
+  assert.equal(sheet.creationRecord.source, 'builder');
+  assert.equal(sheet.creationRecord.ancestry, 'Elf');
+  assert.equal(sheet.creationRecord.heritage, 'Whisper Elf');
+  assert.equal(sheet.creationRecord.background, 'Scholar');
+  assert.equal(sheet.creationRecord.keyAbility, 'int');
+  assert.equal(sheet.creationRecord.attributeBoosts.useAlternateAncestryBoosts, true);
+  assert.deepEqual(sheet.creationRecord.attributeBoosts.ancestryFree, ['int', 'dex']);
+  assert.deepEqual(sheet.creationRecord.attributeBoosts.ancestryFlaws, []);
+  assert.deepEqual(sheet.creationRecord.attributeBoosts.initialFree, ['int', 'dex', 'con', 'wis']);
+  assert.equal(sheet.creationRecord.classChoices?.['Wizard Thesis'], 'Experimental Spellshaping');
+  assert.equal(sheet.creationRecord.classChoices?.['Experimental Spellshaping Feat'], 'Reach Spell');
+  assert.ok(sheet.creationRecord.builderDraft, 'Builder snapshot should be stored');
+  assert.equal(sheet.creationRecord.builderDraft.name, 'Elara Vance');
+
+  assert.ok(sheet.levelHistory && sheet.levelHistory.length === 5, 'Builder L5 sheet should record levels 1..5');
+  assert.deepEqual(sheet.levelHistory[4].attributeBoosts, ['int', 'dex', 'con', 'wis']);
+
+  const resolved = resolveDisplayBuildRecord(sheet);
+  assert.equal(resolved.isReconstructed, false);
+  assert.equal(resolved.levels.length, 5);
+}
+
+// 2. Sequential level-ups append durable chronological records with HP, boosts, skills, and feats
+{
+  const draft = {
+    ...createRecommendedDraft('Fighter'),
+    name: 'Torin Ironhand',
+    level: 1,
+  };
+  let pc = buildCharacterSheetFromDraft(draft);
+  assert.equal(pc.levelHistory?.length, 1);
+
+  for (let nextLvl = 2; nextLvl <= 5; nextLvl++) {
+    pc = applyPf2eLevelUp(pc);
+    assert.equal(pc.level, nextLvl);
+  }
+
+  assert.ok(pc.levelHistory && pc.levelHistory.length === 5, 'All 5 levels should be recorded');
+  assert.deepEqual(
+    pc.levelHistory.map((e) => e.level),
+    [1, 2, 3, 4, 5]
+  );
+  const lvl3 = pc.levelHistory.find((e) => e.level === 3)!;
+  assert.ok((lvl3.hpGain ?? 0) > 0, 'Level 3 should record positive HP gain');
+  assert.ok((lvl3.skillIncreases?.length ?? 0) >= 1, 'Level 3 should record skill increase');
+
+  const lvl5 = pc.levelHistory.find((e) => e.level === 5)!;
+  assert.ok((lvl5.attributeBoosts?.length ?? 0) >= 3, 'Level 5 should record milestone attribute boosts');
+  assert.ok((lvl5.skillIncreases?.length ?? 0) >= 1, 'Level 5 should record skill increase');
+  assert.ok(pc.creationRecord?.ancestry, 'Level 1 creationRecord must survive level-ups intact');
+}
+
+// 3. Pathbuilder import records exact abilities.breakdown and preserves manual notes across reslices
+{
+  const rawPb = {
+    build: {
+      name: 'Lyra Dawn',
+      class: 'Rogue',
+      level: 5,
+      ancestry: 'Human',
+      heritage: 'Versatile Human',
+      background: 'Acrobat',
+      keyability: 'dex',
+      abilities: {
+        str: 10,
+        dex: 19,
+        con: 14,
+        int: 12,
+        wis: 14,
+        cha: 14,
+        breakdown: {
+          ancestryFree: ['dex', 'con'],
+          backgroundBoosts: ['dex', 'wis'],
+          classBoosts: ['dex'],
+          mapLevelledBoosts: {
+            '1': ['dex', 'con', 'wis', 'cha'],
+            '5': ['dex', 'int', 'wis', 'cha'],
+          },
+        },
+      },
+      attributes: { ancestryhp: 8, classhp: 8, bonushp: 0, bonushpPerLevel: 0, speed: 25, speedBonus: 0 },
+      proficiencies: {
+        perception: 4,
+        fortitude: 2,
+        reflex: 4,
+        will: 4,
+        classDC: 2,
+        light: 2,
+        unarmored: 2,
+        simple: 2,
+        martial: 2,
+        acrobatics: 4,
+        stealth: 4,
+        thievery: 2,
+      },
+      feats: [
+        ['Nimble Dodge', null, 'Class Feat', 1],
+        ['Mobility', null, 'Class Feat', 2],
+        ['Fleet', null, 'General Feat', 3],
+        ['Twin Feint', null, 'Class Feat', 4],
+      ],
+      specials: ['Thief Racket', 'Sneak Attack'],
+      lores: [['Circus', 2]],
+      equipment: [['Leather Armor', 1], ['Wayfinder', 1]],
+      weapons: [],
+      spellCasters: [],
+      languages: ['Common', 'Elven'],
+    },
+  };
+
+  let imported = parsePathbuilderJson(rawPb, 'pb-test', undefined, {
+    targetLevel: 3,
+    auditEquipmentWealth: false,
+  });
+
+  assert.ok(imported.creationRecord, 'Pathbuilder import must populate creationRecord');
+  assert.deepEqual(imported.creationRecord.attributeBoosts.ancestryFree, ['dex', 'con']);
+  assert.deepEqual(imported.creationRecord.attributeBoosts.initialFree, ['dex', 'con', 'wis', 'cha']);
+  assert.equal(imported.levelHistory?.length, 3);
+  assert.ok(
+    imported.levelHistory?.find((e) => e.level === 2)?.featsGained?.some((f) => f.name === 'Mobility'),
+    'Level 2 feat should appear in level 2 history'
+  );
+
+  // Add manual note at Level 2 and reslice up to Level 4
+  imported = addLevelChoiceNote(imported, 2, 'Retrained into Mobility during Absalom downtime');
+  const slicedUp = sliceCharacterFromBlueprint(imported, 4);
+  const preserved = preserveCampaignCharacterState(imported, slicedUp);
+  assert.ok(
+    preserved.levelHistory
+      ?.find((e) => e.level === 2)
+      ?.notes?.includes('Retrained into Mobility during Absalom downtime'),
+    'Manual level choice notes must persist across blueprint reslices & sync'
+  );
+  assert.ok(
+    preserved.levelHistory?.find((e) => e.level === 4)?.featsGained?.some((f) => f.name === 'Twin Feint'),
+    'Newly sliced level 4 feat must appear in preserved levelHistory'
+  );
+}
+
+// 4. Legacy / pre-existing iconic sheets reconstruct cleanly and record subsequent level-ups
+{
+  const starter = createStarterRoster();
+  const valeros = starter[0];
+  const fallback = resolveDisplayBuildRecord(valeros);
+  assert.equal(fallback.isReconstructed, true);
+  assert.equal(fallback.creation.ancestry, valeros.ancestry);
+  assert.equal(fallback.levels.length, valeros.level);
+
+  const leveled = applyPf2eLevelUp(valeros);
+  assert.ok(leveled.levelHistory && leveled.levelHistory.length === leveled.level);
+  assert.equal(leveled.levelHistory[leveled.levelHistory.length - 1].source, 'iconic-plan');
+}
+
+console.log('Character build & leveling choice record tests passed');

@@ -57,3 +57,50 @@ export interface WeaponAttack {
   /** Persistent damage dealt on a critical hit that deals damage (Tiger Stance bleed). */
   critPersistentDamage?: { formula: string; type: string };
 }
+
+export type ItemCarryState = 'held' | 'worn' | 'stowed' | 'dropped';
+
+export type InventoryItemCategory =
+  | 'weapon'
+  | 'armor'
+  | 'shield'
+  | 'worn'
+  | 'held'
+  | 'consumable'
+  | 'adventuring'
+  | 'container'
+  | 'other';
+
+/** Structured PF2e inventory record tracking carry state, hands used, worn slot, bulk, and daily investment (attunement). */
+export interface InventoryItemEntry {
+  id: string;
+  name: string;
+  quantity: number;
+  category: InventoryItemCategory;
+  carryState: ItemCarryState;
+  /** Hands used while held (0 for unarmed/free, 1 for 1H, 2 for 2H). */
+  hands?: 0 | 1 | 2;
+  /** Body usage slot for worn items (e.g. "worn armor", "worn cloak", "worn eyewear", "worn"). */
+  wornSlot?: string;
+  /** Whether the character has invested (attuned) this magic item for the day (max 10/day). */
+  invested?: boolean;
+  /** Whether this item supports or requires PF2e daily investment (attunement). */
+  investable?: boolean;
+  /** Bulk per unit: 0 = negligible (-), 0.1 = Light (L), 1+ = Bulk. */
+  bulk?: number;
+  itemLevel?: number;
+  priceGp?: number;
+  traits?: string[];
+  /** Pinned published equipment compendium ID, when resolved. */
+  equipmentSourceId?: string;
+  /** Matching runtime worn-item rule catalog ID, when applicable. */
+  wornRuleSourceId?: string;
+  /** Linked WeaponAttack ID on CharacterSheet.weapons, when this entry represents a weapon. */
+  linkedWeaponId?: string;
+  /** True when this entry represents CharacterSheet.shield. */
+  linkedShield?: boolean;
+  /** Linked ConsumableItem ID on CharacterSheet.consumables, when this entry represents a consumable. */
+  linkedConsumableId?: string;
+  notes?: string;
+}
+

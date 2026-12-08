@@ -1,5 +1,5 @@
 import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup, RangerTerrain } from './core';
-import type { WeaponAttack } from './equipment';
+import type { InventoryItemEntry, WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
 import type { ConditionName, ConditionInstance } from './combat';
 
@@ -275,6 +275,89 @@ export interface ExternalRuleRequest {
 }
 export type WizardThesis = 'Experimental Spellshaping' | 'Improved Familiar Attunement' | 'Spell Blending' | 'Spell Substitution' | 'Staff Nexus';
 
+export interface AttributeBoostLedger {
+  useAlternateAncestryBoosts?: boolean;
+  ancestryFixed: AttributeKey[];
+  ancestryFree: AttributeKey[];
+  ancestryFlaws: AttributeKey[];
+  backgroundFixed: AttributeKey[];
+  backgroundFree: AttributeKey[];
+  classKey: AttributeKey;
+  initialFree: AttributeKey[];
+}
+
+export interface RecordedFeatChoice {
+  name: string;
+  category: ImportedFeat['category'];
+  level: number;
+  slot?: string;
+  extra?: string;
+  isFreeArchetype?: boolean;
+}
+
+export interface RecordedSpellChoice {
+  name: string;
+  rank: number;
+  tradition?: string;
+  isCantrip?: boolean;
+  isFocus?: boolean;
+  source?: string;
+}
+
+export interface RecordedSkillIncrease {
+  skill: string;
+  fromRank?: ProficiencyRank;
+  toRank: ProficiencyRank;
+  source?: string;
+}
+
+/** Durable snapshot of exact character creation choices (ancestry, boosts, skills, feats, spells, class picks, gear). */
+export interface CharacterCreationRecord {
+  recordedAt: string;
+  source: 'builder' | 'pathbuilder' | 'iconic';
+  startingLevel: number;
+  ancestry: string;
+  heritage: string;
+  background: string;
+  className: string;
+  subclass?: string;
+  keyAbility: AttributeKey;
+  attributeBoosts: AttributeBoostLedger;
+  lockedSkills?: SkillKey[];
+  chosenSkills?: SkillKey[];
+  trainedSkills: SkillKey[];
+  startingLores: string[];
+  languages: string[];
+  classChoices?: Record<string, string | string[]>;
+  startingFeats: RecordedFeatChoice[];
+  startingSpells?: RecordedSpellChoice[];
+  startingGear?: {
+    weapons: string[];
+    armor?: string;
+    shield?: string;
+    equipment: string[];
+  };
+  /** Exact CharacterBuilderDraft snapshot when created in the native character builder. */
+  builderDraft?: import('../../lib/characterBuilderDraft').CharacterBuilderDraft;
+}
+
+/** Per-level progression ledger recording every choice and mechanical unlock at a specific character level. */
+export interface CharacterLevelChoiceRecord {
+  level: number;
+  recordedAt: string;
+  source: 'builder' | 'level-up' | 'iconic-plan' | 'pathbuilder-import' | 'blueprint-slice' | 'manual';
+  hpGain?: number;
+  maxHpAfter?: number;
+  attributeBoosts?: AttributeKey[];
+  partialBoosts?: AttributeKey[];
+  skillIncreases?: RecordedSkillIncrease[];
+  featsGained?: RecordedFeatChoice[];
+  spellsGained?: RecordedSpellChoice[];
+  featuresGained?: string[];
+  proficiencyChanges?: string[];
+  notes?: string[];
+}
+
 export interface CharacterSheet {
   sheetDetails?: CharacterSheetDetails;
   id: string;
@@ -341,6 +424,8 @@ export interface CharacterSheet {
   /** Exact published identity of display-inventory labels, keyed by the exact
    * `equipment` label. Identity and provenance only: grants no rules. */
   equipmentSourceIds?: Readonly<Record<string, string>>;
+  /** Structured PF2e inventory tracking held, worn, stowed, dropped, bulk, and daily invested (attuned) state. */
+  inventory?: InventoryItemEntry[];
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Explicit invested held weapon for the native Summoner eidolon. */
@@ -396,6 +481,10 @@ export interface CharacterSheet {
   /** Tracked armor fundamental rune tiers (+0..+3 potency, 0..3 resilient) for PF2e rune transfers. */
   armorPotency?: number;
   armorResilient?: number;
+  /** Durable record of character creation choices so the full character sheet can be inspected completely. */
+  creationRecord?: CharacterCreationRecord;
+  /** Chronological level-by-level log of attribute boosts, skill increases, feats, spells, and features. */
+  levelHistory?: CharacterLevelChoiceRecord[];
 }
 
 export interface CharacterDiffItem {

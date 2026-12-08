@@ -16,7 +16,8 @@ import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState,
 import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
 import { bestialRageWeapons } from '../integration/bestialRage';
-import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
+import { playerClassFeatures, canQuickTemper } from '../../playerRules';
+import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmentCompendium';
 import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
@@ -281,7 +282,7 @@ export function initializeEncounterWithExploration(
     playerWeapons.push(...bestial);
     const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
-    const held=initialHeldEquipment(playerWeapons,!!pc.shield);
+    const held=initHeld(pc,playerWeapons);
     // Nonweapon implements are readied at encounter start, with one hand
     // reserved. A weapon implement requires an explicit equipment selection.
     if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){

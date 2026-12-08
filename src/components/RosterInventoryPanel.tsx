@@ -1,0 +1,395 @@
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, Backpack, Hand, Plus, RotateCcw, Sparkles, Trash2, Weight } from 'lucide-react';
+import type { CharacterSheet, InventoryItemEntry, ItemCarryState } from '../types/pf2e';
+import {
+  adjustInventoryQuantity,
+  clearDailyInvestments,
+  computeInventorySummary,
+  formatBulkValue,
+  removeInventoryItem,
+  setInventoryItemCarryState,
+  setInventoryItemInvested,
+} from '../lib/inventoryState';
+import { formatMod } from '../lib/pf2eRules';
+import { ownedWornItemSources } from '../lib/rules/imports/wornItemModifiers';
+import { AddInventoryGearForm, InventoryRulesFooter } from './RosterInventoryExtras';
+
+interface RosterInventoryPanelProps {
+  selected: CharacterSheet;
+  onUpdateCharacter: (char: CharacterSheet) => void;
+}
+
+type InventoryFilter = 'all' | 'held' | 'worn' | 'invested' | 'stowed' | 'consumables' | 'dropped';
+
+const STATE_BADGE: Record<ItemCarryState, string> = {
+  held: 'bg-[#D4A24C]/20 text-[#E5B85C] border-[#D4A24C]/40',
+  worn: 'bg-sky-500/15 text-sky-200 border-sky-400/35',
+  stowed: 'bg-white/5 text-[#B4BAC6] border-white/15',
+  dropped: 'bg-rose-500/15 text-rose-200 border-rose-400/35',
+};
+
+export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
+  selected,
+  onUpdateCharacter,
+}) => {
+  const [filter, setFilter] = useState<InventoryFilter>('all');
+  const [search, setSearch] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  const summary = useMemo(() => computeInventorySummary(selected), [selected]);
+  const wornSourceById = useMemo(
+    () => new Map(ownedWornItemSources(selected).map((src) => [src.id, src])),
+    [selected]
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return summary.items.filter((item) => {
+      if (filter === 'held' && item.carryState !== 'held') return false;
+      if (filter === 'worn' && item.carryState !== 'worn') return false;
+      if (filter === 'invested' && !(item.invested && item.carryState === 'worn')) return false;
+      if (filter === 'stowed' && item.carryState !== 'stowed') return false;
+      if (filter === 'consumables' && item.category !== 'consumable') return false;
+      if (filter === 'dropped' && item.carryState !== 'dropped') return false;
+      if (q && !item.name.toLowerCase().includes(q) && !(item.wornSlot ?? '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [summary.items, filter, search]);
+
+  const handleCarryChange = (item: InventoryItemEntry, state: ItemCarryState, hands?: 0 | 1 | 2) => {
+    const result = setInventoryItemCarryState(selected, item.id, state, hands);
+    if (!result.ok) {
+      setNotice(result.reason);
+      return;
+    }
+    setNotice(null);
+    onUpdateCharacter(result.sheet);
+  };
+
+  const handleInvestToggle = (item: InventoryItemEntry, invested: boolean) => {
+    const result = setInventoryItemInvested(selected, item.id, invested);
+    if (!result.ok) {
+      setNotice(result.reason);
+      return;
+    }
+    setNotice(null);
+    onUpdateCharacter(result.sheet);
+  };
+
+  const heldItems = summary.items.filter((i) => i.carryState === 'held');
+
+  return (
+    <div className="space-y-3.5">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div className="rounded-xl bg-[#11141B] border border-white/10 p-3 space-y-1">
+          <div className="flex items-center justify-between text-[#9CA3AF]">
+            <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[10px]">
+              <Hand className="w-3.5 h-3.5 text-[#D4A24C]" />
+              Hands Readied
+            </span>
+            <span className="font-mono text-[#E5B85C] font-bold tabular-nums">
+              {summary.handsUsed}/{summary.maxHands} used
+            </span>
+          </div>
+          <div className="text-[#F3F4F6] truncate">
+            {heldItems.length > 0 ? heldItems.map((i) => `${i.name} (${i.hands ?? 1}H)`).join(' · ') : 'Both hands free'}
+          </div>
+          <div className="text-[11px] text-[#9CA3AF]">
+            {summary.freeHands} free hand{summary.freeHands === 1 ? '' : 's'} · Syncs to encounter start
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-[#11141B] border border-white/10 p-3 space-y-1">
+          <div className="flex items-center justify-between text-[#9CA3AF]">
+            <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[10px]">
+              <Sparkles className="w-3.5 h-3.5 text-[#62C38E]" />
+              Invested (Attuned)
+            </span>
+            <span
+              className={`font-mono font-bold tabular-nums ${
+                summary.investedCount >= summary.investedLimit ? 'text-amber-300' : 'text-[#62C38E]'
+              }`}
+            >
+              {summary.investedCount}/{summary.investedLimit} daily
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[#F3F4F6]">{summary.counts.worn} worn · {summary.investedCount} attuned</span>
+            {summary.investedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotice(null);
+                  onUpdateCharacter(clearDailyInvestments(selected));
+                }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-[#B4BAC6] cursor-pointer"
+              >
+                <RotateCcw className="w-2.5 h-2.5" />
+                Reset Daily
+              </button>
+            )}
+          </div>
+          <div className="text-[11px] text-[#9CA3AF]">Must be worn · Max 10 invested/day</div>
+        </div>
+
+        <div
+          className={`rounded-xl bg-[#11141B] border p-3 space-y-1 ${
+            summary.bulk.isOverloaded
+              ? 'border-rose-500/50'
+              : summary.bulk.isEncumbered
+              ? 'border-amber-500/50'
+              : 'border-white/10'
+          }`}
+        >
+          <div className="flex items-center justify-between text-[#9CA3AF]">
+            <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[10px]">
+              <Weight className="w-3.5 h-3.5 text-[#D4A24C]" />
+              Bulk &amp; Encumbrance
+            </span>
+            <span
+              className={`font-mono font-bold tabular-nums ${
+                summary.bulk.isOverloaded
+                  ? 'text-rose-300'
+                  : summary.bulk.isEncumbered
+                  ? 'text-amber-300'
+                  : 'text-[#F3F4F6]'
+              }`}
+            >
+              {summary.bulk.totalBulk}B{summary.bulk.remainderLight > 0 ? ` ${summary.bulk.remainderLight}L` : ''}
+            </span>
+          </div>
+          <div className="text-[#F3F4F6] tabular-nums">
+            Encumbered &gt; {summary.bulk.encumberedLimit} · Max {summary.bulk.maxBulk}
+          </div>
+          <div className="text-[11px] text-[#9CA3AF]">
+            {summary.bulk.isOverloaded ? (
+              <span className="text-rose-300 font-semibold">Overloaded! Drop or stow heavy gear.</span>
+            ) : summary.bulk.isEncumbered ? (
+              <span className="text-amber-300 font-semibold">Encumbered (-10 ft Speed, Clumsy 1)</span>
+            ) : (
+              '10 Light (L) = 1 Bulk · Dropped items excluded'
+            )}
+          </div>
+        </div>
+      </div>
+
+      {notice && (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-500/10 border border-amber-500/40 px-3 py-2 text-xs text-amber-200">
+          <span className="inline-flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>{notice}</span>
+          </span>
+          <button type="button" onClick={() => setNotice(null)} className="text-[11px] underline text-amber-100 cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Filter Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1 text-xs">
+          {(
+            [
+              { id: 'all', label: `All (${summary.counts.total})` },
+              { id: 'held', label: `Held (${summary.counts.held})` },
+              { id: 'worn', label: `Worn (${summary.counts.worn})` },
+              { id: 'invested', label: `Invested (${summary.counts.invested})` },
+              { id: 'stowed', label: `Stowed (${summary.counts.stowed})` },
+              { id: 'consumables', label: `Consumables (${summary.counts.consumables})` },
+              ...(summary.counts.dropped > 0 ? [{ id: 'dropped', label: `Dropped (${summary.counts.dropped})` }] : []),
+            ] as Array<{ id: InventoryFilter; label: string }>
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                filter === tab.id
+                  ? 'bg-[#D4A24C]/20 border-[#D4A24C]/60 text-[#E5B85C]'
+                  : 'bg-[#11141B] border-white/10 text-[#9CA3AF] hover:text-[#F3F4F6]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter gear..."
+            className="px-2.5 py-1.5 rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6] w-36"
+          />
+          <button
+            type="button"
+            onClick={() => setShowAddForm((v) => !v)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Gear</span>
+          </button>
+        </div>
+      </div>
+
+      {showAddForm && (
+        <AddInventoryGearForm
+          selected={selected}
+          onUpdateCharacter={onUpdateCharacter}
+          onNotice={setNotice}
+          onClose={() => setShowAddForm(false)}
+        />
+      )}
+
+      {/* Items List */}
+      <div className="space-y-2">
+        {filteredItems.length === 0 ? (
+          <div className="rounded-xl bg-[#11141B] border border-white/10 p-6 text-center text-xs text-[#9CA3AF]">
+            <Backpack className="w-5 h-5 mx-auto mb-1.5 text-[#6B7280]" />
+            No items match this filter.
+          </div>
+        ) : (
+          filteredItems.map((item) => {
+            const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
+            const canHold = item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring';
+            const canWear = item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot);
+            const canInvest = Boolean(item.investable || item.invested || item.category === 'worn' || item.category === 'armor' || wornRule?.invested);
+            const linked = Boolean(item.linkedWeaponId || item.linkedShield || item.linkedConsumableId);
+            const isWeaponTwoHandOption = item.category === 'weapon' && (item.hands === 1 || item.hands === 2);
+
+            return (
+              <div
+                key={item.id}
+                className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-[#F3F4F6]">{item.name}</span>
+                    {item.quantity > 1 && <span className="font-mono text-[#E5B85C] text-[11px]">×{item.quantity}</span>}
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase border ${STATE_BADGE[item.carryState]}`}>
+                      {item.carryState === 'held' ? `Held (${item.hands ?? 1}H)` : item.carryState}
+                    </span>
+                    {item.invested && item.carryState === 'worn' && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase bg-[#62C38E]/15 text-[#62C38E] border border-[#62C38E]/40">
+                        Invested
+                      </span>
+                    )}
+                    <span className="text-[10px] text-[#9CA3AF] font-mono">Bulk {formatBulkValue(item.bulk)}</span>
+                    {item.wornSlot && <span className="text-[10px] text-[#9CA3AF] capitalize">· {item.wornSlot}</span>}
+                  </div>
+                  {wornRule && (
+                    <div className="text-[11px] text-[#62C38E]">
+                      Verified rules:{' '}
+                      {[
+                        ...wornRule.modifiers.map((m) => `${formatMod(m.value)} ${m.selector}`),
+                        ...(wornRule.saveModifiers ?? []).map((m) => `${formatMod(m.value)} ${m.type} ${m.selectors.join('/')}`),
+                      ].join(', ')}
+                    </div>
+                  )}
+                  {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {canHold && (
+                    item.carryState === 'held' ? (
+                      isWeaponTwoHandOption ? (
+                        <button
+                          type="button"
+                          onClick={() => handleCarryChange(item, 'held', item.hands === 2 ? 1 : 2)}
+                          className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] text-[#E5B85C] cursor-pointer"
+                        >
+                          Switch {item.hands === 2 ? '1H' : '2H'}
+                        </button>
+                      ) : null
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleCarryChange(item, 'held', item.hands ?? 1)}
+                        className="px-2 py-1 rounded bg-white/5 hover:bg-[#D4A24C]/20 border border-white/15 text-[11px] text-[#F3F4F6] cursor-pointer"
+                      >
+                        Hold {item.hands === 2 ? '(2H)' : '(1H)'}
+                      </button>
+                    )
+                  )}
+                  {canWear && item.carryState !== 'worn' && (
+                    <button
+                      type="button"
+                      onClick={() => handleCarryChange(item, 'worn')}
+                      className="px-2 py-1 rounded bg-white/5 hover:bg-sky-500/20 border border-white/15 text-[11px] text-sky-200 cursor-pointer"
+                    >
+                      Wear
+                    </button>
+                  )}
+                  {item.carryState !== 'stowed' && (
+                    <button
+                      type="button"
+                      onClick={() => handleCarryChange(item, 'stowed')}
+                      className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] text-[#B4BAC6] cursor-pointer"
+                    >
+                      Stow
+                    </button>
+                  )}
+                  {item.carryState !== 'dropped' && (
+                    <button
+                      type="button"
+                      onClick={() => handleCarryChange(item, 'dropped')}
+                      className="px-2 py-1 rounded bg-white/5 hover:bg-rose-500/20 border border-white/10 text-[11px] text-[#9CA3AF] hover:text-rose-200 cursor-pointer"
+                    >
+                      Drop
+                    </button>
+                  )}
+                  {canInvest && (
+                    <button
+                      type="button"
+                      onClick={() => handleInvestToggle(item, !(item.invested && item.carryState === 'worn'))}
+                      className={`px-2 py-1 rounded border text-[11px] font-medium cursor-pointer ${
+                        item.invested && item.carryState === 'worn'
+                          ? 'bg-[#62C38E]/20 border-[#62C38E]/50 text-[#62C38E]'
+                          : 'bg-white/5 hover:bg-[#62C38E]/15 border-white/15 text-[#B4BAC6]'
+                      }`}
+                    >
+                      {item.invested && item.carryState === 'worn' ? 'Uninvest' : 'Invest'}
+                    </button>
+                  )}
+                  {!item.linkedWeaponId && !item.linkedShield && (
+                    <div className="inline-flex items-center rounded border border-white/10 bg-[#1A1F2B]">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateCharacter(adjustInventoryQuantity(selected, item.id, -1))}
+                        className="px-1.5 py-0.5 text-[#B4BAC6] hover:text-[#F3F4F6] cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="px-1.5 font-mono text-[11px] text-[#F3F4F6] tabular-nums">{item.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateCharacter(adjustInventoryQuantity(selected, item.id, 1))}
+                        className="px-1.5 py-0.5 text-[#B4BAC6] hover:text-[#F3F4F6] cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                  {!linked && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateCharacter(removeInventoryItem(selected, item.id))}
+                      className="p-1 rounded text-[#9CA3AF] hover:text-rose-300 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <InventoryRulesFooter selected={selected} onUpdateCharacter={onUpdateCharacter} />
+    </div>
+  );
+};
