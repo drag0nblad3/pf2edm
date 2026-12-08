@@ -1,0 +1,446 @@
+[
+  {
+    "id": "iron-wall",
+    "name": "The Iron Wall",
+    "introducedAt": 1,
+    "tactics": "formation and protection",
+    "counterplay": "divide the formation; contest separated objectives",
+    "members": [
+      {
+        "id": "borin-ironmantle",
+        "name": "Borin Ironmantle",
+        "classTheme": "fighter",
+        "role": "frontline captain",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "alessa-vane",
+        "name": "Ser Alessa Vane",
+        "classTheme": "champion",
+        "role": "protection",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "hedra-stonevoice",
+        "name": "Hedra Stonevoice",
+        "classTheme": "cleric",
+        "role": "warpriest healing",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "korr-deepdelver",
+        "name": "Korr Deepdelver",
+        "classTheme": "kineticist",
+        "role": "earth control",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "scrapyard-saints",
+    "name": "The Scrapyard Saints",
+    "introducedAt": 1,
+    "tactics": "flanking and mobile tricks",
+    "counterplay": "pressure isolated skirmishers",
+    "members": [
+      {
+        "id": "nix-rattle",
+        "name": "Nix Rattle",
+        "classTheme": "rogue",
+        "role": "flanker",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "pippa-cog",
+        "name": "Pippa Cog",
+        "classTheme": "inventor",
+        "role": "gadgeteer",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "brakka-fizz",
+        "name": "Brakka Fizz",
+        "classTheme": "alchemist",
+        "role": "bombs",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "joss-quickstep",
+        "name": "Joss Quickstep",
+        "classTheme": "swashbuckler",
+        "role": "mobile duelist",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "red-tide",
+    "name": "The Red Tide",
+    "introducedAt": 2,
+    "tactics": "melee rush and concentrated pressure",
+    "counterplay": "kite or split attackers",
+    "members": [
+      {
+        "id": "rakka-redhand",
+        "name": "Rakka Redhand",
+        "classTheme": "barbarian",
+        "role": "rush captain",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "doran-ash",
+        "name": "Doran Ash",
+        "classTheme": "fighter",
+        "role": "maneuvers",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "suri-stone",
+        "name": "Suri Stone",
+        "classTheme": "monk",
+        "role": "mobile pressure",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "veska-omen",
+        "name": "Veska Omen",
+        "classTheme": "oracle",
+        "role": "battle support",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "long-hunt",
+    "name": "The Long Hunt",
+    "introducedAt": 3,
+    "tactics": "range and terrain",
+    "counterplay": "close safely and deny sight lines",
+    "members": [
+      {
+        "id": "elan-thorn",
+        "name": "Elan Thorn",
+        "classTheme": "ranger",
+        "role": "archer",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "mira-reed",
+        "name": "Mira Reed",
+        "classTheme": "druid",
+        "role": "primal control",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "sable-fox",
+        "name": "Sable Fox",
+        "classTheme": "rogue",
+        "role": "scout",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "tavin-flint",
+        "name": "Tavin Flint",
+        "classTheme": "gunslinger",
+        "role": "ranged pressure",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "gilded-corsairs",
+    "name": "The Gilded Corsairs",
+    "introducedAt": 3,
+    "tactics": "mobility and objective theft",
+    "counterplay": "block routes and secure carriers",
+    "members": [
+      {
+        "id": "maris-voss",
+        "name": "Maris Voss",
+        "classTheme": "swashbuckler",
+        "role": "captain",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "ren-tide",
+        "name": "Ren Tide",
+        "classTheme": "rogue",
+        "role": "runner",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "nalu-wave",
+        "name": "Nalu Wave",
+        "classTheme": "kineticist",
+        "role": "water control",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "fenn-gold",
+        "name": "Fenn Gold",
+        "classTheme": "bard",
+        "role": "support",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "arcane-assembly",
+    "name": "The Arcane Assembly",
+    "introducedAt": 5,
+    "tactics": "area control and prepared magic",
+    "counterplay": "disrupt positioning and pressure casters",
+    "members": [
+      {
+        "id": "orren-quill",
+        "name": "Orren Quill",
+        "classTheme": "wizard",
+        "role": "control",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "lysa-ink",
+        "name": "Lysa Ink",
+        "classTheme": "witch",
+        "role": "hexes",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "soren-glass",
+        "name": "Soren Glass",
+        "classTheme": "sorcerer",
+        "role": "area damage",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "vey-rune",
+        "name": "Vey Rune",
+        "classTheme": "magus",
+        "role": "melee threat",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "dawn-company",
+    "name": "The Dawn Company",
+    "introducedAt": 5,
+    "tactics": "mitigation and recovery",
+    "counterplay": "isolate support and win objectives",
+    "members": [
+      {
+        "id": "celia-dawn",
+        "name": "Celia Dawn",
+        "classTheme": "champion",
+        "role": "protection",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "aeron-lumen",
+        "name": "Aeron Lumen",
+        "classTheme": "cleric",
+        "role": "healing",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "jin-sun",
+        "name": "Jin Sun",
+        "classTheme": "monk",
+        "role": "interception",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "tess-hymn",
+        "name": "Tess Hymn",
+        "classTheme": "bard",
+        "role": "support",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "unseen-hand",
+    "name": "The Unseen Hand",
+    "introducedAt": 7,
+    "tactics": "concealment and deception",
+    "counterplay": "use detection and deny isolated targets",
+    "members": [
+      {
+        "id": "shade-merrow",
+        "name": "Shade Merrow",
+        "classTheme": "rogue",
+        "role": "ambush",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "ira-clue",
+        "name": "Ira Clue",
+        "classTheme": "investigator",
+        "role": "analysis",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "moth-veil",
+        "name": "Moth Veil",
+        "classTheme": "psychic",
+        "role": "mental effects",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "nyra-dusk",
+        "name": "Nyra Dusk",
+        "classTheme": "witch",
+        "role": "debuffs",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "clockwork-collective",
+    "name": "The Clockwork Collective",
+    "introducedAt": 7,
+    "tactics": "constructs and ranged coordination",
+    "counterplay": "disrupt support and exploit known weaknesses",
+    "members": [
+      {
+        "id": "otto-rivet",
+        "name": "Otto Rivet",
+        "classTheme": "inventor",
+        "role": "construct specialist",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "greta-lock",
+        "name": "Greta Lock",
+        "classTheme": "gunslinger",
+        "role": "ranged",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "bex-spark",
+        "name": "Bex Spark",
+        "classTheme": "alchemist",
+        "role": "persistent damage",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "klem-gear",
+        "name": "Klem Gear",
+        "classTheme": "summoner",
+        "role": "eidolon",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "cataclysm",
+    "name": "The Cataclysm",
+    "introducedAt": 11,
+    "tactics": "elemental damage and area denial",
+    "counterplay": "spread and prepare defenses",
+    "members": [
+      {
+        "id": "ash-cinder",
+        "name": "Ash Cinder",
+        "classTheme": "kineticist",
+        "role": "fire",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "syl-wind",
+        "name": "Syl Wind",
+        "classTheme": "kineticist",
+        "role": "air",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "briar-storm",
+        "name": "Briar Storm",
+        "classTheme": "druid",
+        "role": "terrain",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "vasha-ember",
+        "name": "Vasha Ember",
+        "classTheme": "sorcerer",
+        "role": "elemental damage",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "fourfold-path",
+    "name": "The Fourfold Path",
+    "introducedAt": 13,
+    "tactics": "precision and coordinated mobility",
+    "counterplay": "deny favorable positioning",
+    "members": [
+      {
+        "id": "mei-lin",
+        "name": "Mei Lin",
+        "classTheme": "monk",
+        "role": "mobile captain",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "ren-jade",
+        "name": "Ren Jade",
+        "classTheme": "fighter",
+        "role": "precision",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "kaoru-moon",
+        "name": "Kaoru Moon",
+        "classTheme": "magus",
+        "role": "spellstrike",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "sai-river",
+        "name": "Sai River",
+        "classTheme": "swashbuckler",
+        "role": "duelist",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  },
+  {
+    "id": "sovereigns",
+    "name": "The Sovereigns",
+    "introducedAt": 17,
+    "tactics": "balanced coordination",
+    "counterplay": "adapt to observed priorities",
+    "members": [
+      {
+        "id": "valerius-unbroken",
+        "name": "Valerius the Unbroken",
+        "classTheme": "fighter",
+        "role": "captain",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "ilyana-starweaver",
+        "name": "Ilyana Starweaver",
+        "classTheme": "wizard",
+        "role": "control",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "aurel",
+        "name": "Brother Aurel",
+        "classTheme": "cleric",
+        "role": "support",
+        "mechanicalProfileStatus": "unbuilt"
+      },
+      {
+        "id": "kestrel-windwalker",
+        "name": "Kestrel Windwalker",
+        "classTheme": "ranger",
+        "role": "mobile damage",
+        "mechanicalProfileStatus": "unbuilt"
+      }
+    ]
+  }
+]
