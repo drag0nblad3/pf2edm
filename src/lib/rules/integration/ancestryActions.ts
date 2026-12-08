@@ -16,7 +16,7 @@ import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
-import { graspingReachWeaponEligible, ownsAncestryFeat } from '../../ancestryFeatEffects';
+import { GRASPING_REACH_SOURCE, graspingReachWeaponEligible, graspingReachSelection, selectGraspingReachWeapon, ownsGraspingReach, ownsAncestryFeat } from '../../ancestryFeatEffects';
 
 export const GOBLIN_SONG = 'feat:goblin-song';
 export const CATFOLK_DANCE = 'feat:catfolk-dance';
@@ -25,7 +25,7 @@ export const SCAMPER = 'feat:scamper';
 
 const goblinSongSource: RuleSource = { id: 'feats:QZb0Utg0WFPf2Qg0', kind: 'feat', name: 'Goblin Song' };
 const catfolkDanceSource: RuleSource = { id: 'feats:Iqv8qj7ym63YjexN', kind: 'feat', name: 'Catfolk Dance' };
-const graspingReachSource: RuleSource = { id: 'feats:weYZzyMmlCIC2TZt', kind: 'feat', name: 'Grasping Reach' };
+const graspingReachSource: RuleSource = { id: GRASPING_REACH_SOURCE, kind: 'feat', name: 'Grasping Reach' };
 const scamperSource: RuleSource = { id: 'feats:xzpMQ2ZRn9zC23XG', kind: 'feat', name: 'Scamper' };
 
 /** One skill roll opposed by each selected defense DC. Conditions and
@@ -164,13 +164,13 @@ export const createSkillDefenseHandler=(geometry:StrikeGeometry)=>createBoundSki
 
 function graspingReachIssues(state: readonly Combatant[], actorId: string, weaponId: unknown, geometry: StrikeGeometry): { issue?: string; weapon?: WeaponAttack } {
   const actor = find(state, actorId);
-  if (!actor || geometry.turnOwnerId !== actor.id || !ownsAncestryFeat(actor, 'leshy', 'Grasping Reach'))
+  if (!actor || geometry.turnOwnerId !== actor.id || !ownsGraspingReach(actor))
     return { issue: 'Grasping Reach requires an eligible Leshy actor on their own turn' };
   if (combatActionRestrictions(actor, { id: GRASPING_REACH, traits: ['manipulate'] }).length || hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing'))
     return { issue: 'Actor cannot manipulate their grip right now' };
   const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId) : undefined;
   if (!weapon) return { issue: 'Select a valid weapon for Grasping Reach' };
-  if (actor.graspingReachWeaponId !== weapon.id && !graspingReachWeaponEligible(actor, weapon))
+  if (graspingReachSelection(actor) !== weapon.id && !graspingReachWeaponEligible(actor, weapon))
     return { issue: 'Grasping Reach requires a wielded two-handed melee weapon (d6+) without the reach trait' };
   return { weapon };
 }
@@ -188,7 +188,7 @@ export function createGraspingReachHandler(geometry: StrikeGeometry): EffectHand
       const { issue, weapon } = graspingReachIssues(state, c.actorId, c.facts['grasping.weaponId'], geometry);
       const actor = find(state, c.actorId);
       if (issue || !actor || !weapon) throw Error(issue ?? 'Grasping Reach unavailable');
-      const nextWeaponId = actor.graspingReachWeaponId === weapon.id ? null : weapon.id;
+      const nextWeaponId = graspingReachSelection(actor) === weapon.id ? null : weapon.id;
       return {
         status: 'continue',
         changes: [{ id: invocation.occurrenceId + ':toggle', type: 'ancestry.grasping-reach', entityId: actor.id, source: graspingReachSource, data: { weaponId: nextWeaponId } }],
@@ -289,13 +289,13 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
   }
   if (change.type === 'ancestry.grasping-reach') {
     const actor = find(state, change.entityId);
-    if (!actor || !ownsAncestryFeat(actor, 'leshy', 'Grasping Reach')) throw Error('Invalid Grasping Reach actor');
+    if (!actor || !ownsGraspingReach(actor) || change.source.id!==GRASPING_REACH_SOURCE || change.source.kind!=='feat' || Object.keys(d).length!==1 || !(d.weaponId===null||typeof d.weaponId==='string'&&d.weaponId.length>0)) throw Error('Invalid Grasping Reach actor or receipt');
     const weaponId = typeof d.weaponId === 'string' ? d.weaponId : undefined;
     if (weaponId) {
       const weapon = actor.weapons.find((w) => w.id === weaponId);
       if (!weapon || !graspingReachWeaponEligible(actor, weapon)) throw Error('Invalid Grasping Reach weapon');
     }
-    return state.map((c) => (c.id === actor.id ? { ...c, graspingReachWeaponId: weaponId } : c));
+    return state.map((c) => (c.id === actor.id ? selectGraspingReachWeapon(c,weaponId) : c));
   }
   if (change.type === 'ancestry.scamper-start') {
     return state.map((c) =>

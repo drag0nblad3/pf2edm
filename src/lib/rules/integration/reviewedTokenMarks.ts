@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import {sourceOccurrenceId,type SourceOccurrence} from '../core/runtimeOwnership';
 import type {StampedRuntimeSource} from '../core/reviewedRollProjection';
-import {refreshScopedEffect,projectScopedOptions,isValidScopedEffect,type ScopedOptionBinding,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {replaceExclusiveScopedEffect,projectScopedOptions,isValidScopedEffect,type ScopedOptionBinding,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import type {EffectDuration,DurationClockContext} from '../effects/durations';
 
 /** Narrow reviewed TokenMark semantics: one selected encounter token per
@@ -42,7 +42,7 @@ export function applyReviewedTokenMark(actors:readonly Combatant[],mark:Reviewed
  const old=owner.sourceScopedEffects??[];
  const same=old.filter(e=>e.sourceId===b.sourceId);
  if(same.length>1||same.some(e=>!isValidScopedEffect(e)||e.ownerId!==ownerId||e.option!==b.option))throw Error('Invalid existing mark occurrence');
- const next=refreshScopedEffect(old.filter(e=>e.sourceId!==b.sourceId),{ownerId,targetId,sourceId:b.sourceId,option:b.option},duration);
+ const next=replaceExclusiveScopedEffect(old,ownerId,b.sourceId,{targetId,option:b.option,duration});
  return actors.map(a=>a.id===ownerId?{...a,sourceScopedEffects:next}:a);
 }
 /** Reconcile a complete acquisition and token roster. Defeated tokens

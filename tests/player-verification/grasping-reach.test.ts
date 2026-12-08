@@ -38,6 +38,12 @@ test('Grasping Reach: source-pinned 2H weapon toggle, 10-ft reach, die step redu
   assert.equal(on.route.route === 'resolver' && on.route.result.status, 'completed');
   const extended = JSON.parse(JSON.stringify(on.snapshot.state.find((c) => c.id === actor.id)!)) as Combatant;
   assert.equal(extended.actionsRemaining, 2);
+  assert.equal(extended.graspingReachWeaponId,undefined);
+  assert.equal(extended.sourceScopedEffects?.length,1);
+  assert.equal(extended.sourceScopedEffects?.[0].sourceId,'feats:weYZzyMmlCIC2TZt');
+  assert.equal(graspingReachActive({...actor,graspingReachWeaponId:'gs'},greatsword),false);
+  assert.equal(graspingReachActive({...extended,sourceScopedEffects:[...extended.sourceScopedEffects!,...extended.sourceScopedEffects!]},greatsword),false);
+  assert.equal(graspingReachActive({...extended,feats:[]},greatsword),false);
   assert.equal(graspingReachActive(extended, greatsword), true);
   assert.equal(meleeReachFt(extended, greatsword), 10);
   assert.equal(planStrikeDamage(extended, foe, greatsword, [extended, foe], 1, false, false, false, {}, (s) => s).baseDmg, 13);
@@ -49,7 +55,9 @@ test('Grasping Reach: source-pinned 2H weapon toggle, 10-ft reach, die step redu
   assert.equal(planStrikeDamage(normal, foe, greatsword, [normal, foe], 1, false, false, false, {}, (s) => s).baseDmg, 15);
 
   // Auto-clears on losing 2-hand grip; rejects ineligible weapons and non-Leshy.
-  assert.equal(reconcileReachBoundConditions([{ ...extended, heldWeaponHands: { gs: 1 } }])[0].graspingReachWeaponId, undefined);
+  const dropped=reconcileReachBoundConditions([{ ...extended, heldWeaponHands: { gs: 1 } }])[0];
+  assert.equal(dropped.sourceScopedEffects?.length,0);
+  assert.equal(graspingReachActive({...dropped,heldWeaponHands:{gs:2}},greatsword),false);
   const bad = dispatchCombatAction(initialCombatantSnapshot([actor, foe]), graspingReachRequest('gr-bad', actor.id, 'glaive'), 0, geo(actor.id), rng);
   assert.equal(bad.route.route === 'resolver' && bad.route.result.status, 'rejected');
   const nonLeshy = { ...actor, playerAncestry: 'Human', playerHeritage: 'Versatile Human' };
