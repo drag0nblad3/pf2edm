@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "d105171cca690bc477ee8a076c112c82246a3bdd2674667a821e3ded12783d49",
+  "shared": "8721ecb44edf10e968a137f2cca67c4f9629d4d6485266da07f5e291478d0885",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -6236,7 +6236,7 @@
     },
     "feat:cooperative nature": {
       "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
-      "direct": "0021dda3cdf5503faf4f063c7e8fdccb45df512e494480e28a2a9984643a89bf"
+      "direct": "5e965dfb8b5af8624a05c86f148ba05429aef11fa824fe5697544beaece5aba8"
     },
     "feat:coral growth": {
       "source": "dfacde62942664d78ac373804a4cc7367206066711db5990de5118f2f7ad8843",
@@ -24971,8 +24971,8 @@
     },
     "feat:cooperative nature": {
       "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
-      "direct": "0021dda3cdf5503faf4f063c7e8fdccb45df512e494480e28a2a9984643a89bf",
-      "shared": "153b9b8f283169712f893627947ee47382186915c28f49691f42848434123576",
+      "direct": "5e965dfb8b5af8624a05c86f148ba05429aef11fa824fe5697544beaece5aba8",
+      "shared": "8721ecb44edf10e968a137f2cca67c4f9629d4d6485266da07f5e291478d0885",
       "day": "2026-12-08",
       "outcome": "scoped-pass-needs-case",
       "checks": [
