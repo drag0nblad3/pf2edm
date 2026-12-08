@@ -7,6 +7,8 @@ import { graspingReachActive, graspingReachWeaponEligible } from '../../src/lib/
 import { meleeReachFt } from '../../src/lib/rules/combat/sizeEffects';
 import { planStrikeDamage } from '../../src/lib/rules/integration/strikeDamage';
 import {collectOwnedWeaponSteps,collectOwnedWeaponAdjustments,ownedWeaponReachFloor} from '../../src/lib/rules/integration/weaponStepRules';
+import {equipmentModeProfile,GRASPING_REACH_MODE,AGILE_SHIELD_MODE} from '../../src/lib/rules/integration/equipmentModeDefinitions';
+import {readEquipmentModeSelection,writeEquipmentModeSelection} from '../../src/lib/rules/integration/equipmentModeState';
 import { reconcileReachBoundConditions } from '../../src/lib/rules/combat/conditionState';
 
 const encounter = { id: 'enc-gr', title: 'Arena', gridWidth: 10, gridHeight: 10, ambientLight: 'bright', enemies: [], tiles: [] } as unknown as CombatEncounterData;
@@ -34,11 +36,19 @@ test('Grasping Reach: source-pinned 2H weapon toggle, 10-ft reach, die step redu
   assert.equal(graspingReachWeaponEligible(actor, greatsword), true);
   assert.equal(graspingReachWeaponEligible(actor, glaive), false);
   assert.equal(graspingReachWeaponEligible(actor, dagger), false);
+  assert.equal(equipmentModeProfile(feat.publishedFeatSourceId??feat.sourceLink?.documentId??''),GRASPING_REACH_MODE);
+  assert.equal(equipmentModeProfile('feats:unknown'),undefined);
+  assert.equal(readEquipmentModeSelection(actor,GRASPING_REACH_MODE),null);
+  assert.throws(()=>writeEquipmentModeSelection(actor,GRASPING_REACH_MODE,'  '),/Invalid equipment mode selection/);
+  assert.throws(()=>writeEquipmentModeSelection(actor,AGILE_SHIELD_MODE,'gs'),/Invalid equipment mode selection/);
 
   const on = dispatchCombatAction(initialCombatantSnapshot([actor, foe]), graspingReachRequest('gr-1', actor.id, 'gs'), 0, geo(actor.id), rng);
   assert.equal(on.route.route === 'resolver' && on.route.result.status, 'completed');
   const extended = JSON.parse(JSON.stringify(on.snapshot.state.find((c) => c.id === actor.id)!)) as Combatant;
   assert.equal(extended.actionsRemaining, 2);
+  assert.equal(readEquipmentModeSelection(extended,GRASPING_REACH_MODE),'gs');
+  assert.equal(readEquipmentModeSelection(extended,AGILE_SHIELD_MODE),null);
+  assert.throws(()=>readEquipmentModeSelection({...extended,id:'foreign'},GRASPING_REACH_MODE),/Invalid exclusive source inventory/);
   assert.equal(extended.graspingReachWeaponId,undefined);
   assert.equal(extended.sourceScopedEffects?.length,1);
   assert.equal(extended.sourceScopedEffects?.[0].sourceId,'feats:weYZzyMmlCIC2TZt');

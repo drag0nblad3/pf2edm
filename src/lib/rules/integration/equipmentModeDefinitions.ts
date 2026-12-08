@@ -8,6 +8,33 @@ export const AGILE_SHIELD_GRIP_SOURCE='feats:dFQj6gLrbQi7APiA';
 export const GRASPING_REACH_SOURCE='feats:weYZzyMmlCIC2TZt';
 export const EQUIPMENT_MODE_EFFECT='equipment.mode-toggle';
 export type EquipmentModeSelection='self'|'weapon';
+/** Reviewed admission and selection shape, not a feat-specific executor.
+ * Option encoding is stable across activation, projection and reconciliation. */
+export type WeaponModeProfile={
+ readonly sourceId:string;readonly selection:'weapon';readonly optionPrefix:string;
+ readonly ancestry:string;readonly requiredHands:1|2;readonly ranged:boolean;
+ readonly minimumDie:number;readonly maximumReachFeet:number;readonly excludedTraits:readonly string[];
+};
+export type SelfModeProfile={
+ readonly sourceId:string;readonly selection:'self';readonly option:string;readonly value:string;
+ readonly categories:readonly ('Class'|'Archetype')[];
+ readonly blockedConditions:readonly string[];readonly incompatibleStances:readonly string[];
+ readonly intactShield:boolean;readonly shieldAttachment:boolean;
+};
+export type EquipmentModeProfile=WeaponModeProfile|SelfModeProfile;
+export const GRASPING_REACH_MODE:WeaponModeProfile={
+ sourceId:GRASPING_REACH_SOURCE,selection:'weapon',optionPrefix:'equipment:weapon-mode:',
+ ancestry:'leshy',requiredHands:2,ranged:false,minimumDie:6,maximumReachFeet:5,excludedTraits:['reach']
+};
+export const AGILE_SHIELD_MODE:SelfModeProfile={
+ sourceId:AGILE_SHIELD_GRIP_SOURCE,selection:'self',option:'equipment:shield-mode:agile',value:'agile',
+ categories:['Class','Archetype'],blockedConditions:['Dying','Unconscious','Paralyzed','Petrified'],
+ incompatibleStances:[EVERSTAND_STANCE],intactShield:true,shieldAttachment:true
+};
+const modeProfiles:readonly EquipmentModeProfile[]=[GRASPING_REACH_MODE,AGILE_SHIELD_MODE];
+export function equipmentModeProfile(sourceId:string):EquipmentModeProfile|undefined{
+ return modeProfiles.find(p=>p.sourceId===sourceId);
+}
 export function equipmentModeEffect(id:string,selection:EquipmentModeSelection):EffectDefinition{
  return {id,type:EQUIPMENT_MODE_EFFECT,data:{selection}};
 }
