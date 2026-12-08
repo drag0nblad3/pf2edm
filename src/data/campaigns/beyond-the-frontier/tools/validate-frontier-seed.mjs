@@ -84,6 +84,24 @@ export function validateFrontierSeed(manifest, regions, settlement, opportunitie
   for(const d of ds){const q=questById.get(d.opportunityId);check(!!q&&q.locationId===d.locationId&&q.level===d.level,`invalid dungeon quest ${d.id}`);const ns=ids(d.nodes,`areas ${d.id}`);const es=new Set((q?.encounters??[]).map(e=>e.id));check(d.nodes.every(n=>n.encounterIds.every(id=>es.has(id))),`invalid dungeon encounter ${d.id}`);check(d.edges.every(e=>ns.has(e.from)&&ns.has(e.to)),`invalid dungeon edge ${d.id}`);const referenced=new Set(d.nodes.flatMap(n=>n.encounterIds));for(const e of q?.encounters??[])check(referenced.has(e.id),`unplaced dungeon encounter ${e.id}`);if(d.hazardPlacement)check(es.has(d.hazardPlacement.encounterId),`invalid dungeon hazard ${d.id}`)}
  }
  if(manifest.contentFiles.includes('defenses.json')){const ds=sources?.defenses?.defenses??[];ids(ds,'defenses');for(const d of ds)check(questById.has(d.opportunityId)&&d.success&&d.partial&&d.failure,`invalid defense outcomes ${d.id}`)}
+
+ if(manifest.contentFiles.includes('opening-scenes.json')){
+  const scenes=sources?.scenes?.scenes??[], seenScenes=new Set();
+  for(const scene of scenes){const q=questById.get(scene.questId);check(!!q&&q.level===1&&!seenScenes.has(scene.questId),`invalid opening scene ${scene.questId}`);seenScenes.add(scene.questId);const es=new Set((q?.encounters??[]).map(e=>e.id));const placed=new Set(scene.sequence.map(s=>s.encounterId).filter(Boolean));check([...placed].every(id=>es.has(id))&&[...es].every(id=>placed.has(id)),`incomplete scene sequence ${scene.questId}`)}
+  for(const q of all.filter(q=>q.level===1))check(seenScenes.has(q.id),`missing level-one scene ${q.id}`);
+ }
+ if(manifest.contentFiles.includes('tactical-maps-act1.json')){
+  const maps=sources?.maps?.maps??[], seenMaps=new Set();ids(maps,'tactical maps');
+  for(const m of maps){
+   const q=questById.get(m.questId),e=q?.encounters.find(e=>e.id===m.encounterId);check(!!e&&e.kind==='combat'&&!seenMaps.has(m.encounterId),`invalid tactical map ${m.id}`);seenMaps.add(m.encounterId);
+   const w=m.grid.width,h=m.grid.height;check(integer(w,1)&&integer(h,1)&&m.grid.feetPerCell===5,`invalid map dimensions ${m.id}`);
+   const expected=(e?.enemies??[]).flatMap(n=>Array.from({length:n.count},()=>n.compendiumId)).sort();
+   check(JSON.stringify(expected)===JSON.stringify(m.enemySpawns.map(n=>n.compendiumId).sort()),`map roster mismatch ${m.id}`);
+   const occupied=new Set();for(const p of [...m.partySpawns,...m.enemySpawns]){const key=p.x+','+p.y;check(integer(p.x)&&integer(p.y)&&p.x<w&&p.y<h&&!occupied.has(key)&&!m.terrain.some(t=>t.type==='blocking'&&p.x>=t.x&&p.x<t.x+t.w&&p.y>=t.y&&p.y<t.y+t.h),`invalid map spawn ${m.id}:${key}`);occupied.add(key)}
+   for(const t of m.terrain)check(integer(t.x)&&integer(t.y)&&integer(t.w,1)&&integer(t.h,1)&&t.x+t.w<=w&&t.y+t.h<=h,`invalid map terrain ${m.id}`);
+  }
+  for(const q of all.filter(q=>q.level===1))for(const e of q.encounters.filter(e=>e.kind==='combat'))check(seenMaps.has(e.id),`missing level-one combat map ${e.id}`);
+ }
  // This is draft supply, NOT a proof of legal PF2e progression.
  for(let l=1;l<=(manifest.detailedThroughLevel??4);l++)check((xp[l]??0)>=1000,`draft XP supply below 1000 at level ${l}`);
  return {errors,counts:{regions:regionIds.size,sites:siteIds.size,edges:edgeIds.size,factions:factionIds.size,threats:regions.threats.length,specialists:settlement.specialists.length,buildingTiers:settlement.buildingFamilies.reduce((a,f)=>a+f.tiers.length,0),opportunities:all.length},draftXpByLevel:xp};
@@ -94,7 +112,7 @@ export function readFrontierSeed(){
  const sources={creatures:JSON.parse(readFileSync(new URL('../../../compendium/creatures.json',import.meta.url),'utf8')),hazards:JSON.parse(readFileSync(new URL('../../../compendium/source-databases/hazards-001.json',import.meta.url),'utf8')).records};
  const manifest=read('manifest.json'),regions=read('regions.json'),settlement=read('settlement.json'),opportunities=read('opportunities.json');
  for(const name of manifest.contentFiles.filter(n=>/^opportunities-act[2-5]\.json$/.test(n)))opportunities.sideOpportunities.push(...read(name).opportunities);
- for(const [key,name] of [['systems','regional-systems.json'],['dungeons','dungeons.json'],['defenses','defenses.json']])if(manifest.contentFiles.includes(name))sources[key]=read(name);
+ for(const [key,name] of [['systems','regional-systems.json'],['dungeons','dungeons.json'],['defenses','defenses.json'],['economy','economy-scenarios.json'],['scenes','opening-scenes.json'],['maps','tactical-maps-act1.json']])if(manifest.contentFiles.includes(name))sources[key]=read(name);
  return [manifest,regions,settlement,opportunities,sources];
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){

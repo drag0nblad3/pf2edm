@@ -19,3 +19,5 @@ test('reject fictitious hazard source',()=>{const data=readFrontierSeed();const 
 test('reject broken specialist alternative',()=>{const data=readFrontierSeed();data[2].specialists[0].alternativeOpportunityIds=['missing'];assert.ok(validateFrontierSeed(...data).errors.some(e=>e.includes('unknown alternative recruitment')))});
 test('reject dangling dungeon encounter',()=>{const data=readFrontierSeed();data[4].dungeons.dungeons[0].nodes[0].encounterIds.push('missing');assert.ok(validateFrontierSeed(...data).errors.some(e=>e.includes('invalid dungeon encounter')))});
 test('reject compulsory legendary project',()=>{const data=readFrontierSeed();data[4].systems.legendaryProjects[0].optional=false;assert.ok(validateFrontierSeed(...data).errors.some(e=>e.includes('invalid legendary project')))});
+
+test('reject map spawn on blocking terrain',()=>{const data=readFrontierSeed();const m=data[4].maps.maps[0];m.partySpawns[0]={x:m.terrain.find(t=>t.type==='blocking').x,y:m.terrain.find(t=>t.type==='blocking').y};assert.ok(validateFrontierSeed(...data).errors.some(e=>e.includes('invalid map spawn')))});
