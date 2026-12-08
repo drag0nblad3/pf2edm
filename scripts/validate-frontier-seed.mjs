@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export function validateFrontierSeed(manifest, regions, settlement, opportunities){
+export function validateFrontierSeed(manifest, regions, settlement, opportunities, sources){
  const errors=[];const check=(condition,message)=>{if(!condition)errors.push(message)};
  const ids=(rows,name)=>{const seen=new Set();for(const row of rows){check(typeof row.id==="string"&&/^[a-z0-9]+(?:[-][a-z0-9]+)*$/.test(row.id),`${name}: invalid id ${row.id}`);check(!seen.has(row.id),`${name}: duplicate ${row.id}`);seen.add(row.id)}return seen};
  const integer=(v,min=0)=>Number.isSafeInteger(v)&&v>=min;
@@ -26,6 +26,29 @@ export function validateFrontierSeed(manifest, regions, settlement, opportunitie
  for(const q of all){check(siteIds.has(q.locationId),`unknown opportunity site ${q.id}`);check(integer(q.level,1)&&q.level<=20,`invalid opportunity level ${q.id}`);for(const p of q.prerequisiteIds??[])check(opportunityIds.has(p)&&p!==q.id,`invalid prerequisite ${q.id}:${p}`);ids(q.encounters??[],`encounters ${q.id}`);for(const e of q.encounters??[]){check(["combat","hazard","accomplishment"].includes(e.kind)&&integer(e.xp),`invalid draft reward ${q.id}:${e.id}`);xp[q.level]=(xp[q.level]??0)+e.xp}}
  changed=true;while(changed){changed=false;for(const q of all)if(!completed.has(q.id)&&(q.prerequisiteIds??[]).every(p=>completed.has(p))){completed.add(q.id);changed=true}}
  for(const id of opportunityIds)check(completed.has(id),`unreachable opportunity prerequisite ${id}`);
+ // Source-bound encounter baselines; no runtime automation claim.
+ const costs={"-4":10,"-3":15,"-2":20,"-1":30,"0":40,"1":60,"2":80,"3":120,"4":160};
+ const creatureById=new Map((sources?.creatures??[]).map(c=>[c.id,c]));
+ const hazardById=sources?.hazards??{};
+ for(const q of all)for(const e of q.encounters??[]){
+  if(e.kind==="combat"){
+   check(Array.isArray(e.enemies)&&e.enemies.length>0,`missing combat roster ${e.id}`);
+   let budget=0;
+   for(const n of e.enemies??[]){
+    const c=creatureById.get(n.compendiumId),cost=costs[n.level-q.level];
+    check(!!c&&c.name===n.name&&c.level===n.level,`invalid creature source ${e.id}:${n.compendiumId}`);
+    check(integer(n.count,1)&&cost===n.baselineXpPerCreature&&cost!==undefined,`invalid creature budget ${e.id}`);
+    budget+=n.count*cost;
+   }
+   check(budget===e.xp&&e.baselinePartySize===4,`combat XP mismatch ${e.id}`);
+  }
+  if(e.kind==="hazard"){
+   const n=e.hazard,h=n&&hazardById[n.sourceId],cost=n&&costs[n.level-q.level];
+   check(!!h&&h.name===n.name&&h.system.details.level.value===n.level&&h.system.details.isComplex===n.complex&&n.resolution==="manual",`invalid hazard source ${e.id}`);
+   check(cost!==undefined&&e.xp===(n?.complex?cost:cost/5),`hazard XP mismatch ${e.id}`);
+  }
+  if(e.kind==="accomplishment")check([10,30,80].includes(e.xp),`invalid accomplishment budget ${e.id}`);
+ }
  // This is draft supply, NOT a proof of legal PF2e progression.
  for(let l=1;l<=4;l++)check((xp[l]??0)>=1000,`draft XP supply below 1000 at level ${l}`);
  return {errors,counts:{regions:regionIds.size,sites:siteIds.size,edges:edgeIds.size,factions:factionIds.size,threats:regions.threats.length,specialists:settlement.specialists.length,buildingTiers:settlement.buildingFamilies.reduce((a,f)=>a+f.tiers.length,0),opportunities:all.length},draftXpByLevel:xp};
@@ -33,7 +56,8 @@ export function validateFrontierSeed(manifest, regions, settlement, opportunitie
 
 export function readFrontierSeed(){
  const read = name => JSON.parse(readFileSync(new URL('../src/data/campaigns/beyond-the-frontier/'+name, import.meta.url),'utf8'));
- return ['manifest.json','regions.json','settlement.json','opportunities.json'].map(read);
+ const sources={creatures:JSON.parse(readFileSync(new URL('../src/data/compendium/creatures.json',import.meta.url),'utf8')),hazards:JSON.parse(readFileSync(new URL('../src/data/compendium/source-databases/hazards-001.json',import.meta.url),'utf8')).records};
+ return [...['manifest.json','regions.json','settlement.json','opportunities.json'].map(read),sources];
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const result=validateFrontierSeed(...readFrontierSeed());
