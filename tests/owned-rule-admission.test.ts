@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {defaultOwnedSourceIssues,defaultOwnedRules,defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
-import {inheritedEffectSaveModifiers} from '../src/lib/rules/imports/inheritedCheckEffects';
+import {inheritedEffectSaveModifiers,inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
 import type {FeatOwner,SourceRecord} from '../src/lib/rules/imports/runtimeModifiers';
 import inventory from '../src/data/compendium/owned-rule-inventory.json';
 
@@ -33,3 +33,25 @@ assert.ok(defaultOwnedSourceIssues(missingConsumer).some(i=>i.code==='unbound-el
 assert.equal(defaultOwnedRules(owner,new Set([ember]),inventory.revision).records.some(r=>r.id===ember),false);
 assert.throws(()=>defaultOwnedRules(owner,new Set(),'stale'),/revision mismatch/);
 console.log('Default owned rule admission: published passive save checks, exact ownership, predicates, duplicate grants, whole-source blockers and overrides passed');
+
+const aquatic='ancestry-features:d5TYEND07kwWRBIq', affliction='feats:5oazhjGmSwfPTlh3';
+const degreeOwner:FeatOwner={id:'degree-hero',level:5,feats:[
+ {id:'aquatic',name:'Aquatic Grace',level:0,publishedFeatSourceId:aquatic,actions:'passive'},
+ {id:'affliction',name:'Affliction Resistance',level:5,publishedFeatSourceId:affliction,actions:'passive'},
+]};
+assert.deepEqual(defaultOwnedRuleDisposition(aquatic),[]);
+assert.deepEqual(defaultOwnedRuleDisposition(affliction),[]);
+const degree=(who:FeatOwner,traits?:string[],initial:'failure'|'success'='success')=>inheritedEffectSaveDegree(who,'fortitude',initial,traits).degree;
+assert.equal(degree(degreeOwner,['water']),'criticalSuccess');
+assert.equal(degree(degreeOwner,['poison']),'criticalSuccess');
+assert.equal(degree(degreeOwner,['poison'],'failure'),'failure');
+assert.equal(degree(degreeOwner,[]),'success');
+assert.equal(degree(degreeOwner,undefined),'success');
+assert.equal(degree({...degreeOwner,feats:[]},['water']),'success');
+assert.equal(degree({...degreeOwner,level:4},['poison']),'success');
+assert.equal(candidates(degreeOwner,'fortitude',['poison']).filter(m=>m.value===1).length,1);
+assert.equal(inheritedEffectSaveModifiers(degreeOwner,'fortitude',['poison']).issues.length,0);
+assert.equal(inheritedEffectSaveDegree({...degreeOwner,feats:[...degreeOwner.feats!,degreeOwner.feats![1]]},'fortitude','success',['poison']).matchingSources.length,1);
+const blocked=(inventory.records as unknown as SourceRecord[]).find(r=>r.id==='feats:3SiZ4hrNi8aWjP8J')!;
+assert.ok(defaultOwnedSourceIssues(blocked).length>0);
+console.log('Default conditional save degree and mixed modifier/degree source tests passed');
