@@ -31,9 +31,7 @@ const tail=uuid=>String(uuid??'').split('.').pop()?.trim().toLowerCase();
  * purpose: they describe what the element actually does. */
 function claims(rule,source){
   const k=rule.key;
-  // These vitality consumers bind exact source shapes. Claim only the
-  // corresponding self-only numeric clause; a sibling extra effect must
-  // remain uncovered even when the source also modifies HP or recovery.
+  // Exact numeric vitality clauses, scoped to native supported rule shapes.
   if(k==='FlatModifier'&&rule.selector==='hp'&&rule.value==='@actor.level'&&
      (rule.type===undefined||rule.type==='untyped')&&
      (rule.ignored===undefined||rule.ignored===false)&&
@@ -43,34 +41,7 @@ function claims(rule,source){
      Number.isSafeInteger(rule.value)&&rule.value>=1&&rule.value<=10&&
      (rule.ignored===undefined||rule.ignored===false)&&
      Object.keys(rule).every(key=>['key','path','mode','value','ignored'].includes(key)))
-    return [new RegExp('^(?:you )?reduce the DC of (?:your )?recovery checks by '+rule.value+'[.!]?
-  if(k==='FlatModifier')return [c=>/\b(bonus|penalty)\b/i.test(c)&&!/\ball(y|ies)\b/i.test(c)];
-  if(k==='AdjustDegreeOfSuccess'){
-    // Only the encoded one-step improvements, e.g. success -> critical success.
-    const from={success:/\broll a success\b[^.]*\bcritical success instead/i,failure:/\broll a failure\b[^.]*\bsuccess instead/i,criticalFailure:/\broll a critical failure\b[^.]*\bfailure instead/i};
-    return Object.keys(rule.adjustment??{}).map(d=>from[d]).filter(Boolean);
-  }
-  if(k==='DamageDice')return [/\bd\d+s? instead of d\d+s?\b/i];
-  if(k==='Resistance')return [/\bresistance\b/i];
-  if(k==='Weakness')return [/\bweakness\b/i];
-  if(k==='EphemeralEffect'||k==='ActiveEffectLike'&&String(rule.path).includes('offGuardable'))return [/\boff-guard\b/i,/\bflank\w*\b/i];
-  if(k==='GrantItem'){const name=tail(rule.uuid);return name?[new RegExp('\\bgain\\w*\\b.*\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i')]:[];}
-  return [];
-}
-/** Class-feature proficiency increases are applied by native level-up
- * progression on the sheet, not by rule elements. */
-const PROGRESSION=/proficiency ranks? (for|in) .* increases? to (trained|expert|master|legendary)/i;
-
-export function textCoverage(source){
-  const html=source?.system?.description?.value;
-  if(typeof html!=='string')return {status:'source-unavailable',uncovered:[]};
-  const patterns=(source.system.rules??[]).filter(r=>r.ignored!==true).flatMap(r=>claims(r,source));
-  const progression=source.pack==='class-features';
-  const claimed=s=>patterns.some(p=>typeof p==='function'?p(s):p.test(s));
-  const uncovered=mechanicalSentences(html).filter(s=>!claimed(s)&&!(progression&&PROGRESSION.test(s)));
-  return {status:uncovered.length?'uncovered':'covered',uncovered};
-}
-,'i')];
+    return [new RegExp('^(?:you )?reduce the DC of (?:your )?recovery checks by '+rule.value+'[.!]?$','i')];
   // Self modifiers only: a clause granting allies a bonus is a different effect.
   if(k==='FlatModifier')return [c=>/\b(bonus|penalty)\b/i.test(c)&&!/\ball(y|ies)\b/i.test(c)];
   if(k==='AdjustDegreeOfSuccess'){
