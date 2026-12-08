@@ -257,6 +257,12 @@ export interface RuleDiceSizeOverride {
   readonly selector: string;
   readonly sides: number;
 }
+/** Pinned, read-only acquisition edge; native grant graph owns expansion. */
+export interface RuleItemGrant {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly targetId: RuleId;
+}
 /** A bound damage defense candidate, not a second mitigation operation. */
 export interface RuleDamageDefense {
   readonly id: RuleId;
@@ -266,6 +272,7 @@ export interface RuleDamageDefense {
   readonly value: number;
 }
 export interface RuleContributions {
+  readonly itemGrants?: readonly RuleItemGrant[];
   readonly damageDefenses?: readonly RuleDamageDefense[];
   readonly damageDice?: readonly RuleDamageDice[];
   readonly diceSizeOverrides?: readonly RuleDiceSizeOverride[];
