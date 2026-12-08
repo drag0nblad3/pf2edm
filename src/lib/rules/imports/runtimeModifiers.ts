@@ -3,7 +3,7 @@ import type { RuleContext,RuleElement,RuleModifier,RuleIssue } from '../core/con
 import { isPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
-import { translateRule,translatePredicate } from './foundryTranslation.mjs';
+import { translateRule } from './foundryTranslation.mjs';
 import {translateUntrainedProficiency} from './ownedGrantTranslation';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
@@ -11,6 +11,7 @@ import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
 import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
+import {translateEphemeralOffGuard,attackEphemeralScope,suppressEphemeralSource,type AttackEphemeralContext} from './ownedEphemeral';
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
@@ -40,6 +41,9 @@ export interface SelectorBinding {
  scopedRollOptions?:ReadonlyMap<string,{rawOption:string;activationOption:string}>;
  /** Explicit target of a transient attack-only condition contribution. */
  ephemeralTargetId?:string;
+ /** Authoritative numeric domains from the native attack snapshot. */
+ numericFacts?:ReadonlyMap<string,string>;
+ facts?:RuleContext['facts'];
 }
 export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[];options:readonly string[]}
 /** Resolve acquisition to a pinned document ID before evaluating any occurrence.
@@ -57,12 +61,8 @@ export function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourc
 
 const attackTargetSelectors=['strike-attack-roll','spell-attack-roll'] as const;
 function ephemeralElement(raw:Record<string,unknown>,id:string,source:RuleElement['source'],binding:SelectorBinding):RuleElement|undefined{
- if(raw.key!=='EphemeralEffect'||raw.uuid!=='Compendium.pf2e.conditionitems.Item.Off-Guard'||
-    Object.keys(raw).some(k=>!['key','uuid','predicate','selectors'].includes(k))||
-    !Array.isArray(raw.selectors)||!raw.selectors.length||
-    !raw.selectors.every(s=>typeof s==='string'&&['strike-attack-roll','spell-attack-roll','strike-damage','attack-spell-damage'].includes(s)))return;
- const translated=translatePredicate(raw.predicate??[],new Map(binding.options));
- if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))return;
+ const translated=translateEphemeralOffGuard(raw,binding.options,binding.numericFacts);
+ if('code' in translated)return;
  return {id,source,type:'EphemeralEffect',predicate:translated.predicate,data:{selector:'ac',condition:'off-guard'}};
 }
 
@@ -155,7 +155,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
  }
  const context:RuleContext={actorId:owner.id,targetIds:binding.ephemeralTargetId?[binding.ephemeralTargetId]:[],
    actionId:'stat:'+binding.selector,source:{id:'stat:'+binding.selector,kind:'basic',name:'Statistic'},
-   traits:{},options:binding.activeOptions,facts:{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
+   traits:{},options:binding.activeOptions,facts:binding.facts??{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
  const collected=registry.collect(elements,context,[...new Set([...optionMap.values()].filter(o=>o.startsWith('owned-option:')))]);
  return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues],options:collected.options};
 }
@@ -234,12 +234,13 @@ export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',
 
 /** Off-guard is resolved from the attacker's owned effects against exactly
  * this target. Geometry supplies effective (including source-scoped) conditions. */
-export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,conditions:{has(name:string):boolean},ruleIds?:ReadonlySet<string>):boolean{
- const option='target:condition:frightened';
- const result=collectFeatModifiers(owner,{selector:'ac',baseIncludesFeatModifiers:false,
-   options:new Map([[option,option]]),activeOptions:conditions.has('frightened')?[option]:[],
-   requireCompendiumId:true,ephemeralTargetId:targetId,ruleIds},statisticCatalog);
- return result.modifiers.some(m=>m.selector==='ac'&&m.type==='circumstance'&&m.value===-2);
+const reviewedEphemeralIds=new Set(statisticCatalog.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key==='EphemeralEffect'?[r.id+'/rule:'+i]:[])));
+export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,conditions:{has(name:string):boolean},ruleIds?:ReadonlySet<string>,context?:AttackEphemeralContext):boolean{
+ const scope=attackEphemeralScope(owner.id,targetId,conditions,context);
+ const automatic=ruleIds?undefined:collectDefaultCombatSources(owner,reviewedEphemeralIds,'EphemeralEffect');
+ const result=collectFeatModifiers(owner,{selector:'ac',baseIncludesFeatModifiers:false,...scope,
+   requireCompendiumId:true,ephemeralTargetId:targetId,ruleIds:ruleIds??automatic?.ruleIds},automatic?.catalog??statisticCatalog);
+ return result.modifiers.some(m=>m.selector==='ac'&&m.type==='circumstance'&&m.value===-2&&!suppressEphemeralSource(m.source.id,context));
 }
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
