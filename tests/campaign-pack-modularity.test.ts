@@ -1,5 +1,6 @@
 import { checkCampaignStorageKeys } from './campaign-storage.cases';
 import './starstone-scene-splits.cases';
+import './starstone-finale-scenes.cases';
 import { checkCampaignElapsedTime } from './campaign-elapsed-time.cases';
 import { checkStarstoneSessionFacades } from './starstone-session-facades.cases';
 import { INITIAL_SESSION_ONE as pack1 } from '../src/data/campaigns/starstone/sessionOne';

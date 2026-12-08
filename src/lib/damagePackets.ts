@@ -1,5 +1,7 @@
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {druidFireResistance} from './rules/imports/inheritedResistance';
+import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
+import {oracleCurseDefenses} from './oracleClass';
 import {mitigateDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {damageSourceTraitTags,hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
@@ -25,7 +27,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -39,6 +41,12 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit);
  if(reviewed)return reviewed;
  const psychic=temporaryPsychicDefenses(target.conditions,target);
+ const owned=ownedDamageDefenses(target);
+ // The actor's curse takes precedence over any newly projected resistance.
+ // No second mitigation pass or mutation of saved base defenses.
+ const suppressed=target.level!==undefined&&target.conditions!==undefined
+  ?oracleCurseDefenses({...target,level:target.level,conditions:target.conditions}).suppressed:[];
+ const ownedResistances=owned.resistances.filter(r=>!suppressed.includes(r.type));
  const labels=new Map<string,string>();
  const selector=(type:string)=>type==='all'?'all-damage':type;
  // Repeated grants of the same defense are alternatives, not distinct weaknesses.
@@ -57,9 +65,9 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const resistanceIgnores=localIgnores.get(i);
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores}]:[])];
  });
- const weaknesses=valued('weakness',[...(target.weaknesses??[]),...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
+ const weaknesses=valued('weakness',[...(target.weaknesses??[]),...owned.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
- const resistances=valued('resistance',[...(target.resistances??[]),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+ const resistances=valued('resistance',[...(target.resistances??[]),...ownedResistances,...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
  const resistanceIgnores=context?.resistanceIgnores;
  const tags=damageSourceTraitTags(context);

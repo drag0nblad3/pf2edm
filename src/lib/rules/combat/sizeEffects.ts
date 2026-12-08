@@ -1,18 +1,23 @@
 import type { Combatant, CombatEncounterData, GridTile, ConditionInstance, SpellEntry, WeaponAttack } from '../../../types/pf2e';
 import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 
-import { graspingReachActive } from '../../ancestryFeatEffects';
+import { ownedWeaponReachFloor } from '../integration/weaponStepRules';
 export type SizeSpellMode='Large'|'Huge'|'Tiny';
 export type SizeGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
 type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'>>;
 export const sizeEffect=(actor:SizeOwner)=>actor.conditions?.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
 export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>&Partial<Pick<WeaponAttack,'id'|'handsRequired'|'damageDie'|'traits'>>):number{
   const effect=sizeEffect(actor);
-  const extended=!!weapon&&!weapon.isRanged&&weapon.id!==undefined&&weapon.handsRequired!==undefined&&weapon.damageDie!==undefined&&weapon.traits!==undefined&&graspingReachActive(actor,weapon as Pick<WeaponAttack,'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'>);
-  const base=extended?10:(weapon?.reachFt??(actor.size==='Tiny'?0:5));
-  if(weapon?.isRanged)return base;
+  const floor=weapon&&!weapon.isRanged?ownedWeaponReachFloor(actor,weapon):undefined;
+  const natural=weapon?.reachFt??(actor.size==='Tiny'?0:5);
+  const base=Math.max(natural,floor??0);
+  if(weapon?.isRanged)return natural;
   if(effect?.name==='Shrunken')return 0;
-  if(effect?.name==='Enlarged')return (effect.sizeChange?.originalSize==='Tiny'&&!extended&&weapon?.reachFt===5?0:extended?10:weapon?.reachFt??(effect.sizeChange?.originalSize==='Tiny'?0:5))+(effect.sizeChange?.reachBonusFt??0);
+  if(effect?.name==='Enlarged'){
+    const originalTiny=effect.sizeChange?.originalSize==='Tiny';
+    const originalReach=originalTiny&&weapon?.reachFt===5?0:weapon?.reachFt??(originalTiny?0:5);
+    return Math.max(originalReach,floor??0)+(effect.sizeChange?.reachBonusFt??0);
+  }
   return actor.size==='Tiny'&&base===5?0:base;
 }
 export function sizeMeleeDamageBonus(actor:SizeOwner):number{return sizeEffect(actor)?.sizeChange?.meleeDamageBonus??0;}

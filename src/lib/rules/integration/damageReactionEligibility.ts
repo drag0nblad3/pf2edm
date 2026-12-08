@@ -22,3 +22,12 @@ export function damageReactionCandidate(
  if(magical&&target.side==='pc'&&combatReactionEligible(target)&&hasCondition(target,'Magic Shield'))
   return {kind:'magic-shield-block',reactorId:target.id};
 }
+
+/** A hostile spell barrier can enter through imported/manual encounter state.
+ * The existing response owner is player-only; never bypass an unresolved
+ * hostile response just because other native defensive windows are enabled. */
+export function unresolvedDamageReaction(state:readonly Combatant[],targetId:string,magical:boolean,windows:boolean):boolean{
+ const target=state.find(c=>c.id===targetId);
+ if(target&&magical&&target.side!=='pc'&&!target.defeated&&combatReactionEligible(target)&&hasCondition(target,'Magic Shield'))return true;
+ return !windows&&damageReactionCandidate(state,targetId,magical)!==undefined;
+}
