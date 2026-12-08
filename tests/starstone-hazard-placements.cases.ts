@@ -206,23 +206,25 @@ import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
 // A miss is natively settled without changing the actor. The session adapter
 // publishes the spent checkpoint and receipt in the same payload, no reroll.
 const checkpointProgress={...progress,partyHp:{[victim.id]:40},partyConditions:{[victim.id]:[]}};
-const published=projectHazardCheckpoint(checkpointProgress,bound,snap,miss)!;
+const cleanSnap={...snap,state:{...snap.state,combatants:[{...victim,tempHp:0}]}};
+const cleanMiss=settleReservedHazardStrike(cleanSnap,bound,0,authority,{next:()=>0})!;
+const published=projectHazardCheckpoint(checkpointProgress,bound,cleanSnap,cleanMiss)!;
 assert.equal(published.status,'applied');
 assert.equal(published.progress.simpleHazardStates?.[spearPlacement.id].phase,'spent');
-assert.deepEqual(published.progress.simpleHazardReceipts?.[spearPlacement.id],miss.receipt);
+assert.deepEqual(published.progress.simpleHazardReceipts?.[spearPlacement.id],cleanMiss.receipt);
 assert.equal(published.progress.partyHp[victim.id],40);
 assert.equal(checkpointProgress.simpleHazardStates?.[spearPlacement.id].phase,'trigger-pending');
 const reloaded=JSON.parse(JSON.stringify(published.progress)) as SavedSessionProgress;
-assert.equal(projectHazardCheckpoint(reloaded,bound,snap,miss)?.status,'replayed');
-assert.equal(projectHazardCheckpoint({...checkpointProgress,partyHp:{[victim.id]:39}},bound,snap,miss),undefined);
-assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,settled),undefined); // temp HP debit cannot yet persist
-assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,{...miss,receipt:{...miss.receipt,request:{...miss.receipt.request,targetIds:['other']}}}),undefined);
+assert.equal(projectHazardCheckpoint(reloaded,bound,cleanSnap,cleanMiss)?.status,'replayed');
+assert.equal(projectHazardCheckpoint({...checkpointProgress,partyHp:{[victim.id]:39}},bound,cleanSnap,cleanMiss),undefined);
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,settled),undefined); // unknown legacy positive pool cannot be debited
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,cleanSnap,{...cleanMiss,receipt:{...cleanMiss.receipt,request:{...cleanMiss.receipt.request,targetIds:['other']}}}),undefined);
 assert.equal(projectHazardCheckpoint(reloaded,bound,snap,critical),undefined);
 saveSessionProgress('hazard-checkpoint',hazardSession,published.progress,storage);
-assert.deepEqual(loadSessionProgress('hazard-checkpoint',hazardSession,storage)?.simpleHazardReceipts?.[spearPlacement.id],miss.receipt);
+assert.deepEqual(loadSessionProgress('hazard-checkpoint',hazardSession,storage)?.simpleHazardReceipts?.[spearPlacement.id],cleanMiss.receipt);
 // A miss receipt cannot authorize an arbitrary HP update.
-const forged={...miss,snapshot:{...miss.snapshot,state:{...miss.snapshot.state,combatants:[{...victim,currentHp:35}]}}};
-assert.equal(projectHazardCheckpoint(checkpointProgress,bound,snap,forged),undefined);
+const forged={...cleanMiss,snapshot:{...cleanMiss.snapshot,state:{...cleanMiss.snapshot.state,combatants:[{...victim,tempHp:0,currentHp:35}]}}};
+assert.equal(projectHazardCheckpoint(checkpointProgress,bound,cleanSnap,forged),undefined);
 // Exercise a real native hit with no temporary HP debit.
 const plainSnap={...snap,state:{...snap.state,combatants:[{...victim,tempHp:0}]}};
 const plainHit=settleReservedHazardStrike(plainSnap,bound,0,authority,{next:()=>0.5})!;
@@ -240,3 +242,36 @@ assert.deepEqual(sessionHazardProgress(reloaded).simpleHazardReceipts,published.
 assert.deepEqual(sessionHazardProgress(reloaded).simpleHazardStates,published.progress.simpleHazardStates);
 assert.deepEqual(sessionHazardProgress(null),{simpleHazardStates:{},simpleHazardReceipts:{}});
 console.log('Session hazard autosave hydration preserves native receipts and placement state; fresh sessions start empty');
+
+import {activeSessionTemporaryHp,selectSessionTemporaryHp,removeSessionTemporaryHp,projectSessionTemporaryHp,type SessionTemporaryHp} from '../src/lib/rules/integration/sessionTemporaryHp';
+const pool:SessionTemporaryHp={source:'grant:one',amount:3,duration:{kind:'elapsed',expiresAtSeconds:120}};
+const replacement:SessionTemporaryHp={source:'grant:two',amount:2,duration:{kind:'elapsed',expiresAtSeconds:60}};
+assert.deepEqual(activeSessionTemporaryHp(pool,119),pool);
+assert.equal(activeSessionTemporaryHp(pool,120),undefined);
+assert.deepEqual(selectSessionTemporaryHp(pool,replacement,0,false),pool);
+assert.deepEqual(selectSessionTemporaryHp(pool,replacement,0,true),replacement);
+assert.equal(activeSessionTemporaryHp(selectSessionTemporaryHp(pool,replacement,0,true),60),undefined);
+assert.deepEqual(removeSessionTemporaryHp(replacement,pool.source),replacement);
+assert.equal(removeSessionTemporaryHp(replacement,replacement.source),undefined);
+assert.throws(()=>activeSessionTemporaryHp({...pool,amount:-1},0));
+assert.throws(()=>selectSessionTemporaryHp(pool,replacement,60,true));
+const ownedVictim={...victim,temporaryHpSource:pool.source,rageTempHp:false};
+const partialVictim={...ownedVictim,tempHp:2};
+assert.deepEqual(projectSessionTemporaryHp(pool,ownedVictim,partialVictim,1,0),{pool:{...pool,amount:2}});
+assert.equal(projectSessionTemporaryHp(pool,ownedVictim,partialVictim,2,0),undefined);
+assert.equal(projectSessionTemporaryHp(pool,ownedVictim,partialVictim,1,120),undefined);
+assert.equal(projectSessionTemporaryHp(undefined,ownedVictim,partialVictim,1,0),undefined);
+assert.equal(projectSessionTemporaryHp(pool,{...ownedVictim,temporaryHpSource:'wrong'},partialVictim,1,0),undefined);
+assert.deepEqual(projectSessionTemporaryHp(pool,ownedVictim,{...ownedVictim,tempHp:0,temporaryHpSource:undefined},12,0),{pool:undefined});
+const ownedSnap={...snap,state:{...snap.state,combatants:[ownedVictim]}};
+const ownedHit=settleReservedHazardStrike(ownedSnap,bound,0,authority,{next:()=>0.5})!;
+assert.equal(ownedHit.snapshot.state.combatants[0].currentHp,31);
+assert.equal(ownedHit.snapshot.state.combatants[0].tempHp,0);
+const poolSave={...checkpointProgress,partyTemporaryHp:{[victim.id]:pool}};
+assert.equal(projectHazardCheckpoint(poolSave,bound,ownedSnap,ownedHit),undefined);
+assert.equal(projectHazardCheckpoint(poolSave,bound,ownedSnap,ownedHit,120),undefined);
+const ownedProjection=projectHazardCheckpoint(poolSave,bound,ownedSnap,ownedHit,0);
+if(ownedProjection){assert.equal(ownedProjection.progress.partyHp[victim.id],31);assert.deepEqual(ownedProjection.progress.partyTemporaryHp,{});}
+saveSessionProgress('hazard-pool-save',hazardSession,poolSave,storage);
+assert.deepEqual(loadSessionProgress('hazard-pool-save',hazardSession,storage)?.partyTemporaryHp?.[victim.id],pool);
+console.log('Source-owned session temporary HP: elapsed expiry, replacement, exact native debit and persistence');
