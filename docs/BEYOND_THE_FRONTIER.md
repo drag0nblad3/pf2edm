@@ -71,3 +71,11 @@ node --test src/data/campaigns/beyond-the-frontier/tests/*.test.mjs
 ```
 
 Next **authoring-only** work: exact level 2–4 tactical geometry and scene dialogue, then detailed maps and encounter tactics for the other acts; richer skill challenges, route-specific treasure and accomplishment review; economic stress simulations including delayed recruitment and disruptions. Do not wire shared game state, time, save, UI, or campaign registration while integration is deferred. See the separate sandbox contract for eventual integration blockers. Campaign is not selectable or playable.
+
+### Early campaign scene expansion
+
+At revision `6ca2316c8388acbf958fb385b780d155aa36746e`, all 20 level 1–4 opportunities and 40 combat encounters have scene sequences and tactical anchor grids. `scenes-and-maps-levels-2-4.json` adds 15 opening dialogues and full encounter sequences, 29 individually authored grids, 26 skill challenge drafts and 10 published hazard references. It preserves existing encounter rosters, XP, choices and outcomes. The manifest indexes this as authoring content only; the campaign is still non-selectable.
+
+A read-back JavaScript consistency pass checked 435 assertions with zero errors (coverage, encounter order, roster occurrences, spawn anchors, rectangle bounds, retreat anchors and isolation). `tests/early-scenes.test.mjs` provides reproducible native Node fixtures; native execution and repository CI have not been run here. Creature sizes and footprints, swim/fly modes, elevation transitions, water terrain integration, precise hazard triggers, line of sight, alternate-resolution significance and actual treasure remain unverified. Level-based DCs are provisional. No runtime mechanics, automated hazard behavior or XP changes were introduced.
+
+Next: author level 5–8 scenes and maps; review the early tactical drafts against source sizes and movement modes, and establish route-based gear and treasure budgets. Retain fixed difficulty and legal alternate access.
