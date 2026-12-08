@@ -29,10 +29,21 @@ test('census preserves exact owners, placements, ranks, conditional hazards and 
  ]}}]});
  assert.deepEqual(diagnosed.registryAdmission,{admitted:1,blocked:1});
  assert.ok(diagnosed.entries.find(e=>e.sourceId==='feats:wrong').blockers.includes('registry:GrantItem:unsupported-element'));
- const good=diagnosed.entries.find(e=>e.sourceId==='feats:good');
+ // Without the published description the encoding cannot be shown complete.
+ const unseen=diagnosed.entries.find(e=>e.sourceId==='feats:good');
+ assert.equal(unseen.status,'partial');
+ assert.deepEqual(unseen.blockers,['text-coverage:source-unavailable']);
+ const feat=(description,rules)=>({id:'feats:good',pack:'feats',name:'Feat',parentId:null,publication:{license:'ORC'},system:{description:{value:description},rules}});
+ const bonus=[{key:'FlatModifier',selector:'will',type:'circumstance',value:1,predicate:['fear']}];
+ const covered=buildCampaignCensus({...inputs,archiveSources:[feat('<p>Stay calm.</p><p>You gain a +1 circumstance bonus to Will saves against fear.</p>',bonus)],parties:diagnosed.parties??[{...inputs.parties[0],admission:{pc1:[{status:'admitted',sourceId:'feats:good',blockers:[]},{status:'blocked',sourceId:'feats:wrong',blockers:[{key:'GrantItem',code:'unsupported-element'}]}]}}]});
+ const good=covered.entries.find(e=>e.sourceId==='feats:good');
  assert.equal(good.status,'automated');
  assert.deepEqual(good.blockers,[]);
- assert.equal(diagnosed.counts.automated,1);
+ assert.equal(covered.counts.automated,1);
+ const gap=buildCampaignCensus({...inputs,archiveSources:[feat('<p>You gain a +1 circumstance bonus to Will saves against fear. When you become frightened, reduce its value by 1.</p>',bonus)],parties:[{...inputs.parties[0],admission:{pc1:[{status:'admitted',sourceId:'feats:good',blockers:[]}]}}]}).entries.find(e=>e.sourceId==='feats:good');
+ assert.equal(gap.status,'partial');
+ assert.deepEqual(gap.blockers,['text-coverage:uncovered']);
+ assert.deepEqual(gap.textGaps,['When you become frightened, reduce its value by 1.']);
  assert.equal(diagnosed.counts.total,report.counts.total);
  assert.deepEqual(buildCampaignCensus(inputs),report);
  assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
@@ -94,7 +105,7 @@ test('implicit progression edges use source identity, deduplicate exact labels a
  ]}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
  const census=buildCampaignCensus(input);
  assert.equal(census.counts.total,3);
- assert.deepEqual(census.implicitClassFeatures,{total:2,automated:1,partial:0,manual:1});
+ assert.deepEqual(census.implicitClassFeatures,{total:2,automated:0,partial:1,manual:1});
  assert.equal(census.entries.find(e=>e.sourceId===edge.id).authoredLabels[0],'Deny Advantage');
  assert.equal(census.registryRootWorklist[0].sourceId,other.id);
  assert.equal(census.entries.filter(e=>e.name==='Deny Advantage').length,1);
@@ -129,4 +140,21 @@ test('census delta lists turned-on occurrences and flags any automated occurrenc
  const off=censusDelta(base,report('head',[entry('a','manual',['x']),entry('b','manual',['strike:range'])]));
  assert.equal(off.turnedOff,1);
  assert.match(off.markdown,/Turned off \(1\).*\n\n- ability: Jaws \(session 1\) → manual: strike:range/);
+});
+
+test('text coverage holds partially encoded published sources at partial',async()=>{
+ const {textCoverage}=await import('../scripts/owned-text-coverage.mjs');
+ const {readSourcePacks}=await import('../scripts/audit-content-fidelity.mjs');
+ const {readFileSync}=await import('node:fs');
+ const dir=new URL('../data/pf2e-source/',import.meta.url).pathname;
+ const rows=readSourcePacks(dir,JSON.parse(readFileSync(dir+'manifest.json','utf8')),['feats','class-features']);
+ const get=id=>rows.find(r=>r.id===id);
+ // Fully encoded: Healing Hands (die size), Deny Advantage (off-guard), Surprise Attack.
+ for(const id of ['feats:zYhcEX4JnrZ08HfV','class-features:PNpmVmD21zViDtGC','class-features:w6rMqmGzhUahdnA7'])
+  assert.equal(textCoverage(get(id)).status,'covered',id);
+ // Bravery encodes the fear degree but not the Frightened reduction; Clever
+ // Improviser grants a feat but not untrained skill actions.
+ assert.deepEqual(textCoverage(get('class-features:GJKJafDGuX4BeAeN')).uncovered,['In addition, anytime you gain the Frightened condition, reduce its value by 1.']);
+ assert.equal(textCoverage(get('feats:KcbSxOPYC5CUqbZQ')).status,'uncovered');
+ assert.equal(textCoverage({system:{rules:[]}}).status,'source-unavailable');
 });

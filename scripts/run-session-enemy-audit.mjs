@@ -84,7 +84,7 @@ try{
   const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   const manifest=JSON.parse(readFileSync(join(archiveDir,'manifest.json'),'utf8'));
   if(manifest.revision!==playerReport.archiveRevision)throw Error('Campaign census archive revision mismatch');
-  const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment']);
+  const archiveSources=readSourcePacks(archiveDir,manifest,['spells','equipment','feats','class-features','ancestry-features']);
   const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
