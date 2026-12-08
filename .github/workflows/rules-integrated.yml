@@ -11,6 +11,10 @@ on:
       - 'tests/foundry-effect-compiler.test.mjs'
       - 'tests/foundry-spell-compiler.test.mjs'
       - 'tests/foundry-content-automation.test.mjs'
+      - 'scripts/monster-save-reader.mjs'
+      - 'scripts/build-runtime-monster-save-abilities.mjs'
+      - 'tests/runtime-monster-save-abilities.test.ts'
+      - 'src/data/compendium/runtime-monster-save-abilities.json'
       - 'src/lib/rules/**'
       - 'src/components/TacticalCombatBoard.tsx'
       - 'src/lib/combatEngine.ts'
@@ -83,6 +87,7 @@ jobs:
           node scripts/build-runtime-worn-save-rules.mjs --check
           node scripts/build-runtime-monster-save-rules.mjs --check
           node scripts/build-runtime-creature-action-rules.mjs --check
+          bun tests/runtime-monster-save-abilities.test.ts
           bun tests/rules-runtime-modifiers.test.ts
           bun tests/rules-contextual-feat-modifiers.test.ts
           bun tests/rules-inherited-check-effects.test.ts

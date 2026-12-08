@@ -63,8 +63,13 @@ for(const [parentId,slug,type] of [
  assert.equal(settled.state[1].reactionAvailable,false);
  assert.equal(unprotected.state[1].reactionAvailable,true);
  assert.equal(replayRegenerationCheckpoint(encounter.id,shielded.state,[grant],{},settled,actor.id,1,protectedGround).committed.get(recipient.id)?.suppressions[0].throughTurnEnd,1);
- const forged={...actor,abilities:actor.abilities!.map(a=>a.ruleSlug===slug?{...a,description:'forged'}:a)};
+ // Bound by placement root + authored name; mechanics come from the pinned
+ // item, so edited prose still binds while edited action cost or traits do not.
+ const reworded=(a:typeof actor)=>({...a,abilities:a.abilities!.map(x=>x.ruleSlug===slug?{...x,description:'reworded'}:x)});
+ assert.ok(bindPublishedMonsterSave(reworded(actor),id,{...g,encounter:{...encounter,enemies:[reworded(placement as never) as never]}}));
+ const forged={...actor,abilities:actor.abilities!.map(a=>a.ruleSlug===slug?{...a,actions:1 as const}:a)};
  assert.equal(bindPublishedMonsterSave(forged,id,g),undefined);
+ assert.equal(bindPublishedMonsterSave({...actor,abilities:actor.abilities!.map(a=>a.ruleSlug===slug?{...a,traits:['fire']}:a)},id,g),undefined);
  assert.equal(bindPublishedMonsterSave({...actor,id:'wrong-placement'},id,g),undefined);
  assert.equal(bindPublishedMonsterSave({...actor,abilities:[...actor.abilities!,definition.nativeAbility]},id,g),undefined);
  assert.equal(bindPublishedMonsterSave({...actor,level:2},id,g),undefined);
