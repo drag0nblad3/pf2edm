@@ -14,11 +14,13 @@ export function graspingReachWeaponEligible(actor:AncestryActor,weapon:GraspWeap
   !weapon.traits.some(t=>normalizeRulesName(t)==='reach');
 }
 const graspingModePrefix='equipment:weapon-mode:';
-export function ownsGraspingReach(actor:AncestryActor):boolean{
+export function ownsAncestryModeSource(actor:AncestryActor,ancestry:string,sourceId:string):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
-  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat(['leshy'],actor.playerAncestry,actor.playerHeritage)&&
-  !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&
-  matchesModeSource(f,GRASPING_REACH_SOURCE));
+  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([ancestry],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&matchesModeSource(f,sourceId));
+}
+export function ownsGraspingReach(actor:AncestryActor):boolean{
+ return ownsAncestryModeSource(actor,'leshy',GRASPING_REACH_SOURCE);
 }
 export function readGraspingReachSelection(actor:AncestryActor):string|undefined{
  const option=checkedSelfMode(actor,GRASPING_REACH_SOURCE);

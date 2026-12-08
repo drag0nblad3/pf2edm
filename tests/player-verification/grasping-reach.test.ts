@@ -6,6 +6,7 @@ import { initialCombatantSnapshot, dispatchCombatAction, graspingReachRequest } 
 import { graspingReachActive, graspingReachWeaponEligible } from '../../src/lib/ancestryFeatEffects';
 import { meleeReachFt } from '../../src/lib/rules/combat/sizeEffects';
 import { planStrikeDamage } from '../../src/lib/rules/integration/strikeDamage';
+import {collectOwnedWeaponSteps} from '../../src/lib/rules/integration/weaponStepRules';
 import { reconcileReachBoundConditions } from '../../src/lib/rules/combat/conditionState';
 
 const encounter = { id: 'enc-gr', title: 'Arena', gridWidth: 10, gridHeight: 10, ambientLight: 'bright', enemies: [], tiles: [] } as unknown as CombatEncounterData;
@@ -49,6 +50,10 @@ test('Grasping Reach: source-pinned 2H weapon toggle, 10-ft reach, die step redu
   assert.equal(graspingReachActive({...extended,id:'different'},greatsword),false);
   assert.equal(graspingReachActive(extended, greatsword), true);
   assert.equal(meleeReachFt(extended, greatsword), 10);
+  assert.deepEqual(collectOwnedWeaponSteps(extended,foe,greatsword),[
+    {id:'feats:weYZzyMmlCIC2TZt/weapon-die-step',priority:0,mode:'downgrade'}
+  ]);
+  assert.deepEqual(collectOwnedWeaponSteps(extended,foe,glaive),[]);
   assert.equal(planStrikeDamage(extended, foe, greatsword, [extended, foe], 1, false, false, false, {}, (s) => s).baseDmg, 13);
 
   // Toggling off restores d12 and 5-ft reach.
