@@ -98,6 +98,7 @@ import {
   degreeLabel,
   formatMod,
   formatSessionLevelLabel,
+  getBestPcForSkill,
   getLevelDC,
   rollD20,
   rollFormula,
@@ -586,7 +587,7 @@ function useSessionRunnerController({
 
   const resolveSkillActor = (skill?: SkillKey, bgKeyword?: string): CharacterSheet | undefined => {
     if (isAutoBest) {
-      if (skill) return resolveDialogueCheck({id:'speaker',label:'Speaker',skill,dc:1,outcomes:{success:''}},party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp})),'auto')?.actor;
+      if (skill) return getBestPcForSkill(party, skill) ?? party[0];
       if (bgKeyword) {
         const kw = bgKeyword.toLowerCase();
         const match = party.find((pc) =>
