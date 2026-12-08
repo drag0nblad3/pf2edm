@@ -53,10 +53,25 @@ export function standRequest(id:string,actorId:string):ActionRequest{
 export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number,path?:readonly string[],assured=false):ActionRequest{
   return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='crawl'?CRAWL:mode==='tumble'?TUMBLE:mode==='climb'?CLIMB:mode==='sneak'?SNEAK:mode==='leap'?LEAP:mode==='quick_jump'?QUICK_JUMP:STRIDE,targetIds:[],choices:{x,y,...(path?{path:[...path]}:{}),...(assured?{assured:true}:{})}};
 }
+/** A zero-cost triggered action may not trust a mutable last-hit flag alone. */
+export function immediateNativeFollowupHit(snapshot:CombatantSnapshot){
+ const r=snapshot.receipts.at(-1);
+ if(snapshot.pending||!r||r.revision!==snapshot.revision||r.status!=='completed'||r.request.actionId!==STRIKE||r.request.targetIds.length!==1)return;
+ const {actorId,targetIds,choices,id}=r.request,targetId=targetIds[0],weaponId=choices?.weaponId;
+ if(typeof weaponId!=='string')return;
+ const a=snapshot.state.find(c=>c.id===actorId);
+ if(a?.side!=='enemy'||a.lastStrikeHit?.targetId!==targetId||a.lastStrikeHit.weaponId!==weaponId)return;
+ const checks=r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId);
+ const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&v.actionId===STRIKE);
+ if(checks.length!==1||hits.length!==1)return;
+ const c=checks[0].data,h=hits[0];
+ if(c.ordinary!==true||c.hit!==true||c.weaponId!==weaponId||c.targetId!==targetId||!['success','criticalSuccess'].includes(String(c.degree))||h.data.degree!==c.degree||h.data.weaponId!==weaponId||h.targetIds.length!==1||h.targetIds[0]!==targetId||h.data.natural!==c.nat||h.data.total!==c.total)return;
+ return {actorId,targetId,weaponId,receiptId:id};
+}
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
  const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap}}:{})};
+ return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,immediateFollowupHit:actionId===IMPROVED_GRAB?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);

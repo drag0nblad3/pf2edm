@@ -84,6 +84,10 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
   if(!b||!equal(i.action.definition,b.definition)||!equal(i.effect,b.definition.effects[0])||ctx.targetIds.length!==1||
      !ctx.instance||ctx.instance.mode!=='ordinary'||i.targetId!==undefined)return;
   const plan=b.plan(state,ctx.actorId,ctx.targetIds[0],g);
+  if(plan&&b.definition.id===IMPROVED_GRAB){
+   const h=g.immediateFollowupHit;
+   if(!h||h.actorId!==plan.a.id||h.targetId!==plan.t.id||h.weaponId!==plan.w.id)return;
+  }
   return plan&&{...plan,b};
  }
  return {type:STRIKE_FOLLOWUP,validate(state,i){
