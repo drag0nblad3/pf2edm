@@ -1,0 +1,1727 @@
+{
+  "status": "draft",
+  "dungeons": [
+    {
+      "id": "dungeon-broken-pick-mine",
+      "locationId": "broken-pick-mine",
+      "opportunityId": "broken-pick-claims",
+      "level": 5,
+      "objective": "Rescue workers and agree on lawful access; no requirement to fight kobolds.",
+      "nodes": [
+        {
+          "id": "broken-pick-claims-area-1",
+          "name": "Timbered adit",
+          "role": "entrance",
+          "encounterIds": [
+            "broken-pick-claims-combat-1",
+            "broken-pick-claims-hazard"
+          ],
+          "description": "Approach with cover, warnings and retreat route. Loose rubble on the sloped adit; source already in roster."
+        },
+        {
+          "id": "broken-pick-claims-area-2",
+          "name": "Kobold commons",
+          "role": "combat-area",
+          "encounterIds": [
+            "broken-pick-claims-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Rescue workers and agree on lawful access; no requirement to fight kobolds."
+        },
+        {
+          "id": "broken-pick-claims-area-3",
+          "name": "Ventilation gallery",
+          "role": "investigation",
+          "encounterIds": [
+            "broken-pick-claims-discovery"
+          ],
+          "description": "Investigation and recoverable information. Crafting or Engineering Lore to inspect supports, Athletics to stabilize a beam; Failure costs time or requires alternate access."
+        },
+        {
+          "id": "broken-pick-claims-area-4",
+          "name": "Flooded shaft",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. A blocked ventilation path becomes a shortcut if the supports are repaired; avoid opening the flooded shaft until a safe exit is established."
+        },
+        {
+          "id": "broken-pick-claims-area-5",
+          "name": "Deep ore face",
+          "role": "climax",
+          "encounterIds": [
+            "broken-pick-claims-combat-3",
+            "broken-pick-claims-resolution"
+          ],
+          "description": "Final objective. Rescue workers and agree on lawful access; no requirement to fight kobolds."
+        }
+      ],
+      "edges": [
+        {
+          "from": "broken-pick-claims-area-1",
+          "to": "broken-pick-claims-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "broken-pick-claims-area-1",
+          "to": "broken-pick-claims-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "broken-pick-claims-area-2",
+          "to": "broken-pick-claims-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "broken-pick-claims-area-3",
+          "to": "broken-pick-claims-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "broken-pick-claims-area-4",
+          "to": "broken-pick-claims-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "broken-pick-claims-area-3",
+          "to": "broken-pick-claims-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "A blocked ventilation path becomes a shortcut if the supports are repaired; avoid opening the flooded shaft until a safe exit is established.",
+      "puzzle": "Crafting or Engineering Lore to inspect supports, Athletics to stabilize a beam; Failure costs time or requires alternate access.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "broken-pick-claims-hazard",
+        "description": "Loose rubble on the sloped adit; source already in roster."
+      }
+    },
+    {
+      "id": "dungeon-crownroot-sanctuary",
+      "locationId": "crownroot-sanctuary",
+      "opportunityId": "crown-of-roots",
+      "level": 6,
+      "objective": "Separate healthy roots from corrupted growth, preserve seed bank, contain blight.",
+      "nodes": [
+        {
+          "id": "crown-of-roots-area-1",
+          "name": "Root arch",
+          "role": "entrance",
+          "encounterIds": [
+            "crown-of-roots-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route. Spores colonize the withered cistern; use actual hazard and leave healthy grove alone."
+        },
+        {
+          "id": "crown-of-roots-area-2",
+          "name": "Living root chamber",
+          "role": "combat-area",
+          "encounterIds": [
+            "crown-of-roots-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Separate healthy roots from corrupted growth, preserve seed bank, contain blight."
+        },
+        {
+          "id": "crown-of-roots-area-3",
+          "name": "Seed keeper alcove",
+          "role": "investigation",
+          "encounterIds": [
+            "crown-of-roots-discovery"
+          ],
+          "description": "Investigation and recoverable information. Nature to trace the blight and Medicine/Nature to protect plant life; a failed check reveals no false solution."
+        },
+        {
+          "id": "crown-of-roots-area-4",
+          "name": "Withered cistern",
+          "role": "alternate-route",
+          "encounterIds": [
+            "crown-of-roots-site-hazard"
+          ],
+          "description": "Alternate approach. Nature investigation identifies the living bypass; healthy roots cannot be cut without consequence."
+        },
+        {
+          "id": "crown-of-roots-area-5",
+          "name": "Heart roots",
+          "role": "climax",
+          "encounterIds": [
+            "crown-of-roots-combat-3",
+            "crown-of-roots-resolution"
+          ],
+          "description": "Final objective. Separate healthy roots from corrupted growth, preserve seed bank, contain blight."
+        }
+      ],
+      "edges": [
+        {
+          "from": "crown-of-roots-area-1",
+          "to": "crown-of-roots-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "crown-of-roots-area-1",
+          "to": "crown-of-roots-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "crown-of-roots-area-2",
+          "to": "crown-of-roots-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "crown-of-roots-area-3",
+          "to": "crown-of-roots-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "crown-of-roots-area-4",
+          "to": "crown-of-roots-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "crown-of-roots-area-3",
+          "to": "crown-of-roots-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Nature investigation identifies the living bypass; healthy roots cannot be cut without consequence.",
+      "puzzle": "Nature to trace the blight and Medicine/Nature to protect plant life; a failed check reveals no false solution.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "crown-of-roots-site-hazard",
+        "description": "Spores colonize the withered cistern; use actual hazard and leave healthy grove alone."
+      }
+    },
+    {
+      "id": "dungeon-drowned-chapel",
+      "locationId": "drowned-chapel",
+      "opportunityId": "drowned-bells",
+      "level": 7,
+      "objective": "Recover inscriptions, identify names and settle the dead; escort descendants.",
+      "nodes": [
+        {
+          "id": "drowned-bells-area-1",
+          "name": "Collapsed nave",
+          "role": "entrance",
+          "encounterIds": [
+            "drowned-bells-combat-1",
+            "drowned-bells-site-hazard"
+          ],
+          "description": "Approach with cover, warnings and retreat route. Lost souls haunt the nave; resolve the source's published abilities manually."
+        },
+        {
+          "id": "drowned-bells-area-2",
+          "name": "Bell tower landing",
+          "role": "combat-area",
+          "encounterIds": [
+            "drowned-bells-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Recover inscriptions, identify names and settle the dead; escort descendants."
+        },
+        {
+          "id": "drowned-bells-area-3",
+          "name": "Names archive",
+          "role": "investigation",
+          "encounterIds": [
+            "drowned-bells-discovery"
+          ],
+          "description": "Investigation and recoverable information. Religion/Society interpret burial records; Athletics or appropriate magic handles submerged passage."
+        },
+        {
+          "id": "drowned-bells-area-4",
+          "name": "Flooded burial passage",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Opening a side sluice lowers water and reveals a dry route; party can retreat up the bell tower."
+        },
+        {
+          "id": "drowned-bells-area-5",
+          "name": "Crypt of the lost",
+          "role": "climax",
+          "encounterIds": [
+            "drowned-bells-combat-3",
+            "drowned-bells-resolution"
+          ],
+          "description": "Final objective. Recover inscriptions, identify names and settle the dead; escort descendants."
+        }
+      ],
+      "edges": [
+        {
+          "from": "drowned-bells-area-1",
+          "to": "drowned-bells-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "drowned-bells-area-1",
+          "to": "drowned-bells-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "drowned-bells-area-2",
+          "to": "drowned-bells-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "drowned-bells-area-3",
+          "to": "drowned-bells-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "drowned-bells-area-4",
+          "to": "drowned-bells-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "drowned-bells-area-3",
+          "to": "drowned-bells-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Opening a side sluice lowers water and reveals a dry route; party can retreat up the bell tower.",
+      "puzzle": "Religion/Society interpret burial records; Athletics or appropriate magic handles submerged passage.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "drowned-bells-site-hazard",
+        "description": "Lost souls haunt the nave; resolve the source's published abilities manually."
+      }
+    },
+    {
+      "id": "dungeon-sluice-vault",
+      "locationId": "sluice-vault",
+      "opportunityId": "archive-of-water",
+      "level": 7,
+      "objective": "Preserve the archive and restore limited water flow.",
+      "nodes": [
+        {
+          "id": "archive-of-water-area-1",
+          "name": "Intake stair",
+          "role": "entrance",
+          "encounterIds": [
+            "archive-of-water-combat-1",
+            "archive-of-water-site-hazard"
+          ],
+          "description": "Approach with cover, warnings and retreat route. Old magical access wheel is a separate complex hazard guarding the archive."
+        },
+        {
+          "id": "archive-of-water-area-2",
+          "name": "Pressure junction",
+          "role": "combat-area",
+          "encounterIds": [
+            "archive-of-water-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Preserve the archive and restore limited water flow."
+        },
+        {
+          "id": "archive-of-water-area-3",
+          "name": "Map archive",
+          "role": "investigation",
+          "encounterIds": [
+            "archive-of-water-discovery"
+          ],
+          "description": "Investigation and recoverable information. Crafting and Society read controls; incorrect sequence shuts a gate temporarily, not a new damage mechanic."
+        },
+        {
+          "id": "archive-of-water-area-4",
+          "name": "Inspection bypass",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Inspection bypass avoids the damaged pressure junction; read maps to identify safe valve order."
+        },
+        {
+          "id": "archive-of-water-area-5",
+          "name": "Central valve",
+          "role": "climax",
+          "encounterIds": [
+            "archive-of-water-combat-3",
+            "archive-of-water-resolution"
+          ],
+          "description": "Final objective. Preserve the archive and restore limited water flow."
+        }
+      ],
+      "edges": [
+        {
+          "from": "archive-of-water-area-1",
+          "to": "archive-of-water-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "archive-of-water-area-1",
+          "to": "archive-of-water-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "archive-of-water-area-2",
+          "to": "archive-of-water-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "archive-of-water-area-3",
+          "to": "archive-of-water-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "archive-of-water-area-4",
+          "to": "archive-of-water-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "archive-of-water-area-3",
+          "to": "archive-of-water-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Inspection bypass avoids the damaged pressure junction; read maps to identify safe valve order.",
+      "puzzle": "Crafting and Society read controls; incorrect sequence shuts a gate temporarily, not a new damage mechanic.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "archive-of-water-site-hazard",
+        "description": "Old magical access wheel is a separate complex hazard guarding the archive."
+      }
+    },
+    {
+      "id": "dungeon-ironroot-deep",
+      "locationId": "ironroot-deep",
+      "opportunityId": "ironroot-compact",
+      "level": 9,
+      "objective": "Rescue trapped miners and establish negotiated boundaries.",
+      "nodes": [
+        {
+          "id": "ironroot-compact-area-1",
+          "name": "Main lift",
+          "role": "entrance",
+          "encounterIds": [
+            "ironroot-compact-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "ironroot-compact-area-2",
+          "name": "Claim boundary",
+          "role": "combat-area",
+          "encounterIds": [
+            "ironroot-compact-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Rescue trapped miners and establish negotiated boundaries."
+        },
+        {
+          "id": "ironroot-compact-area-3",
+          "name": "Survey room",
+          "role": "investigation",
+          "encounterIds": [
+            "ironroot-compact-discovery"
+          ],
+          "description": "Investigation and recoverable information. Mining Lore or Crafting reveals the stable path; Diplomacy/appropriate Influence handles claims."
+        },
+        {
+          "id": "ironroot-compact-area-4",
+          "name": "Fissure passage",
+          "role": "alternate-route",
+          "encounterIds": [
+            "ironroot-compact-site-hazard"
+          ],
+          "description": "Alternate approach. Lift and fissure are alternate routes; a crew can repair the lift after rescuing its operator. Caustic slime hangs in a low fissure; do not invent effects for it."
+        },
+        {
+          "id": "ironroot-compact-area-5",
+          "name": "Deep vein chamber",
+          "role": "climax",
+          "encounterIds": [
+            "ironroot-compact-combat-3",
+            "ironroot-compact-resolution"
+          ],
+          "description": "Final objective. Rescue trapped miners and establish negotiated boundaries."
+        }
+      ],
+      "edges": [
+        {
+          "from": "ironroot-compact-area-1",
+          "to": "ironroot-compact-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "ironroot-compact-area-1",
+          "to": "ironroot-compact-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "ironroot-compact-area-2",
+          "to": "ironroot-compact-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "ironroot-compact-area-3",
+          "to": "ironroot-compact-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "ironroot-compact-area-4",
+          "to": "ironroot-compact-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "ironroot-compact-area-3",
+          "to": "ironroot-compact-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Lift and fissure are alternate routes; a crew can repair the lift after rescuing its operator.",
+      "puzzle": "Mining Lore or Crafting reveals the stable path; Diplomacy/appropriate Influence handles claims.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "ironroot-compact-site-hazard",
+        "description": "Caustic slime hangs in a low fissure; do not invent effects for it."
+      }
+    },
+    {
+      "id": "dungeon-reedcourt-palace",
+      "locationId": "reedcourt-palace",
+      "opportunityId": "court-of-reeds",
+      "level": 9,
+      "objective": "Recover testimony and keep witnesses safe; hostile undead need not represent every resident.",
+      "nodes": [
+        {
+          "id": "court-of-reeds-area-1",
+          "name": "Sunken vestibule",
+          "role": "entrance",
+          "encounterIds": [
+            "court-of-reeds-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "court-of-reeds-area-2",
+          "name": "Reception gallery",
+          "role": "combat-area",
+          "encounterIds": [
+            "court-of-reeds-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Recover testimony and keep witnesses safe; hostile undead need not represent every resident."
+        },
+        {
+          "id": "court-of-reeds-area-3",
+          "name": "Ancestral records",
+          "role": "investigation",
+          "encounterIds": [
+            "court-of-reeds-discovery",
+            "court-of-reeds-site-hazard"
+          ],
+          "description": "Investigation and recoverable information. Religion/Society reconstruct names, Diplomacy handles testimony; hostile undead use pinned rosters. An old cursed threshold protects burial records."
+        },
+        {
+          "id": "court-of-reeds-area-4",
+          "name": "Servants' corridor",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Servants' corridor bypasses the main gallery once records are authenticated."
+        },
+        {
+          "id": "court-of-reeds-area-5",
+          "name": "Court chamber",
+          "role": "climax",
+          "encounterIds": [
+            "court-of-reeds-combat-3",
+            "court-of-reeds-resolution"
+          ],
+          "description": "Final objective. Recover testimony and keep witnesses safe; hostile undead need not represent every resident."
+        }
+      ],
+      "edges": [
+        {
+          "from": "court-of-reeds-area-1",
+          "to": "court-of-reeds-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "court-of-reeds-area-1",
+          "to": "court-of-reeds-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "court-of-reeds-area-2",
+          "to": "court-of-reeds-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "court-of-reeds-area-3",
+          "to": "court-of-reeds-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "court-of-reeds-area-4",
+          "to": "court-of-reeds-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "court-of-reeds-area-3",
+          "to": "court-of-reeds-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Servants' corridor bypasses the main gallery once records are authenticated.",
+      "puzzle": "Religion/Society reconstruct names, Diplomacy handles testimony; hostile undead use pinned rosters.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "court-of-reeds-site-hazard",
+        "description": "An old cursed threshold protects burial records."
+      }
+    },
+    {
+      "id": "dungeon-imperial-smeltery",
+      "locationId": "imperial-smeltery",
+      "opportunityId": "the-ancient-foundry",
+      "level": 10,
+      "objective": "Recover protocols and secure control without destroying tools.",
+      "nodes": [
+        {
+          "id": "the-ancient-foundry-area-1",
+          "name": "Coal intake",
+          "role": "entrance",
+          "encounterIds": [
+            "the-ancient-foundry-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "the-ancient-foundry-area-2",
+          "name": "Furnace gallery",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-ancient-foundry-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Recover protocols and secure control without destroying tools."
+        },
+        {
+          "id": "the-ancient-foundry-area-3",
+          "name": "Maintenance office",
+          "role": "investigation",
+          "encounterIds": [
+            "the-ancient-foundry-discovery"
+          ],
+          "description": "Investigation and recoverable information. Crafting or Engineering Lore inspects shutoffs; stop production before reactivating machinery."
+        },
+        {
+          "id": "the-ancient-foundry-area-4",
+          "name": "Cooling tunnel",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Cooling tunnel can bypass furnace gallery when pressure is safe."
+        },
+        {
+          "id": "the-ancient-foundry-area-5",
+          "name": "Forge control court",
+          "role": "climax",
+          "encounterIds": [
+            "the-ancient-foundry-combat-3",
+            "the-ancient-foundry-resolution"
+          ],
+          "description": "Final objective. Recover protocols and secure control without destroying tools."
+        },
+        {
+          "id": "the-ancient-foundry-area-6",
+          "name": "Gated molten-material chamber",
+          "role": "optional-hazard",
+          "encounterIds": [
+            "the-ancient-foundry-site-hazard"
+          ],
+          "description": "Isolated inspection chamber; the furnace gallery provides access, but no need to enter to reach the forge controls. Published complex hazard in separate gated molten-material chamber."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-ancient-foundry-area-1",
+          "to": "the-ancient-foundry-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-ancient-foundry-area-1",
+          "to": "the-ancient-foundry-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-ancient-foundry-area-2",
+          "to": "the-ancient-foundry-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-ancient-foundry-area-3",
+          "to": "the-ancient-foundry-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-ancient-foundry-area-4",
+          "to": "the-ancient-foundry-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-ancient-foundry-area-3",
+          "to": "the-ancient-foundry-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-ancient-foundry-area-2",
+          "to": "the-ancient-foundry-area-6",
+          "bidirectional": true,
+          "condition": "Open inspection gate from safe side; hazard remains active until resolved under source rules."
+        }
+      ],
+      "shortcut": "Cooling tunnel can bypass furnace gallery when pressure is safe.",
+      "puzzle": "Crafting or Engineering Lore inspects shutoffs; stop production before reactivating machinery.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "the-ancient-foundry-site-hazard",
+        "description": "Published complex hazard in separate gated molten-material chamber."
+      }
+    },
+    {
+      "id": "dungeon-imperial-aqueduct",
+      "locationId": "imperial-aqueduct",
+      "opportunityId": "imperial-aqueduct",
+      "level": 11,
+      "objective": "Restore water distribution while protecting engineers and safe downstream access.",
+      "nodes": [
+        {
+          "id": "imperial-aqueduct-area-1",
+          "name": "Broken intake",
+          "role": "entrance",
+          "encounterIds": [
+            "imperial-aqueduct-combat-1",
+            "imperial-aqueduct-site-hazard"
+          ],
+          "description": "Approach with cover, warnings and retreat route. A distinct released-water hazard; party can avoid by safe routing or published disable options."
+        },
+        {
+          "id": "imperial-aqueduct-area-2",
+          "name": "First sluice",
+          "role": "combat-area",
+          "encounterIds": [
+            "imperial-aqueduct-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Restore water distribution while protecting engineers and safe downstream access."
+        },
+        {
+          "id": "imperial-aqueduct-area-3",
+          "name": "Engineers' survey",
+          "role": "investigation",
+          "encounterIds": [
+            "imperial-aqueduct-discovery"
+          ],
+          "description": "Investigation and recoverable information. Crafting/Nature or local water Lore to identify safe control sequence; preserve local rights."
+        },
+        {
+          "id": "imperial-aqueduct-area-4",
+          "name": "Dry service gallery",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Service gallery gives high-ground access; shutting first sluice makes a downstream route available."
+        },
+        {
+          "id": "imperial-aqueduct-area-5",
+          "name": "Second sluice and headworks",
+          "role": "climax",
+          "encounterIds": [
+            "imperial-aqueduct-combat-3",
+            "imperial-aqueduct-resolution"
+          ],
+          "description": "Final objective. Restore water distribution while protecting engineers and safe downstream access."
+        }
+      ],
+      "edges": [
+        {
+          "from": "imperial-aqueduct-area-1",
+          "to": "imperial-aqueduct-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "imperial-aqueduct-area-1",
+          "to": "imperial-aqueduct-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "imperial-aqueduct-area-2",
+          "to": "imperial-aqueduct-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "imperial-aqueduct-area-3",
+          "to": "imperial-aqueduct-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "imperial-aqueduct-area-4",
+          "to": "imperial-aqueduct-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "imperial-aqueduct-area-3",
+          "to": "imperial-aqueduct-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Service gallery gives high-ground access; shutting first sluice makes a downstream route available.",
+      "puzzle": "Crafting/Nature or local water Lore to identify safe control sequence; preserve local rights.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "imperial-aqueduct-site-hazard",
+        "description": "A distinct released-water hazard; party can avoid by safe routing or published disable options."
+      }
+    },
+    {
+      "id": "dungeon-regent-relay",
+      "locationId": "regent-relay",
+      "opportunityId": "the-brass-message",
+      "level": 12,
+      "objective": "Retrieve the Regent's transmission and decide whether to disable or redirect.",
+      "nodes": [
+        {
+          "id": "the-brass-message-area-1",
+          "name": "Outer signal court",
+          "role": "entrance",
+          "encounterIds": [
+            "the-brass-message-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "the-brass-message-area-2",
+          "name": "Command antenna room",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-brass-message-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Retrieve the Regent's transmission and decide whether to disable or redirect."
+        },
+        {
+          "id": "the-brass-message-area-3",
+          "name": "Historical log archive",
+          "role": "investigation",
+          "encounterIds": [
+            "the-brass-message-discovery",
+            "the-brass-message-site-hazard"
+          ],
+          "description": "Investigation and recoverable information. Arcana/Crafting read the signal, Society interprets old civic authority. Three enchanted fixtures guard the relay archive; use source mechanics."
+        },
+        {
+          "id": "the-brass-message-area-4",
+          "name": "Maintenance crawlway",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Read the historical archive to reveal a maintenance path that avoids the antenna room."
+        },
+        {
+          "id": "the-brass-message-area-5",
+          "name": "Relay control dais",
+          "role": "climax",
+          "encounterIds": [
+            "the-brass-message-combat-3",
+            "the-brass-message-resolution"
+          ],
+          "description": "Final objective. Retrieve the Regent's transmission and decide whether to disable or redirect."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-brass-message-area-1",
+          "to": "the-brass-message-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-brass-message-area-1",
+          "to": "the-brass-message-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-brass-message-area-2",
+          "to": "the-brass-message-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-brass-message-area-3",
+          "to": "the-brass-message-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-brass-message-area-4",
+          "to": "the-brass-message-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-brass-message-area-3",
+          "to": "the-brass-message-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Read the historical archive to reveal a maintenance path that avoids the antenna room.",
+      "puzzle": "Arcana/Crafting read the signal, Society interprets old civic authority.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "the-brass-message-site-hazard",
+        "description": "Three enchanted fixtures guard the relay archive; use source mechanics."
+      }
+    },
+    {
+      "id": "dungeon-buried-bastion",
+      "locationId": "buried-bastion",
+      "opportunityId": "the-buried-bastion",
+      "level": 13,
+      "objective": "Preserve blueprints and prevent old siege weapons firing.",
+      "nodes": [
+        {
+          "id": "the-buried-bastion-area-1",
+          "name": "Breach in curtain wall",
+          "role": "entrance",
+          "encounterIds": [
+            "the-buried-bastion-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "the-buried-bastion-area-2",
+          "name": "Siege training court",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-buried-bastion-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Preserve blueprints and prevent old siege weapons firing."
+        },
+        {
+          "id": "the-buried-bastion-area-3",
+          "name": "Engineer archive",
+          "role": "investigation",
+          "encounterIds": [
+            "the-buried-bastion-discovery",
+            "the-buried-bastion-site-hazard"
+          ],
+          "description": "Investigation and recoverable information. Crafting, Warfare Lore and Society reveal command protocols; no arbitrary automatic bonus. Published entrance hazard in the sealed engineer archive."
+        },
+        {
+          "id": "the-buried-bastion-area-4",
+          "name": "Sally port",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Reopen the sally port from inside for a fast exit; archive identifies non-destructive shutdown."
+        },
+        {
+          "id": "the-buried-bastion-area-5",
+          "name": "Weapon control court",
+          "role": "climax",
+          "encounterIds": [
+            "the-buried-bastion-combat-3",
+            "the-buried-bastion-resolution"
+          ],
+          "description": "Final objective. Preserve blueprints and prevent old siege weapons firing."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-buried-bastion-area-1",
+          "to": "the-buried-bastion-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-buried-bastion-area-1",
+          "to": "the-buried-bastion-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-buried-bastion-area-2",
+          "to": "the-buried-bastion-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-buried-bastion-area-3",
+          "to": "the-buried-bastion-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-buried-bastion-area-4",
+          "to": "the-buried-bastion-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-buried-bastion-area-3",
+          "to": "the-buried-bastion-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Reopen the sally port from inside for a fast exit; archive identifies non-destructive shutdown.",
+      "puzzle": "Crafting, Warfare Lore and Society reveal command protocols; no arbitrary automatic bonus.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "the-buried-bastion-site-hazard",
+        "description": "Published entrance hazard in the sealed engineer archive."
+      }
+    },
+    {
+      "id": "dungeon-deep-fault",
+      "locationId": "deep-fault",
+      "opportunityId": "ironroot-descent",
+      "level": 13,
+      "objective": "Rescue survey crew and secure a stable escape before collapse.",
+      "nodes": [
+        {
+          "id": "ironroot-descent-area-1",
+          "name": "Deep survey shaft",
+          "role": "entrance",
+          "encounterIds": [
+            "ironroot-descent-combat-1",
+            "ironroot-descent-site-hazard"
+          ],
+          "description": "Approach with cover, warnings and retreat route. A magical pit beneath an old trapdoor in the deep survey shaft; distinct from the natural fault."
+        },
+        {
+          "id": "ironroot-descent-area-2",
+          "name": "Fault wall",
+          "role": "combat-area",
+          "encounterIds": [
+            "ironroot-descent-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Rescue survey crew and secure a stable escape before collapse."
+        },
+        {
+          "id": "ironroot-descent-area-3",
+          "name": "Lost camp",
+          "role": "investigation",
+          "encounterIds": [
+            "ironroot-descent-discovery"
+          ],
+          "description": "Investigation and recoverable information. Crafting/Mining Lore evaluate stability; Athletics or movement abilities support rescue."
+        },
+        {
+          "id": "ironroot-descent-area-4",
+          "name": "Airway fissure",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Airway fissure is a narrow alternate route, suitable for scouting before the main lift moves."
+        },
+        {
+          "id": "ironroot-descent-area-5",
+          "name": "Fault control shelf",
+          "role": "climax",
+          "encounterIds": [
+            "ironroot-descent-combat-3",
+            "ironroot-descent-resolution"
+          ],
+          "description": "Final objective. Rescue survey crew and secure a stable escape before collapse."
+        }
+      ],
+      "edges": [
+        {
+          "from": "ironroot-descent-area-1",
+          "to": "ironroot-descent-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "ironroot-descent-area-1",
+          "to": "ironroot-descent-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "ironroot-descent-area-2",
+          "to": "ironroot-descent-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "ironroot-descent-area-3",
+          "to": "ironroot-descent-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "ironroot-descent-area-4",
+          "to": "ironroot-descent-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "ironroot-descent-area-3",
+          "to": "ironroot-descent-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Airway fissure is a narrow alternate route, suitable for scouting before the main lift moves.",
+      "puzzle": "Crafting/Mining Lore evaluate stability; Athletics or movement abilities support rescue.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "ironroot-descent-site-hazard",
+        "description": "A magical pit beneath an old trapdoor in the deep survey shaft; distinct from the natural fault."
+      }
+    },
+    {
+      "id": "dungeon-forge-heart",
+      "locationId": "forge-heart",
+      "opportunityId": "grand-forge-heart",
+      "level": 15,
+      "objective": "Recover heat regulator and prevent its destruction.",
+      "nodes": [
+        {
+          "id": "grand-forge-heart-area-1",
+          "name": "Forge entrance",
+          "role": "entrance",
+          "encounterIds": [
+            "grand-forge-heart-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route. A retained older low-level hazard, not included at this high level because it falls outside the baseline XP range."
+        },
+        {
+          "id": "grand-forge-heart-area-2",
+          "name": "Moving furnace gallery",
+          "role": "combat-area",
+          "encounterIds": [
+            "grand-forge-heart-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Recover heat regulator and prevent its destruction."
+        },
+        {
+          "id": "grand-forge-heart-area-3",
+          "name": "Regulator service bench",
+          "role": "investigation",
+          "encounterIds": [
+            "grand-forge-heart-discovery"
+          ],
+          "description": "Investigation and recoverable information. Crafting and Arcana identify emergency sequence; protect the engineer rather than damage the regulator."
+        },
+        {
+          "id": "grand-forge-heart-area-4",
+          "name": "Coolant bypass",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Coolant bypass reaches control shelf without crossing moving platforms; route can be reopened after cooling."
+        },
+        {
+          "id": "grand-forge-heart-area-5",
+          "name": "Heart platform",
+          "role": "climax",
+          "encounterIds": [
+            "grand-forge-heart-combat-3",
+            "grand-forge-heart-resolution"
+          ],
+          "description": "Final objective. Recover heat regulator and prevent its destruction."
+        }
+      ],
+      "edges": [
+        {
+          "from": "grand-forge-heart-area-1",
+          "to": "grand-forge-heart-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "grand-forge-heart-area-1",
+          "to": "grand-forge-heart-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "grand-forge-heart-area-2",
+          "to": "grand-forge-heart-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "grand-forge-heart-area-3",
+          "to": "grand-forge-heart-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "grand-forge-heart-area-4",
+          "to": "grand-forge-heart-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "grand-forge-heart-area-3",
+          "to": "grand-forge-heart-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Coolant bypass reaches control shelf without crossing moving platforms; route can be reopened after cooling.",
+      "puzzle": "Crafting and Arcana identify emergency sequence; protect the engineer rather than damage the regulator.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": null
+    },
+    {
+      "id": "dungeon-lost-observatory",
+      "locationId": "lost-observatory",
+      "opportunityId": "the-lost-observatory",
+      "level": 15,
+      "objective": "Preserve instruments, recover logs and rescue researchers.",
+      "nodes": [
+        {
+          "id": "the-lost-observatory-area-1",
+          "name": "Cliff stair",
+          "role": "entrance",
+          "encounterIds": [
+            "the-lost-observatory-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "the-lost-observatory-area-2",
+          "name": "Broken telescope deck",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-lost-observatory-combat-2",
+            "the-lost-observatory-site-hazard"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Preserve instruments, recover logs and rescue researchers. Vengeful spirits haunt an exposed 120-foot cliff near the broken telescope deck."
+        },
+        {
+          "id": "the-lost-observatory-area-3",
+          "name": "Astronomers' archive",
+          "role": "investigation",
+          "encounterIds": [
+            "the-lost-observatory-discovery"
+          ],
+          "description": "Investigation and recoverable information. Arcana/Astronomy Lore interpret records; Athletics or movement magic handles the exposed rescue route."
+        },
+        {
+          "id": "the-lost-observatory-area-4",
+          "name": "Service gantry",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. A gantry offers a safer exit once ropes and anchors are secured; avoid the exposed cliff when possible."
+        },
+        {
+          "id": "the-lost-observatory-area-5",
+          "name": "Lens control dome",
+          "role": "climax",
+          "encounterIds": [
+            "the-lost-observatory-combat-3",
+            "the-lost-observatory-resolution"
+          ],
+          "description": "Final objective. Preserve instruments, recover logs and rescue researchers."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-lost-observatory-area-1",
+          "to": "the-lost-observatory-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-lost-observatory-area-1",
+          "to": "the-lost-observatory-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-lost-observatory-area-2",
+          "to": "the-lost-observatory-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-lost-observatory-area-3",
+          "to": "the-lost-observatory-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-lost-observatory-area-4",
+          "to": "the-lost-observatory-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-lost-observatory-area-3",
+          "to": "the-lost-observatory-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "A gantry offers a safer exit once ropes and anchors are secured; avoid the exposed cliff when possible.",
+      "puzzle": "Arcana/Astronomy Lore interpret records; Athletics or movement magic handles the exposed rescue route.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "the-lost-observatory-site-hazard",
+        "description": "Vengeful spirits haunt an exposed 120-foot cliff near the broken telescope deck."
+      }
+    },
+    {
+      "id": "dungeon-regent-citadel",
+      "locationId": "regent-citadel",
+      "opportunityId": "the-regents-citadel",
+      "level": 17,
+      "objective": "Interrupt hostile order, establish legitimate authority or negotiate stand-down.",
+      "nodes": [
+        {
+          "id": "the-regents-citadel-area-1",
+          "name": "Outer gate",
+          "role": "entrance",
+          "encounterIds": [
+            "the-regents-citadel-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "the-regents-citadel-area-2",
+          "name": "Honor guard court",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-regents-citadel-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Interrupt hostile order, establish legitimate authority or negotiate stand-down."
+        },
+        {
+          "id": "the-regents-citadel-area-3",
+          "name": "Civil authority archive",
+          "role": "investigation",
+          "encounterIds": [
+            "the-regents-citadel-discovery"
+          ],
+          "description": "Investigation and recoverable information. Society/Legal Lore authenticate records, Crafting/Arcana reads command systems; Diplomacy handles negotiation."
+        },
+        {
+          "id": "the-regents-citadel-area-4",
+          "name": "Maintenance sally route",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Historical log unlocks access to the command archive without destroying the gate defenses."
+        },
+        {
+          "id": "the-regents-citadel-area-5",
+          "name": "Command archive",
+          "role": "climax",
+          "encounterIds": [
+            "the-regents-citadel-combat-3",
+            "the-regents-citadel-resolution",
+            "the-regents-citadel-site-hazard"
+          ],
+          "description": "Final objective. Interrupt hostile order, establish legitimate authority or negotiate stand-down. Time ward guards the command archive; use the published hazard manually."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-regents-citadel-area-1",
+          "to": "the-regents-citadel-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-regents-citadel-area-1",
+          "to": "the-regents-citadel-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-regents-citadel-area-2",
+          "to": "the-regents-citadel-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-regents-citadel-area-3",
+          "to": "the-regents-citadel-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-regents-citadel-area-4",
+          "to": "the-regents-citadel-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-regents-citadel-area-3",
+          "to": "the-regents-citadel-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Historical log unlocks access to the command archive without destroying the gate defenses.",
+      "puzzle": "Society/Legal Lore authenticate records, Crafting/Arcana reads command systems; Diplomacy handles negotiation.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "the-regents-citadel-site-hazard",
+        "description": "Time ward guards the command archive; use the published hazard manually."
+      }
+    },
+    {
+      "id": "dungeon-aetherwell",
+      "locationId": "aetherwell",
+      "opportunityId": "the-aetherwell",
+      "level": 18,
+      "objective": "Isolate or redirect conduits while keeping evacuees safe.",
+      "nodes": [
+        {
+          "id": "the-aetherwell-area-1",
+          "name": "Survey rim",
+          "role": "entrance",
+          "encounterIds": [
+            "the-aetherwell-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route. A lower-level hazard at the survey rim, outside the level-18 XP range; do not add a fictitious high-level variant."
+        },
+        {
+          "id": "the-aetherwell-area-2",
+          "name": "Conduit junction",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-aetherwell-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Isolate or redirect conduits while keeping evacuees safe."
+        },
+        {
+          "id": "the-aetherwell-area-3",
+          "name": "Observation station",
+          "role": "investigation",
+          "encounterIds": [
+            "the-aetherwell-discovery"
+          ],
+          "description": "Investigation and recoverable information. Arcana/Occultism and Crafting diagnose conduits; use published counteract options where applicable."
+        },
+        {
+          "id": "the-aetherwell-area-4",
+          "name": "Safe grounding path",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Grounding path avoids one unstable conduit; remaining two can be isolated from separate platforms."
+        },
+        {
+          "id": "the-aetherwell-area-5",
+          "name": "Well control platform",
+          "role": "climax",
+          "encounterIds": [
+            "the-aetherwell-combat-3",
+            "the-aetherwell-resolution"
+          ],
+          "description": "Final objective. Isolate or redirect conduits while keeping evacuees safe."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-aetherwell-area-1",
+          "to": "the-aetherwell-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-aetherwell-area-1",
+          "to": "the-aetherwell-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-aetherwell-area-2",
+          "to": "the-aetherwell-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-aetherwell-area-3",
+          "to": "the-aetherwell-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-aetherwell-area-4",
+          "to": "the-aetherwell-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-aetherwell-area-3",
+          "to": "the-aetherwell-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Grounding path avoids one unstable conduit; remaining two can be isolated from separate platforms.",
+      "puzzle": "Arcana/Occultism and Crafting diagnose conduits; use published counteract options where applicable.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": null
+    },
+    {
+      "id": "dungeon-hollow-star-rim",
+      "locationId": "hollow-star-rim",
+      "opportunityId": "the-final-rift",
+      "level": 19,
+      "objective": "Evacuate crews and cut first links feeding the Hollow Star.",
+      "nodes": [
+        {
+          "id": "the-final-rift-area-1",
+          "name": "Rim shelter",
+          "role": "entrance",
+          "encounterIds": [
+            "the-final-rift-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "the-final-rift-area-2",
+          "name": "Outer anchor",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-final-rift-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Evacuate crews and cut first links feeding the Hollow Star."
+        },
+        {
+          "id": "the-final-rift-area-3",
+          "name": "Evacuation tunnel",
+          "role": "investigation",
+          "encounterIds": [
+            "the-final-rift-discovery",
+            "the-final-rift-site-hazard"
+          ],
+          "description": "Investigation and recoverable information. Arcana/Occultism identify anchor links; Athletics/movement magic handles rescue and bridge traversal. Condemned spirits haunt the ancient evacuation tunnel; use source behavior."
+        },
+        {
+          "id": "the-final-rift-area-4",
+          "name": "Shattered bridge",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. Evacuation tunnel is a retreat route; repairing the bridge opens an alternate route for final assault."
+        },
+        {
+          "id": "the-final-rift-area-5",
+          "name": "Inner anchor ledge",
+          "role": "climax",
+          "encounterIds": [
+            "the-final-rift-combat-3",
+            "the-final-rift-resolution"
+          ],
+          "description": "Final objective. Evacuate crews and cut first links feeding the Hollow Star."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-final-rift-area-1",
+          "to": "the-final-rift-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-final-rift-area-1",
+          "to": "the-final-rift-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-final-rift-area-2",
+          "to": "the-final-rift-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-final-rift-area-3",
+          "to": "the-final-rift-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-final-rift-area-4",
+          "to": "the-final-rift-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-final-rift-area-3",
+          "to": "the-final-rift-area-4",
+          "bidirectional": true,
+          "condition": null
+        }
+      ],
+      "shortcut": "Evacuation tunnel is a retreat route; repairing the bridge opens an alternate route for final assault.",
+      "puzzle": "Arcana/Occultism identify anchor links; Athletics/movement magic handles rescue and bridge traversal.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "the-final-rift-site-hazard",
+        "description": "Condemned spirits haunt the ancient evacuation tunnel; use source behavior."
+      }
+    },
+    {
+      "id": "dungeon-hollow-star-core",
+      "locationId": "hollow-star-core",
+      "opportunityId": "the-hollow-star",
+      "level": 20,
+      "objective": "Resolve fracture using seal, containment or redirection; preserve safe exit.",
+      "nodes": [
+        {
+          "id": "the-hollow-star-area-1",
+          "name": "Fracture entrance",
+          "role": "entrance",
+          "encounterIds": [
+            "the-hollow-star-combat-1"
+          ],
+          "description": "Approach with cover, warnings and retreat route."
+        },
+        {
+          "id": "the-hollow-star-area-2",
+          "name": "North anchor",
+          "role": "combat-area",
+          "encounterIds": [
+            "the-hollow-star-combat-2"
+          ],
+          "description": "Primary obstacle and room-specific terrain. Resolve fracture using seal, containment or redirection; preserve safe exit."
+        },
+        {
+          "id": "the-hollow-star-area-3",
+          "name": "South anchor",
+          "role": "investigation",
+          "encounterIds": [
+            "the-hollow-star-discovery"
+          ],
+          "description": "Investigation and recoverable information. Arcana/Occultism diagnose anchors, Crafting or appropriate ritual/skill work handles stabilization; no custom damage shortcuts."
+        },
+        {
+          "id": "the-hollow-star-area-4",
+          "name": "Protected observation pocket",
+          "role": "alternate-route",
+          "encounterIds": [],
+          "description": "Alternate approach. North and south anchors can be approached independently, with safe pocket as fallback; core can be reached after one anchor is secured."
+        },
+        {
+          "id": "the-hollow-star-area-5",
+          "name": "Core platform",
+          "role": "climax",
+          "encounterIds": [
+            "the-hollow-star-combat-3",
+            "the-hollow-star-resolution"
+          ],
+          "description": "Final objective. Resolve fracture using seal, containment or redirection; preserve safe exit."
+        },
+        {
+          "id": "the-hollow-star-area-6",
+          "name": "Sealed ward inspection alcove",
+          "role": "optional-hazard",
+          "encounterIds": [
+            "the-hollow-star-site-hazard"
+          ],
+          "description": "Optional inspection of the ward on the core approach. The protected observation pocket provides an alternate approach; entry into the alcove is not required. A powerful ward on the core approach; optional published hazard, no required aging effect in every ending."
+        }
+      ],
+      "edges": [
+        {
+          "from": "the-hollow-star-area-1",
+          "to": "the-hollow-star-area-2",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-hollow-star-area-1",
+          "to": "the-hollow-star-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-hollow-star-area-2",
+          "to": "the-hollow-star-area-3",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-hollow-star-area-3",
+          "to": "the-hollow-star-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-hollow-star-area-4",
+          "to": "the-hollow-star-area-5",
+          "bidirectional": true,
+          "condition": "Unlock through relevant investigation, repair or safe alternate access."
+        },
+        {
+          "from": "the-hollow-star-area-3",
+          "to": "the-hollow-star-area-4",
+          "bidirectional": true,
+          "condition": null
+        },
+        {
+          "from": "the-hollow-star-area-2",
+          "to": "the-hollow-star-area-6",
+          "bidirectional": true,
+          "condition": "Optional inspection access; use published hazard rules."
+        }
+      ],
+      "shortcut": "North and south anchors can be approached independently, with safe pocket as fallback; core can be reached after one anchor is secured.",
+      "puzzle": "Arcana/Occultism diagnose anchors, Crafting or appropriate ritual/skill work handles stabilization; no custom damage shortcuts.",
+      "retreatPolicy": "Entry and unlocked bypass remain valid exit routes; cleared encounters and discovered rooms persist.",
+      "failurePolicy": "Failure reveals no false clue; use alternate route or pay elapsed time, damage only via published mechanics; do not auto-award accomplishment.",
+      "hazardPlacement": {
+        "encounterId": "the-hollow-star-site-hazard",
+        "description": "A powerful ward on the core approach; optional published hazard, no required aging effect in every ending."
+      }
+    }
+  ]
+}

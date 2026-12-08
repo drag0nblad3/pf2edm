@@ -1,0 +1,173 @@
+{
+  "status": "draft",
+  "defenses": [
+    {
+      "id": "raid-on-wayfarer",
+      "level": 3,
+      "opportunityId": "first-winter",
+      "objective": "Keep raiders from the storehouse and evacuate civilians",
+      "mapSeed": {
+        "grid": "24x20",
+        "scaleFeet": 5,
+        "features": [
+          "palisade line",
+          "west gate",
+          "storehouse",
+          "refuge",
+          "watch platform"
+        ],
+        "note": "Conceptual tactical map; no exact grid coordinates or engine integration yet."
+      },
+      "upgradeImpact": "Guard captain or assigned patrol reveals approach; walls grant ordinary cover/obstacles",
+      "success": "Storehouse and civilians safe",
+      "partial": "Some stores or wall sections damaged; survivors rescued",
+      "failure": "Raiders withdraw with captured supplies; repair and rescue opportunity",
+      "mechanics": "Use existing PF2e combat, movement, cover, checks, published hazards and environmental rules. Objective checks/round deadlines are GM-reviewed before automation. Never invent a building bonus.",
+      "rewardPolicy": "One encounter/accomplishment reward per resolved objective; use linked roster only, no duplicate XP."
+    },
+    {
+      "id": "night-of-ash",
+      "level": 5,
+      "opportunityId": "the-merchant-road",
+      "objective": "Rescue civilians in burning buildings and keep fire away from supplies",
+      "mapSeed": {
+        "grid": "28x22",
+        "scaleFeet": 5,
+        "features": [
+          "burning workshop",
+          "market",
+          "well",
+          "refuge",
+          "two exits"
+        ],
+        "note": "Conceptual tactical map; no exact grid coordinates or engine integration yet."
+      },
+      "upgradeImpact": "Water access, trained crews and additional exit routes",
+      "success": "All threatened civilians safe, major fire contained",
+      "partial": "One or more structures disrupted; survivors evacuated",
+      "failure": "Evacuate; buildings damaged, local relief project",
+      "mechanics": "Use existing PF2e combat, movement, cover, checks, published hazards and environmental rules. Objective checks/round deadlines are GM-reviewed before automation. Never invent a building bonus.",
+      "rewardPolicy": "One encounter/accomplishment reward per resolved objective; use linked roster only, no duplicate XP."
+    },
+    {
+      "id": "broken-gate",
+      "level": 7,
+      "opportunityId": "red-banner-truce",
+      "objective": "Hold the entrance while engineers repair a blocked gate",
+      "mapSeed": {
+        "grid": "26x24",
+        "scaleFeet": 5,
+        "features": [
+          "gate",
+          "breach",
+          "repair crew",
+          "inner barricade",
+          "side exit"
+        ],
+        "note": "Conceptual tactical map; no exact grid coordinates or engine integration yet."
+      },
+      "upgradeImpact": "Stone walls, engineering crew, alternate gate",
+      "success": "Repair complete and attackers driven off",
+      "partial": "Gate remains disrupted but inner district held",
+      "failure": "Withdraw to inner defense; gate repair opportunity",
+      "mechanics": "Use existing PF2e combat, movement, cover, checks, published hazards and environmental rules. Objective checks/round deadlines are GM-reviewed before automation. Never invent a building bonus.",
+      "rewardPolicy": "One encounter/accomplishment reward per resolved objective; use linked roster only, no duplicate XP."
+    },
+    {
+      "id": "assault-from-below",
+      "level": 9,
+      "opportunityId": "ironroot-compact",
+      "objective": "Keep subterranean invaders away from storage and support structures",
+      "mapSeed": {
+        "grid": "26x26",
+        "scaleFeet": 5,
+        "features": [
+          "tunnel mouths",
+          "warehouse",
+          "support pillars",
+          "stair",
+          "evacuation route"
+        ],
+        "note": "Conceptual tactical map; no exact grid coordinates or engine integration yet."
+      },
+      "upgradeImpact": "Mine surveys reveal tunnel mouths; engineering can reinforce supports",
+      "success": "Infrastructure and workers protected",
+      "partial": "One facility loses operation pending repair",
+      "failure": "Withdraw; rescue survivors, secure affected tunnel",
+      "mechanics": "Use existing PF2e combat, movement, cover, checks, published hazards and environmental rules. Objective checks/round deadlines are GM-reviewed before automation. Never invent a building bonus.",
+      "rewardPolicy": "One encounter/accomplishment reward per resolved objective; use linked roster only, no duplicate XP."
+    },
+    {
+      "id": "siege-of-three-roads",
+      "level": 10,
+      "opportunityId": "the-red-banner-siege",
+      "objective": "Choose the approach to defend while allies hold or evacuate the other roads",
+      "mapSeed": {
+        "grid": "32x24",
+        "scaleFeet": 5,
+        "features": [
+          "north road",
+          "river approach",
+          "south gate",
+          "central plaza",
+          "refuge"
+        ],
+        "note": "Conceptual tactical map; no exact grid coordinates or engine integration yet."
+      },
+      "upgradeImpact": "Allied factions cover alternate approaches; scouting reveals route priorities",
+      "success": "Selected approach secured and other approaches resolved by declared ally policy",
+      "partial": "One route disrupted or a district damaged",
+      "failure": "Evacuate and rebuild; alliance response follows terms",
+      "mechanics": "Use existing PF2e combat, movement, cover, checks, published hazards and environmental rules. Objective checks/round deadlines are GM-reviewed before automation. Never invent a building bonus.",
+      "rewardPolicy": "One encounter/accomplishment reward per resolved objective; use linked roster only, no duplicate XP."
+    },
+    {
+      "id": "regents-march",
+      "level": 16,
+      "opportunityId": "the-regents-march",
+      "objective": "Stop the marching constructs from reaching the command pillar",
+      "mapSeed": {
+        "grid": "32x28",
+        "scaleFeet": 5,
+        "features": [
+          "outer approach",
+          "command pillar",
+          "engineer station",
+          "two evacuation routes",
+          "cover positions"
+        ],
+        "note": "Conceptual tactical map; no exact grid coordinates or engine integration yet."
+      },
+      "upgradeImpact": "Regent intelligence reveals command link; bastions change map geometry",
+      "success": "Pillar protected or command redirected",
+      "partial": "One structure disabled; civilian retreat succeeds",
+      "failure": "Fall back, lose access to local machinery until next adventure",
+      "mechanics": "Use existing PF2e combat, movement, cover, checks, published hazards and environmental rules. Objective checks/round deadlines are GM-reviewed before automation. Never invent a building bonus.",
+      "rewardPolicy": "One encounter/accomplishment reward per resolved objective; use linked roster only, no duplicate XP."
+    },
+    {
+      "id": "last-rift",
+      "level": 20,
+      "opportunityId": "the-last-siege",
+      "objective": "Protect civilians while containing extraplanar breaches",
+      "mapSeed": {
+        "grid": "36x30",
+        "scaleFeet": 5,
+        "features": [
+          "three breach positions",
+          "refuge",
+          "central ward",
+          "two exits",
+          "fortifications"
+        ],
+        "note": "Conceptual tactical map; no exact grid coordinates or engine integration yet."
+      },
+      "upgradeImpact": "Worldwatch forecasts breach positions; alliances and fortifications assist evacuation",
+      "success": "Threat contained and civilians safe",
+      "partial": "Close some breaches and evacuate; damaged districts persist",
+      "failure": "Evacuate to allies or fallback; direct Hollow Star resolution still possible",
+      "mechanics": "Use existing PF2e combat, movement, cover, checks, published hazards and environmental rules. Objective checks/round deadlines are GM-reviewed before automation. Never invent a building bonus.",
+      "rewardPolicy": "One encounter/accomplishment reward per resolved objective; use linked roster only, no duplicate XP."
+    }
+  ]
+}

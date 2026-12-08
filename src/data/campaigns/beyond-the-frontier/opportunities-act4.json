@@ -1,0 +1,1312 @@
+{
+  "status": "draft",
+  "levelRange": [
+    13,
+    16
+  ],
+  "opportunities": [
+    {
+      "id": "frostspine-pass",
+      "title": "Frostspine Passage",
+      "level": 13,
+      "locationId": "frostspine-pass",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "A storm has split the delegation; escort witnesses across ice and secure the pass without conceding clan territory.",
+      "choices": [
+        "Seasonal safe passage",
+        "Shared mountain patrol",
+        "Return by southern route"
+      ],
+      "outcomes": [
+        "Northern trade access, clan recognition"
+      ],
+      "encounters": [
+        {
+          "id": "frostspine-pass-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Snow Oni; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:CIQgNHkiUtBQR2NJ",
+              "name": "Snow Oni",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "frostspine-pass-combat-2",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Secondary encounter: Crag Linnorm; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:JRBUBgJymEeEE4hm",
+              "name": "Crag Linnorm",
+              "level": 14,
+              "count": 1,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "frostspine-pass-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Shadow Giant; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:JSKZryHwf0Ggq8KR",
+              "name": "Shadow Giant",
+              "level": 13,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "frostspine-pass-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "frostspine-pass-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Northern trade access, clan recognition; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-buried-bastion",
+      "title": "The Buried Bastion",
+      "level": 13,
+      "locationId": "buried-bastion",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Find the old fortress blueprints and hold the control court while an engineer disconnects a siege weapon.",
+      "choices": [
+        "Restore defensive systems",
+        "Salvage blueprints",
+        "Demolish dangerous weapon"
+      ],
+      "outcomes": [
+        "Adamantine Bastion project clue",
+        "Rusk's master career"
+      ],
+      "encounters": [
+        {
+          "id": "the-buried-bastion-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Juggernaut; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:RT4du8iTXLoCgBnm",
+              "name": "Juggernaut",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-buried-bastion-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Iron Warden; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:NqbaJG3tPG0NGJud",
+              "name": "Iron Warden",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-buried-bastion-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Siegebreaker; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:yU434Ugr11tvU7TS",
+              "name": "Siegebreaker",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-buried-bastion-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-buried-bastion-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Adamantine Bastion project clue; Rusk's master career; one reward across all branches."
+        },
+        {
+          "id": "the-buried-bastion-site-hazard",
+          "kind": "hazard",
+          "xp": 4,
+          "concept": "Published entrance hazard in the sealed engineer archive.",
+          "hazard": {
+            "sourceId": "hazards:tbwGr6FIr5WpvQ6l",
+            "name": "Hammer Of Forbiddance",
+            "level": 11,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
+        }
+      ]
+    },
+    {
+      "id": "ironroot-descent",
+      "title": "Ironroot Descent",
+      "level": 13,
+      "locationId": "deep-fault",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Rescue a lost survey crew; close the fault before a collapse while preserving a safe escape route.",
+      "choices": [
+        "Limited deep operation",
+        "Shared excavation",
+        "Seal the fault"
+      ],
+      "outcomes": [
+        "Rare stone and metal, lasting Ironridge Below resolution"
+      ],
+      "encounters": [
+        {
+          "id": "ironroot-descent-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Cave Worm; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:vijBriZmbUJjbJNH",
+              "name": "Cave Worm",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "ironroot-descent-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Terra Carver; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:8pqeRFVTVc66iIVn",
+              "name": "Terra Carver",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "ironroot-descent-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Grikkitog; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:702acAJ1OPRBjcni",
+              "name": "Grikkitog",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "ironroot-descent-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "ironroot-descent-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Rare stone and metal, lasting Ironridge Below resolution; one reward across all branches."
+        },
+        {
+          "id": "ironroot-descent-site-hazard",
+          "kind": "hazard",
+          "xp": 2,
+          "concept": "A magical pit beneath an old trapdoor in the deep survey shaft; distinct from the natural fault.",
+          "hazard": {
+            "sourceId": "hazards:xkqjwu1ox0pQLOnb",
+            "name": "Bottomless Pit",
+            "level": 9,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
+        }
+      ]
+    },
+    {
+      "id": "regents-envoy",
+      "title": "The Regent's Envoy",
+      "level": 14,
+      "locationId": "bronze-embassy",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "A delegation from the Regent demands submission; recover the original civic authorization and prevent an attack on the witnesses.",
+      "choices": [
+        "Negotiate autonomy",
+        "Reject the ultimatum",
+        "Redirect command authority"
+      ],
+      "outcomes": [
+        "Regent's motives and routes to later resolution"
+      ],
+      "encounters": [
+        {
+          "id": "regents-envoy-combat-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Approach challenge: Assault Alloy; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:gCbqUxncPyprgyN5",
+              "name": "Assault Alloy",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "regents-envoy-combat-2",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Secondary encounter: Animated Trebuchet; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:jaKVhw83CPKpW9UJ",
+              "name": "Animated Trebuchet",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "regents-envoy-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Animated Colossus; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+              "name": "Animated Colossus",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "regents-envoy-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "regents-envoy-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Regent's motives and routes to later resolution; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "mountain-of-glass",
+      "title": "Mountain of Glass",
+      "level": 14,
+      "locationId": "glasspeak-quarry",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Secure a safe route to rare glass veins, rescue stranded cutters and obtain lawful access.",
+      "choices": [
+        "Clans retain ownership",
+        "Shared operation",
+        "Purchase supplies"
+      ],
+      "outcomes": [
+        "Rare glass for magical projects",
+        "no compulsory extraction"
+      ],
+      "encounters": [
+        {
+          "id": "mountain-of-glass-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Grikkitog; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:702acAJ1OPRBjcni",
+              "name": "Grikkitog",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "mountain-of-glass-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Crag Linnorm; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:JRBUBgJymEeEE4hm",
+              "name": "Crag Linnorm",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "mountain-of-glass-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Jotund Troll; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:4Ay3tf49upoyaJrg",
+              "name": "Jotund Troll",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "mountain-of-glass-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "mountain-of-glass-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Rare glass for magical projects; no compulsory extraction; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-wastes-survey",
+      "title": "The Wastes Survey",
+      "level": 14,
+      "locationId": "eastwatch-camp",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Escort a survey expedition, rescue separated scouts and mark the safest of three unstable approaches.",
+      "choices": [
+        "Build satellite watch",
+        "Contract independent scouts",
+        "Withdraw with maps"
+      ],
+      "outcomes": [
+        "Reveal eastern sites",
+        "expedition intelligence"
+      ],
+      "encounters": [
+        {
+          "id": "the-wastes-survey-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Ravener Husk; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:OK7Gl2rBDDBvICvh",
+              "name": "Ravener Husk",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-wastes-survey-combat-2",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Secondary encounter: Anguished Flame; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Iy3DchRS4K7yEBDT",
+              "name": "Anguished Flame",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-wastes-survey-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Mukradi; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:IGzoFGlVbkit8hnH",
+              "name": "Mukradi",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-wastes-survey-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-wastes-survey-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Reveal eastern sites; expedition intelligence; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "grand-forge-heart",
+      "title": "Heart of the Grand Forge",
+      "level": 15,
+      "locationId": "forge-heart",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Retrieve the forge's original heat regulator; avoid destroying it during fighting in moving furnace galleries.",
+      "choices": [
+        "Restore forge with consent",
+        "Reverse-engineer regulator",
+        "Seal active chamber"
+      ],
+      "outcomes": [
+        "Imperial Grand Forge component and master smith services"
+      ],
+      "encounters": [
+        {
+          "id": "grand-forge-heart-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Animated Colossus; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+              "name": "Animated Colossus",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "grand-forge-heart-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Totum Font; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Wx3R6sU7c2v8x1mC",
+              "name": "Totum Font",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "grand-forge-heart-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Clockwork Dragon; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+              "name": "Clockwork Dragon",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "grand-forge-heart-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "grand-forge-heart-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Imperial Grand Forge component and master smith services; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "oath-of-the-mountain",
+      "title": "Oath of the Mountain",
+      "level": 15,
+      "locationId": "stormcairn",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Recover a contested clan relic; rescue hostages and stop a hostile rival from seizing the oath stone.",
+      "choices": [
+        "Return relic",
+        "Shared guardianship",
+        "Refuse to decide succession"
+      ],
+      "outcomes": [
+        "Mountain alliance or independent trade guarantee"
+      ],
+      "encounters": [
+        {
+          "id": "oath-of-the-mountain-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Jotund Troll; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:4Ay3tf49upoyaJrg",
+              "name": "Jotund Troll",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "oath-of-the-mountain-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Phoenix; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:mQJL411e9Iz8dJoh",
+              "name": "Phoenix",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "oath-of-the-mountain-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Rune Giant; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:YRyTBciVtCnO7J0Z",
+              "name": "Rune Giant",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "oath-of-the-mountain-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "oath-of-the-mountain-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Mountain alliance or independent trade guarantee; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-lost-observatory",
+      "title": "The Lost Observatory",
+      "level": 15,
+      "locationId": "lost-observatory",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Recover three observation logs, preserve a usable instrument and rescue a trapped research party.",
+      "choices": [
+        "Restore observatory",
+        "Share records",
+        "Evacuate with logs"
+      ],
+      "outcomes": [
+        "Thalia or equivalent research contract",
+        "Worldwatch clue"
+      ],
+      "encounters": [
+        {
+          "id": "the-lost-observatory-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Quelaunt; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:G5OY8UMEOrbycZZc",
+              "name": "Quelaunt",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-lost-observatory-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Hyakume; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:y8bxt4vLmHHy1Xys",
+              "name": "Hyakume",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-lost-observatory-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Bythos; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:oLfyxHNz8IX06ZcU",
+              "name": "Bythos",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-lost-observatory-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-lost-observatory-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Thalia or equivalent research contract; Worldwatch clue; one reward across all branches."
+        },
+        {
+          "id": "the-lost-observatory-site-hazard",
+          "kind": "hazard",
+          "xp": 8,
+          "concept": "Vengeful spirits haunt an exposed 120-foot cliff near the broken telescope deck.",
+          "hazard": {
+            "sourceId": "hazards:gB9WkJtH88jJQa5Z",
+            "name": "Plummeting Doom",
+            "level": 15,
+            "complex": false,
+            "resolution": "manual"
+          },
+          "sourceStatus": "pinned hazard; GM/manual resolution"
+        }
+      ]
+    },
+    {
+      "id": "starfall-crater",
+      "title": "Starfall Crater",
+      "level": 16,
+      "locationId": "starfall-crater",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Recover a stable sample without widening the planar fracture; extraction is not required to stop the incursion.",
+      "choices": [
+        "Seal fracture",
+        "Controlled sampling",
+        "Use imported magical components"
+      ],
+      "outcomes": [
+        "Starfall crystal access or substitute",
+        "Hollow Star evidence"
+      ],
+      "encounters": [
+        {
+          "id": "starfall-crater-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Astradaemon; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:hSSe2FxlXKvjKsEw",
+              "name": "Astradaemon",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "starfall-crater-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Shemhazian; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:3vkQLclK0z4LhAh7",
+              "name": "Shemhazian",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "starfall-crater-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Keketar; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:z1TEwL0plpK4l2uf",
+              "name": "Keketar",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "starfall-crater-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "starfall-crater-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Starfall crystal access or substitute; Hollow Star evidence; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-regents-march",
+      "title": "The Regent's March",
+      "level": 16,
+      "locationId": "regent-march-road",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Stop a marching force from reaching an ancient command pillar; choose which road civilians use.",
+      "choices": [
+        "Redirect column",
+        "Destroy command link",
+        "Negotiate stand-down"
+      ],
+      "outcomes": [
+        "Protects region, changes Regent response and defensive assets"
+      ],
+      "encounters": [
+        {
+          "id": "the-regents-march-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Clockwork Dragon; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+              "name": "Clockwork Dragon",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-regents-march-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Warsworn; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:llSpQyOTaylpqgnW",
+              "name": "Warsworn",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-regents-march-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Radiant Warden; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
+              "name": "Radiant Warden",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-regents-march-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-regents-march-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Protects region, changes Regent response and defensive assets; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-border-alliance",
+      "title": "The Border Alliance",
+      "level": 16,
+      "locationId": "eastgate-redoubt",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Defend a summit against opportunistic attackers and keep delegates alive; no need to win over every faction.",
+      "choices": [
+        "Mutual-defense pact",
+        "Limited evacuation accord",
+        "Independent fortification"
+      ],
+      "outcomes": [
+        "Regional coalition or alternate final-defense support"
+      ],
+      "encounters": [
+        {
+          "id": "the-border-alliance-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Vilderavn; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:NxLQHUMs57TktiZa",
+              "name": "Vilderavn",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-border-alliance-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Thousand Thieves; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:aUiKAYpDgBWhGLFz",
+              "name": "Thousand Thieves",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-border-alliance-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Island Oni; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:VGPtiSeeT7CYgWrv",
+              "name": "Island Oni",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-border-alliance-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-border-alliance-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Regional coalition or alternate final-defense support; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-snow-beacon",
+      "title": "The Snow Beacon",
+      "level": 13,
+      "locationId": "snow-beacon",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Recover beacon parts and signal a rescue party; negotiate with local inhabitants before occupying the old tower.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Torren or establish a clan warning agreement"
+      ],
+      "encounters": [
+        {
+          "id": "the-snow-beacon-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Snow Oni: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:CIQgNHkiUtBQR2NJ",
+              "name": "Snow Oni",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-snow-beacon-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Crag Linnorm: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:JRBUBgJymEeEE4hm",
+              "name": "Crag Linnorm",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-snow-beacon-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Restore warning network or relocate beacon; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-couriers-vow",
+      "title": "The Courier's Vow",
+      "level": 14,
+      "locationId": "redoubt-archive",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "A courier carries orders that could prevent a war. Escort her and recover a backup record without surrendering the message.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Mira or hire an independent courier network"
+      ],
+      "encounters": [
+        {
+          "id": "the-couriers-vow-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Curse Monger: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:lqlrpoxzBoBH6Hw8",
+              "name": "Curse Monger",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-couriers-vow-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Hero Hunter: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:qsS9EAPMfav5mmzK",
+              "name": "Hero Hunter",
+              "level": 13,
+              "count": 4,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-couriers-vow-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Deliver authenticated message; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-sky-library",
+      "title": "The Sky Library",
+      "level": 15,
+      "locationId": "sky-library",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Rescue scholars from a shattered mountaintop library and recover a catalog of celestial navigation.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Irin or contract scholarly services"
+      ],
+      "encounters": [
+        {
+          "id": "the-sky-library-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Phoenix: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:mQJL411e9Iz8dJoh",
+              "name": "Phoenix",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-sky-library-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Quelaunt: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:G5OY8UMEOrbycZZc",
+              "name": "Quelaunt",
+              "level": 15,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-sky-library-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Preserve the records and restore research access; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-silent-foundry",
+      "title": "The Silent Foundry",
+      "level": 16,
+      "locationId": "silent-foundry",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Locate emergency shutoffs and salvage schematics before the factory begins an irreversible production cycle.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Kal or secure independent forge supervision"
+      ],
+      "encounters": [
+        {
+          "id": "the-silent-foundry-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Clockwork Dragon: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+              "name": "Clockwork Dragon",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-silent-foundry-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Animated Colossus: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+              "name": "Animated Colossus",
+              "level": 15,
+              "count": 4,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-silent-foundry-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Shut down foundry or authorize safe operation; only award once for a significant resolution."
+        }
+      ]
+    }
+  ]
+}

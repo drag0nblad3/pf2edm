@@ -1,0 +1,694 @@
+{
+  "status": "design-only",
+  "factionRules": {
+    "relationshipStates": [
+      "hostile",
+      "unfriendly",
+      "neutral",
+      "friendly",
+      "allied"
+    ],
+    "projectCap": "One active project per faction, one major state change per week, telegraphed before consequences.",
+    "competition": "Award contract based on authored resolution; no hidden automatic seizure of party assets.",
+    "diplomacy": "Use source-backed Influence where supported; otherwise manual. Terms and material effects are explicit."
+  },
+  "factions": [
+    {
+      "id": "ironhold-consortium",
+      "leader": "Director Halla Ironmark",
+      "agenda": "Develop safe, profitable shared metallurgy",
+      "initialProject": {
+        "siteId": "broken-pick-mine",
+        "description": "Survey and negotiate access before funding work",
+        "provisionalWeeks": 3
+      },
+      "followupProject": {
+        "siteId": "ironroot-deep",
+        "description": "Develop a cooperating or competing route/site under existing rights",
+        "provisionalWeeks": 5
+      },
+      "keyOpportunityId": "ironroot-compact",
+      "agreementId": "mining-concession",
+      "stance": "Offer ore purchases and shared safety audits; refuses uncompensated seizure.",
+      "guardrail": "Local workers and existing claimants must consent."
+    },
+    {
+      "id": "crosswater-free-company",
+      "leader": "Speaker Jalen Quay",
+      "agenda": "Maintain neutral roads and lawful trade",
+      "initialProject": {
+        "siteId": "crosswater-docks",
+        "description": "Survey and negotiate access before funding work",
+        "provisionalWeeks": 3
+      },
+      "followupProject": {
+        "siteId": "longmile-station",
+        "description": "Develop a cooperating or competing route/site under existing rights",
+        "provisionalWeeks": 5
+      },
+      "keyOpportunityId": "the-crosswater-ledger",
+      "agreementId": "free-passage",
+      "stance": "Offer contracts and merchant relief; distrusts unauthorized tolls.",
+      "guardrail": "Trade agreements do not require exclusive loyalty."
+    },
+    {
+      "id": "rootwatch-circle",
+      "leader": "Keeper Nessa Willow",
+      "agenda": "Protect forest inhabitants and resources",
+      "initialProject": {
+        "siteId": "rootwatch-grove",
+        "description": "Survey and negotiate access before funding work",
+        "provisionalWeeks": 3
+      },
+      "followupProject": {
+        "siteId": "ironwood-border",
+        "description": "Develop a cooperating or competing route/site under existing rights",
+        "provisionalWeeks": 5
+      },
+      "keyOpportunityId": "greenveil-pact",
+      "agreementId": "sustainable-harvest",
+      "stance": "Offer limited renewable harvest; oppose destructive extraction.",
+      "guardrail": "Forest consent is not purchased by military victory."
+    },
+    {
+      "id": "southgate-authority",
+      "leader": "Magistrate Rian Sol",
+      "agenda": "Establish predictable law, safe travel and recognized charters",
+      "initialProject": {
+        "siteId": "old-tollhouse",
+        "description": "Survey and negotiate access before funding work",
+        "provisionalWeeks": 3
+      },
+      "followupProject": {
+        "siteId": "six-banners-hall",
+        "description": "Develop a cooperating or competing route/site under existing rights",
+        "provisionalWeeks": 5
+      },
+      "keyOpportunityId": "the-rival-charter",
+      "agreementId": "charter-recognition",
+      "stance": "Offer recognition and courts; may seek dues and audited claims.",
+      "guardrail": "Alternative local recognition and independent charters viable."
+    },
+    {
+      "id": "red-banner-company",
+      "leader": "Captain Ves Redmane",
+      "agenda": "Create a rival but sustainable frontier foothold",
+      "initialProject": {
+        "siteId": "bannerfield-fort",
+        "description": "Survey and negotiate access before funding work",
+        "provisionalWeeks": 3
+      },
+      "followupProject": {
+        "siteId": "red-banner-crossing",
+        "description": "Develop a cooperating or competing route/site under existing rights",
+        "provisionalWeeks": 5
+      },
+      "keyOpportunityId": "red-banner-truce",
+      "agreementId": "mutual-defense",
+      "stance": "Bid for contracts, recruit specialists and develop own routes; may cooperate.",
+      "guardrail": "No permanent recruitment lock; contracts and apprentices exist."
+    },
+    {
+      "id": "frostspine-clans",
+      "leader": "Oathspeaker Branna Icevein",
+      "agenda": "Maintain sovereignty and safe traditional routes",
+      "initialProject": {
+        "siteId": "clan-oath-hall",
+        "description": "Survey and negotiate access before funding work",
+        "provisionalWeeks": 3
+      },
+      "followupProject": {
+        "siteId": "frostspine-pass",
+        "description": "Develop a cooperating or competing route/site under existing rights",
+        "provisionalWeeks": 5
+      },
+      "keyOpportunityId": "frostspine-treaty",
+      "agreementId": "seasonal-passage",
+      "stance": "Offer seasonal passage and patrols; resist occupation.",
+      "guardrail": "Access negotiated separately from land ownership."
+    }
+  ],
+  "threats": [
+    {
+      "id": "black-briar-raiders",
+      "activationOpportunityId": "broken-road",
+      "resolutionOpportunityId": "briar-parley",
+      "affectedSiteIds": [
+        "caravan-crossing",
+        "millbrook-homestead",
+        "longmile-station"
+      ],
+      "initialPressure": 0,
+      "pressureEffects": [
+        {
+          "pressure": 1,
+          "description": "Rumors of extortion"
+        },
+        {
+          "pressure": 2,
+          "description": "Caravan report"
+        },
+        {
+          "pressure": 3,
+          "description": "Disrupt one trade route"
+        },
+        {
+          "pressure": 4,
+          "description": "Threaten isolated farms"
+        },
+        {
+          "pressure": 5,
+          "description": "Raid on Wayfarer becomes available"
+        },
+        {
+          "pressure": 6,
+          "description": "Major local defense; cap at pressure 6"
+        }
+      ],
+      "resolutions": [
+        "Negotiate restitution and disband",
+        "Remove command with surrender allowed",
+        "Patrols suppress but do not permanently resolve"
+      ],
+      "provisionalEscalation": "Only after activation and one telegraphed unresolved weekly interval; at most one step per threat per week, at most three active escalating threats globally. Suppression pauses next escalation. At pressure six hold; no repeated loss each tick.",
+      "recovery": "Resolving a threat releases its own route/production disruptions; other causes persist."
+    },
+    {
+      "id": "greenveil-blight",
+      "activationOpportunityId": "clean-water",
+      "resolutionOpportunityId": "crown-of-roots",
+      "affectedSiteIds": [
+        "poisoned-spring",
+        "greenveil-logging",
+        "rootwatch-grove"
+      ],
+      "initialPressure": 0,
+      "pressureEffects": [
+        {
+          "pressure": 1,
+          "description": "Discolored water"
+        },
+        {
+          "pressure": 2,
+          "description": "Blight signs at grove"
+        },
+        {
+          "pressure": 3,
+          "description": "One site yield reduced"
+        },
+        {
+          "pressure": 4,
+          "description": "Spread to adjacent harvest site"
+        },
+        {
+          "pressure": 5,
+          "description": "Crownroot rescue or quarantine opportunity"
+        },
+        {
+          "pressure": 6,
+          "description": "Suspend affected harvests, preserve alternate import"
+        }
+      ],
+      "resolutions": [
+        "Cleanse source",
+        "Contain source and protected boundary",
+        "Agreement with Rootwatch for long-term monitoring"
+      ],
+      "provisionalEscalation": "Only after activation and one telegraphed unresolved weekly interval; at most one step per threat per week, at most three active escalating threats globally. Suppression pauses next escalation. At pressure six hold; no repeated loss each tick.",
+      "recovery": "Resolving a threat releases its own route/production disruptions; other causes persist."
+    },
+    {
+      "id": "drowned-court",
+      "activationOpportunityId": "drowned-bells",
+      "resolutionOpportunityId": "court-of-reeds",
+      "affectedSiteIds": [
+        "drowned-chapel",
+        "witchreed-marsh",
+        "reedcourt-palace",
+        "fen-causeway"
+      ],
+      "initialPressure": 0,
+      "pressureEffects": [
+        {
+          "pressure": 1,
+          "description": "Haunting reports"
+        },
+        {
+          "pressure": 2,
+          "description": "Missing marsh boats"
+        },
+        {
+          "pressure": 3,
+          "description": "Route disruption"
+        },
+        {
+          "pressure": 4,
+          "description": "Refuge evacuation opportunity"
+        },
+        {
+          "pressure": 5,
+          "description": "Court envoy demands reckoning"
+        },
+        {
+          "pressure": 6,
+          "description": "Regional defense/evacuation, no forced death"
+        }
+      ],
+      "resolutions": [
+        "Return burial records and settle unrest",
+        "Seal hostile crypts",
+        "Limited pact with peaceful spirits"
+      ],
+      "provisionalEscalation": "Only after activation and one telegraphed unresolved weekly interval; at most one step per threat per week, at most three active escalating threats globally. Suppression pauses next escalation. At pressure six hold; no repeated loss each tick.",
+      "recovery": "Resolving a threat releases its own route/production disruptions; other causes persist."
+    },
+    {
+      "id": "ironridge-below",
+      "activationOpportunityId": "deep-iron-survey",
+      "resolutionOpportunityId": "ironroot-descent",
+      "affectedSiteIds": [
+        "ironroot-approach",
+        "ironroot-deep",
+        "deep-fault"
+      ],
+      "initialPressure": 0,
+      "pressureEffects": [
+        {
+          "pressure": 1,
+          "description": "Unusual tremors"
+        },
+        {
+          "pressure": 2,
+          "description": "Scout reports"
+        },
+        {
+          "pressure": 3,
+          "description": "Suspend one mine shift"
+        },
+        {
+          "pressure": 4,
+          "description": "Mine route closure"
+        },
+        {
+          "pressure": 5,
+          "description": "Missing miners rescue opportunity"
+        },
+        {
+          "pressure": 6,
+          "description": "Fault emergency; safe seal always possible"
+        }
+      ],
+      "resolutions": [
+        "Shared underground boundaries",
+        "Close fault",
+        "Defend workers and negotiate safe operation"
+      ],
+      "provisionalEscalation": "Only after activation and one telegraphed unresolved weekly interval; at most one step per threat per week, at most three active escalating threats globally. Suppression pauses next escalation. At pressure six hold; no repeated loss each tick.",
+      "recovery": "Resolving a threat releases its own route/production disruptions; other causes persist."
+    },
+    {
+      "id": "frostspine-warbands",
+      "activationOpportunityId": "the-northern-charter",
+      "resolutionOpportunityId": "frostspine-treaty",
+      "affectedSiteIds": [
+        "northern-caravanserai",
+        "frostspine-pass",
+        "clan-oath-hall"
+      ],
+      "initialPressure": 0,
+      "pressureEffects": [
+        {
+          "pressure": 1,
+          "description": "Competing claims"
+        },
+        {
+          "pressure": 2,
+          "description": "Delegation threatened"
+        },
+        {
+          "pressure": 3,
+          "description": "Pass toll rises"
+        },
+        {
+          "pressure": 4,
+          "description": "Seasonal passage interrupted"
+        },
+        {
+          "pressure": 5,
+          "description": "Oath hall defense opportunity"
+        },
+        {
+          "pressure": 6,
+          "description": "Regional border crisis; southern trade stays available"
+        }
+      ],
+      "resolutions": [
+        "Treaty and sovereignty recognition",
+        "Joint patrols",
+        "Withdraw from disputed claims"
+      ],
+      "provisionalEscalation": "Only after activation and one telegraphed unresolved weekly interval; at most one step per threat per week, at most three active escalating threats globally. Suppression pauses next escalation. At pressure six hold; no repeated loss each tick.",
+      "recovery": "Resolving a threat releases its own route/production disruptions; other causes persist."
+    },
+    {
+      "id": "brass-regent",
+      "activationOpportunityId": "the-brass-message",
+      "resolutionOpportunityId": "the-regents-citadel",
+      "affectedSiteIds": [
+        "regent-relay",
+        "imperial-smeltery",
+        "regent-march-road",
+        "regent-citadel"
+      ],
+      "initialPressure": 0,
+      "pressureEffects": [
+        {
+          "pressure": 1,
+          "description": "Relay activates"
+        },
+        {
+          "pressure": 2,
+          "description": "Guardian patrols"
+        },
+        {
+          "pressure": 3,
+          "description": "One ruin becomes unsafe"
+        },
+        {
+          "pressure": 4,
+          "description": "Marching column revealed"
+        },
+        {
+          "pressure": 5,
+          "description": "Regent's March defense opportunity"
+        },
+        {
+          "pressure": 6,
+          "description": "Citadel command emergency; no automatic settlement destruction"
+        }
+      ],
+      "resolutions": [
+        "Deactivate hostile command",
+        "Redirect legitimate authority",
+        "Negotiate autonomy"
+      ],
+      "provisionalEscalation": "Only after activation and one telegraphed unresolved weekly interval; at most one step per threat per week, at most three active escalating threats globally. Suppression pauses next escalation. At pressure six hold; no repeated loss each tick.",
+      "recovery": "Resolving a threat releases its own route/production disruptions; other causes persist."
+    },
+    {
+      "id": "hollow-star",
+      "activationOpportunityId": "starfall-crater",
+      "resolutionOpportunityId": "the-hollow-star",
+      "affectedSiteIds": [
+        "starfall-crater",
+        "aetherwell",
+        "worldwatch-spire",
+        "hollow-star-rim"
+      ],
+      "initialPressure": 0,
+      "pressureEffects": [
+        {
+          "pressure": 1,
+          "description": "Planar anomaly"
+        },
+        {
+          "pressure": 2,
+          "description": "Widening fractures"
+        },
+        {
+          "pressure": 3,
+          "description": "Route disruption"
+        },
+        {
+          "pressure": 4,
+          "description": "Evacuation opportunity"
+        },
+        {
+          "pressure": 5,
+          "description": "Final Rift and Last Siege available"
+        },
+        {
+          "pressure": 6,
+          "description": "Hollow Star finale, bounded regional consequences"
+        }
+      ],
+      "resolutions": [
+        "Seal breach",
+        "Contain using shared wards",
+        "Redirect to safe plane"
+      ],
+      "provisionalEscalation": "Only after activation and one telegraphed unresolved weekly interval; at most one step per threat per week, at most three active escalating threats globally. Suppression pauses next escalation. At pressure six hold; no repeated loss each tick.",
+      "recovery": "Resolving a threat releases its own route/production disruptions; other causes persist."
+    }
+  ],
+  "tradeRoutes": [
+    {
+      "id": "crosswater-trade",
+      "from": "fort-wayfarer",
+      "to": "crosswater",
+      "factionId": "crosswater-free-company",
+      "facilityTierId": "commerce-1",
+      "opportunityId": "crosswater-compact",
+      "weeklyYield": {
+        "treasury": 5
+      },
+      "eligibility": "Agreement and confirmed open path; assigned route workers; no unresolved disruption.",
+      "alternatives": "Alternative compatible agreement or safe route can restore access; no automatic inventory grant."
+    },
+    {
+      "id": "ironhold-supply",
+      "from": "fort-wayfarer",
+      "to": "ironhold",
+      "factionId": "ironhold-consortium",
+      "facilityTierId": "commerce-1",
+      "opportunityId": "broken-pick-claims",
+      "weeklyYield": {
+        "treasury": 4
+      },
+      "eligibility": "Agreement and confirmed open path; assigned route workers; no unresolved disruption.",
+      "alternatives": "Alternative compatible agreement or safe route can restore access; no automatic inventory grant."
+    },
+    {
+      "id": "rootwatch-market",
+      "from": "fort-wayfarer",
+      "to": "rootwatch",
+      "factionId": "rootwatch-circle",
+      "facilityTierId": "commerce-1",
+      "opportunityId": "greenveil-pact",
+      "weeklyYield": {
+        "treasury": 3
+      },
+      "eligibility": "Agreement and confirmed open path; assigned route workers; no unresolved disruption.",
+      "alternatives": "Alternative compatible agreement or safe route can restore access; no automatic inventory grant."
+    },
+    {
+      "id": "southgate-road",
+      "from": "fort-wayfarer",
+      "to": "southgate",
+      "factionId": "southgate-authority",
+      "facilityTierId": "commerce-1",
+      "opportunityId": "the-rival-charter",
+      "weeklyYield": {
+        "treasury": 3
+      },
+      "eligibility": "Agreement and confirmed open path; assigned route workers; no unresolved disruption.",
+      "alternatives": "Alternative compatible agreement or safe route can restore access; no automatic inventory grant."
+    },
+    {
+      "id": "red-banner-contract",
+      "from": "fort-wayfarer",
+      "to": "bannerfield-fort",
+      "factionId": "red-banner-company",
+      "facilityTierId": "commerce-2",
+      "opportunityId": "red-banner-truce",
+      "weeklyYield": {
+        "treasury": 4
+      },
+      "eligibility": "Agreement and confirmed open path; assigned route workers; no unresolved disruption.",
+      "alternatives": "Alternative compatible agreement or safe route can restore access; no automatic inventory grant."
+    },
+    {
+      "id": "northern-passage",
+      "from": "fort-wayfarer",
+      "to": "northern-caravanserai",
+      "factionId": "frostspine-clans",
+      "facilityTierId": "commerce-2",
+      "opportunityId": "frostspine-treaty",
+      "weeklyYield": {
+        "treasury": 5
+      },
+      "eligibility": "Agreement and confirmed open path; assigned route workers; no unresolved disruption.",
+      "alternatives": "Alternative compatible agreement or safe route can restore access; no automatic inventory grant."
+    }
+  ],
+  "legendaryProjects": [
+    {
+      "id": "grand-aethergate",
+      "title": "Grand Aethergate",
+      "facilityTierId": "arcane-3",
+      "capabilityId": "high-magic",
+      "primaryOpportunityId": "gate-of-distant-roads",
+      "alternativeOpportunityId": "the-distant-harbor",
+      "siteId": "aethergate-foundation",
+      "provisionalCost": {
+        "materials": 12,
+        "industry": 14,
+        "treasury": 12
+      },
+      "provisionalDays": 42,
+      "effect": "Travel access via stable gate; actual magic subject to source-backed rules.",
+      "optional": true,
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+    },
+    {
+      "id": "adamantine-bastion",
+      "title": "Adamantine Bastion",
+      "facilityTierId": "defenses-3",
+      "capabilityId": "siege",
+      "primaryOpportunityId": "the-adamantine-oath",
+      "alternativeOpportunityId": "the-lightward",
+      "siteId": "adamantine-gate",
+      "provisionalCost": {
+        "materials": 20,
+        "industry": 12,
+        "treasury": 10
+      },
+      "provisionalDays": 42,
+      "effect": "Fortified geometry and safe evacuation positions.",
+      "optional": true,
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+    },
+    {
+      "id": "living-aqueduct",
+      "title": "Living Aqueduct",
+      "facilityTierId": "construction-3",
+      "capabilityId": "construction",
+      "primaryOpportunityId": "imperial-aqueduct",
+      "alternativeOpportunityId": "the-tide-vault",
+      "siteId": "imperial-aqueduct",
+      "provisionalCost": {
+        "materials": 16,
+        "industry": 10,
+        "treasury": 8
+      },
+      "provisionalDays": 42,
+      "effect": "Reliable water infrastructure; no bonus to checks without a source.",
+      "optional": true,
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+    },
+    {
+      "id": "imperial-grand-forge",
+      "title": "Imperial Grand Forge",
+      "facilityTierId": "smithing-3",
+      "capabilityId": "rune-services",
+      "primaryOpportunityId": "grand-forge-heart",
+      "alternativeOpportunityId": "the-silent-foundry",
+      "siteId": "forge-heart",
+      "provisionalCost": {
+        "materials": 12,
+        "industry": 16,
+        "treasury": 10
+      },
+      "provisionalDays": 42,
+      "effect": "Advanced legitimate crafting and purchase services, not free gear.",
+      "optional": true,
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+    },
+    {
+      "id": "accord-of-six-banners",
+      "title": "Accord of Six Banners",
+      "facilityTierId": "administration-3",
+      "capabilityId": "diplomacy",
+      "primaryOpportunityId": "the-six-banners",
+      "alternativeOpportunityId": "the-border-alliance",
+      "siteId": "council-sanctum",
+      "provisionalCost": {
+        "materials": 8,
+        "industry": 2,
+        "treasury": 12
+      },
+      "provisionalDays": 42,
+      "effect": "Shared regional defense and diplomatic recognition; bilateral alternatives count.",
+      "optional": true,
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+    },
+    {
+      "id": "worldwatch-observatory",
+      "title": "Worldwatch Observatory",
+      "facilityTierId": "research-3",
+      "capabilityId": "research",
+      "primaryOpportunityId": "the-worldwatch",
+      "alternativeOpportunityId": "the-lightward",
+      "siteId": "worldwatch-spire",
+      "provisionalCost": {
+        "materials": 12,
+        "industry": 12,
+        "treasury": 10
+      },
+      "provisionalDays": 42,
+      "effect": "Forecast planar threats and reveal routes; no invented detection spell.",
+      "optional": true,
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+    }
+  ],
+  "expeditionTemplates": [
+    {
+      "id": "survey-route",
+      "capability": "intelligence",
+      "durationDays": 7,
+      "provisionalCost": {
+        "provisions": 2,
+        "treasury": 1
+      },
+      "outcome": "Reveal at most two adjacent rumors or known connections; cannot resolve unexplored major encounters."
+    },
+    {
+      "id": "patrol-road",
+      "capability": "military",
+      "durationDays": 7,
+      "provisionalCost": {
+        "provisions": 2,
+        "treasury": 2
+      },
+      "outcome": "Suppress one eligible low-level road disruption; no PC XP."
+    },
+    {
+      "id": "research-clue",
+      "capability": "research",
+      "durationDays": 7,
+      "provisionalCost": {
+        "treasury": 2
+      },
+      "outcome": "Reveal one authored clue or opportunity; no fabricated mechanical unlock."
+    },
+    {
+      "id": "supply-expedition",
+      "capability": "logistics",
+      "durationDays": 7,
+      "provisionalCost": {
+        "provisions": 1,
+        "treasury": 2
+      },
+      "outcome": "Replenish one supply site or deliver a contract; no infinite net gain."
+    }
+  ],
+  "endingPolicy": {
+    "requiredResolutionOpportunityId": "the-hollow-star",
+    "alternativeFinalePaths": [
+      "Seal fracture",
+      "Contain via negotiated regional wards",
+      "Redirect to safe plane"
+    ],
+    "optionalLegacyOpportunityId": "a-lasting-legacy",
+    "record": [
+      "settlement tier and facilities",
+      "specialist agreements",
+      "surviving communities",
+      "threat resolutions",
+      "trade links",
+      "unresolved claims",
+      "legendary projects"
+    ],
+    "note": "No specific project, settlement tier, or all-faction alliance required. Direct PC adventure solutions must be authored."
+  }
+}
