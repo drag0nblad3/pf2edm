@@ -189,8 +189,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       spawnFloat(activeCombatant.x,activeCombatant.y,freed?'ESCAPED':'STILL HELD',freed?'condition':'miss');
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape (1◆)',detail:`Rolled ${total} vs Athletics DC ${escapeDc} → ${degreeLabel(deg)}.`,degree:deg});return;
     }
-    if((decision.type==='stow'||decision.type==='draw')&&decision.weapon){
-      if(!dispatchBoardTransaction(equipmentRequest('board:equipment:'+(++pilotSequence.current),activeCombatant.id,decision.type==='stow'?'basic:stow':'basic:draw',{kind:'weapon',weaponId:decision.weapon.id}),boardStrikeGeometry()))handleEndTurn();return;
+    if((decision.type==='stow'||decision.type==='draw')&&(decision.weapon||decision.shield)){
+      if(!dispatchBoardTransaction(equipmentRequest('board:equipment:'+(++pilotSequence.current),activeCombatant.id,decision.type==='stow'?'basic:stow':'basic:draw',decision.shield?{kind:'shield'}:{kind:'weapon',weaponId:decision.weapon!.id}),boardStrikeGeometry()))handleEndTurn();return;
     }
     if (decision.type === 'reload' && decision.weapon) {
       if(isPublishedReloadWeaponId(decision.weapon.id)){const request=publishedReloadRequest('board:finite-reload:'+(++pilotSequence.current),activeCombatant,decision.weapon.id);if(!request||!dispatchBoardTransaction(request,boardStrikeGeometry()))handleEndTurn();return;}
