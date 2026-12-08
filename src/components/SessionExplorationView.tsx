@@ -325,10 +325,13 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
             <OptionalPuzzlePanel
               key={currentNode.optionalPuzzle.id}
               puzzle={currentNode.optionalPuzzle}
-              party={party}
+              party={party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp}))}
               sessionFlags={sessionFlags}
               solved={sessionFlags.includes(currentNode.optionalPuzzle.setsFlagOnSolve)}
-              onAttempt={()=>advanceExplorationTime(EXPLORATION_TIME.puzzle,'Test puzzle mechanism')}
+              onAttempt={(attemptFlag)=>{
+                addFlagsAndSeeds([attemptFlag],[]);
+                advanceExplorationTime(EXPLORATION_TIME.puzzle,'Test puzzle mechanism');
+              }}
               onBypassAttempt={(hint) => {
                 advanceExplorationTime(EXPLORATION_TIME.puzzleBypass,'Attempt puzzle bypass');
                 const id = currentNode.optionalPuzzle!.id;
