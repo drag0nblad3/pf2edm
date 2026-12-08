@@ -4,6 +4,7 @@ import { isPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
 import { translateRule } from './foundryTranslation.mjs';
+import {translateUntrainedProficiency} from './ownedGrantTranslation';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
@@ -94,6 +95,8 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
      if(binding.ephemeralTargetId)return raw.key==='EphemeralEffect'&&Array.isArray(raw.selectors)&&
        raw.selectors.some(s=>attackTargetSelectors.some(a=>a===s));
      if(raw.key==='EphemeralEffect')return false;
+     // Check-only proficiency replacement has its own base-ownership guard.
+     if(translateUntrainedProficiency(raw,20)!==undefined)return false;
      if(raw.key==='RollOption')return scoped?.has(r.id+'/rule:'+index)===true;
      const rawSelector=Array.isArray(raw.selector)?raw.selector:[raw.selector];
      return rawSelector.some(s=>typeof s==='string'&&selected.get(s)===binding.selector);
@@ -169,6 +172,9 @@ export const combatFeatCatalog:FeatRuleCatalog={...checkCatalog,records:[
  ...checkCatalog.records,...statisticCatalog.records
 ]};
 const reviewedOverrides=new Set([...catalog.records,...contextualCatalog.records,...checkCatalog.records,...statisticCatalog.records].map(r=>r.id));
+export function defaultCombatOwnedRules(owner:FeatOwner){
+ return {...defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision),revision:combatFeatCatalog.revision};
+}
 /** Shared default-on admission feeds the existing statistic collector, not a
  * parallel executor. Explicit scoped/legacy override calls stay unchanged. */
 export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<string>,kind='FlatModifier'){
