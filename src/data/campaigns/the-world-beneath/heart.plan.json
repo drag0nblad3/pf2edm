@@ -1,0 +1,542 @@
+{
+  "region": "heart",
+  "status": "keyed-budget-draft-source-binding-pending",
+  "typicalPartyLevels": [
+    19,
+    20
+  ],
+  "locations": [
+    {
+      "id": "heart.archive-entry",
+      "region": "heart",
+      "name": "Archive Vestibule",
+      "kind": "route",
+      "hook": "Service stair; engraved historical warning.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.sun-entry",
+      "region": "heart",
+      "name": "Heatshield Vestibule",
+      "kind": "route",
+      "hook": "Radiant service entrance; no final commitment.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.root-entry",
+      "region": "heart",
+      "name": "Root Vestibule",
+      "kind": "route",
+      "hook": "Alien border entrance; intact fallback trail.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.assembly",
+      "region": "heart",
+      "name": "Assembly Court",
+      "kind": "social",
+      "hook": "Safe deliberation and faction representatives if available.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.refuge",
+      "region": "heart",
+      "name": "Heart Refuge",
+      "kind": "haven",
+      "hook": "Secured recovery alcove, not invulnerable during authored evacuation.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.diagnostic",
+      "region": "heart",
+      "name": "Diagnostic Hall",
+      "kind": "exploration",
+      "hook": "Copies of all essential safety instructions; obtain local substitutes for earlier evidence.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.seal-gallery",
+      "region": "heart",
+      "name": "Seal Gallery",
+      "kind": "combat",
+      "hook": "Ancient guardians protect maintenance access.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.bypass",
+      "region": "heart",
+      "name": "Outer Bypass",
+      "kind": "route",
+      "hook": "Connects vestibules, refuge and escape without final chambers.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.alignment",
+      "region": "heart",
+      "name": "Final Alignment",
+      "kind": "puzzle",
+      "hook": "Reversible dry-run configuration; commit separately with explicit warning.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.repair",
+      "region": "heart",
+      "name": "Repair Platform",
+      "kind": "combat",
+      "hook": "Restoration or New Dominion objective.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.shutdown",
+      "region": "heart",
+      "name": "Shutdown Platform",
+      "kind": "combat",
+      "hook": "Severance objective; local disconnect.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.breach",
+      "region": "heart",
+      "name": "Breach Chamber",
+      "kind": "combat",
+      "hook": "Descent objective and optional deep guardian encounter.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.evacuation",
+      "region": "heart",
+      "name": "Evacuation Junction",
+      "kind": "route",
+      "hook": "Protect residents and leave through multiple earlier exits.",
+      "status": "keyed-draft"
+    },
+    {
+      "id": "heart.record",
+      "region": "heart",
+      "name": "Outcome Archive",
+      "kind": "exploration",
+      "hook": "Store consequences and postgame access; no reset.",
+      "status": "keyed-draft"
+    }
+  ],
+  "connections": [
+    {
+      "id": "heart.link.archive-entry--assembly",
+      "from": "heart.archive-entry",
+      "to": "heart.assembly",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.archive-entry--bypass",
+      "from": "heart.archive-entry",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.sun-entry--assembly",
+      "from": "heart.sun-entry",
+      "to": "heart.assembly",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.sun-entry--bypass",
+      "from": "heart.sun-entry",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.root-entry--assembly",
+      "from": "heart.root-entry",
+      "to": "heart.assembly",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.root-entry--bypass",
+      "from": "heart.root-entry",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.assembly--refuge",
+      "from": "heart.assembly",
+      "to": "heart.refuge",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.assembly--diagnostic",
+      "from": "heart.assembly",
+      "to": "heart.diagnostic",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.refuge--bypass",
+      "from": "heart.refuge",
+      "to": "heart.bypass",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.diagnostic--seal-gallery",
+      "from": "heart.diagnostic",
+      "to": "heart.seal-gallery",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.diagnostic--alignment",
+      "from": "heart.diagnostic",
+      "to": "heart.alignment",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.seal-gallery--repair",
+      "from": "heart.seal-gallery",
+      "to": "heart.repair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.seal-gallery--shutdown",
+      "from": "heart.seal-gallery",
+      "to": "heart.shutdown",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--repair",
+      "from": "heart.alignment",
+      "to": "heart.repair",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--shutdown",
+      "from": "heart.alignment",
+      "to": "heart.shutdown",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--breach",
+      "from": "heart.alignment",
+      "to": "heart.breach",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.bypass--evacuation",
+      "from": "heart.bypass",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.repair--record",
+      "from": "heart.repair",
+      "to": "heart.record",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.shutdown--record",
+      "from": "heart.shutdown",
+      "to": "heart.record",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.breach--record",
+      "from": "heart.breach",
+      "to": "heart.record",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.record--evacuation",
+      "from": "heart.record",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.alignment--evacuation",
+      "from": "heart.alignment",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    },
+    {
+      "id": "heart.link.refuge--evacuation",
+      "from": "heart.refuge",
+      "to": "heart.evacuation",
+      "bidirectional": true,
+      "condition": "ordinary traversal; resolve local obstacles",
+      "minutes": 10
+    }
+  ],
+  "encounters": [
+    {
+      "id": "heart.enc.01",
+      "locationId": "heart.seal-gallery",
+      "name": "Outer seal guardians",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 2,
+          "ecology": "construct",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "distinct subchamber; not simultaneous",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "heart.enc.02",
+      "locationId": "heart.seal-gallery",
+      "name": "Ancient emergency ward",
+      "intendedLevel": 19,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 20,
+          "count": 1,
+          "ecology": "construct",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "bypassable",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "heart.enc.03",
+      "locationId": "heart.repair",
+      "name": "Containment intruders",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 20,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "restoration or dominion",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "heart.enc.04",
+      "locationId": "heart.repair",
+      "name": "Contested control",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 3,
+          "ecology": "humanoid",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 90,
+      "nominalThreatTarget": "severe",
+      "activation": "dominion only if hostile",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "heart.enc.05",
+      "locationId": "heart.shutdown",
+      "name": "Shutdown guardians",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 21,
+          "count": 1,
+          "ecology": "construct",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 60,
+      "nominalThreatTarget": "low",
+      "activation": "severance if negotiations fail",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "heart.enc.06",
+      "locationId": "heart.breach",
+      "name": "Breach vanguard",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 20,
+          "count": 2,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "descent",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "heart.enc.07",
+      "locationId": "heart.breach",
+      "name": "Source guardian",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 22,
+          "count": 1,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 80,
+      "nominalThreatTarget": "moderate",
+      "activation": "descent optional confrontation",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    },
+    {
+      "id": "heart.enc.08",
+      "locationId": "heart.evacuation",
+      "name": "Evacuation pursuers",
+      "intendedLevel": 20,
+      "partySize": 4,
+      "fixed": true,
+      "sourceBindingStatus": "unresolved; not executable",
+      "requestedMembers": [
+        {
+          "targetCreatureLevel": 19,
+          "count": 3,
+          "ecology": "aberration",
+          "compendiumId": null
+        }
+      ],
+      "nominalXpTarget": 90,
+      "nominalThreatTarget": "severe",
+      "activation": "evacuation or breach aftermath",
+      "resolution": "defeat or meaningful noncombat resolution where appropriate; once only",
+      "placement": "tactical map pending"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "heart.haz.01",
+      "locationId": "heart.seal-gallery",
+      "name": "Seal threshold",
+      "targetLevel": 19,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "heart.haz.02",
+      "locationId": "heart.repair",
+      "name": "Maintenance defense",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "heart.haz.03",
+      "locationId": "heart.shutdown",
+      "name": "Isolation machinery",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "heart.haz.04",
+      "locationId": "heart.breach",
+      "name": "Breach ward",
+      "targetLevel": 20,
+      "targetType": "complex",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    },
+    {
+      "id": "heart.haz.05",
+      "locationId": "heart.evacuation",
+      "name": "Obstructed service gate",
+      "targetLevel": 19,
+      "targetType": "simple",
+      "sourceId": null,
+      "sourceBindingStatus": "unresolved; not executable",
+      "placement": "separate site; combined budget not approved"
+    }
+  ],
+  "notes": [
+    "No party level gates, no enemy scaling. Target creature levels and counts are fixed design requests; select published compendium sources of matching level and ecology or explicitly revise budget. Null IDs block activation.",
+    "Each encounter site is independently triggered; alternate outcomes do not imply all finale encounters occur. Ordinary graph checks do not prove tactical traversal."
+  ]
+}
