@@ -15,7 +15,9 @@
     "settlement.json",
     "opportunities.json",
     "opportunities-act2.json",
-    "opportunities-act3.json"
+    "opportunities-act3.json",
+    "opportunities-act4.json",
+    "opportunities-act5.json"
   ],
   "designDocument": "docs/BEYOND_THE_FRONTIER.md",
   "acts": [
@@ -71,5 +73,5 @@
     "accord-of-six-banners",
     "worldwatch-observatory"
   ],
-  "detailedThroughLevel": 12
+  "detailedThroughLevel": 20
 }

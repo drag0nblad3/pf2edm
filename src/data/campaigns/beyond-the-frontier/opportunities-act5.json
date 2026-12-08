@@ -1,0 +1,1022 @@
+{
+  "status": "draft",
+  "levelRange": [
+    17,
+    20
+  ],
+  "opportunities": [
+    {
+      "id": "the-regents-citadel",
+      "title": "The Regent's Citadel",
+      "level": 17,
+      "locationId": "regent-citadel",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Reach the Regent's command archive through layered defenses; interrupt a hostile order or prove legitimate civilian authority.",
+      "choices": [
+        "Deactivate command",
+        "Transfer authority",
+        "Treaty with Regent"
+      ],
+      "outcomes": [
+        "Brass Regent resolution branch",
+        "no compulsory destruction"
+      ],
+      "encounters": [
+        {
+          "id": "the-regents-citadel-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Radiant Warden; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:qF9hjssrMjHuVFYK",
+              "name": "Radiant Warden",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-regents-citadel-combat-2",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Secondary encounter: Clockwork Dragon; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+              "name": "Clockwork Dragon",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-regents-citadel-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Adamant Sentinel; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+              "name": "Adamant Sentinel",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-regents-citadel-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-regents-citadel-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Brass Regent resolution branch; no compulsory destruction; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-ice-bound-road",
+      "title": "The Ice-Bound Road",
+      "level": 17,
+      "locationId": "whitecrown-pass",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Rescue a mountain caravan cut off by a thaw-triggered volcanic vent; find a stable route for evacuees.",
+      "choices": [
+        "Secure seasonal passage",
+        "Fund rescue stations",
+        "Close unsafe route"
+      ],
+      "outcomes": [
+        "Legendary trade route or mountain defense alliance"
+      ],
+      "encounters": [
+        {
+          "id": "the-ice-bound-road-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Ice Linnorm; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:Np5Z7RMQzvSNnH0h",
+              "name": "Ice Linnorm",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-ice-bound-road-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Island Oni; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:VGPtiSeeT7CYgWrv",
+              "name": "Island Oni",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-ice-bound-road-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Magma Worm; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:jh3XmHoFtcGYkdJm",
+              "name": "Magma Worm",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-ice-bound-road-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-ice-bound-road-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Legendary trade route or mountain defense alliance; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-worldwatch",
+      "title": "The Worldwatch",
+      "level": 17,
+      "locationId": "worldwatch-spire",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Align three observatory lenses while planar entities interfere; preserve the records instead of chasing retreating foes.",
+      "choices": [
+        "Restore Worldwatch",
+        "Share instruments",
+        "Use outside observers"
+      ],
+      "outcomes": [
+        "Worldwatch Observatory component and forecast of Hollow Star"
+      ],
+      "encounters": [
+        {
+          "id": "the-worldwatch-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Keketar; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:z1TEwL0plpK4l2uf",
+              "name": "Keketar",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-worldwatch-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Phasmadaemon; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:kqbvkWsmrnlziWNp",
+              "name": "Phasmadaemon",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-worldwatch-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Phase Dragon (Ancient); combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:NrfzOgCuPadLmKwj",
+              "name": "Phase Dragon (Ancient)",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-worldwatch-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-worldwatch-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Worldwatch Observatory component and forecast of Hollow Star; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-aetherwell",
+      "title": "The Aetherwell",
+      "level": 18,
+      "locationId": "aetherwell",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Choose which of three unstable conduits to isolate; prevent the well from damaging the neighboring settlement.",
+      "choices": [
+        "Contain well",
+        "Redirect flow",
+        "Seal it permanently"
+      ],
+      "outcomes": [
+        "Aethergate component or safe replacement",
+        "Hollow Star pressure reduced"
+      ],
+      "encounters": [
+        {
+          "id": "the-aetherwell-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Aolaz; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5",
+              "name": "Aolaz",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-aetherwell-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Shoggoth; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+              "name": "Shoggoth",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-aetherwell-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Tempest Incarnate; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:rxBaSTbWJflJPfz5",
+              "name": "Tempest Incarnate",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-aetherwell-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-aetherwell-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Aethergate component or safe replacement; Hollow Star pressure reduced; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-adamantine-oath",
+      "title": "The Adamantine Oath",
+      "level": 18,
+      "locationId": "adamantine-gate",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Recover an ancient defensive matrix without claiming inhabited dragon territory; protect the engineers during the final trial.",
+      "choices": [
+        "Shared defensive design",
+        "Negotiate component purchase",
+        "Alternative construction"
+      ],
+      "outcomes": [
+        "Adamantine Bastion component",
+        "military option"
+      ],
+      "encounters": [
+        {
+          "id": "the-adamantine-oath-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Adamant Sentinel; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR",
+              "name": "Adamant Sentinel",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-adamantine-oath-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Adamantine Dragon (Ancient); protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:KdUMMd6ol83JpP62",
+              "name": "Adamantine Dragon (Ancient)",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-adamantine-oath-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Guthallath; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+              "name": "Guthallath",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-adamantine-oath-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-adamantine-oath-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Adamantine Bastion component; military option; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-deep-river",
+      "title": "The Deep River",
+      "level": 18,
+      "locationId": "deep-river-mouth",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Save river communities from a deep-water incursion, restore the flood channel and evacuate stranded boats.",
+      "choices": [
+        "Restore shared waterworks",
+        "Divert river",
+        "Establish protected wetland"
+      ],
+      "outcomes": [
+        "Living Aqueduct completion clue and river alliance"
+      ],
+      "encounters": [
+        {
+          "id": "the-deep-river-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Kraken; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:bgKwwvO0uDGD7XsG",
+              "name": "Kraken",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-deep-river-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Phase Dragon (Ancient); protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:NrfzOgCuPadLmKwj",
+              "name": "Phase Dragon (Ancient)",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-deep-river-combat-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Climactic challenge: Baomal; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Hk2cd4HlPbhBJKfx",
+              "name": "Baomal",
+              "level": 20,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-deep-river-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-deep-river-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Living Aqueduct completion clue and river alliance; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-six-banners",
+      "title": "The Six Banners",
+      "level": 19,
+      "locationId": "council-sanctum",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Protect the final regional summit from extraplanar interference; a Norn can instead be approached as a neutral judge if terms permit.",
+      "choices": [
+        "Confederation",
+        "Bilateral defense agreements",
+        "Independent charter"
+      ],
+      "outcomes": [
+        "Accord of Six Banners component or alternate legitimacy"
+      ],
+      "encounters": [
+        {
+          "id": "the-six-banners-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Obcisidaemon; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+              "name": "Obcisidaemon",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-six-banners-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Tzitzimitl; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Ws6554On4eh2Blq7",
+              "name": "Tzitzimitl",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-six-banners-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Norn; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:8w0LwQHkip8nzFo0",
+              "name": "Norn",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-six-banners-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-six-banners-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Accord of Six Banners component or alternate legitimacy; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "gate-of-distant-roads",
+      "title": "Gate of Distant Roads",
+      "level": 19,
+      "locationId": "aethergate-foundation",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Recover planar route calculations; stabilize the gate and prevent planar visitors from exploiting its unfinished controls.",
+      "choices": [
+        "Build controlled gate",
+        "Share coordinates with allies",
+        "Destroy unstable link"
+      ],
+      "outcomes": [
+        "Grand Aethergate component or outside travel alternative"
+      ],
+      "encounters": [
+        {
+          "id": "gate-of-distant-roads-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Rune Dragon (Ancient); find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:VK5OKW5viAEWQVzU",
+              "name": "Rune Dragon (Ancient)",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "gate-of-distant-roads-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Tempest Incarnate; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:rxBaSTbWJflJPfz5",
+              "name": "Tempest Incarnate",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "gate-of-distant-roads-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Pleroma; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:HLM55InRGOAUkqoH",
+              "name": "Pleroma",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "gate-of-distant-roads-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "gate-of-distant-roads-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Grand Aethergate component or outside travel alternative; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-final-rift",
+      "title": "The Final Rift",
+      "level": 19,
+      "locationId": "hollow-star-rim",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Reach the fracture's perimeter; evacuate research crews and cut the first links feeding the Hollow Star.",
+      "choices": [
+        "Contain the rim",
+        "Redirect energy",
+        "Seal linked conduits"
+      ],
+      "outcomes": [
+        "Finale access and weakened incursion",
+        "no required legendary project"
+      ],
+      "encounters": [
+        {
+          "id": "the-final-rift-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Terotricus; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:3IPLvfez8DzwwNqm",
+              "name": "Terotricus",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-final-rift-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Guthallath; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q",
+              "name": "Guthallath",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-final-rift-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Volnagur; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:XVEpt8dz9fMBXROb",
+              "name": "Volnagur",
+              "level": 22,
+              "count": 1,
+              "baselineXpPerCreature": 120
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-final-rift-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-final-rift-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Finale access and weakened incursion; no required legendary project; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-last-siege",
+      "title": "The Last Siege",
+      "level": 20,
+      "locationId": "wayfarer-bastion-field",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Protect the settlement while evacuating exposed districts; the titan is an independent extraplanar attacker, not a custom Regent statblock.",
+      "choices": [
+        "Hold perimeter",
+        "Evacuate to allies",
+        "Lure invaders away"
+      ],
+      "outcomes": [
+        "Settlement defense ending and lasting reconstruction consequences"
+      ],
+      "encounters": [
+        {
+          "id": "the-last-siege-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Bikkhasura; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:D5bZbv6KOSyDqEmj",
+              "name": "Bikkhasura",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-last-siege-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Vrolikai; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:iy5XBb2u4BOVxjtz",
+              "name": "Vrolikai",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-last-siege-combat-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Climactic challenge: Thanatotic Titan; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Ww4WnWmMJcfqZlCX",
+              "name": "Thanatotic Titan",
+              "level": 22,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-last-siege-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-last-siege-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Settlement defense ending and lasting reconstruction consequences; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "the-hollow-star",
+      "title": "The Hollow Star",
+      "level": 20,
+      "locationId": "hollow-star-core",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Resolve the planar rupture at its source; stabilize or sever three anchors before deciding how to deal with the entity using the breach.",
+      "choices": [
+        "Seal breach",
+        "Contain with shared wards",
+        "Redirect to safe plane"
+      ],
+      "outcomes": [
+        "Existential threat resolution and campaign ending eligibility"
+      ],
+      "encounters": [
+        {
+          "id": "the-hollow-star-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Nasurgeth; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:sz52sgsgCjOROtST",
+              "name": "Nasurgeth",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-hollow-star-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Izfiitar; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:TbkQnciNLvcWCrxo",
+              "name": "Izfiitar",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-hollow-star-combat-3",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Climactic challenge: Volnagur; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:XVEpt8dz9fMBXROb",
+              "name": "Volnagur",
+              "level": 22,
+              "count": 1,
+              "baselineXpPerCreature": 80
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-hollow-star-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "the-hollow-star-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Existential threat resolution and campaign ending eligibility; one reward across all branches."
+        }
+      ]
+    },
+    {
+      "id": "a-lasting-legacy",
+      "title": "A Lasting Legacy",
+      "level": 20,
+      "locationId": "legacy-crossroads",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "availability": "Discovered site and safe route or negotiated access; fixed authored encounter levels; no mandatory prior act completion.",
+      "objective": "Establish lasting peace at the ancient crossroads; hostile encounters are optional responses to separate incursions, with planar arbiters negotiated with rather than forced into battle.",
+      "choices": [
+        "Independent stronghold",
+        "Regional alliance",
+        "Open trade confederation"
+      ],
+      "outcomes": [
+        "Final settlement legacy",
+        "record actual allies, specialists, threats and unresolved claims"
+      ],
+      "encounters": [
+        {
+          "id": "a-lasting-legacy-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Approach challenge: Nessari; find an alternate safe path if possible.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR",
+              "name": "Nessari",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "a-lasting-legacy-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Secondary encounter: Yamaraj; protect expedition objectives and avoid unnecessary losses.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:00uNOPsU5VognIcB",
+              "name": "Yamaraj",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "a-lasting-legacy-combat-3",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Climactic challenge: Elysian Titan; combat only if hostile; use an eligible equivalent accomplishment for noncombat resolution, never both.",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:synED0IrMbFHimtc",
+              "name": "Elysian Titan",
+              "level": 21,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "a-lasting-legacy-discovery",
+          "kind": "accomplishment",
+          "xp": 30,
+          "concept": "Complete a significant independent investigation or skill objective; award only if eligible."
+        },
+        {
+          "id": "a-lasting-legacy-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Achieve a major durable resolution: Final settlement legacy; record actual allies, specialists, threats and unresolved claims; one reward across all branches."
+        }
+      ]
+    }
+  ]
+}
