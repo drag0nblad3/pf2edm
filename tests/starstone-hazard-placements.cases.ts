@@ -234,3 +234,9 @@ const projectedHit=projectHazardCheckpoint(checkpointProgress,bound,plainSnap,pl
 if(projectedHit)assert.equal(projectedHit.progress.partyHp[victim.id],28);
 assert.equal(projectHazardCheckpoint(checkpointProgress,bound,plainSnap,{...plainHit,snapshot:{...plainHit.snapshot,state:{...plainHit.snapshot.state,combatants:[{...plainHit.snapshot.state.combatants[0],currentHp:0}]}}}),undefined);
 console.log('Campaign hazard checkpoint: atomic payload and receipt, stale/replay protection and fail-closed unsupported vitality');
+
+import {sessionHazardProgress} from '../src/lib/campaigns/hazardSearch';
+assert.deepEqual(sessionHazardProgress(reloaded).simpleHazardReceipts,published.progress.simpleHazardReceipts);
+assert.deepEqual(sessionHazardProgress(reloaded).simpleHazardStates,published.progress.simpleHazardStates);
+assert.deepEqual(sessionHazardProgress(null),{simpleHazardStates:{},simpleHazardReceipts:{}});
+console.log('Session hazard autosave hydration preserves native receipts and placement state; fresh sessions start empty');
