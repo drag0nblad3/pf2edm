@@ -121,3 +121,20 @@ export function attemptCampaignHazardDisable(scene:ExplorationScene,state:Search
  const result=disableSimpleHazard(prepared.area.hazard,prepared.current,prepared.actor,true,transactionId,roll);
  return result?{...result,placementId:prepared.area.placementId,minutes:0.1}:undefined;
 }
+
+import {useRef,useState} from 'react';
+import type {SavedSessionProgress} from './sessionProgress';
+import type {TransactionReceipt} from '../rules/core/transactions';
+export function sessionHazardProgress(saved?:SavedSessionProgress|null){
+ return {simpleHazardStates:saved?.simpleHazardStates??{},simpleHazardReceipts:saved?.simpleHazardReceipts??{}};
+}
+/** Preserve checkpoint receipts in the normal autosave, including on reload.
+ * Future native commit callers must adopt the acknowledged state and receipt
+ * together; this hook is not itself a damage executor. */
+export function useSessionHazardProgress(saved?:SavedSessionProgress|null){
+ const [simpleHazardStates,setSimpleHazardStates]=useState<Record<string,SimpleHazardState>>(()=>sessionHazardProgress(saved).simpleHazardStates);
+ const [simpleHazardReceipts,setSimpleHazardReceipts]=useState<Record<string,TransactionReceipt>>(()=>sessionHazardProgress(saved).simpleHazardReceipts);
+ const hazardSearchRef=useRef(new Set<string>());
+ const resetHazards=()=>{setSimpleHazardStates({});setSimpleHazardReceipts({});hazardSearchRef.current.clear();};
+ return {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards};
+}
