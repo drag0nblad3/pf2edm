@@ -263,44 +263,4 @@ for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Ru
  assert.equal(collectActionGrants({...actor,className:className+' Dedication'}).length,0);
 }
 
-import {ownedAttackTargetOffGuard} from '../src/lib/rules/imports/runtimeModifiers';
-import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
-import {defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
-import {attackEphemeralScope,hasLinkedSurpriseAttack,translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts,type AttackEphemeralContext} from '../src/lib/rules/imports/ownedEphemeral';
-const surpriseId='class-features:w6rMqmGzhUahdnA7',soloId='feats:0Rr1uS9pmYa5j9f9';
-assert.deepEqual(defaultOwnedRuleDisposition(surpriseId),[]);
-assert.deepEqual(defaultOwnedRuleDisposition(soloId),[]);
-assert.ok(defaultOwnedRuleDisposition('feats:IFvjnLMw3ht8f84U')?.length);
-const first={id:'first',level:4,initiativeStatistic:'stealth' as const,firstRoundActive:true,firstTurnStarted:true,feats:[
- {id:'surprise',name:'Surprise Attack',level:1,actions:'passive' as const,publishedFeatSourceId:surpriseId}]};
-const later={id:'later',firstRoundActive:true,firstTurnStarted:false};
-const conditionSet=new Set<string>();
-const ctx={owner:first,target:later,initiativeOrder:[first,later]};
-const check=(actor:FeatOwner,context:AttackEphemeralContext=ctx)=>ownedAttackTargetOffGuard(actor,later.id,conditionSet,undefined,context);
-assert.equal(check(first),true);
-assert.equal(check(first,{...ctx,initiativeOrder:[later,first]}),false);
-assert.equal(check(first,{...ctx,target:{...later,firstTurnStarted:true}}),false);
-assert.equal(check(first,{...ctx,deniesSurprise:true}),false);
-assert.equal(check(first,{...ctx,owner:{...first,initiativeStatistic:'perception'}}),false);
-assert.equal(check(first,{...ctx,owner:{...first,firstRoundActive:false}}),false);
-assert.equal(check(first,{...ctx,initiativeOrder:[first,later,later]}),false);
-assert.equal(ownedAttackTargetOffGuard(first,later.id,conditionSet),false);
-assert.equal(check({...first,feats:[]}),false);
-assert.equal(check({...first,feats:[{...first.feats[0],publishedFeatSourceId:undefined}]}),false);
-assert.equal(check({...first,feats:[{...first.feats[0],name:'Forged'}]}),false);
-const solo={...first,feats:[{id:'solo',name:'Solo Dancer',level:4,actions:'passive' as const,publishedFeatSourceId:soloId}]};
-assert.equal(check(solo,{...ctx,deniesSurprise:true,target:{...later,firstTurnStarted:true}}),true);
-assert.equal(check({...solo,level:3}),false);
-assert.equal(hasLinkedSurpriseAttack(first as unknown as Pick<import('../src/types/pf2e').Combatant,'feats'>),true);
-assert.equal(attackEphemeralScope(first.id,later.id,conditionSet,{...ctx,initiativeOrder:[first]}).numericFacts.size,0);
-const unsupported=translateEphemeralOffGuard({key:'EphemeralEffect',uuid:'Compendium.pf2e.conditionitems.Item.Off-Guard',selectors:['strike-attack-roll'],predicate:['target:condition:frightened']},allEphemeralOptions(),allEphemeralNumericFacts());
-assert.ok('code' in unsupported);
-console.log('Default-on target-local Off-Guard: exact published roots, initiative order, first-turn guard, denied-source interaction, unknown facts and whole-root rejection passed');
-
-const nativeAttacker={...first,side:'pc',className:'Rogue',x:1,y:1,zFt:0,conditions:[],weapons:[]} as unknown as Combatant;
-const nativeTarget={...later,side:'enemy',level:1,x:2,y:1,zFt:0,conditions:[],weapons:[]} as unknown as Combatant;
-assert.equal(isOffGuardAgainst(nativeTarget,nativeAttacker,[nativeAttacker,nativeTarget]).offGuard,true);
-const wrongOrder=[nativeTarget,nativeAttacker];
-assert.equal(isOffGuardAgainst(nativeTarget,nativeAttacker,wrongOrder).offGuard,false);
-const nativeWrong={...nativeAttacker,feats:[{...nativeAttacker.feats![0],publishedFeatSourceId:'feats:wrong'}]};
-assert.equal(isOffGuardAgainst(nativeTarget,nativeWrong,[nativeWrong,nativeTarget]).offGuard,false);
+import './owned-ephemeral.cases';
