@@ -1,5 +1,7 @@
-import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,WeaponAttack,GridTile} from '../../../types/pf2e';
 import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/transactions';
+import {buildTileMap,tileKey,getTileElevationFt,footprintCells,getPf2eDistanceFt3D} from '../combat/gridGeometry';
+import {availableHands} from '../../playerEquipmentRules';
 import catalog from '../../../data/compendium/runtime-monster-physical-modes.json';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 
@@ -151,6 +153,48 @@ export function physicalModeHasStock(actor:Combatant,b:PhysicalThrowBinding){
  return !stock||stock.policy.kind==='scope'&&stock.policy.scope==='encounter'&&stock.policy.limit===b.quantity&&stock.uses.length<b.quantity;
 }
 
+export type PhysicalGroundCell={x:number;y:number;zFt:number};
+/** Explicit referee-selected ground cell; no assumed scatter or impact square. */
+export function physicalGroundCell(value:unknown,encounter:CombatEncounterData,tiles:Map<string,GridTile>):PhysicalGroundCell|undefined{
+ if(!value||typeof value!=='object'||Array.isArray(value))return;
+ const cell=value as Partial<PhysicalGroundCell>;
+ const {x,y,zFt}=cell;
+ if(Object.keys(cell).length!==3||typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||!Number.isFinite(zFt)||x<0||y<0||x>=encounter.gridWidth||y>=encounter.gridHeight)return;
+ const tile=tiles.get(tileKey(x,y));
+ if(tile&&(!['open','difficult'].includes(tile.terrain)||tile.blocksLight)||getTileElevationFt(x,y,tiles)!==zFt)return;
+ return {x,y,zFt};
+}
+export function physicalLandingChoiceIssue(actor:Combatant|undefined,weaponId:unknown,value:unknown,encounter:CombatEncounterData,tiles:Map<string,GridTile>):string|undefined{
+ if(value===undefined)return;
+ const binding=actor&&typeof weaponId==='string'&&publishedPhysicalThrowBinding(actor,weaponId);
+ if(!actor||!binding||binding.thrownId!==weaponId||publishedPhysicalThrowPlacementIssue(actor,binding,encounter)||!physicalGroundCell(value,encounter,tiles))return 'Invalid source-owned thrown weapon landing cell';
+}
+export interface ExpendedPhysicalCopy {id:string;ownerId:string;sourceItemId:string;weaponId:string;ordinal:number;landing:PhysicalGroundCell|null}
+/** Pure receipt-derived ground inventory. Pending throws are not published,
+ * unadjudicated landing positions stay unknown, and nothing refunds stock. */
+export function projectExpendedPhysicalCopies(snapshot:RuleSnapshot<Combatant[]>,encounter:CombatEncounterData,round:number):ExpendedPhysicalCopy[]{
+ const issue=publishedPhysicalThrowHistoryIssue(snapshot,encounter,round);if(issue)throw Error(issue);
+ const tiles=buildTileMap(encounter.terrainTiles),copies:ExpendedPhysicalCopy[]=[],ordinals=new Map<string,number>(),ids=new Set<string>();
+ for(const receipt of snapshot.receipts){
+  const marker=receipt.changes.find(c=>c.type==='strike.physical-throw');if(!marker)continue;
+  const owner=snapshot.state.find(a=>a.id===marker.entityId),binding=owner&&publishedPhysicalThrowBinding(owner);
+  if(!owner||!binding||ids.has(marker.id))throw Error('Missing or duplicate expended physical copy');
+  const key=JSON.stringify([owner.id,physicalModeKey(binding)]),ordinal=(ordinals.get(key)??0)+1;
+  const choice=receipt.request.choices?.groundLanding,landing=choice===undefined?null:physicalGroundCell(choice,encounter,tiles);
+  if(choice!==undefined&&!landing)throw Error('Invalid retained physical landing');
+  ids.add(marker.id);ordinals.set(key,ordinal);
+  copies.push({id:marker.id,ownerId:owner.id,sourceItemId:physicalModeKey(binding),weaponId:binding.thrownId,ordinal,landing:landing??null});
+ }
+ return copies;
+}
+/** Geometry-only pickup preflight; acquisition/debit still needs native owner.
+ * Do not treat being in reach as a successful inventory transfer. */
+export function physicalPickupGeometryIssue(actor:Combatant,copy:ExpendedPhysicalCopy,encounter:CombatEncounterData,tiles:Map<string,GridTile>):string|undefined{
+ const cell=copy.landing&&physicalGroundCell(copy.landing,encounter,tiles);
+ if(!cell||copy.ownerId!==actor.id)return 'Unplaced or foreign physical copy';
+ if(actor.defeated||availableHands(actor)<1||!footprintCells(actor).some(p=>getPf2eDistanceFt3D(p.x,p.y,actor.zFt??0,cell.x,cell.y,cell.zFt)<=5))return 'Physical copy requires a free hand and reach';
+}
+
 /** Verify the existing native throw receipt against independent encounter
  * placements and the single physical-item ledger. No new saved inventory. */
 export function publishedPhysicalThrowHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,encounter:CombatEncounterData|undefined,round:number):string|undefined{
@@ -173,6 +217,7 @@ export function publishedPhysicalThrowHistoryIssue(snapshot:RuleSnapshot<Combata
   for(const t of history){
    const request=t.request,p=authorized.get(request.actorId),marks=t.changes.filter(marker);
    const thrown=!!p&&request.actionId==='basic:strike'&&request.choices?.weaponId===p.thrown.id;
+   if(request.choices?.groundLanding!==undefined&&(!thrown||!physicalGroundCell(request.choices.groundLanding,encounter!,buildTileMap(encounter!.terrainTiles))))return 'Invalid retained physical landing choice';
    if(p&&p.quantity>1){
     const gripChanges=t.changes.filter(c=>c.type==='equipment.change'&&c.entityId===request.actorId&&c.data.weaponId===p.melee.id);
     if(gripChanges.length){

@@ -5,7 +5,7 @@ import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,share
 import {traitOnlyThrownRange,convert} from '../scripts/build-pf2e-bestiary.mjs';
 const doc=row=>({_id:row.sourceId,name:row.name,type:row.type,system:row.system,items:row.items?.map(doc)});
 import {publishedReloadBinding,publishedReloadHistoryIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
-import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding} from '../src/lib/rules/integration/physicalWeaponModes.ts';
+import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding,projectExpendedPhysicalCopies,physicalPickupGeometryIssue} from '../src/lib/rules/integration/physicalWeaponModes.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
@@ -92,7 +92,8 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
    assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
    snapshot=result.snapshot;assert.deepEqual(dispatchCombatAction(snapshot,request,before,geometry,{next:()=>{throw Error('Replay rolled');}}).snapshot,snapshot);
   };
-  const meleeRequest=strikeRequest('melee:'+parentId,actor.id,target.id,meleeId),thrownRequest=strikeRequest('throw:'+parentId,actor.id,target.id,thrownId);
+  const meleeRequest=strikeRequest('melee:'+parentId,actor.id,target.id,meleeId),thrownBase=strikeRequest('throw:'+parentId,actor.id,target.id,thrownId);
+  const thrownRequest=pair.quantity>1?{...thrownBase,choices:{...thrownBase.choices,groundLanding:{x:2,y:1,zFt:0}}}:thrownBase;
   const draw=equipmentRequest('draw-mode:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:meleeId});
   assert.equal(allowed(meleeRequest),!!initialHands);assert.equal(allowed(thrownRequest),!!initialHands);
   assert.equal(allowed(equipmentRequest('alias-draw:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:thrownId})),false);
@@ -138,6 +139,7 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
   const afterMelee=snapshot.state.find(a=>a.id===actor.id);
   assert.equal(afterMelee.actionsRemaining,1+initialHands);assert.equal(afterMelee.abilityResources,undefined);
   assert.equal(physicalModeReady(afterMelee,binding,thrown),true);
+  assert.equal(allowed({...thrownRequest,id:'bad-landing:'+parentId,choices:{...thrownRequest.choices,groundLanding:{x:-1,y:1,zFt:0}}}),false);
   take(thrownRequest,{next:()=>0.01});
   const afterThrow=snapshot.state.find(a=>a.id===actor.id);
   assert.equal(afterThrow.actionsRemaining,initialHands);assert.equal(afterThrow.attacksThisTurn,2);
@@ -145,6 +147,10 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
   assert.equal(afterThrow.abilityResources.entries.find(e=>e.key===item.id).uses.length,1);
   assert.equal(snapshot.receipts.at(-1).changes.filter(c=>c.type==='strike.physical-throw').length,1);
   assert.equal(publishedReloadHistoryIssue(snapshot,encounter,1),undefined);
+  const copies=projectExpendedPhysicalCopies(snapshot,encounter,1);assert.equal(copies.length,1);assert.equal(copies[0].sourceItemId,item.id);assert.equal(copies[0].ordinal,1);
+  assert.deepEqual(copies[0].landing,pair.quantity>1?{x:2,y:1,zFt:0}:null);
+  assert.equal(!!physicalPickupGeometryIssue(afterThrow,copies[0],encounter,tileMap),pair.quantity===1);
+  assert.ok(physicalPickupGeometryIssue({...afterThrow,x:12,y:12},copies[0],encounter,tileMap));
   assert.ok(publishedReloadHistoryIssue(snapshot,undefined,1));
   const erased=structuredClone(snapshot);erased.receipts.at(-1).changes=erased.receipts.at(-1).changes.filter(c=>c.type!=='strike.physical-throw');
   assert.ok(publishedReloadHistoryIssue(erased,encounter,1));
@@ -166,6 +172,7 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
     assert.equal(next.actionsRemaining,1);assert.equal(next.abilityResources.entries.find(e=>e.key===item.id).uses.length,n);
     assert.equal(next.weapons.find(w=>w.id===thrownId).loaded,n<pair.quantity);
     assert.deepEqual(next.heldWeaponHands,otherHeld);assert.equal(publishedReloadHistoryIssue(snapshot,encounter,1),undefined);
+    const ground=projectExpendedPhysicalCopies(snapshot,encounter,1);assert.equal(ground.length,n);assert.equal(new Set(ground.map(c=>c.id)).size,n);assert.deepEqual(ground.map(c=>c.ordinal),Array.from({length:n},(_,i)=>i+1));
     snapshot={...snapshot,state:snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:3,attacksThisTurn:0}:a)};
    }
    assert.equal(allowed({...draw,id:'exhausted:'+parentId}),false);
