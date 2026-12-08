@@ -1,5 +1,5 @@
 // Bundle the real session graph (not a regex approximation), replacing artwork only.
-import {build} from 'esbuild';
+import {build} from './bundle.mjs';
 import {mkdtempSync,writeFileSync,rmSync,readdirSync,readFileSync} from 'node:fs';
 import {auditSessionEnemies} from './session-enemy-inventory.mjs';
 import {tmpdir} from 'node:os';
