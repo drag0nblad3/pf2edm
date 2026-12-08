@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "occurrences": 30,
+    "manifestSha256": "e7e3d54d5407addc640ae4e56fdbbcc3f66fa2afe0d764fd5dec4ae2fcc4d8cb"
+  },
+  "decisions": [
+    [
+      [
+        0,
+        1,
+        4,
+        5
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Keen Eyes attack Notes display existing concealed DC3 or hidden DC9 flat checks from parent prose; Nemmia hidden note trait metadata says concealed, so preserve parent predicate and DC, not independent second check."
+    ],
+    [
+      [
+        2
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / presentation",
+      "The Proud ItemAlteration appends effect link to eligible transcendence action description, not effect execution; parent chosen foe and scope retained."
+    ],
+    [
+      [
+        3,
+        8
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Little Love critical damage Note repeats once-per-ten-minute free activation Leap or Vault alternative, not an additional movement."
+    ],
+    [
+      [
+        6,
+        7
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Dirty Trick critical melee damage Note repeats choose Shove or Trip using triggering MAP without increment, no duplicate maneuver."
+    ],
+    [
+      [
+        9
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Spooky Note repeats Demoralize language penalty waiver."
+    ],
+    [
+      [
+        10
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Eye Throwing GM Note is sole prose for Blinded while eye out of head; eye returns at end of zombie turn. Extract actual conditional mechanic, not execute presentation Note itself."
+    ],
+    [
+      [
+        11,
+        12
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Unrelenting Beating critical damage Note repeats Frightened1 and Fort20 failure Slowed1 through tough next turn end; no duplicate application."
+    ],
+    [
+      [
+        13
+      ],
+      "corroborating-rule-reference",
+      "composition.prose-review / roll-note",
+      "Terrifying Stab Note repeats free Demoralize on damaging shortsword crit."
+    ],
+    [
+      [
+        14,
+        15,
+        16
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Horn of Rust GM curse: carrying/using non-chaotic-evil Enfeebled1; lawful or good instead Enfeebled2 and Stupefied1. Preserve alignment distinctions, carrying/using and GM-only visibility; not global activation."
+    ],
+    [
+      [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Only after Xar-Azmak resurrection, artifact becomes level20 and gains additional charge-funded spells rank4 Rusting Grasp,5 Toxic Cloud,6 Disintegrate,7 Divine Decree (chaotic or evil only),8 Desiccate,9 Disjunction,10 Cataclysm. Preserve event gate, charges and ranks, not current wand access."
+    ],
+    [
+      [
+        24,
+        25,
+        26
+      ],
+      "corroborating-rule-reference",
+      "composition.source-reference / embedded-spell",
+      "Embedded rank2 Restoration matches canonical spell base condition-reduction options: choose one Clumsy/Enfeebled/Stupefied reduce2 or two reduce1 each, daily limit; no second application."
+    ],
+    [
+      [
+        27,
+        28
+      ],
+      "corroborating-rule-reference",
+      "composition.source-reference / embedded-spell",
+      "Embedded Restoration matches canonical rank4 heightened Drained/Doomed options and rank6 permanent Doomed restriction; not usable from current rank2 wand and no independent effect."
+    ],
+    [
+      [
+        29
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "GM Mindscape Shift contrasts Mindscape Door projecting mind and leaving body; Shift transports whole targets. No import, grant or casting of Mindscape Door."
+    ]
+  ]
+}
