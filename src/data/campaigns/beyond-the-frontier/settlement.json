@@ -221,6 +221,162 @@
       ],
       "recruitment": "Recover observatory knowledge",
       "initialState": "unrecruited"
+    },
+    {
+      "id": "pella-reins",
+      "name": "Pella Reins",
+      "profession": "Animal handler",
+      "locationId": "horseshoe-hamlet",
+      "capabilities": [
+        "animal-care"
+      ],
+      "recruitment": "Resolve the-farrier and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-farrier",
+      "benefit": "Safe work animals and veterinary care",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "jori-reedboat",
+      "name": "Jori Reedboat",
+      "profession": "Boatwright",
+      "locationId": "saltreed-hamlet",
+      "capabilities": [
+        "water-transport"
+      ],
+      "recruitment": "Resolve salt-of-the-fen and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "salt-of-the-fen",
+      "benefit": "Ferries, boat repairs and waterborne travel",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "aster-moonbough",
+      "name": "Aster Moonbough",
+      "profession": "Mediator",
+      "locationId": "greenveil-court",
+      "capabilities": [
+        "diplomacy"
+      ],
+      "recruitment": "Resolve the-forest-witness and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-forest-witness",
+      "benefit": "Fey relations and dispute mediation",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "edda-snowmantle",
+      "name": "Edda Snowmantle",
+      "profession": "Quartermaster",
+      "locationId": "high-meadow",
+      "capabilities": [
+        "logistics"
+      ],
+      "recruitment": "Resolve the-winter-store and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-winter-store",
+      "benefit": "Emergency supply and expedition outfitting",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "lys-copperleaf",
+      "name": "Lys Copperleaf",
+      "profession": "Accountant",
+      "locationId": "ledger-island",
+      "capabilities": [
+        "commerce"
+      ],
+      "recruitment": "Resolve letters-of-credit and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "letters-of-credit",
+      "benefit": "Credit, trade administration and fraud prevention",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "oren-seedkeeper",
+      "name": "Oren Seedkeeper",
+      "profession": "Agronomist",
+      "locationId": "root-vault",
+      "capabilities": [
+        "agriculture"
+      ],
+      "recruitment": "Resolve the-root-vault and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-root-vault",
+      "benefit": "Improved farms and seed stock",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "vaska-granite",
+      "name": "Vaska Granite",
+      "profession": "Structural engineer",
+      "locationId": "giantstone-bridge",
+      "capabilities": [
+        "construction"
+      ],
+      "recruitment": "Resolve the-stone-bridge and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-stone-bridge",
+      "benefit": "Bridges, stoneworks and engineering",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "sera-lantern",
+      "name": "Sera Lantern",
+      "profession": "Physician",
+      "locationId": "lantern-refuge",
+      "capabilities": [
+        "medicine"
+      ],
+      "recruitment": "Resolve the-lantern-hospital and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-lantern-hospital",
+      "benefit": "Hospital and recovery services",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "torren-iceward",
+      "name": "Torren Iceward",
+      "profession": "Watch commander",
+      "locationId": "snow-beacon",
+      "capabilities": [
+        "military"
+      ],
+      "recruitment": "Resolve the-snow-beacon and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-snow-beacon",
+      "benefit": "Warning network and defensive patrols",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "mira-longstep",
+      "name": "Mira Longstep",
+      "profession": "Courier",
+      "locationId": "redoubt-archive",
+      "capabilities": [
+        "intelligence"
+      ],
+      "recruitment": "Resolve the-couriers-vow and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-couriers-vow",
+      "benefit": "Communications, scouts and couriers",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "irin-skyscript",
+      "name": "Irin Skyscript",
+      "profession": "Astronomer",
+      "locationId": "sky-library",
+      "capabilities": [
+        "research"
+      ],
+      "recruitment": "Resolve the-sky-library and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-sky-library",
+      "benefit": "Planar navigation and research",
+      "initialState": "unrecruited"
+    },
+    {
+      "id": "kal-brasshand",
+      "name": "Kal Brasshand",
+      "profession": "Artificer",
+      "locationId": "silent-foundry",
+      "capabilities": [
+        "smithing"
+      ],
+      "recruitment": "Resolve the-silent-foundry and obtain voluntary agreement.",
+      "recruitmentOpportunityId": "the-silent-foundry",
+      "benefit": "Forge maintenance and alternative craft services",
+      "initialState": "unrecruited"
     }
   ],
   "buildingFamilies": [
@@ -237,7 +393,10 @@
             "materials": 4,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Founding charter and project board",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "administration-2",
@@ -245,11 +404,14 @@
           "tier": 2,
           "previousTierId": "administration-1",
           "provisionalCost": {
-            "materials": 8,
+            "materials": 10,
             "industry": 3,
-            "treasury": 4
+            "treasury": 6
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "More building plots and charter agreements",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "administration-3",
@@ -257,11 +419,14 @@
           "tier": 3,
           "previousTierId": "administration-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 18,
+            "industry": 10,
+            "treasury": 12
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Regional council and alliance coordination",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -275,10 +440,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
-            "treasury": 2
+            "materials": 3,
+            "treasury": 1
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Founding residents",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "housing-2",
@@ -287,10 +455,13 @@
           "previousTierId": "housing-1",
           "provisionalCost": {
             "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "industry": 1,
+            "treasury": 3
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Additional workforce band",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "housing-3",
@@ -298,11 +469,14 @@
           "tier": 3,
           "previousTierId": "housing-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 15,
+            "industry": 5,
+            "treasury": 6
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "City-scale population capacity",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -316,10 +490,14 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
+            "materials": 3,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "One construction crew",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established",
+          "crewsAfterCompletion": 1
         },
         {
           "id": "construction-2",
@@ -331,7 +509,11 @@
             "industry": 3,
             "treasury": 4
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Second crew and bridges",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced",
+          "crewsAfterCompletion": 2
         },
         {
           "id": "construction-3",
@@ -343,7 +525,11 @@
             "industry": 8,
             "treasury": 8
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Advanced projects and reconstruction",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master",
+          "crewsAfterCompletion": 3
         }
       ]
     },
@@ -358,9 +544,13 @@
           "previousTierId": null,
           "provisionalCost": {
             "materials": 4,
+            "industry": 2,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Basic repairs and common gear stock",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "smithing-2",
@@ -369,10 +559,13 @@
           "previousTierId": "smithing-1",
           "provisionalCost": {
             "materials": 8,
-            "industry": 3,
+            "industry": 5,
             "treasury": 4
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Advanced equipment services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "smithing-3",
@@ -381,10 +574,13 @@
           "previousTierId": "smithing-2",
           "provisionalCost": {
             "materials": 12,
-            "industry": 8,
+            "industry": 12,
             "treasury": 8
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Master crafting and rune-service eligibility",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -398,10 +594,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
-            "treasury": 2
+            "materials": 3,
+            "treasury": 1
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Basic farm operation",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "agriculture-2",
@@ -409,11 +608,14 @@
           "tier": 2,
           "previousTierId": "agriculture-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 6,
+            "industry": 2,
+            "treasury": 3
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Improved production contracts",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "agriculture-3",
@@ -421,11 +623,14 @@
           "tier": 3,
           "previousTierId": "agriculture-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 10,
+            "industry": 4,
+            "treasury": 6
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Regional food reserves",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -439,10 +644,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
-            "treasury": 2
+            "materials": 3,
+            "treasury": 3
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Medicine services",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "medicine-2",
@@ -450,11 +658,14 @@
           "tier": 2,
           "previousTierId": "medicine-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 6,
+            "industry": 2,
+            "treasury": 5
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Advanced medical services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "medicine-3",
@@ -462,11 +673,14 @@
           "tier": 3,
           "previousTierId": "medicine-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 10,
+            "industry": 5,
+            "treasury": 9
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "High-level healing services when available",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -480,10 +694,14 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
-            "treasury": 2
+            "materials": 3,
+            "industry": 1,
+            "treasury": 3
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Common alchemical stock",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "alchemy-2",
@@ -491,11 +709,14 @@
           "tier": 2,
           "previousTierId": "alchemy-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 5,
+            "industry": 4,
+            "treasury": 6
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Advanced reagents and formulas",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "alchemy-3",
@@ -503,11 +724,14 @@
           "tier": 3,
           "previousTierId": "alchemy-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 9,
+            "industry": 9,
+            "treasury": 10
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Master alchemical services",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -521,10 +745,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
+            "materials": 3,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "One trade route and imports",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "commerce-2",
@@ -532,11 +759,14 @@
           "tier": 2,
           "previousTierId": "commerce-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 7,
+            "industry": 2,
+            "treasury": 5
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Additional trade agreements",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "commerce-3",
@@ -545,10 +775,13 @@
           "previousTierId": "commerce-2",
           "provisionalCost": {
             "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "industry": 5,
+            "treasury": 10
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Regional merchant network",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -563,9 +796,13 @@
           "previousTierId": null,
           "provisionalCost": {
             "materials": 4,
+            "industry": 1,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Local guards and patrols",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "military-2",
@@ -573,11 +810,14 @@
           "tier": 2,
           "previousTierId": "military-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 9,
+            "industry": 4,
+            "treasury": 5
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Militia delegation and reinforced defense",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "military-3",
@@ -585,11 +825,14 @@
           "tier": 3,
           "previousTierId": "military-2",
           "provisionalCost": {
-            "materials": 12,
+            "materials": 15,
             "industry": 8,
-            "treasury": 8
+            "treasury": 9
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Regional allied defense coordination",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -603,10 +846,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
+            "materials": 2,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Nearby rumors",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "intelligence-2",
@@ -614,11 +860,14 @@
           "tier": 2,
           "previousTierId": "intelligence-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
+            "materials": 5,
+            "industry": 1,
             "treasury": 4
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Route scouting and delegated recon",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "intelligence-3",
@@ -626,11 +875,14 @@
           "tier": 3,
           "previousTierId": "intelligence-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 8,
+            "industry": 4,
+            "treasury": 7
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Regional threat intelligence",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -644,10 +896,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
+            "materials": 3,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Shrine and basic religious services",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "religion-2",
@@ -655,11 +910,14 @@
           "tier": 2,
           "previousTierId": "religion-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
+            "materials": 7,
+            "industry": 2,
             "treasury": 4
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Temple and expanded services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "religion-3",
@@ -668,10 +926,13 @@
           "previousTierId": "religion-2",
           "provisionalCost": {
             "materials": 12,
-            "industry": 8,
+            "industry": 6,
             "treasury": 8
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "High-level ritual services when available",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -686,9 +947,13 @@
           "previousTierId": null,
           "provisionalCost": {
             "materials": 4,
-            "treasury": 2
+            "industry": 1,
+            "treasury": 3
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Identification and basic services",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "arcane-2",
@@ -697,10 +962,13 @@
           "previousTierId": "arcane-1",
           "provisionalCost": {
             "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "industry": 5,
+            "treasury": 6
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Research, wards and advanced spell services",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "arcane-3",
@@ -709,10 +977,13 @@
           "previousTierId": "arcane-2",
           "provisionalCost": {
             "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "industry": 12,
+            "treasury": 12
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "High-level magical services when available",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -726,10 +997,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
+            "materials": 3,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Research clues",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "research-2",
@@ -737,11 +1011,14 @@
           "tier": 2,
           "previousTierId": "research-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 6,
+            "industry": 2,
+            "treasury": 5
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Archive projects and lore access",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "research-3",
@@ -749,11 +1026,14 @@
           "tier": 3,
           "previousTierId": "research-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 10,
+            "industry": 6,
+            "treasury": 9
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Advanced regional research",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -767,10 +1047,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
+            "materials": 6,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Palisade and cover",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "defenses-2",
@@ -778,11 +1061,14 @@
           "tier": 2,
           "previousTierId": "defenses-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 12,
+            "industry": 4,
+            "treasury": 5
           },
-          "provisionalDays": 14
+          "provisionalDays": 21,
+          "serviceDescription": "Walls, towers and gates",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "defenses-3",
@@ -790,11 +1076,14 @@
           "tier": 3,
           "previousTierId": "defenses-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 20,
+            "industry": 10,
+            "treasury": 10
           },
-          "provisionalDays": 28
+          "provisionalDays": 42,
+          "serviceDescription": "Bastions and layered defense geometry",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -808,10 +1097,13 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
+            "materials": 3,
             "treasury": 2
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Lodging and recruitment rumors",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established"
         },
         {
           "id": "hospitality-2",
@@ -819,11 +1111,14 @@
           "tier": 2,
           "previousTierId": "hospitality-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
+            "materials": 7,
+            "industry": 1,
             "treasury": 4
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Broader recruit network",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced"
         },
         {
           "id": "hospitality-3",
@@ -832,10 +1127,13 @@
           "previousTierId": "hospitality-2",
           "provisionalCost": {
             "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "industry": 4,
+            "treasury": 7
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Expedition coordination",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master"
         }
       ]
     },
@@ -849,10 +1147,14 @@
           "tier": 1,
           "previousTierId": null,
           "provisionalCost": {
-            "materials": 4,
-            "treasury": 2
+            "materials": 3,
+            "treasury": 1
           },
-          "provisionalDays": 7
+          "provisionalDays": 7,
+          "serviceDescription": "Storage expansion",
+          "provisionalRecommendedPartyLevel": 1,
+          "specialistRank": "established",
+          "stockCapacityIncrease": 6
         },
         {
           "id": "logistics-2",
@@ -860,11 +1162,15 @@
           "tier": 2,
           "previousTierId": "logistics-1",
           "provisionalCost": {
-            "materials": 8,
-            "industry": 3,
-            "treasury": 4
+            "materials": 6,
+            "industry": 2,
+            "treasury": 3
           },
-          "provisionalDays": 14
+          "provisionalDays": 14,
+          "serviceDescription": "Supply depots",
+          "provisionalRecommendedPartyLevel": 5,
+          "specialistRank": "experienced",
+          "stockCapacityIncrease": 12
         },
         {
           "id": "logistics-3",
@@ -872,11 +1178,15 @@
           "tier": 3,
           "previousTierId": "logistics-2",
           "provisionalCost": {
-            "materials": 12,
-            "industry": 8,
-            "treasury": 8
+            "materials": 10,
+            "industry": 5,
+            "treasury": 6
           },
-          "provisionalDays": 28
+          "provisionalDays": 28,
+          "serviceDescription": "Regional logistics",
+          "provisionalRecommendedPartyLevel": 11,
+          "specialistRank": "master",
+          "stockCapacityIncrease": 24
         }
       ]
     }
@@ -892,5 +1202,20 @@
       },
       "requiresAgreementWith": "crosswater-free-company"
     }
-  ]
+  ],
+  "initialStockCaps": {
+    "provisions": 24,
+    "materials": 24,
+    "industry": 18,
+    "treasury": 24
+  },
+  "economyPolicy": {
+    "draft": true,
+    "startingTier": "founding",
+    "basicNeeds": "Upkeep is provisions 3, treasury 1 per settlement week at founding size; higher population bands add +2/+1 and +4/+2 respectively.",
+    "crewPolicy": "One founding crew; tier II construction offers two, tier III three.",
+    "stockPolicy": "Per-resource initial caps; logistics capacity increases provisionally apply to all keys; no uncapped accumulation.",
+    "fallback": "At least one outside supplier, apprentice, or alternative agreement must exist for every essential capability; no automatic gear progression.",
+    "gearPolicy": "Personal gold separate; services grant access not free equipment or unearned spellcasting."
+  }
 }

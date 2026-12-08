@@ -1052,6 +1052,254 @@
           "concept": "Achieve a major durable resolution: Recruit Elara, trade insurance and revised tariffs; one reward across all resolution branches."
         }
       ]
+    },
+    {
+      "id": "the-farrier",
+      "title": "The Farrier's Promise",
+      "level": 5,
+      "locationId": "horseshoe-hamlet",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Two workhorses and a veterinary apprentice are missing; find them and escort them home.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Pella or contract animal care"
+      ],
+      "encounters": [
+        {
+          "id": "the-farrier-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Flame Drake: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:qlxVPpwVFw5qIVQM",
+              "name": "Flame Drake",
+              "level": 5,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-farrier-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Velociraptor Pack: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:UJxwbvJ4CvGDyNYA",
+              "name": "Velociraptor Pack",
+              "level": 5,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-farrier-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Rescue and veterinary partnership; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "salt-of-the-fen",
+      "title": "Salt of the Fen",
+      "level": 6,
+      "locationId": "saltreed-hamlet",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "A boatbuilder's family is trapped on a tidal island; secure an escape passage rather than pursue every creature.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Jori or hire ferry services"
+      ],
+      "encounters": [
+        {
+          "id": "salt-of-the-fen-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Giant Mosquito: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:mno9JBZ1XgEHo6m4",
+              "name": "Giant Mosquito",
+              "level": 6,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "salt-of-the-fen-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Sargassum Heap: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:2A7jnl9tpmeTBkQy",
+              "name": "Sargassum Heap",
+              "level": 6,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "salt-of-the-fen-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Recover the boatwright's plans and establish safe passage; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-forest-witness",
+      "title": "The Forest Witness",
+      "level": 7,
+      "locationId": "greenveil-court",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Escort a witness to a fey tribunal and verify the disputed boundary marks; defend testimony without treating the court as hostile.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Aster or establish a local mediator contract"
+      ],
+      "encounters": [
+        {
+          "id": "the-forest-witness-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Dweomercat: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Of7WVNrWgvkwctfE",
+              "name": "Dweomercat",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-forest-witness-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Drainberry Bush: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:MAxlGSzjsTYi1w6c",
+              "name": "Drainberry Bush",
+              "level": 7,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-forest-witness-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Resolve the boundary dispute with evidence; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-winter-store",
+      "title": "The Winter Store",
+      "level": 8,
+      "locationId": "high-meadow",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Retrieve a missing caravan's winter supplies and evacuate its stranded crew before the pass closes.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Edda or obtain cold-weather logistics contract"
+      ],
+      "encounters": [
+        {
+          "id": "the-winter-store-combat-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Frost Drake: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:2SixuEUfKpEyfOEY",
+              "name": "Frost Drake",
+              "level": 7,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-winter-store-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Mountain Oni: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:yVS5i5U28fQyGz99",
+              "name": "Mountain Oni",
+              "level": 8,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-winter-store-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Secure an emergency supply agreement; only award once for a significant resolution."
+        }
+      ]
     }
   ]
 }

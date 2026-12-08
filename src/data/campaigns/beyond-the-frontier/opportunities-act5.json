@@ -1017,6 +1017,254 @@
           "concept": "Achieve a major durable resolution: Final settlement legacy; record actual allies, specialists, threats and unresolved claims; one reward across all branches."
         }
       ]
+    },
+    {
+      "id": "the-distant-harbor",
+      "title": "The Distant Harbor",
+      "level": 17,
+      "locationId": "star-harbor",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Help displaced planar travelers return home; protect them from predatory visitors and establish a safe waystation.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Trade and diplomatic alternative to Aethergate"
+      ],
+      "encounters": [
+        {
+          "id": "the-distant-harbor-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Phasmadaemon: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:kqbvkWsmrnlziWNp",
+              "name": "Phasmadaemon",
+              "level": 17,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-distant-harbor-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Ximtal: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:FlrIq6SquIYb9REJ",
+              "name": "Ximtal",
+              "level": 17,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-distant-harbor-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Safe passage or refugee sanctuary; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-tide-vault",
+      "title": "The Tide Vault",
+      "level": 18,
+      "locationId": "tide-vault",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Prevent a flooding vault from releasing ancient toxins; recover a useful regulator before sealing the gate.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Alternate Living Aqueduct component"
+      ],
+      "encounters": [
+        {
+          "id": "the-tide-vault-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Kraken: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:bgKwwvO0uDGD7XsG",
+              "name": "Kraken",
+              "level": 18,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-tide-vault-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Shoggoth: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+              "name": "Shoggoth",
+              "level": 18,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-tide-vault-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Isolate the vault and restore the water system; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-lightward",
+      "title": "The Lightward",
+      "level": 19,
+      "locationId": "lightward-tower",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Protect civilians sheltered in a radiant tower, then establish a safe signal across the region.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Alternate Adamantine Bastion or Worldwatch component"
+      ],
+      "encounters": [
+        {
+          "id": "the-lightward-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Tzitzimitl: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:Ws6554On4eh2Blq7",
+              "name": "Tzitzimitl",
+              "level": 19,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-lightward-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Empyreal Dragon (Ancient): defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:mRtBMD6vmFEdlgzA",
+              "name": "Empyreal Dragon (Ancient)",
+              "level": 19,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-lightward-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Preserve signal tower or relocate sanctuary; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-world-road",
+      "title": "The World Road",
+      "level": 20,
+      "locationId": "world-road-crossing",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Evacuate a stranded interplanar caravan and contain hostile incursions; leave the crossing closed unless safe passage is demonstrated.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Optional late-game legacy, no required finale prerequisite"
+      ],
+      "encounters": [
+        {
+          "id": "the-world-road-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Vrolikai: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:iy5XBb2u4BOVxjtz",
+              "name": "Vrolikai",
+              "level": 20,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-world-road-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Grim Reaper: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:kKFfigxrJ2vbJazp",
+              "name": "Grim Reaper",
+              "level": 21,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-world-road-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Secure or close a dangerous travel route; only award once for a significant resolution."
+        }
+      ]
     }
   ]
 }

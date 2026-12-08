@@ -1017,6 +1017,254 @@
           "concept": "Achieve a major durable resolution: Regional coalition or alternate final-defense support; one reward across all branches."
         }
       ]
+    },
+    {
+      "id": "the-snow-beacon",
+      "title": "The Snow Beacon",
+      "level": 13,
+      "locationId": "snow-beacon",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Recover beacon parts and signal a rescue party; negotiate with local inhabitants before occupying the old tower.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Torren or establish a clan warning agreement"
+      ],
+      "encounters": [
+        {
+          "id": "the-snow-beacon-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Snow Oni: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:CIQgNHkiUtBQR2NJ",
+              "name": "Snow Oni",
+              "level": 13,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-snow-beacon-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Crag Linnorm: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:JRBUBgJymEeEE4hm",
+              "name": "Crag Linnorm",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 60
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-snow-beacon-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Restore warning network or relocate beacon; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-couriers-vow",
+      "title": "The Courier's Vow",
+      "level": 14,
+      "locationId": "redoubt-archive",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "A courier carries orders that could prevent a war. Escort her and recover a backup record without surrendering the message.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Mira or hire an independent courier network"
+      ],
+      "encounters": [
+        {
+          "id": "the-couriers-vow-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Curse Monger: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:lqlrpoxzBoBH6Hw8",
+              "name": "Curse Monger",
+              "level": 14,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-couriers-vow-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Hero Hunter: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:qsS9EAPMfav5mmzK",
+              "name": "Hero Hunter",
+              "level": 13,
+              "count": 4,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-couriers-vow-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Deliver authenticated message; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-sky-library",
+      "title": "The Sky Library",
+      "level": 15,
+      "locationId": "sky-library",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Rescue scholars from a shattered mountaintop library and recover a catalog of celestial navigation.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Irin or contract scholarly services"
+      ],
+      "encounters": [
+        {
+          "id": "the-sky-library-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Phoenix: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:mQJL411e9Iz8dJoh",
+              "name": "Phoenix",
+              "level": 15,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-sky-library-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Quelaunt: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:G5OY8UMEOrbycZZc",
+              "name": "Quelaunt",
+              "level": 15,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-sky-library-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Preserve the records and restore research access; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-silent-foundry",
+      "title": "The Silent Foundry",
+      "level": 16,
+      "locationId": "silent-foundry",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Locate emergency shutoffs and salvage schematics before the factory begins an irreversible production cycle.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Kal or secure independent forge supervision"
+      ],
+      "encounters": [
+        {
+          "id": "the-silent-foundry-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Clockwork Dragon: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E",
+              "name": "Clockwork Dragon",
+              "level": 16,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-silent-foundry-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Animated Colossus: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+              "name": "Animated Colossus",
+              "level": 15,
+              "count": 4,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-silent-foundry-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Shut down foundry or authorize safe operation; only award once for a significant resolution."
+        }
+      ]
     }
   ]
 }

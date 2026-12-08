@@ -850,6 +850,166 @@
       "initialDiscovery": "rumored",
       "weeklyYield": {},
       "challenge": "Establish lasting peace at the ancient crossroads; hostile encounters are optional responses to separate incursions, with planar arbiters negotiated with rather than forced into battle."
+    },
+    {
+      "id": "horseshoe-hamlet",
+      "name": "The Farrier's Promise",
+      "regionId": "goldenfields",
+      "level": 5,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Two workhorses and a veterinary apprentice are missing; find them and escort them home."
+    },
+    {
+      "id": "saltreed-hamlet",
+      "name": "Salt of the Fen",
+      "regionId": "blackwater",
+      "level": 6,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "A boatbuilder's family is trapped on a tidal island; secure an escape passage rather than pursue every creature."
+    },
+    {
+      "id": "greenveil-court",
+      "name": "The Forest Witness",
+      "regionId": "greenveil",
+      "level": 7,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Escort a witness to a fey tribunal and verify the disputed boundary marks; defend testimony without treating the court as hostile."
+    },
+    {
+      "id": "high-meadow",
+      "name": "The Winter Store",
+      "regionId": "frostspine",
+      "level": 8,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Retrieve a missing caravan's winter supplies and evacuate its stranded crew before the pass closes."
+    },
+    {
+      "id": "ledger-island",
+      "name": "Letters of Credit",
+      "regionId": "southern-reach",
+      "level": 9,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Locate a stolen account book; intercept the smugglers before they leave, then settle legitimate debt claims."
+    },
+    {
+      "id": "root-vault",
+      "name": "The Root Vault",
+      "regionId": "greenveil",
+      "level": 10,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "An archive of seeds lies inside a deteriorating living vault. Save viable seeds and safely leave the living guardians alone where possible."
+    },
+    {
+      "id": "giantstone-bridge",
+      "name": "The Stone Bridge",
+      "regionId": "ironridge",
+      "level": 11,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Inspect an ancient bridge, rescue a crew on the broken span and establish an alternate crossing if repairs fail."
+    },
+    {
+      "id": "lantern-refuge",
+      "name": "The Lantern Hospital",
+      "regionId": "blackwater",
+      "level": 12,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Evacuate a threatened refuge, contain undead incursions, and preserve the healer's medicines."
+    },
+    {
+      "id": "snow-beacon",
+      "name": "The Snow Beacon",
+      "regionId": "frostspine",
+      "level": 13,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Recover beacon parts and signal a rescue party; negotiate with local inhabitants before occupying the old tower."
+    },
+    {
+      "id": "redoubt-archive",
+      "name": "The Courier's Vow",
+      "regionId": "empire-ruins",
+      "level": 14,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "A courier carries orders that could prevent a war. Escort her and recover a backup record without surrendering the message."
+    },
+    {
+      "id": "sky-library",
+      "name": "The Sky Library",
+      "regionId": "frostspine",
+      "level": 15,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Rescue scholars from a shattered mountaintop library and recover a catalog of celestial navigation."
+    },
+    {
+      "id": "silent-foundry",
+      "name": "The Silent Foundry",
+      "regionId": "empire-ruins",
+      "level": 16,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Locate emergency shutoffs and salvage schematics before the factory begins an irreversible production cycle."
+    },
+    {
+      "id": "star-harbor",
+      "name": "The Distant Harbor",
+      "regionId": "shattered-wastes",
+      "level": 17,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Help displaced planar travelers return home; protect them from predatory visitors and establish a safe waystation."
+    },
+    {
+      "id": "tide-vault",
+      "name": "The Tide Vault",
+      "regionId": "blackwater",
+      "level": 18,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Prevent a flooding vault from releasing ancient toxins; recover a useful regulator before sealing the gate."
+    },
+    {
+      "id": "lightward-tower",
+      "name": "The Lightward",
+      "regionId": "empire-ruins",
+      "level": 19,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Protect civilians sheltered in a radiant tower, then establish a safe signal across the region."
+    },
+    {
+      "id": "world-road-crossing",
+      "name": "The World Road",
+      "regionId": "shattered-wastes",
+      "level": 20,
+      "kind": "optional-site",
+      "initialDiscovery": "hidden",
+      "weeklyYield": {},
+      "challenge": "Evacuate a stranded interplanar caravan and contain hostile incursions; leave the crossing closed unless safe passage is demonstrated."
     }
   ],
   "edges": [
@@ -1746,6 +1906,230 @@
       "id": "council-sanctum--legacy-crossroads",
       "from": "council-sanctum",
       "to": "legacy-crossroads",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "millbrook-homestead--horseshoe-hamlet",
+      "from": "millbrook-homestead",
+      "to": "horseshoe-hamlet",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "longmile-station--horseshoe-hamlet",
+      "from": "longmile-station",
+      "to": "horseshoe-hamlet",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "witchreed-marsh--saltreed-hamlet",
+      "from": "witchreed-marsh",
+      "to": "saltreed-hamlet",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "fen-causeway--saltreed-hamlet",
+      "from": "fen-causeway",
+      "to": "saltreed-hamlet",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "rootwatch--greenveil-court",
+      "from": "rootwatch",
+      "to": "greenveil-court",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "crownroot-sanctuary--greenveil-court",
+      "from": "crownroot-sanctuary",
+      "to": "greenveil-court",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "northern-caravanserai--high-meadow",
+      "from": "northern-caravanserai",
+      "to": "high-meadow",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "first-ridge-outpost--high-meadow",
+      "from": "first-ridge-outpost",
+      "to": "high-meadow",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "crosswater-docks--ledger-island",
+      "from": "crosswater-docks",
+      "to": "ledger-island",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "reedbank-ferry--ledger-island",
+      "from": "reedbank-ferry",
+      "to": "ledger-island",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "ironwood-border--root-vault",
+      "from": "ironwood-border",
+      "to": "root-vault",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "rootwatch-grove--root-vault",
+      "from": "rootwatch-grove",
+      "to": "root-vault",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "deep-fault--giantstone-bridge",
+      "from": "deep-fault",
+      "to": "giantstone-bridge",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "ironroot-deep--giantstone-bridge",
+      "from": "ironroot-deep",
+      "to": "giantstone-bridge",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "reedcourt-palace--lantern-refuge",
+      "from": "reedcourt-palace",
+      "to": "lantern-refuge",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "fen-causeway--lantern-refuge",
+      "from": "fen-causeway",
+      "to": "lantern-refuge",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "stormcairn--snow-beacon",
+      "from": "stormcairn",
+      "to": "snow-beacon",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "glasspeak-quarry--snow-beacon",
+      "from": "glasspeak-quarry",
+      "to": "snow-beacon",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "bronze-embassy--redoubt-archive",
+      "from": "bronze-embassy",
+      "to": "redoubt-archive",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "buried-bastion--redoubt-archive",
+      "from": "buried-bastion",
+      "to": "redoubt-archive",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "whitecrown-pass--sky-library",
+      "from": "whitecrown-pass",
+      "to": "sky-library",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "lost-observatory--sky-library",
+      "from": "lost-observatory",
+      "to": "sky-library",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "forge-heart--silent-foundry",
+      "from": "forge-heart",
+      "to": "silent-foundry",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "regent-march-road--silent-foundry",
+      "from": "regent-march-road",
+      "to": "silent-foundry",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "worldwatch-spire--star-harbor",
+      "from": "worldwatch-spire",
+      "to": "star-harbor",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "eastgate-redoubt--star-harbor",
+      "from": "eastgate-redoubt",
+      "to": "star-harbor",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "deep-river-mouth--tide-vault",
+      "from": "deep-river-mouth",
+      "to": "tide-vault",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "sunken-gardens--tide-vault",
+      "from": "sunken-gardens",
+      "to": "tide-vault",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "adamantine-gate--lightward-tower",
+      "from": "adamantine-gate",
+      "to": "lightward-tower",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "legacy-crossroads--lightward-tower",
+      "from": "legacy-crossroads",
+      "to": "lightward-tower",
+      "days": 2,
+      "bidirectional": true
+    },
+    {
+      "id": "hollow-star-rim--world-road-crossing",
+      "from": "hollow-star-rim",
+      "to": "world-road-crossing",
+      "days": 1,
+      "bidirectional": true
+    },
+    {
+      "id": "aethergate-foundation--world-road-crossing",
+      "from": "aethergate-foundation",
+      "to": "world-road-crossing",
       "days": 2,
       "bidirectional": true
     }
