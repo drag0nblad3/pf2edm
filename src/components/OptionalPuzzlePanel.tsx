@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, KeyRound, Lock, Sparkles } from 'lucide-react';
 import { CharacterSheet, OptionalPuzzle } from '../types/pf2e';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { VariedPuzzleControls } from './VariedPuzzleControls';
-import { bypassOutcome } from '../lib/optionalPuzzleMechanics';
+import { bypassOutcome, puzzleAttemptBudget } from '../lib/optionalPuzzleMechanics';
 import { puzzleBypassChoices, resolvePuzzleBypass } from '../lib/campaignExploration';
 
 export interface OptionalPuzzleSolvePayload {
@@ -26,7 +26,7 @@ interface OptionalPuzzlePanelProps {
   solved: boolean;
   onSolve: (payload: OptionalPuzzleSolvePayload) => void;
   onBypassAttempt: (revealedHint: boolean) => void;
-  onAttempt?:()=>void;
+  onAttempt?:(attemptFlag:string)=>void;
 }
 
 export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
@@ -42,7 +42,11 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
   const [selections, setSelections] = useState<Record<string, string>>(() =>
     Object.fromEntries(puzzle.dials.map((d) => [d.id, d.options[0] ?? ''])),
   );
-  const [attemptsLeft, setAttemptsLeft] = useState(puzzle.maxAttempts ?? 3);
+  const localAttemptRef=useRef<string[]>([]);
+  const [localAttemptFlags,setLocalAttemptFlags]=useState<string[]>([]);
+  const attemptsLeft=puzzleAttemptBudget(puzzle.id,puzzle.maxAttempts,[...sessionFlags,...localAttemptFlags]).remaining;
+  const solvedRef=useRef(false);
+  const bypassRef=useRef(false);
   const [localBypassRolled, setBypassRolled] = useState(false);
   const bypassRolled = localBypassRolled || sessionFlags.includes('puzzle-bypass-attempt:' + puzzle.id);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -56,27 +60,41 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
 
   const {rolled:bestBypass,fixed:assuredBypass} = useMemo(() => puzzleBypassChoices(puzzle,party),[puzzle,party]);
 
+  const reserveAttempt = () => {
+    if(solved||solvedRef.current)return undefined;
+    const budget=puzzleAttemptBudget(puzzle.id,puzzle.maxAttempts,[...sessionFlags,...localAttemptRef.current]);
+    if(!budget.nextFlag)return undefined;
+    localAttemptRef.current=[...localAttemptRef.current,budget.nextFlag];
+    setLocalAttemptFlags(localAttemptRef.current);
+    onAttempt?.(budget.nextFlag);
+    return budget.remaining-1;
+  };
+
   const submitVaried = (correct: boolean) => {
-    if (solved || attemptsLeft <= 0) return;
-    onAttempt?.();
+    if(!puzzle.mechanic)return;
+    const left=reserveAttempt();
+    if(left===undefined)return;
     if (correct) {
+      solvedRef.current=true;
       playSfx('victory'); setFeedback(puzzle.solveNarration);
       onSolve({flag:puzzle.setsFlagOnSolve, noticesSeedId:puzzle.noticesSeedId, lootReward:puzzle.lootReward, detail:puzzle.solveNarration});
     } else {
-      playSfx('click'); const left=attemptsLeft-1; setAttemptsLeft(left);
+      playSfx('click');
       setFeedback(left>0 ? 'The solution is not quite right. Review the clues and try again.' : (puzzle.failNarration || 'The secret remains sealed, but the mission can continue.'));
     }
   };
 
   const handleTestMechanism = () => {
-    if (solved || attemptsLeft <= 0 || puzzle.mechanic || !puzzle.dials.length) return;
-    onAttempt?.();
+    if (puzzle.mechanic || !puzzle.dials.length) return;
+    const nextLeft=reserveAttempt();
+    if(nextLeft===undefined)return;
     let correctCount = 0;
     for (const d of puzzle.dials) {
       if (selections[d.id] === d.correctOption) correctCount += 1;
     }
 
     if (correctCount === puzzle.dials.length) {
+      solvedRef.current=true;
       playSfx('victory');
       setFeedback(puzzle.solveNarration);
       onSolve({
@@ -87,8 +105,6 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
       });
     } else {
       playSfx('click');
-      const nextLeft = attemptsLeft - 1;
-      setAttemptsLeft(nextLeft);
       setFeedback(
         nextLeft > 0
           ? `The mechanism clicks—${correctCount}/${puzzle.dials.length} alignments feel right, but it stays sealed. (${nextLeft} attempt${nextLeft === 1 ? '' : 's'} remaining)`
@@ -99,9 +115,10 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
   };
 
   const handleSkillBypass = (useAssurance=false) => {
-    if (solved || bypassRolled || !puzzle.bypassSkill || !puzzle.bypassDc) return;
+    if (solved || solvedRef.current || bypassRolled || bypassRef.current || !puzzle.bypassSkill || !puzzle.bypassDc) return;
     const resolved=resolvePuzzleBypass(puzzle,party,rollD20,useAssurance);
     if(!resolved)return;
+    bypassRef.current=true;
     setBypassRolled(true);
     const {total,degree:deg}=resolved.check;
     const actorName=resolved.actor.name;
@@ -109,6 +126,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
     const outcome = bypassOutcome(deg, puzzle.failureHint);
     onBypassAttempt(!!outcome.hint);
     if (outcome.solved) {
+      solvedRef.current=true;
       playSfx('victory');
       const msg = `${actorName} ${method} ${puzzle.bypassSkill.toUpperCase()} ${total} vs DC ${puzzle.bypassDc} (${degreeLabel(deg)}): ${puzzle.solveNarration}`;
       setFeedback(msg);
