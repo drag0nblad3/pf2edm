@@ -10,6 +10,7 @@ import {wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals.ts'
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions.ts';
 import {strikeFixtureTargetPosition} from '../scripts/primitive-strike-gameplay-sweep.ts';
 import {normalizeCreatureSize,creatureDistanceFt,canShareFootprint} from '../src/lib/rules/combat/gridGeometry.ts';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI.ts';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects.ts';
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Maneuver target',attachCompanion:false});
 const counts={grab:0,knockdown:0,'improved-grab':0},rejections={},expanded=[],tinyJourneys=[];
@@ -66,9 +67,12 @@ for(const p of catalog.records){
  assert.deepEqual(dispatchCombatAction(rider.snapshot,request,hit.snapshot.revision,geometry,{next:()=>{throw Error('Unexpected replay RNG')}}).snapshot,rider.snapshot);
  if(p.effect==='improved-grab'){
   const noActions={...hit.snapshot,state:hit.snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:0}:a)};
+  const zeroActor=noActions.state.find(a=>a.id===actor.id);
+  assert.deepEqual(decideEnemyAction(zeroActor,noActions.state,encounter,tileMap,1,[],[],geometry,()=>0),{type:'improved-grab',targetId:target.id});
   const free=dispatchCombatAction(noActions,request,noActions.revision,geometry,{next:()=>0.99});
   assert.equal(free.route.route,'resolver');assert.equal(free.route.result.status,'completed');
   assert.equal(free.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,0);
+  assert.equal(decideEnemyAction(free.snapshot.state.find(a=>a.id===actor.id),free.snapshot.state,encounter,tileMap,1,[],[],geometry,()=>0).type,'end');
   const paidInitial=monsterGrabRequest('paid-initial:'+p.weaponId,actor.id,target.id);
   const bad=previewBasicAction(hit.snapshot,paidInitial,geometry);assert.ok(bad.route!=='resolver'||!bad.result.allowed);
   const freeRenew=previewBasicAction(rider.snapshot,{...request,id:'free-renew:'+p.weaponId},geometry);assert.ok(freeRenew.route!=='resolver'||!freeRenew.result.allowed);

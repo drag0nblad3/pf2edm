@@ -154,6 +154,11 @@ export function reviewedHeldTarget(state:readonly Combatant[],actorId:string,tar
 export function monsterGrabIssue(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry):string|undefined{
  return readGrab(state,actorId,targetId,g)?undefined:'Requires exact Grab source, preceding hit or existing hold, and legal same-plane target';
 }
+/** The free trigger must be considered before the ordinary action budget or another action. */
+export function chooseImprovedGrab(a:Combatant,state:readonly Combatant[],g:StrikeGeometry):string|undefined{
+ const target=a.lastStrikeHit?.targetId;
+ return target&&readGrab(state,a.id,target,g,true)?target:undefined;
+}
 export function chooseGrabRenewal(a:Combatant,state:readonly Combatant[],g:StrikeGeometry):string|undefined{
  if(a.actionsRemaining<1)return;
  return state.find(t=>ownHold(a,t)?.durationRounds===1&&!monsterGrabIssue(state,a.id,t.id,g))?.id;
