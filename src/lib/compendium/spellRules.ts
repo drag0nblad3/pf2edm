@@ -3,6 +3,7 @@ import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
+import {linkSpellAcquisition} from './spellIdentity';
 
 /**
  * Comprehensive PF2e Remastered + Splatbook Spell Resolver.
@@ -12,6 +13,17 @@ import { loadResolvedRulesCache } from './resolvedCache';
  * Courageous Anthem, Hydraulic Push, Caustic Blast, Acid Grip, Sudden Bolt, etc.).
  */
 export function resolveSpellEntry(
+  rawName: string,
+  rank: number,
+  tradition: SpellEntry['tradition'],
+  casterLevel: number,
+  isFocus = false,
+  isInnate = false
+): SpellEntry {
+  return linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),lookupCompendiumSpell(rawName));
+}
+
+function resolveSpellDisplay(
   rawName: string,
   rank: number,
   tradition: SpellEntry['tradition'],
