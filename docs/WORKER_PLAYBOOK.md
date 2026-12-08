@@ -13,7 +13,7 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 
 ## 2. Choose and claim
 
-1. `bun run census`, then `bun run worklist` (add `--audit` with `bun scripts/owned-feat-audit.ts 6 /tmp/feat-audit.json /tmp/x.md` output for catalog unlocks). The worklist marks blockers claimed by open PRs.
+1. `bun run census`, then `bun run worklist` (add `--audit` with `bun scripts/owned-feat-audit.ts 8 /tmp/feat-audit.json /tmp/x.md` output for catalog unlocks). The worklist marks blockers claimed by open PRs.
 2. **Priority 0, main health.** If the latest main CI typecheck or tests fail on code outside any open PR (for example the Starstone session 21–24 data errors: `tokenUrl`, `lootDrop`, combat node shape), fix that first as its own slice. Red main blocks every merge.
 3. Otherwise take the highest-ranked unclaimed worklist item that one slice can resolve. Skip items whose recipe says "needs a human decision".
 4. Claim before building: branch `rules/worker-<slug>-<YYYYMMDDHH>`, push an empty commit, and open a draft PR titled `[worker] <slug>` (the worklist matches claims by slug). Treat any open PR, or any `rules/worker-*` branch pushed in the last 3 hours, as owning its slug.
@@ -28,7 +28,9 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 | spell route contract | Pipeline A. Add a native route family used by `spellGreenlight.ts` (`missingRoute` names it), built on the resolver and EffectRegistry. Test with real campaign casters plus at least two catalog spells of the family. |
 | rule element handler | AGENTS.md rule 1. Extend `ownedRuleAdmission.ts` with a translator to a native consumer, handler tests plus published samples (`tests/owned-rule-admission.test.ts`), then confirm text coverage and the feat audit delta. |
 | feat probe or native registry | Pipeline B1/B2. Register existing native implementations by compendium ID with a probe that applies them to the real party member; the census reads the registry. |
-| native implementation or drafted encoding | Pipeline E. Draft the encoding in the primitive format with source clause offsets; it must pass text coverage and a probe. Small batches, one primitive family at a time. |
+| linked effect binding | The source's rules live in a Foundry effect item (`selfEffect` or `@UUID` link into an effect pack; see `foundryShape` in `scripts/owned-feat-audit.ts`). Bind that effect's rule elements through the same admission and handlers, applied when the source is activated, then probe. |
+| inline roll binding | Bind the description's `@Check` / `@Damage` / `@Template` macros through the existing primitive compiler output to native check, damage and area primitives, then probe. |
+| drafted encoding / native implementation | Pipeline E. Draft the encoding in the primitive format with source clause offsets; it must pass text coverage and a probe. Small batches, one primitive family at a time. |
 | source linking | Add exact compendium IDs (`sourceLink`, `publishedSpellSourceId`, `equipmentSourceId`) to campaign data, verified against the archive (`createCampaignSourceReview` unique candidates). Never link by name alone. |
 | item route / item probe | Coverage plan phase 4: link, then route through Strike/AC/consumable primitives, and probe. |
 | integrability triage | Needs a human decision. Draft a proposal only: add a decision with `"decision": "proposed-alternative"`, a concrete deterministic replacement rule in `note`, and the source clause. Never mark `alternative` or `remove` yourself. |

@@ -22,7 +22,7 @@ Precision: keyword and trait based. The two strong tiers were sampled by hand du
 | Other | 6 | 22 | 36 |
 | Player options | 159 | 335 | 277 |
 
-Player options up to level 6: 90 not-integrable, 252 needs-ruling, 220 likely.
+Player options up to level 8: 110 not-integrable, 280 needs-ruling, 236 likely.
 
 ## By category
 
@@ -123,6 +123,6 @@ Player options up to level 6: 90 not-integrable, 252 needs-ruling, 220 likely.
 ## Workflow
 
 1. The campaign census marks occurrences whose source is in a strong tier with an `integrability:<tier>` blocker, so they can never count as automated.
-2. Triage the campaign hits first, then player options up to level 6, then everything else.
+2. Triage the campaign hits first, then player options up to level 8, then everything else.
 3. Record each outcome in the decisions file: `alternative` (with a replacement design), `remove`, `not-integrable` (confirmed) or `integrable` (false positive, with a note).
 4. Regenerate with `node scripts/integrability-scan.mjs`. CI checks that the committed scan is current (`--check`).

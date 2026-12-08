@@ -1,20 +1,20 @@
-# Coverage plan: campaign to green, then level ≤ 6
+# Coverage plan: campaign to green, then level ≤ 8
 
-Status: user-directed plan (2026-12-08). Execution mechanics live in the [rules wiring pipeline](RULES_WIRING_PIPELINE.md). Serves the [AGENTS.md top priority](../AGENTS.md#top-priority-user-directed-2026-12-08-supported-rules-on-by-default-coverage-measured-by-the-campaign). Measured by the [campaign census](CAMPAIGN_CENSUS.md) and the [level ≤ 6 feat audit](FEAT_AUDIT_LEVEL_6.md). Numbers are at main `75f1021e` plus [#408](https://github.com/drag0nblad3/pf2edm/pull/408). Recompute before relying on them.
+Status: user-directed plan (2026-12-08). Execution mechanics live in the [rules wiring pipeline](RULES_WIRING_PIPELINE.md). Serves the [AGENTS.md top priority](../AGENTS.md#top-priority-user-directed-2026-12-08-supported-rules-on-by-default-coverage-measured-by-the-campaign). Measured by the [campaign census](CAMPAIGN_CENSUS.md) and the [level ≤ 8 feat audit](FEAT_AUDIT_LEVEL_8.md). Numbers are at main `75f1021e` plus [#408](https://github.com/drag0nblad3/pf2edm/pull/408). Recompute before relying on them.
 
 ## Where we stand
 
 | Measure | Automated | Partial | Manual | Total |
 |---|---:|---:|---:|---:|
 | Campaign census (occurrences, sessions 1–6) | 150 | 39 | 906 | 1,095 |
-| Level ≤ 6 feats and features (catalog, unique) | 19 | 28 | 3,702 | 3,749 |
+| Level ≤ 8 feats and features (catalog, unique) | 20 | 31 | 4,402 | 4,453 |
 
 The campaign is small once repeated occurrences collapse into unique sources:
 
 | Campaign scope | Unique sources not automated |
 |---|---:|
 | Feats and features: blocked by admission | 32 |
-| Feats and features: no Foundry rule data | 19 |
+| Feats and features: no rule elements of their own (mechanics in linked effects, inline rolls or description text) | 19 |
 | Feats and features: no exact source link | 8 |
 | Spells | 25 |
 | Items | 17 |
@@ -22,7 +22,7 @@ The campaign is small once repeated occurrences collapse into unique sources:
 | Enemy Strikes not greenlit | 40 occurrences |
 | Hazards | 6 |
 
-That is roughly 190 unique things for a fully automated campaign, against more than 3,700 for the level ≤ 6 catalog. **The campaign comes first. Catalog-wide handler work is justified only by what it unlocks in the census.**
+That is roughly 190 unique things for a fully automated campaign, against about 4,450 feats and features alone in the level ≤ 8 catalog. **The campaign comes first. Catalog-wide handler work is justified only by what it unlocks in the census.**
 
 ## Principles
 
@@ -54,7 +54,7 @@ Order by census occurrences unlocked:
 | ChoiceSet bound to the sheet's recorded choice | Divine Font, Domain Initiate, Deity, Fighter Weapon Mastery, Arcane School |
 | ActiveEffectLike skill/proficiency rank (`upgrade`, idempotent with the sheet base) | Toughness, Gang Up, Fast Recovery, Domain Initiate, Perception/Reflex Expertise |
 | Notes → assisted prompts | Continual Recovery, Ward Medic, Assured Identification |
-| Natively implemented text-only feats (no rule data) | Battle Medicine, Sudden Charge, Intimidating Strike/Glare, Cat Fall, Mobility, Reactive Shield, Quick Identification and others |
+| Natively implemented feats without own rule elements | Battle Medicine, Sudden Charge, Intimidating Strike/Glare, Cat Fall, Mobility, Reactive Shield, Quick Identification and others |
 | Text-coverage gaps | Bravery (Frightened reduction on every condition path), Clever Improviser (untrained skill actions) |
 
 Each handler is proven by handler tests, published samples and an execution probe on a campaign character. It then turns on every catalog item that needed only it.
@@ -76,9 +76,9 @@ Group by primitive (attack roll, basic save plus damage, area, buff effect, cond
 
 Weapons and armor through the existing native Strike/AC paths with item-source linking. Consumables (Minor Healing Potion, Minor Elixir of Life, scrolls) through spell and healing primitives. Toolkits, Spellbook and Wayfinder as assisted or out of scope with a reason.
 
-## Phase 5: catalog level ≤ 6
+## Phase 5: catalog level ≤ 8
 
-Only after the campaign census is green or assisted. Use [FEAT_AUDIT_LEVEL_6.md](FEAT_AUDIT_LEVEL_6.md) blocker counts. The largest generic levers are skill and proficiency rank (564 sources), ItemAlteration (338), GrantItem packs (305), ChoiceSet (302) and non-passive lifecycle (227). The 1,777 sources with no Foundry rule data need encodings (see below), not handlers.
+Only after the campaign census is green or assisted. Use [FEAT_AUDIT_LEVEL_8.md](FEAT_AUDIT_LEVEL_8.md) blocker counts. The largest generic levers are skill and proficiency rank (604 sources), ItemAlteration (385), ChoiceSet (323), GrantItem packs (322) and non-passive lifecycle (279). Of the 2,249 sources without their own rule elements, 261 carry rules in linked Foundry effect items and 291 use inline roll macros; both can be bound from the archive. The 1,697 that are description text only in Foundry need native encodings (see below).
 
 ## Guards
 
@@ -88,7 +88,7 @@ Only after the campaign census is green or assisted. Use [FEAT_AUDIT_LEVEL_6.md]
 
 ## Alternatives considered
 
-**A. Keep re-implementing Foundry rule elements one translator at a time (current approach).** It is sound and fail-closed, but throughput is low: about 19 of 3,749 sources at level ≤ 6 after substantial infrastructure. Foundry also encodes only part of most feats, so even a complete rule-element engine reaches a ceiling.
+**A. Keep re-implementing Foundry rule elements one translator at a time (current approach).** It is sound and fail-closed, but throughput is low: about 20 of 4,453 sources at level ≤ 8 after substantial infrastructure. Foundry also encodes only part of most feats, so even a complete rule-element engine reaches a ceiling.
 
 **B. Reuse the Foundry pf2e system's own rule-element and statistic code headlessly.** It would get exact Foundry semantics for modifiers, roll options and predicates without re-deriving them. Costs: a Foundry document-model shim, coupling to upstream releases, and the same ceiling for text-only mechanics. The license of the system code needs checking before any use. Worth a time-boxed spike on statistic preparation only.
 
