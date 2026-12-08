@@ -1,0 +1,56 @@
+# Beyond the Frontier — campaign design bible
+
+Status: **design / unregistered content seed**. Levels 1–20, four PCs baseline. This pack must not appear in the authored campaign library until its initializer, playable content and save isolation are verified. All names and balance numbers are provisional. This is a standalone story, not a Starstone extension.
+
+## Premise and play loop
+The party inherits Fort Wayfarer, a ruined river fort in the Ashwater Marches, after a mountain pass reopens. A deed is a claim, not proof of ownership of inhabited land. Existing communities have legitimate interests; diplomacy, shared ownership and trade are viable alternatives to conquest. The party can end as a small elite fortress, commercial capital, arcane center or alliance seat.
+Explore → resolve encounters → secure discoveries/resources/allies → develop settlement → downtime → choose new expeditions. Aim for 2–4 substantial challenges per session and 5–10 minutes routine administration. World locations have fixed authored difficulty; no automatic scaling or forced completion order. Dangerous sites are telegraphed, retreat possible, low-level threats eventually delegated.
+
+## Progression
+| Levels | Act | Focus |
+|---|---|---|
+| 1–4 | A Foothold | Reclaim fort, food, early specialists, local raiders |
+| 5–8 | Putting Down Roots | Industries, trade routes, forest and mining diplomacy |
+| 9–12 | A Power in the Marches | Advanced workshops, rival factions, ancient infrastructure |
+| 13–16 | Beyond the Borders | Satellites, mountain passes, rare resources, Brass Regent |
+| 17–20 | A Lasting Legacy | Legendary projects, Hollow Star, regional order |
+
+Acts describe recommended content bands, not mandatory gates or session IDs. Normal PF2e XP, including accomplishments; no settlement tick XP or repeatable farming exploits. Normal gear wealth, no automatic rune progression. Budget enough alternate one-time rewards to reach level 20 without completing every branch; audit XP and treasure per feasible route. Initial scope targets: 60–80 sessions, 90 locations (25 productive), 12 multi-encounter dungeons, 30 specialists, 16 building families × 3 tiers, six factions, seven threats, six legendary projects. These are targets, not delivered counts.
+
+## Geography
+Fort Wayfarer is on the central river, Goldenfields to its west, Greenveil northwest, Southern Reach south, Ironridge northeast, Old Empire Ruins east, Blackwater Fen southwest, Frostspine north, Shattered Wastes southeast. Rootwatch in the forest, Ironhold in the mountains, Crosswater at the eastern river junction, Southgate on the southern road, Red Banner camp competing on the frontier. See regions.json for graph seed, proposed travel days, sites, faction agendas and threats. Travel edges may be blocked, repaired or opened by agreement. Visibility, exploration and legal access are different states.
+
+## Recruits and services
+NPCs unlock capabilities; buildings provide infrastructure. Recruit through personal adventures, bargaining or relationships. Each has persistent identity, motives, availability, assignment and career rank (established, experienced, master); advancement through projects, research and personal quests, not NPC XP. Essential services have alternate contract/apprentice routes; no NPC death or missed recruit permanently softlocks progress. Personnel are unique per save, and a specialist cannot staff incompatible assignments concurrently. See settlement.json for initial 18 specialists and capability requirements. Service tier does not grant free items, override item-level access or bypass RAW Craft requirements.
+
+## Construction and economy
+Four abstract resources: provisions, materials, industry, treasury. Party gp is separate; optional contributions explicitly converted by a future bounded policy, not an automatic drain. Production sites require agreement/access, workers and a functioning transport link. Site states unknown/discovered/secured/connected/operating/disrupted are projections of discovery, rights, access and operation; a disputed or disrupted site does not silently lose its discovery. Weekly net yields and project costs are provisional units, not gp.
+Building plots and visible upgrades affect defense geometry. Projects reserve costs atomically at acceptance; crews are limited; completion driven by elapsed in-world time. Cancellation refunds and lost investment must be explicit; no negative balances. Initial proposed one crew, two later with builder's yard. Routine upkeep is abstracted, no individual wages. Shortfalls create recoverable shortages and suspend discretionary work rather than cascading destruction. Use stockpile capacities, transparent costs and modest production caps to avoid infinite waiting exploits. Forecast before advancing time.
+Example weekly yields farm +6 provisions, logging +4 materials, mine +3 industry, trade +5 treasury; starting upkeep 3 provisions and 1 treasury. Costs, output and caps need simulation and calibration.
+Specialization: military, trade, arcane, agriculture, industry or diplomacy; freely combine. No mandatory specialization.
+
+## Living region
+Factions have goal, relationship (hostile/unfriendly/neutral/friendly/allied), claims, active projects and agreements. Red Banner grows independently; may compete for contracts and recruits, ally or negotiate. Treaties include resource sharing, mutual defense, trade, access, joint infrastructure and recognition. Complex negotiations use PF2e Influence where supported, otherwise explicit GM/manual steps.
+Threats have pressure 0–6, affected sites, activation and escalation triggers, intel and alternate resolutions. Telegraph next consequences; early active cap 2–3, no omnipresent weekly escalation. Escalation only via authored conditions and elapsed time; cap unattended processing and permit recovery. Threat suppression and resolved are distinct. Low-risk scouting/patrols can be delegated to available staff; deterministic bounded outcomes and cost preview; major adventures stay with PCs.
+Trade routes use connected sites and agreements, produce treasury/import access, can be disrupted. Shop stock follows existing item-level/rarity rules and ordinary gear economics.
+Downtime: PCs use ordinary Craft, Earn Income, retraining, recovery etc.; NPCs operate sites, build, scout, repair, train. Parallel activity shares existing campaign game time (not sum of simultaneous durations). Weekly boundary processed once per save, with durable receipts; no real-time/offline accrual.
+
+## Encounters and defenses
+Use existing tactical encounters with native rules, stable compendium references, and existing published creatures/hazards/equipment wherever practical. Draft enemy concepts are NOT verified compendium IDs or automation. Four-PC encounter budget trivial 40, low 60, moderate 80, severe 120, extreme 160; adjust for actual party size via existing rules. Use encounter/hazard-specific XP only once. Include hazards, survival, investigation, influence, chases and objective-based encounters, not only elimination.
+Settlement improvements provide actual cover, elevation, barriers, guard actors, intel or source-backed equipment. No generic building attack bonus. Support objectives: defend storehouse, rescue civilians/extinguish fires, hold gate during repairs, protect infrastructure from below, choose siege approach, stop constructs at machinery, close planar breaches while defending settlement. Partial success changes specific assets, injuries or route availability; defeat should not wipe the settlement by default. Low-level attacks can be delegated.
+Opening: reclaim fort; then farm/missing settlers, caravan/raiders, first winter defense in chosen order when eligible. First session proposed XP 60 road combat + 40 hazard + 80 fort combat + 30 accomplishment + 80 courtyard combat + 80 founding accomplishment = 370. Draft budgets not verified; bridge hazard allocation must be validated. Use published wolves, rats, centipedes and bandits only after pinned IDs and budget review. Initial choice housing, provisions or defenses.
+Broken Pick Mine (level 5): kobold occupants, Ironhold claim and deeper predators; shared mining agreement, concession, independent engineer, salvage-only or defer in favor of trade. Hazards and diplomacy meaningful; no required extermination.
+
+## Finale
+Legendary projects: Grand Aethergate (travel), Adamantine Bastion (defense), Living Aqueduct (infrastructure), Imperial Grand Forge (crafting), Accord of Six Banners (alliance), Worldwatch Observatory (planar intelligence). Brass Regent reactivates imperial constructs; Hollow Star threatens planar boundaries. At levels 17–20, defeat/redirect/contain or negotiate where appropriate; no required building/faction completion. Ending records alliances, specialists, surviving settlements, restored sites and unresolved disputes.
+
+## Architecture and implementation order
+Existing registry: src/data/campaigns/definitions.ts; factory.ts initializer; library.ts groups saves; src/lib/campaigns/saveMigration.ts. Do not register seed now or alter Starstone facades. Seed files are draft authoring data, not a second rules engine or runtime schema.
+Reusable shared systems: location/route graph, discovery/access/ownership, NPC capability and assignment, project queue, resource ledger, threat/faction clocks, trade links, delegated expeditions, objective outcomes, opportunity prerequisites and consequences. Prefer declarative conditions and generic operations with stable IDs, fail closed on unknown types. Use existing campaign clock, transactions, inventory, combat resolver, condition state and checkpoint persistence; no campaign-specific combat handlers. All campaign state scoped to definition + save; versioned migration; atomic event settlement with idempotency key, deterministic replay, validated references. No cross-save leakage.
+1. Finalize draft data and shared domain contracts; validate IDs, links, prerequisite graph, alternative access and level ranges.
+2. Implement persistent location discovery/travel and per-save migration, with deterministic tests.
+3. Implement recruitment/capabilities, ledger and weekly project/production transaction; verify shortages, cancellation and replay.
+4. Author playable levels 1–4 sandbox (map, recruitment, production, trade, defense) and source-backed encounter IDs; audit XP/wealth, hazard and enemy automation census.
+5. Add faction/threat/expedition systems and alternate outcomes. Expand levels 5–12, then 13–20.
+6. Register only after playable initializer, independent saves, backups and campaign selection tests; run bun run campaign:test, lint, existing rules regressions and normal build. Follow AGENTS.md campaign-first census, native handler and manual-blocker policy.
+No runtime code, automation coverage, build or playability claimed by this design seed. Next: detailed levels 1–4 graph and content validation, then shared location/time transaction contract. Balance all draft values before activation.

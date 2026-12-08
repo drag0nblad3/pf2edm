@@ -1,0 +1,169 @@
+{
+  "status": "draft",
+  "opening": [
+    {
+      "id": "forgotten-fort",
+      "title": "The Forgotten Fort",
+      "level": 1,
+      "locationId": "fort-wayfarer",
+      "prerequisiteIds": [],
+      "encounters": [
+        {
+          "id": "old-road",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Published wolves or bandits"
+        },
+        {
+          "id": "damaged-bridge",
+          "kind": "hazard",
+          "xp": 40,
+          "concept": "Bridge crossing; budget and source pending"
+        },
+        {
+          "id": "fort-infestation",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Published rats or centipedes"
+        },
+        {
+          "id": "command-post",
+          "kind": "accomplishment",
+          "xp": 30
+        },
+        {
+          "id": "courtyard",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Published low-level occupants"
+        },
+        {
+          "id": "founding",
+          "kind": "accomplishment",
+          "xp": 80
+        }
+      ],
+      "outcomes": [
+        "Reclaim fort",
+        "Recruit Mara after rescue",
+        "Choose housing, food or defenses"
+      ]
+    },
+    {
+      "id": "seeds-of-survival",
+      "title": "Seeds of Survival",
+      "level": 1,
+      "locationId": "millbrook-homestead",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "outcomes": [
+        "Recruit Osric",
+        "Restore food production or negotiate supply"
+      ]
+    },
+    {
+      "id": "broken-road",
+      "title": "The Broken Road",
+      "level": 2,
+      "locationId": "caravan-crossing",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "outcomes": [
+        "Recruit Tessa or contract merchant access",
+        "Recover Dagna's tools",
+        "Suppress or negotiate raider threat"
+      ]
+    },
+    {
+      "id": "first-winter",
+      "title": "The First Winter",
+      "level": 3,
+      "locationId": "fort-wayfarer",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "activationNote": "Telegraphed seasonal or threat trigger; do not require both other branches.",
+      "outcomes": [
+        "Defend storehouse and civilians",
+        "Apply partial damage if failed"
+      ]
+    }
+  ],
+  "sideOpportunities": [
+    {
+      "id": "quarry-claims",
+      "locationId": "old-kings-quarry",
+      "level": 2,
+      "choices": [
+        "Shared quarry",
+        "Trade concession",
+        "Defer"
+      ]
+    },
+    {
+      "id": "clean-water",
+      "locationId": "poisoned-spring",
+      "level": 2,
+      "choices": [
+        "Trace contamination",
+        "Recruit Nell",
+        "Restore access"
+      ]
+    },
+    {
+      "id": "forest-compact",
+      "locationId": "greenveil-logging",
+      "level": 3,
+      "choices": [
+        "Negotiate sustainable harvesting",
+        "Purchase timber",
+        "Defer"
+      ]
+    },
+    {
+      "id": "broken-pick-claims",
+      "locationId": "broken-pick-mine",
+      "level": 5,
+      "choices": [
+        "Shared kobold operation",
+        "Ironhold concession",
+        "Independent engineer with lawful agreement",
+        "Salvage only",
+        "Defer"
+      ]
+    }
+  ],
+  "defenseConcepts": [
+    {
+      "id": "raid-on-wayfarer",
+      "objective": "Protect storehouse"
+    },
+    {
+      "id": "night-of-ash",
+      "objective": "Rescue civilians and extinguish fires"
+    },
+    {
+      "id": "broken-gate",
+      "objective": "Hold during repairs"
+    },
+    {
+      "id": "assault-from-below",
+      "objective": "Protect infrastructure"
+    },
+    {
+      "id": "siege-of-three-roads",
+      "objective": "Choose approach to defend"
+    },
+    {
+      "id": "regents-march",
+      "objective": "Stop constructs reaching machinery"
+    },
+    {
+      "id": "last-rift",
+      "objective": "Close breaches while defending settlement"
+    }
+  ],
+  "verification": "All encounters and outcome descriptions are planning-only; pinned compendium IDs, exact budgets, executable prerequisites and outcome transactions pending."
+}
