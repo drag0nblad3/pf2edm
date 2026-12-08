@@ -3,6 +3,7 @@ import {
   buildCharacterSheetFromDraft,
   createRecommendedDraft,
 } from '../src/lib/pf2eBuilderData';
+import { validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../src/lib/characterBuilderChoices';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { parsePathbuilderJson, sliceCharacterFromBlueprint } from '../src/lib/pathbuilderParser';
 import { preserveCampaignCharacterState } from '../src/lib/characterSync';
@@ -204,4 +205,13 @@ console.log('Character build & leveling choice record tests passed');
   assert.equal(sheet.armorPotency,0);
   assert.equal(sheet.armorResilient,0);
   assert.notEqual(sheet.sheetDetails?.proficiencies?.perception,undefined);
+}
+
+{
+  const draft=createRecommendedDraft('Fighter',1);
+  assert.ok(validateBuilderIdentityAndBoosts({...draft, ancestryName:'Unknown ancestry'}));
+  assert.ok(validateBuilderIdentityAndBoosts({...draft, freeBoostsLvl1:['str','str','dex','con']}));
+  assert.ok(validateBuilderIdentityAndBoosts({...draft, backgroundFreeBoost:draft.backgroundFixedBoost}));
+  assert.equal(validateBuilderSkillChoices({...draft,trainedSkills:['arcana']},new Set(),2),'Choose 2 free trained skills (1 selected).');
+  assert.equal(validateBuilderSkillChoices({...draft,trainedSkills:['arcana','athletics']},new Set(),2),undefined);
 }

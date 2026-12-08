@@ -1,6 +1,7 @@
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
+import { validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -395,6 +396,8 @@ function useCharacterBuilderController({ onCreate, onCreateRestricted, restricte
   };
 
   const handleFinish = () => {
+    const identityIssue = validateBuilderIdentityAndBoosts(draft);
+    if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }
     const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
     if(versatile.issues.length){setFeatError(versatile.issues.join(' '));setStep(3);return;}
     if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
@@ -403,7 +406,8 @@ function useCharacterBuilderController({ onCreate, onCreateRestricted, restricte
     if(obsessionActive&&!livePreview.feats.some(f=>f.slot==='Gnome Obsession grant')){setFeatError('Choose a new Lore subcategory for Gnome Obsession.');setStep(3);return;}
     if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
     if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
-    if(extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess free skill training choices.');setStep(3);return;}
+    const skillIssue = validateBuilderSkillChoices(draft,lockedSkills,maxExtraTrainedSkills);
+    if(skillIssue){setFeatError(skillIssue);setStep(3);return;}
     if(!resolveHeritageMagic(draft.ancestryName,draft.heritageName,draft.heritageMagic).complete){setFeatError('Choose an eligible heritage innate cantrip.');setStep(1);return;}
     const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
     if(validBoosts.length!==requiredAncestryFree||validBoosts.length!==draft.ancestryFreeBoosts.length){setFeatError('Choose distinct eligible ancestry boosts.');setStep(2);return;}
