@@ -284,7 +284,7 @@ export function stepDamageDie(die:number,step:number):number{
 export function titanSlingerApplies(actor:AncestryActor,target:Pick<Combatant,'size'>,weapon:Pick<WeaponAttack,'group'>):boolean{
  return ownsAncestryFeat(actor,'halfling','Titan Slinger')&&weapon.group==='sling'&&['Large','Huge','Gargantuan'].includes(target.size??'');
 }
-export {GRASPING_REACH_SOURCE,ownsGraspingReach,graspingReachWeaponEligible,graspingReachSelection,graspingReachActive,selectGraspingReachWeapon,reconcileGraspingReach} from './rules/integration/equipmentModeState';
+export {GRASPING_REACH_SOURCE,ownsGraspingReach,graspingReachWeaponEligible,graspingReachSelection,graspingReachActive,selectGraspingReachWeapon,reconcileGraspingReach} from './rules/integration/ancestryEquipmentModes';
 export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  const base=Math.max(0,Math.floor(speed/10)*5);
  return ownsAncestryFeat(actor,'goblin','Very Sneaky')?Math.min(speed,base+5):base;
