@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
+import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
+import {enemyTurnIssues,statblockIssues,archiveStatistics,nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight';
+import type {Combatant,CombatEncounterData,EnemyStatblock} from '../src/types/pf2e';
+
+// Whole-enemy greenlight on real session-one placements, through the
+// production spawn projection, tactical AI, native resolver and checkpoint.
+const encounterOf=(node:string)=>(INITIAL_SESSION_ONE.nodes as Record<string,{encounter:CombatEncounterData}>)[node].encounter;
+const spawn=(enc:CombatEncounterData)=>{const out:Combatant[]=[];spawnEncounterEnemies(out,enc,[],new Set(),new Map(),'none',undefined,undefined,()=>10);return out;};
+const vault=encounterOf('node-vault-combat');
+const reinforcement=spawn(vault).find(c=>c.sourceEnemyId==='aspis-reinforcement')!;
+assert.deepEqual(enemyTurnIssues(reinforcement,vault),{ai:[],persistence:[]});
+// A decision with only a legacy board path is a named blocker, never a pass.
+const road=encounterOf('node-cairnlands-road-combat');
+const arbalest=spawn(road).find(c=>c.sourceEnemyId==='causeway-arbalest')!;
+assert.ok(enemyTurnIssues(arbalest,road).ai.includes('AI decision reload has no native route'));
+assert.equal(nativeEnemyDecisionRequest('x',arbalest,{type:'ability',abilityIndex:0}),undefined);
+
+// Statblock: spawned numbers must equal the authored ones, which must equal
+// the pinned archive after any baked template.
+const authored=vault.enemies.find(e=>e.id==='aspis-reinforcement')! as EnemyStatblock;
+const archive={level:authored.level,ac:authored.ac,maxHp:authored.maxHp,perception:authored.perception,saves:{...authored.saves} as {fortitude:number;reflex:number;will:number}};
+const sourced={...authored,compendiumId:'pack:x'};
+assert.deepEqual(statblockIssues(sourced,reinforcement,archive),[]);
+assert.deepEqual(statblockIssues(sourced,reinforcement,{...archive,ac:archive.ac+1}),['Statblock ac differs from archive']);
+const l=archive.level,elite={...sourced,appliedTemplate:'elite' as const,ac:archive.ac+2,level:l+(l<=0?2:1),maxHp:archive.maxHp+(l<=1?10:l<=4?15:l<=19?20:30),perception:archive.perception+2,saves:{fortitude:archive.saves.fortitude+2,reflex:archive.saves.reflex+2,will:archive.saves.will+2}};
+const eliteActor={...reinforcement,level:elite.level,ac:elite.ac,maxHp:elite.maxHp,perception:elite.perception,saves:{...reinforcement.saves,...elite.saves}} as Combatant;
+assert.deepEqual(statblockIssues(elite,eliteActor,archive),[]);
+assert.deepEqual(statblockIssues({...elite,appliedTemplate:undefined},eliteActor,archive).length,7);
+assert.deepEqual(statblockIssues(sourced,{...reinforcement,ac:reinforcement.ac-1},archive),['Spawned ac differs from statblock']);
+assert.deepEqual(statblockIssues(sourced,reinforcement,undefined),['Archive source missing']);
+assert.equal(archiveStatistics({system:{}}),null);
+assert.deepEqual(archiveStatistics({system:{details:{level:{value:2}},attributes:{ac:{value:18},hp:{max:30}},perception:{mod:8},saves:{fortitude:{value:9},reflex:{value:7},will:{value:5}}}}),
+ {level:2,ac:18,maxHp:30,perception:8,saves:{fortitude:9,reflex:7,will:5}});
+console.log('Enemy greenlight: real session-one enemies run tactical turns natively with checkpoint restore; legacy-only decisions and statblock drift are named blockers passed');
