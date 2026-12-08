@@ -24,7 +24,8 @@
     "economy-scenarios.json",
     "opening-scenes.json",
     "tactical-maps-act1.json",
-    "progression-audit.json"
+    "progression-audit.json",
+    "scenes-and-maps-levels-2-4.json"
   ],
   "designDocument": "docs/BEYOND_THE_FRONTIER.md",
   "acts": [
@@ -80,5 +81,7 @@
     "accord-of-six-banners",
     "worldwatch-observatory"
   ],
-  "detailedThroughLevel": 20
+  "detailedThroughLevel": 20,
+  "sceneAuthoredThroughLevel": 4,
+  "tacticalAnchorDraftThroughLevel": 4
 }
