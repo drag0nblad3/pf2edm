@@ -72,6 +72,8 @@ Where it runs: CI has no model API access configured, so drafting runs in schedu
 
 ### Step F: scheduled batch worker
 
+The worker follows [WORKER_PLAYBOOK.md](WORKER_PLAYBOOK.md); extend it there.
+
 A recurring scheduled task that starts a fresh session on this repository and does one bounded slice per run:
 
 1. Read AGENTS.md, WORK_IN_PROGRESS.md, this plan and the latest census and worklist.
