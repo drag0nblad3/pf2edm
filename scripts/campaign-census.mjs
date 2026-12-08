@@ -92,7 +92,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level};
-        for (const [i,f] of arr(pc.feats).entries()) player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,f.sourceLink?.documentId??f.publishedFeatSourceId,admission?.[pc.id]?.[i]);
+        for (const [i,f] of arr(pc.feats).entries()) player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,f.sourceLink?.documentId??f.publishedFeatSourceId??(typeof f.id==='string'&&f.id.startsWith('feats:')?f.id:undefined),admission?.[pc.id]?.[i]);
         // specials are authored feature labels, not proof of a published root.
         const names=new Set(arr(pc.feats).map(f=>f.name));
         for (const [i,name] of arr(pc.specials).entries()) {
