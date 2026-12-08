@@ -31,4 +31,4 @@ python3 scripts/validate-inline-reference-level-one-alternates.py /path/to/archi
 
 Local supplemental validation passed with exact GM strings retrieved from the pinned archive records; full CLI raw-shard replay, historical expansion and exact-head CI remain unverified. No activation promotions.
 
-Current checkpoint: 90 description batches and supplemental packets; 53202/79,739 reviewed. Levels -1, 0, 1 and 2 complete in recorded queue. Level 3: 2987/3478 reviewed; 461 description and 30 alternate paths pending. Resume ordinal 14826. Full historical replay and new-head CI unverified. See summary-through-batch-090.json and source-level-queue-through-batch-090.json.
+Current checkpoint: 91 description batches and supplemental packets; 53362/79,739 reviewed. Levels -1, 0, 1 and 2 complete in recorded queue. Level 3: 3147/3478 reviewed; 301 description and 30 alternate paths pending. Resume ordinal 16101. Full historical replay and new-head CI unverified. See summary-through-batch-091.json and source-level-queue-through-batch-091.json.

@@ -1,0 +1,1147 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        14857,
+        14860
+      ],
+      [
+        14863,
+        14864
+      ],
+      [
+        14873,
+        14875
+      ],
+      [
+        14878,
+        14879
+      ],
+      [
+        14909,
+        14913
+      ],
+      [
+        14952,
+        14954
+      ],
+      [
+        14956,
+        14957
+      ],
+      [
+        14993,
+        14995
+      ],
+      [
+        15028,
+        15029
+      ],
+      [
+        15058,
+        15060
+      ],
+      [
+        15068,
+        15069
+      ],
+      [
+        15072,
+        15074
+      ],
+      [
+        15076,
+        15080
+      ],
+      [
+        15085,
+        15089
+      ],
+      [
+        15092,
+        15093
+      ],
+      [
+        15096,
+        15099
+      ],
+      [
+        15112,
+        15115
+      ],
+      [
+        15118,
+        15119
+      ],
+      [
+        15159,
+        15161
+      ],
+      [
+        15171,
+        15174
+      ],
+      [
+        15201,
+        15204
+      ],
+      [
+        15216,
+        15217
+      ],
+      [
+        15224,
+        15225
+      ],
+      [
+        15252,
+        15255
+      ],
+      [
+        15289,
+        15297
+      ],
+      [
+        15324,
+        15325
+      ],
+      [
+        15355,
+        15357
+      ],
+      [
+        15359,
+        15360
+      ],
+      [
+        15371,
+        15372
+      ],
+      [
+        15379,
+        15382
+      ],
+      [
+        15460,
+        15465
+      ],
+      [
+        15467,
+        15468
+      ],
+      [
+        15482,
+        15484
+      ],
+      [
+        15490,
+        15493
+      ],
+      [
+        15504,
+        15505
+      ],
+      [
+        15507,
+        15508
+      ],
+      [
+        15510,
+        15511
+      ],
+      [
+        15513,
+        15514
+      ],
+      [
+        15527,
+        15528
+      ],
+      [
+        15530,
+        15533
+      ],
+      [
+        15547,
+        15548
+      ],
+      [
+        15554,
+        15555
+      ],
+      [
+        15557,
+        15558
+      ],
+      [
+        15560,
+        15561
+      ],
+      [
+        15563,
+        15566
+      ],
+      [
+        15578,
+        15580
+      ],
+      [
+        15597,
+        15598
+      ],
+      [
+        15622,
+        15624
+      ],
+      [
+        15636,
+        15639
+      ],
+      [
+        15641,
+        15642
+      ],
+      [
+        15657,
+        15660
+      ],
+      [
+        15675,
+        15678
+      ],
+      [
+        15685,
+        15687
+      ],
+      [
+        15708,
+        15710
+      ],
+      [
+        15721,
+        15728
+      ],
+      [
+        15730,
+        15733
+      ],
+      [
+        15791,
+        15794
+      ],
+      [
+        15836,
+        15838
+      ],
+      [
+        15844,
+        15849
+      ],
+      [
+        15851,
+        15858
+      ],
+      [
+        15934,
+        15935
+      ],
+      [
+        15938,
+        15940
+      ],
+      [
+        15978,
+        15980
+      ],
+      [
+        16031,
+        16034
+      ],
+      [
+        16070,
+        16074
+      ],
+      [
+        16092,
+        16101
+      ]
+    ],
+    "occurrences": 160,
+    "lowOccurrences": 160,
+    "definitions": 100,
+    "groupManifestSha256": "922327c00e9a029addd11a9eb80d36b3801d6556d8b52a1c2d766a53b7c19fe8"
+  },
+  "decisions": [
+    [
+      [
+        14857,
+        14858,
+        14859
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Desk command failure two actions approach/sit Stupefied1 hour; crit next turn Stupefied2 hour Fascinated minute."
+    ],
+    [
+      [
+        14863
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Wicked Mauler +4 circumstance damage vs frightened creatures."
+    ],
+    [
+      [
+        14873
+      ],
+      "mechanical-constraint",
+      "composition.predicate / detection.observer-state",
+      "Existing frightened gates Dread Striker."
+    ],
+    [
+      [
+        14874
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Frightened creatures off-guard to bandit."
+    ],
+    [
+      [
+        14878
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Twin Feint second Strike only off-guard."
+    ],
+    [
+      [
+        14909,
+        14910
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Net hit Clumsy1 -10 Speed, crit also immobilized."
+    ],
+    [
+      [
+        14911
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / condition.remove",
+      "Escape20 ends net, every attempt takes1d8 slashing."
+    ],
+    [
+      [
+        14912,
+        15028,
+        15253,
+        15254,
+        15355,
+        15356,
+        15463,
+        15504,
+        15507,
+        15547,
+        15560,
+        15659,
+        15793,
+        15979
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Linked effect requires exact comparison of parent and child trigger, recipient, variant, duration and scope before binding; no second effect."
+    ],
+    [
+      [
+        14952
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Blood drain Drained1 until any healing."
+    ],
+    [
+      [
+        14953
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Start in magical darkness Slowed1 that turn."
+    ],
+    [
+      [
+        14956
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Piercing Shriek crit failure Slowed1 floor1 while Sickened2 persists."
+    ],
+    [
+      [
+        14993,
+        14994
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Damaging crit pushes10ft Fort20 failure Stunned1, crit also prone."
+    ],
+    [
+      [
+        15058
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Flood failure immobilized until Escape20."
+    ],
+    [
+      [
+        15059
+      ],
+      "mechanical-constraint",
+      "condition.remove / composition.check-adjustment",
+      "Escape20 removes trapped-in-treasure immobilization."
+    ],
+    [
+      [
+        15068
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Flexible +1 circumstance Escape."
+    ],
+    [
+      [
+        15072
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Topiary Demoralize no language penalty."
+    ],
+    [
+      [
+        15073
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Mantis form first round creatures not acted off-guard to it."
+    ],
+    [
+      [
+        15076
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Sprout crit failure prone, full damage random adjacent push."
+    ],
+    [
+      [
+        15077,
+        15118,
+        15201
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Falling hazard permits Grab Edge reaction to avoid fall; preserve source-specific consequences."
+    ],
+    [
+      [
+        15078,
+        15079
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "False Swarm Fort19 failure Deafened minute crit also Clumsy1 minute."
+    ],
+    [
+      [
+        15085,
+        15086
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.branch",
+      "Breath branches apply Charm or Sleep effects, not extra casting."
+    ],
+    [
+      [
+        15087,
+        15088
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Euphoria Stupefied2 Slowed1 minute."
+    ],
+    [
+      [
+        15092
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Devour target grabbed until Escape21, toxin exposure separate."
+    ],
+    [
+      [
+        15096
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "Mist mutual concealment, dismissible."
+    ],
+    [
+      [
+        15097,
+        15098,
+        15113,
+        15114
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Draugr damaging Strike Fort17 failure Sickened1 crit2."
+    ],
+    [
+      [
+        15112
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.event-trigger",
+      "Slayer subjected Mariner Curse Will19 ends calm-sea burial or week."
+    ],
+    [
+      [
+        15159
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.branch",
+      "We're Helping crit success Guidance effect, not actual independent cast."
+    ],
+    [
+      [
+        15160
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure Fascinated through target next turn end."
+    ],
+    [
+      [
+        15171
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Rockslide success half damage prone."
+    ],
+    [
+      [
+        15172,
+        15173
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Lunge choose Disarm or Trip instead of Strike, chain reach+5 as specified."
+    ],
+    [
+      [
+        15202
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Fall into septic tank Sickened1 cannot reduce until after specified ambush."
+    ],
+    [
+      [
+        15203
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Topple failure chosen Reflex/Fort19 Clumsy1 rest of adventure."
+    ],
+    [
+      [
+        15216
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Disabled cybernetics Slowed1 and no reactions for hour; electricity/disable check triggers."
+    ],
+    [
+      [
+        15224
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Threatens foes30ft Frightened1 floor1 while maintained action each round."
+    ],
+    [
+      [
+        15252
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / vitality.healing",
+      "Successful Demoralize grants tempHP1d6 crit2d6 minute."
+    ],
+    [
+      [
+        15289
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "After attack Disarm triggering weapon +1 circumstance, cloak destroyed."
+    ],
+    [
+      [
+        15290
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Whale warning failure Fascinated round crit minute, stated hostile action exceptions."
+    ],
+    [
+      [
+        15291,
+        15292
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "No Quarter failure off-guard round, crit also prone."
+    ],
+    [
+      [
+        15293,
+        15294,
+        15295
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shark Bait failure Frightened1 crit2 and Stunned1."
+    ],
+    [
+      [
+        15296
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Failure spend one action stowing held item or fleeing if empty; crit three actions combining."
+    ],
+    [
+      [
+        15324,
+        15371
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Tag Team failed basic Reflex16 prone."
+    ],
+    [
+      [
+        15359
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Pit failure fall prone and5 damage, Climb13."
+    ],
+    [
+      [
+        15379
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Bear +2 damage vs own grabbed target, release after damage."
+    ],
+    [
+      [
+        15380
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "After damaging grabbed target release and prone unless Fort20 succeeds."
+    ],
+    [
+      [
+        15381
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.branch",
+      "Command Animal uses substituted degrees regardless current attitude."
+    ],
+    [
+      [
+        15460
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Grapples Reflex20 failure Grabbed Escape20, crit adds piercing damage."
+    ],
+    [
+      [
+        15461,
+        15462
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Nonfiends60ft Will20 failure Frightened1 crit2, fiend ally bonuses separate."
+    ],
+    [
+      [
+        15464,
+        15510,
+        15513
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Demonic List/Flip Ship/Spit Fire failed save prone; retain distinct hazard damage and trigger."
+    ],
+    [
+      [
+        15467
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.item-mutation",
+      "Poison Weapon simple injury poison source defines initial rapier and dagger coating; no extra feat grant."
+    ],
+    [
+      [
+        15482,
+        15483
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Attacker Will18 failure dazzled and off-guard until next turn start."
+    ],
+    [
+      [
+        15490,
+        15491,
+        15492
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Falling Tears failed basic Will20 frightened1 crit2 and fleeing minute."
+    ],
+    [
+      [
+        15527
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Frightened by display off-guard to gorilla while frightened."
+    ],
+    [
+      [
+        15530,
+        15531,
+        15532
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shake Confidence success frightened1 fail2 crit2 plus Stupefied1."
+    ],
+    [
+      [
+        15554
+      ],
+      "mechanical-constraint",
+      "condition.suppress / vitality.recovery",
+      "Zombie plague sickened/unconscious cannot end or reduce until disease cured."
+    ],
+    [
+      [
+        15557
+      ],
+      "mechanical-dependency",
+      "condition.apply / permanent-owner",
+      "Rat swarm permanent Slowed1 no reactions."
+    ],
+    [
+      [
+        15563,
+        15564,
+        15565
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Will19 failure frightened2 crit3 fleeing round, immunity hour any result."
+    ],
+    [
+      [
+        15578,
+        15579
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Gouge own grabbed/restrained target, basic Fort20 plus bleed on failure."
+    ],
+    [
+      [
+        15597
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Impart Anguish crit failed basic Will19 Stupefied1 round."
+    ],
+    [
+      [
+        15622,
+        15623
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.predicate",
+      "Grappling lagofir or grabbed/restrained by it coats oil10min, cleanup and fire trigger separate."
+    ],
+    [
+      [
+        15636
+      ],
+      "descriptive-reference",
+      "illustrative-example",
+      "Force Barrage typical recovery choice, not exclusive spell or extra grant."
+    ],
+    [
+      [
+        15637,
+        15638
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.branch",
+      "Sigil failure concealed from target until next turn start, crit hidden through next turn end."
+    ],
+    [
+      [
+        15641
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Strangling Grasp grabbed, suffocating and cannot speak/cast verbal/command activation."
+    ],
+    [
+      [
+        15657
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Fold Form selects Animal Form speeds/Strikes only, unchanged attack and +3 damage."
+    ],
+    [
+      [
+        15658
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Unconscious returns Fold Form to normal automatically."
+    ],
+    [
+      [
+        15675
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Take Root failure immobilized Escape20 or roots decay minute."
+    ],
+    [
+      [
+        15676,
+        15677
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Seed remaining at turn end sprouts, bleed1d6 Clumsy1 off-guard; removal damage after sprouting."
+    ],
+    [
+      [
+        15685
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Cast/Sustain Figment permits Create Diversion +2 circumstance; failed check disbelief."
+    ],
+    [
+      [
+        15686
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical tail spike against on/adjacent stone immobilized Escape17."
+    ],
+    [
+      [
+        15708
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Deluge failure prone damage pushed into spiky pit."
+    ],
+    [
+      [
+        15709
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction",
+      "Deluge crit failure cannot Grab Edge at pit."
+    ],
+    [
+      [
+        15721
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.acquisition",
+      "Heal signature spell heightens freely."
+    ],
+    [
+      [
+        15722,
+        15723
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Wand contains linked rank2 Restoration or Create Food, preserve activation and resource limits."
+    ],
+    [
+      [
+        15724,
+        15725
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Spell Drain own grabbed/restrained spellcaster, Will20."
+    ],
+    [
+      [
+        15726
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Drain failure mental2d6 Stupefied1 hour."
+    ],
+    [
+      [
+        15727
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Drain enhancement Quickened round extra Stride/Strike only, lost spell/cantrip separate."
+    ],
+    [
+      [
+        15730,
+        15731,
+        15732
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Display success off-guard until next turn; failure Sickened1 crit2 and off-guard while sickened."
+    ],
+    [
+      [
+        15791
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.requirement",
+      "Create Undead ritual only zombies, no secondary casters and 4h cast."
+    ],
+    [
+      [
+        15792
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Start within30ft music Slowed1 until next turn start."
+    ],
+    [
+      [
+        15836,
+        15837
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Will20 failure frightened2 crit also fleeing while frightened."
+    ],
+    [
+      [
+        15844,
+        15845
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Water damage Stunned1; rainstorm Sickened2 floor until ends turn sheltered."
+    ],
+    [
+      [
+        15846
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Howl crit failed Will17 Frightened1."
+    ],
+    [
+      [
+        15847
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.source-reference",
+      "Ghostly Arms effect Grapple; retain hazard action's source trigger and DC, not independent grant."
+    ],
+    [
+      [
+        15848
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Bridge creatures Reflex20 failure prone, swarm deployment separate."
+    ],
+    [
+      [
+        15851
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Identity Crisis Will20 failure Slowed1 round crit minute."
+    ],
+    [
+      [
+        15852
+      ],
+      "mechanical-constraint",
+      "composition.predicate / condition.apply",
+      "Existing deafened gates Sensitive Hearing."
+    ],
+    [
+      [
+        15853
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Slowed1 while deafened."
+    ],
+    [
+      [
+        15854,
+        15855
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Steal Face success dazzled until next turn start; failure blinded through next turn end no speech/ingest/smell, suffocation."
+    ],
+    [
+      [
+        15856,
+        15857
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Fiend Hunger success off-guard until caster next turn start; failure also Slowed1 round."
+    ],
+    [
+      [
+        15934
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.grant",
+      "Lip Reader inherits Read Lips feat effects, no additional feat acquisition."
+    ],
+    [
+      [
+        15938,
+        15939
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Noxious Spray crit Sickened2 and Enfeebled1 while sickened."
+    ],
+    [
+      [
+        15978
+      ],
+      "mechanical-constraint",
+      "spell.cast / composition.damage-adjustment",
+      "Harm d10 instead of d8."
+    ],
+    [
+      [
+        16031
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Phlegm Spray failed Reflex20 dazzled minute or Interact removes mucus."
+    ],
+    [
+      [
+        16032
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.zone",
+      "Skitter coats movement squares as Grease DC17, not separate casting."
+    ],
+    [
+      [
+        16033
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Expulsion crit failed Reflex18 Confused1d4 rounds."
+    ],
+    [
+      [
+        16070
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Strangle Grapple+2, success extra damage."
+    ],
+    [
+      [
+        16071,
+        16072
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.predicate",
+      "No speech including casting while grabbed/restrained by Strangle."
+    ],
+    [
+      [
+        16073
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Bottled Lightning hit off-guard until thrower next turn start."
+    ],
+    [
+      [
+        16092,
+        16093
+      ],
+      "mechanical-dependency",
+      "composition.attitude / composition.branch",
+      "Animal Charm failure Friendly or Helpful if already Friendly; no hostile actions against caster."
+    ],
+    [
+      [
+        16094
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.check-adjustment",
+      "Rile noise permits Seek detection outside searched area."
+    ],
+    [
+      [
+        16095,
+        16096
+      ],
+      "mechanical-dependency",
+      "composition.action-restriction / composition.choice",
+      "Command choose flee, approach, release, prone or stand; no Delay/reactions until obeyed, Will branches."
+    ],
+    [
+      [
+        16097,
+        16098,
+        16099,
+        16100
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Enraged home Strike can Grapple/Shove/Trip/Disarm; preserve distinct selected maneuver."
+    ]
+  ]
+}
