@@ -1,7 +1,7 @@
 import type {RuleIssue} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
-import {translateRule} from './foundryTranslation.mjs';
+import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -17,11 +17,31 @@ const acOptions=new Map([['self:effect:rage','self:effect:rage']]);
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
 
+/** The native save degree consumer matches the original outcome and does not
+ * cascade upgrades. Only conditional, one-step improvements have a complete
+ * binding here; unconditional progression remains with its existing owner. */
+export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:ReadonlyMap<string,string>){
+ const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
+ if(!selectors.length||new Set(selectors).size!==selectors.length||selectors.some(s=>typeof s!=='string'||!saveSelectors.includes(s))||
+    Object.keys(rule).some(k=>!['key','selector','adjustment','predicate','type','ignored'].includes(k))||
+    (rule.type!==undefined&&rule.type!=='save'&&rule.type!=='saves')||
+    (rule.ignored!==undefined&&rule.ignored!==false))return {code:'unsupported-degree-shape'} as const;
+ const adjustment=rule.adjustment;
+ if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||!Object.keys(adjustment).length||
+    Object.entries(adjustment).some(([from,to])=>!['criticalFailure','failure','success'].includes(from)||to!=='one-degree-better'))
+  return {code:'unsupported-degree-adjustment'} as const;
+ if(!Array.isArray(rule.predicate)||!rule.predicate.length)return {code:'unbound-degree-progression'} as const;
+ const translated=translatePredicate(rule.predicate,new Map(options));
+ if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
+  return {code:translated.code??'unmapped-degree-predicate'} as const;
+ return {from:Object.keys(adjustment),predicate:translated.predicate} as const;
+}
+
 /** Whole-root preflight. A registered handler alone does not establish
  * selector, predicate, acquisition or base-stat ownership. All occurrences
  * must have a complete currently native consumer before any is enabled.
- * The first slice owns conditional, typed FlatModifier checks. Other
- * registered keys still need their complete source translators/consumers. */
+ * Conditional typed FlatModifier and save degree checks are connected.
+ * Other registered keys still need their complete source translators/consumers. */
 export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
  const issues:RuleIssue[]=[];
  const fail=(code:string,index:number,message:string)=>issues.push({code,ruleId:source.id+'/rule:'+index,message});
@@ -33,6 +53,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(rule.ignored===true)continue;
   const kind=typeof rule.key==='string'?rule.key:'unknown';
   if(!registry.hasElementHandler(kind)){fail('unsupported-element',index,'No production handler for '+kind);continue;}
+  if(kind==='AdjustDegreeOfSuccess'){
+   const translated=translateDefaultSaveDegree(rule,saveOptions);
+   if('code' in translated)fail(translated.code??'unsupported-degree',index,'Unbound save degree adjustment');
+   continue;
+  }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
   // Unconditional bonuses may already be included in authored/imported
   // sheet bases. Do not blindly add them a second time.
@@ -84,4 +109,20 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
   for(const [i,rule] of record.system.rules.entries())if(rule.ignored!==true)ruleIds.add(id+'/rule:'+i);
  }
  return {records:admitted,ruleIds,issues};
+}
+
+/** Read-only diagnostics from the same admission decision used at runtime.
+ * No name matching, no alternative eligibility policy. */
+export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number],overrides:ReadonlySet<string>,revision:string){
+ const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
+ if(!id)return {status:'missing-identity',blockers:[]};
+ const record=records.get(id);
+ if(!record)return {status:'no-rule-inventory',sourceId:id,blockers:[]};
+ if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[]};
+ const result=defaultOwnedRules({...owner,feats:[feat]},overrides,revision);
+ const blockers=result.issues.map(issue=>{
+  const index=Number(issue.ruleId?.split('/rule:')[1]);
+  return {code:issue.code,key:Number.isSafeInteger(index)&&index>=0?String(record.system.rules[index]?.key??'unknown'):'source',occurrence:issue.ruleId,message:issue.message};
+ });
+ return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers};
 }
