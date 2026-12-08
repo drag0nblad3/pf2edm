@@ -3,6 +3,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
+import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 
@@ -96,6 +97,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(kind==='DamageDice'){
    const translated=translateVitalityDiceOverride(rule);
    if('code' in translated)fail(translated.code??'unsupported-dice-override',index,'Unbound base die-size override');
+   continue;
+  }
+  if(kind==='Resistance'||kind==='Weakness'){
+   const translated=translateOwnedDamageDefense(rule,20);
+   if('code' in translated)fail(translated.code??'unsupported-defense',index,'Unbound damage defense');
    continue;
   }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
