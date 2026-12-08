@@ -113,8 +113,7 @@
           "name": "Root arch",
           "role": "entrance",
           "encounterIds": [
-            "crown-of-roots-combat-1",
-            "crown-of-roots-site-hazard"
+            "crown-of-roots-combat-1"
           ],
           "description": "Approach with cover, warnings and retreat route. Spores colonize the withered cistern; use actual hazard and leave healthy grove alone."
         },
@@ -140,7 +139,9 @@
           "id": "crown-of-roots-area-4",
           "name": "Withered cistern",
           "role": "alternate-route",
-          "encounterIds": [],
+          "encounterIds": [
+            "crown-of-roots-site-hazard"
+          ],
           "description": "Alternate approach. Nature investigation identifies the living bypass; healthy roots cannot be cut without consequence."
         },
         {
