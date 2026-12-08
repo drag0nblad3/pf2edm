@@ -13,35 +13,36 @@
   "graph": {
     "allLocationsReachableInPermissiveGraph": true,
     "missingOrdinaryRegionalEndpointPairs": [],
-    "staleFutureStubs": [
+    "staleFutureStubs": [],
+    "notes": [
+      "Graph ignores access conditions and fight occupancy; not safe traversal proof.",
+      "Four stale Buried Kingdom stubs reconciled with exact Deep Frontier bridge IDs. Remaining future stubs target unkeyed regions."
+    ],
+    "reconciledStubs": [
       {
         "from": "ossuary.lower-stair",
         "destinationRegion": "sporewild",
-        "accessible": false,
-        "reason": "destination content not authored yet"
+        "bridgeId": "bridge.ossuary--sporewild",
+        "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
       },
       {
         "from": "drowned-halls.veyr-road",
         "destinationRegion": "under-veyr",
-        "accessible": false,
-        "reason": "destination content not authored yet"
+        "bridgeId": "bridge.drowned-halls--under-veyr",
+        "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
       },
       {
         "from": "iron-roads.glass-rail",
         "destinationRegion": "glass-wastes",
-        "accessible": false,
-        "reason": "destination content not authored yet"
+        "bridgeId": "bridge.iron-roads--glass-wastes",
+        "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
       },
       {
         "from": "iron-roads.veyr-junction",
         "destinationRegion": "under-veyr",
-        "accessible": false,
-        "reason": "destination content not authored yet"
+        "bridgeId": "bridge.iron-roads--under-veyr",
+        "status": "superseded by Deep Frontier bridge design; not runtime-accessible"
       }
-    ],
-    "notes": [
-      "Graph ignores access conditions and fight occupancy; not safe traversal proof.",
-      "Future stubs in earlier files are historical drafts; newer bridge records supersede them, but a final canonical reconciliation is required."
     ]
   },
   "economy": {

@@ -1001,6 +1001,16 @@
   "notes": [
     "All connections are geographical; hazards, combat, skill requirements and exact travel times remain provisional.",
     "Surface exits at camp and shaft; lift and later destinations not accessible in slice.",
-    "All prior seed IDs retained."
+    "All prior seed IDs retained.",
+    "The unimplementedDestinations array describes original opening-slice runtime boundaries; later authored regions and bridge designs exist but none is runtime-enabled. Consult the cross-region connection files for current design."
+  ],
+  "authoredDestinationBridges": [
+    "bridge.waterways--ossuary",
+    "bridge.waterways--drowned-halls",
+    "bridge.rootworks--drowned-halls",
+    "bridge.rootworks--iron-roads",
+    "bridge.gateworks--iron-roads",
+    "bridge.waterways--sporewild",
+    "bridge.rootworks--under-veyr"
   ]
 }

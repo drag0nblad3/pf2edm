@@ -47,4 +47,4 @@ Cumulative: nine of sixteen regions keyed, 175 locations, 245 local links, 15 br
 
 ## Next checkpoint
 
-Continue isolated content authoring for Inverted Keep, Blackwater Expanse and Engineworks. Reconcile old future stubs against newer bridge records and missing regional endpoint pairs, author actual encounter geometry and hazard triggers, then simulate legal itineraries, treasure access and independent factions. Do not integrate or register campaign in main, and do not treat abstract puzzle models as runtime implementations.
+Continue isolated content authoring for Inverted Keep, Blackwater Expanse and Engineworks. Four superseded stubs have been reconciled; all currently keyed ordinary regional endpoint pairs exist. Author actual encounter geometry and hazard triggers, then simulate legal itineraries, treasure access and independent factions. Do not integrate or register campaign in main, and do not treat abstract puzzle models as runtime implementations.
