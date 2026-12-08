@@ -39,3 +39,17 @@ for(const bad of [{...raw,uuid:'Compendium.pf2e.feats-srd.Item.unknown'},{...raw
 assert.equal(translateUntrainedProficiency(source(ids.untrained).system.rules[0],3),1);
 assert.equal(translateUntrainedProficiency({...source(ids.untrained).system.rules[0],predicate:['action:recall-knowledge']},5),undefined);
 console.log('Default-on passive GrantItem and untrained check projection: published roots, exact ownership, multiple parents, native rank and base guards, removal and rejection passed');
+
+import {canAttemptSkillAction,hasTrainedActionPermission} from '../src/lib/rules/exploration/skillActionAccess';
+assert.equal(hasTrainedActionPermission(actor),true);
+assert.equal(hasTrainedActionPermission({...actor,feats:[ceremony]}),true);
+assert.equal(hasTrainedActionPermission({...actor,feats:[untrained]}),false);
+assert.equal(hasTrainedActionPermission({...actor,feats:[eclectic]}),false);
+assert.equal(hasTrainedActionPermission({...actor,level:4}),false);
+assert.equal(hasTrainedActionPermission({...actor,feats:[{...clever,publishedFeatSourceId:undefined}]}),false);
+assert.equal(hasTrainedActionPermission({...actor,feats:[{...clever,sourceBook:'wrong'}]}),false);
+assert.equal(canAttemptSkillAction(actor,0,2),true);
+assert.equal(canAttemptSkillAction(actor,0,4),false);
+assert.equal(canAttemptSkillAction(actor,undefined,2),false);
+assert.equal(canAttemptSkillAction({...actor,feats:[]},2,2),true);
+assert.equal(canAttemptSkillAction({...actor,feats:[]},0,2),false);

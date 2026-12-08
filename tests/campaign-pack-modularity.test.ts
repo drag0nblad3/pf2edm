@@ -177,6 +177,19 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.ok(cond && cond.sourceId === 's22_boon_swords_vanguard');
   assert.equal(cond.checkModifiers?.length, 8);
   assert.equal(booned.conditions.some(c => c.name === 'Reinforced'), false);
+  const downed={...hero,currentHp:0,companions:[],explorationActivity:'Defend' as const,persistentConditions:[{name:'Dying' as const,value:1}]};
+  const carried=initializeCombatants([downed],S21_COURTYARD_BREACH_ENCOUNTER,[]).find(c=>c.side==='pc')!;
+  assert.equal(carried.currentHp,0);
+  assert.equal(carried.actionsRemaining,0);
+  assert.equal(carried.reactionAvailable,false);
+  assert.equal(carried.defeated,false);
+  assert.ok(carried.conditions.some(c=>c.name==='Dying'&&c.value===1));
+  assert.ok(carried.conditions.some(c=>c.name==='Unconscious'));
+  assert.ok(carried.conditions.some(c=>c.name==='Prone'));
+  assert.equal(carried.conditions.some(c=>c.name==='Shield Raised'),false);
+  const stable=initializeCombatants([{...downed,persistentConditions:[{name:'Unconscious' as const}]}],S21_COURTYARD_BREACH_ENCOUNTER,[]).find(c=>c.side==='pc')!;
+  assert.equal(stable.currentHp,0);assert.equal(stable.conditions.some(c=>c.name==='Dying'),false);
+  assert.equal(stable.defeated,false);
 }
 
 // Camera constraints and authored presentation remain independent of combat resolution.

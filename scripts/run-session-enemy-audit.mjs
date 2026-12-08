@@ -38,17 +38,35 @@ try{
     const spellProbesFor=characters=>Object.fromEntries(initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId).map(c=>[c.sourceCharacterId,probeCasterSpells(c)]));
     import {spawnEncounterEnemies} from './src/lib/rules/combat/encounterEnemies';
     import {strikeGreenlightIssues} from './src/lib/rules/integration/strikeGreenlight';
+    import {abilityGreenlightIssues} from './src/lib/rules/integration/abilityGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn
     // projection (both conditional-flag states) must pass the static native
     // gates and settle real native Strikes through the resolver.
-    export const enemyStrikes=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
-      const enc=n.encounter,flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))],spawned=[];
+    const spawnedEnemies=enc=>{
+      const flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))],spawned=[];
       for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),new Map(),'none',undefined,undefined,()=>10);
+      return spawned;
+    };
+    export const enemyStrikes=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
+      const enc=n.encounter,spawned=spawnedEnemies(enc);
       return enc.enemies.flatMap((e,idx)=>{
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
         return (e.weapons??[]).map((w,index)=>{
           const owned=actor?.weapons.find(x=>x.id===w.id);
           return {session:s.sessionNumber,nodeId,enemyId:e.id,index,issues:!actor?['Enemy not spawned']:!owned?['Weapon not projected']:strikeGreenlightIssues(actor,owned.id,enc)};
+        });
+      });
+    }));
+    // Ability greenlight: only abilities a native primitive family claims get
+    // a row; the census keeps its prior disposition for the rest.
+    export const enemyAbilities=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
+      const enc=n.encounter,spawned=spawnedEnemies(enc);
+      return enc.enemies.flatMap((e,idx)=>{
+        const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
+        return (e.abilities??[]).flatMap((a,index)=>{
+          const owned=actor?.abilities?.filter(x=>x.name===a.name&&x.ruleSlug===a.ruleSlug&&x.description===a.description);
+          const issues=!actor?['Enemy not spawned']:owned?.length!==1?['Ability not projected exactly once']:abilityGreenlightIssues(actor,owned[0],enc);
+          return issues?[{session:s.sessionNumber,nodeId,enemyId:e.id,index,issues}]:[];
         });
       });
     }));
@@ -86,7 +104,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
- const {sessions,creatures,saves,parties,enemyStrikes,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
+const {sessions,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -111,7 +129,7 @@ try{
   if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
   const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyTurns,enemyArchive:archiveById,integrability});
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));

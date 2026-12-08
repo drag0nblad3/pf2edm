@@ -8,7 +8,7 @@ import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
-import {expectedDiehardAcquisitions} from '../integration/dyingState';
+import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
@@ -44,6 +44,12 @@ export interface EncounterInitResult {
   initiativeSettlements: Array<{characterId:string;combatantId:string;selection:InitiativeSelection}>;
   explorationLogs: Array<{ actorName: string; summary: string; detail: string }>;
   extraLightSources: MapLightSource[];
+}
+
+/** Preserve explicit standalone PC vitality, not ambiguous legacy zero-HP
+ * sheets or the yet-unbound shared eidolon pool. */
+function explicitlyDowned(pc:CharacterSheet):boolean{
+ return pc.currentHp===0&&!pc.companions?.some(c=>c.kind==='eidolon')&&!!pc.persistentConditions?.some(c=>c.name==='Dying'||c.name==='Unconscious');
 }
 
 /** Weapon/attack proficiency rank by class progression (remaster class tables). */
@@ -105,9 +111,10 @@ export function initializeEncounterWithExploration(
   );
 
   // Scout grants the party a +1 circumstance initiative bonus.
-  const scoutPc = party.find((p) => p.explorationActivity === 'Scout');
+  const mobileParty=party.filter(p=>!explicitlyDowned(p));
+  const scoutPc = mobileParty.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
-  const improvedScoutIds = new Set(party.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
+  const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
@@ -117,7 +124,7 @@ export function initializeEncounterWithExploration(
   }
 
   // Find best expert ally for Follow the Expert (prefers Avoid Notice Stealth expert, else highest Perception)
-  const avoidNoticeExpert = [...party]
+  const avoidNoticeExpert = [...mobileParty]
     .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
     .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
 
@@ -134,8 +141,9 @@ export function initializeEncounterWithExploration(
     const size=pc.size??defaultAncestrySize(pc.ancestry);
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
-    const activity = pc.explorationActivity;
-    const conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
+    const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
+    let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
+    if(downed)conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
     const chronicleBoon = buildChronicleBoonCondition(pc, worldFlags);
     if (chronicleBoon) {
       conditions.push(chronicleBoon);
@@ -329,7 +337,7 @@ export function initializeEncounterWithExploration(
       y: spawn.y,
       zFt: getTileElevationFt(spawn.x, spawn.y, tileMap),
       maxHp: pc.maxHp,
-      currentHp: Math.max(1, pc.currentHp),
+      currentHp: downed?0:Math.max(1, pc.currentHp),
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
@@ -399,8 +407,8 @@ export function initializeEncounterWithExploration(
       rangerEdge: pc.rangerEdge,
       rangerFavoredTerrain:pc.rangerFavoredTerrain,
       devisedRoll: null,
-      actionsRemaining: 3,
-      reactionAvailable: true,
+      actionsRemaining: downed?0:3,
+      reactionAvailable: !downed,
       attacksThisTurn: 0,
       conditions:held.shieldHeld?conditions:conditions.filter(c=>c.name!=='Shield Raised'),
       heroPoints: Math.max(0, Math.min(3, pc.heroPoints ?? 0)),
@@ -412,6 +420,11 @@ export function initializeEncounterWithExploration(
       defeated: false,
       size,
     });
+
+    if(downed){
+      const actor=combatants[combatants.length-1];
+      actor.defeated=actor.conditions.some(c=>c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
+    }
 
     // Spawn any attached Animal Companions, Eidolons, or Familiars adjacent to their Master!
     if (pc.companions && pc.companions.length > 0) {
@@ -509,7 +522,7 @@ export function initializeEncounterWithExploration(
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
   combatants = restoreMonsterHunterRewards(combatants);
-  combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs,random);
+  combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random);
 
   // Oracular Warning: the oracle chose (at daily preparations) to warn allies whenever initiative is rolled.
   for (const pc of party) {
