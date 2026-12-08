@@ -55,6 +55,12 @@
       "ranked": 10,
       "regionalChampions": 4,
       "wildcard": 2
+    },
+    "directQualificationEvidence": {
+      "oneTopFourFinish": true,
+      "orQuarterfinalFinishes": 2,
+      "unfilledDirectSlots": "convert-to-wildcard",
+      "wildcardEligibility": "all remaining teams with at least one completed regional participation"
     }
   },
   "sponsors": [

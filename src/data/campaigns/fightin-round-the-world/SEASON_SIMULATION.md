@@ -15,3 +15,15 @@ This is a deterministic synthetic tournament model, not the Pathfinder combat si
 | 80 | 200 | 200 | 0 | 80 | 912 |
 
 All 600 completed the nine-region ranking schedule, unique qualification and four-round world bracket. These tests were executed in the JS authoring runtime using the fetched and updated ledger module and exact simulation functions before commit. Standalone node:test wrappers are committed but repository runner/CI has not been executed. Next: author full legal rosters, objective rules and economy; preserve this offline simulation as a design test only.
+
+## Qualification revision
+
+Baseline result was too permissive: a strength-20 player qualified 197/200 times. Direct admission now needs one top-four or two quarterfinal results, with unused direct berths becoming play-in berths. Every remaining team with a regional appearance may compete in the seeded wildcard lanes. No automatic title entry for mere attendance. The model's all-participant wildcard field may require several bouts for a low-ranked team; actual pacing and bye policy need authoring.
+
+| Player strength | Qualified / 200 | Direct | Wildcard | Titles | Seasons with extra wildcard seats | Max wildcard seats |
+|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 61 | 61 | 0 | 0 | 23 | 5 |
+| 50 | 197 | 196 | 1 | 3 | 21 | 5 |
+| 80 | 200 | 200 | 0 | 80 | 43 | 5 |
+
+Exact revised module functions and 7 test callbacks executed in the authoring runtime (not repository CI); additional 600-season sweep above passed. These are synthetic probabilities, not PF2E balance claims.

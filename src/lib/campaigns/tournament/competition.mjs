@@ -86,31 +86,49 @@ export function rankCircuit(teamIds, regionResults, tieOrder = teamIds, bestCoun
     .sort((a,b)=>b.points-a.points || b.titles-a.titles || tieOrder.indexOf(a.teamId)-tieOrder.indexOf(b.teamId));
 }
 
-export function directChampionshipQualifiers(ranked, slots = {ranked:10,regionalChampions:4,wildcard:2}) {
+export function planChampionshipQualification(ranked, regionResults, slots = {ranked:10,regionalChampions:4,wildcard:2}) {
   uniqueIds(ranked.map(r=>r.teamId));
   for (const key of ["ranked","regionalChampions","wildcard"]) requireCondition(Number.isSafeInteger(slots[key]) && slots[key]>=0, "Invalid qualification slot count");
-  requireCondition(ranked.length >= slots.ranked+slots.regionalChampions+slots.wildcard, "Insufficient teams");
-  const selected = [], used = new Set();
-  const add = (row,route) => { used.add(row.teamId); selected.push({teamId:row.teamId,route}); };
-  const remaining = () => ranked.filter(r=>!used.has(r.teamId));
-  for (const row of ranked.slice(0,slots.ranked)) add(row,"ranked");
-  for (let i=0;i<slots.regionalChampions;i++) {
-    const row = remaining().find(r=>r.titles>0) ?? remaining()[0];
+  const total=slots.ranked+slots.regionalChampions+slots.wildcard;
+  requireCondition(ranked.length>=total&&total>0,"Insufficient teams");
+  const ids=new Set(ranked.map(r=>r.teamId)), evidence=new Map(ranked.map(r=>[r.teamId,{topFour:0,quarters:0,appearances:0,titles:0}]));
+  const seen=new Set();
+  for(const result of regionResults){
+    requireCondition(ids.has(result.teamId),"Unknown qualifying team");
+    validateId(result.regionId);
+    const key=JSON.stringify([result.teamId,result.regionId]);
+    requireCondition(!seen.has(key),"Duplicate qualifying placement");seen.add(key);
+    requireCondition(["champion","runnerUp","semifinalist","quarterfinalist","participant","failedQualifier"].includes(result.placement),"Invalid qualifying placement");
+    const e=evidence.get(result.teamId);
+    if(result.placement!=="failedQualifier")e.appearances++;
+    if(["champion","runnerUp","semifinalist"].includes(result.placement))e.topFour++;
+    if(result.placement==="quarterfinalist")e.quarters++;
+    if(result.placement==="champion")e.titles++;
+  }
+  for(const r of ranked)requireCondition(r.titles===evidence.get(r.teamId).titles,"Ranking title mismatch");
+  const directEligible=row=>{const e=evidence.get(row.teamId);return e.topFour>=1||e.quarters>=2;};
+  const selected=[],used=new Set();
+  const add=(row,route)=>{used.add(row.teamId);selected.push({teamId:row.teamId,route});};
+  for(const row of ranked.filter(directEligible).slice(0,slots.ranked))add(row,"ranked");
+  for(let i=0;i<slots.regionalChampions;i++){
+    const remaining=ranked.filter(r=>!used.has(r.teamId)&&directEligible(r));
+    const row=remaining.find(r=>r.titles>0)??remaining[0];
+    if(!row)break;
     add(row,row.titles>0?"regional-champion":"ranked-passdown");
   }
-  return selected;
+  const wildcardSlots=total-selected.length;
+  const wildcardPool=ranked.filter(r=>!used.has(r.teamId)&&evidence.get(r.teamId).appearances>0).map(r=>r.teamId);
+  requireCondition(wildcardPool.length>=wildcardSlots,"Insufficient eligible wildcard entrants");
+  return {schemaVersion:1,direct:selected,wildcardSlots,wildcardPool,total};
 }
 
-export function qualifyChampionship(ranked, wildcardWinners, slots = {ranked:10,regionalChampions:4,wildcard:2}) {
-  uniqueIds(wildcardWinners);
-  const selected=directChampionshipQualifiers(ranked,slots);
-  const used=new Set(selected.map(r=>r.teamId));
-  requireCondition(wildcardWinners.length===slots.wildcard, "Incorrect wildcard count");
-  for (const id of wildcardWinners) {
-    requireCondition(!used.has(id)&&ranked.some(r=>r.teamId===id), "Wildcard winner already qualified or unknown");
-    used.add(id);selected.push({teamId:id,route:"wildcard"});
-  }
-  return selected;
+export function completeChampionshipQualification(plan,wildcardWinners) {
+  requireCondition(plan.schemaVersion===1,"Invalid qualification plan");
+  uniqueIds(wildcardWinners);uniqueIds(plan.direct.map(r=>r.teamId));uniqueIds(plan.wildcardPool);
+  requireCondition(wildcardWinners.length===plan.wildcardSlots&&plan.direct.length+wildcardWinners.length===plan.total,"Incorrect wildcard count");
+  const used=new Set(plan.direct.map(r=>r.teamId));
+  for(const id of wildcardWinners)requireCondition(!used.has(id)&&plan.wildcardPool.includes(id),"Invalid wildcard winner");
+  return [...plan.direct,...wildcardWinners.map(teamId=>({teamId,route:"wildcard"}))];
 }
 
 export function localGroupSchedule(playerId, opponentIds) {

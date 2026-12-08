@@ -14,7 +14,10 @@ function testSeasonInvariants(config,seed,strength){
   const s=simulateSeason(config,seed,strength);
   ensure(s.regions.length===9&&s.qualifiers.length===16&&new Set(s.qualifiers.map(q=>q.teamId)).size===16,"Invalid season/qualification");
   const appeared=new Set(s.regions.flatMap(r=>r.entrants));ensure(s.qualifiers.every(q=>appeared.has(q.teamId)),"Unregistered qualifier");
-  ensure(s.qualifiers.filter(q=>q.route==="wildcard").length===2,"Wrong wildcard slots");
+  ensure(s.qualifiers.filter(q=>q.route==="wildcard").length===s.qualificationPlan.wildcardSlots,"Wrong wildcard slots");
+  const results=s.regions.flatMap(r=>r.results);
+  for(const q of s.qualificationPlan.direct){const ps=results.filter(r=>r.teamId===q.teamId).map(r=>r.placement);ensure(ps.some(p=>["champion","runnerUp","semifinalist"].includes(p))||ps.filter(p=>p==="quarterfinalist").length>=2,"Unearned direct berth");}
+  ensure(s.playerQualification!==null||s.wildcardEntrants.includes("player"),"Missing last chance opportunity");
   for(const [i,event] of s.regions.entries()){
     const region=config.regions[i];ensure(event.entrants.length===(i===0?4:i===1?8:16),"Wrong regional size");
     ensure(event.entrants.includes("player"),"Player stranded before world qualification");

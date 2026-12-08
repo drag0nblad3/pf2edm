@@ -1,5 +1,5 @@
 // Standalone hypothetical competition model, not native combat or live result authority.
-import {createCompetition,recordResult,groupStandings,rankCircuit,directChampionshipQualifiers,qualifyChampionship,localGroupSchedule,finalGroupPairings} from './competition.mjs';
+import {createCompetition,recordResult,groupStandings,rankCircuit,planChampionshipQualification,completeChampionshipQualification,localGroupSchedule,finalGroupPairings} from './competition.mjs';
 
 function ensure(ok,msg){if(!ok)throw Error(msg);}
 
@@ -109,31 +109,36 @@ export function simulateSeason(config,seed,playerStrength=50){
   }
   const appeared=new Set(results.map(r=>r.teamId));
   const ranking=rankCircuit(ids.filter(id=>appeared.has(id)),results,tieOrder.filter(id=>appeared.has(id)));
-  const direct=directChampionshipQualifiers(ranking);
-  const directIds=new Set(direct.map(r=>r.teamId));
-  const remaining=ranking.filter(r=>!directIds.has(r.teamId));
-  // At most eight entrants; give byes rather than requiring a full wildcard field.
-  const wildcardEntrants=remaining.slice(0,8).map(r=>r.teamId);
-  ensure(wildcardEntrants.length>=2,"No eligible wildcard pool");
-  // In the hypothetical season, every remaining registered team may request a wildcard. 
-  // Top eight ranked nonqualified entrants receive the two bracket opportunities.
+  const qualificationPlan=planChampionshipQualification(ranking,results);
+  const wildcardEntrants=qualificationPlan.wildcardPool;
+  // Rank-distributed lanes; each remaining participant has an opportunity.
+  // Power-of-two seeded brackets grant byes to higher-ranked teams only.
   const wildcardMatches=[],wildcardWinners=[];
-  for(let lane=0;lane<2;lane++){
-    let laneIds=wildcardEntrants.filter((_,i)=>i%2===lane);
-    while(laneIds.length>1){
-      const first=laneIds.pop(),second=laneIds.pop();
-      const match=knockoutMatch(seed,`world/wildcard-${lane+1}/match-${wildcardMatches.length+1}`,first,second,strength,wildcardEntrants);
-      wildcardMatches.push(match);laneIds.push(match.winner);laneIds.sort((a,b)=>wildcardEntrants.indexOf(a)-wildcardEntrants.indexOf(b));
+  for(let lane=0;lane<qualificationPlan.wildcardSlots;lane++){
+    const laneIds=wildcardEntrants.filter((_,i)=>i%qualificationPlan.wildcardSlots===lane);
+    let size=1;while(size<laneIds.length)size*=2;
+    let positions=[1];
+    while(positions.length<size){const n=positions.length*2;positions=positions.flatMap(p=>[p,n+1-p]);}
+    let alive=positions.map(p=>laneIds[p-1]??null),round=0;
+    while(alive.length>1){
+      const next=[];round++;
+      for(let i=0;i<alive.length;i+=2){
+        const [a,b]=[alive[i],alive[i+1]];
+        if(!a||!b){next.push(a??b);continue;}
+        const match=knockoutMatch(seed,`world/wildcard-${lane+1}/round-${round}/match-${i/2+1}`,a,b,strength,wildcardEntrants);
+        wildcardMatches.push(match);next.push(match.winner);
+      }
+      alive=next;
     }
-    wildcardWinners.push(laneIds[0]);
+    wildcardWinners.push(alive[0]);
   }
-  const qualifiers=qualifyChampionship(ranking,wildcardWinners);
+  const qualifiers=completeChampionshipQualification(qualificationPlan,wildcardWinners);
   const worldSeeds=ranking.filter(r=>qualifiers.some(q=>q.teamId===r.teamId)).map(r=>r.teamId);
   const ordered=Array.from({length:8},(_,i)=>[worldSeeds[i],worldSeeds[15-i]]).flat();
   const world=simulateKnockout(seed,"world/championship",ordered,strength,worldSeeds);
   const playerQualification=qualifiers.find(q=>q.teamId==="player")?.route??null;
   const playerPlacement=world.champion==="player"?"champion":!playerQualification?"not-qualified":world.rounds.find(r=>r.matches.some(m=>m.loser==="player"))?.entrantCount??null;
-  return {schemaVersion:1,seed,playerStrength,regions,ranking,qualifiers,wildcardEntrants,wildcardMatches,world,playerQualification,playerPlacement};
+  return {schemaVersion:1,seed,playerStrength,regions,ranking,qualificationPlan,qualifiers,wildcardEntrants,wildcardMatches,world,playerQualification,playerPlacement};
 }
 
 export function makeSimulationConfig(rivals,regionConcepts,laterDrafts){
