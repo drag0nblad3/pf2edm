@@ -414,10 +414,9 @@
           "name": "Main lift",
           "role": "entrance",
           "encounterIds": [
-            "ironroot-compact-combat-1",
-            "ironroot-compact-site-hazard"
+            "ironroot-compact-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. Caustic slime hangs in a low fissure; do not invent effects for it."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "ironroot-compact-area-2",
@@ -441,8 +440,10 @@
           "id": "ironroot-compact-area-4",
           "name": "Fissure passage",
           "role": "alternate-route",
-          "encounterIds": [],
-          "description": "Alternate approach. Lift and fissure are alternate routes; a crew can repair the lift after rescuing its operator."
+          "encounterIds": [
+            "ironroot-compact-site-hazard"
+          ],
+          "description": "Alternate approach. Lift and fissure are alternate routes; a crew can repair the lift after rescuing its operator. Caustic slime hangs in a low fissure; do not invent effects for it."
         },
         {
           "id": "ironroot-compact-area-5",
@@ -514,10 +515,9 @@
           "name": "Sunken vestibule",
           "role": "entrance",
           "encounterIds": [
-            "court-of-reeds-combat-1",
-            "court-of-reeds-site-hazard"
+            "court-of-reeds-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. An old cursed threshold protects burial records."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "court-of-reeds-area-2",
@@ -533,9 +533,10 @@
           "name": "Ancestral records",
           "role": "investigation",
           "encounterIds": [
-            "court-of-reeds-discovery"
+            "court-of-reeds-discovery",
+            "court-of-reeds-site-hazard"
           ],
-          "description": "Investigation and recoverable information. Religion/Society reconstruct names, Diplomacy handles testimony; hostile undead use pinned rosters."
+          "description": "Investigation and recoverable information. Religion/Society reconstruct names, Diplomacy handles testimony; hostile undead use pinned rosters. An old cursed threshold protects burial records."
         },
         {
           "id": "court-of-reeds-area-4",
@@ -614,10 +615,9 @@
           "name": "Coal intake",
           "role": "entrance",
           "encounterIds": [
-            "the-ancient-foundry-combat-1",
-            "the-ancient-foundry-site-hazard"
+            "the-ancient-foundry-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. Published complex hazard in separate gated molten-material chamber."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "the-ancient-foundry-area-2",
@@ -653,6 +653,15 @@
             "the-ancient-foundry-resolution"
           ],
           "description": "Final objective. Recover protocols and secure control without destroying tools."
+        },
+        {
+          "id": "the-ancient-foundry-area-6",
+          "name": "Gated molten-material chamber",
+          "role": "optional-hazard",
+          "encounterIds": [
+            "the-ancient-foundry-site-hazard"
+          ],
+          "description": "Isolated inspection chamber; the furnace gallery provides access, but no need to enter to reach the forge controls. Published complex hazard in separate gated molten-material chamber."
         }
       ],
       "edges": [
@@ -691,6 +700,12 @@
           "to": "the-ancient-foundry-area-4",
           "bidirectional": true,
           "condition": null
+        },
+        {
+          "from": "the-ancient-foundry-area-2",
+          "to": "the-ancient-foundry-area-6",
+          "bidirectional": true,
+          "condition": "Open inspection gate from safe side; hazard remains active until resolved under source rules."
         }
       ],
       "shortcut": "Cooling tunnel can bypass furnace gallery when pressure is safe.",
@@ -814,10 +829,9 @@
           "name": "Outer signal court",
           "role": "entrance",
           "encounterIds": [
-            "the-brass-message-combat-1",
-            "the-brass-message-site-hazard"
+            "the-brass-message-combat-1"
           ],
-          "description": "Approach with cover, warnings and retreat route. Three enchanted fixtures guard the relay archive; use source mechanics."
+          "description": "Approach with cover, warnings and retreat route."
         },
         {
           "id": "the-brass-message-area-2",
@@ -833,9 +847,10 @@
           "name": "Historical log archive",
           "role": "investigation",
           "encounterIds": [
-            "the-brass-message-discovery"
+            "the-brass-message-discovery",
+            "the-brass-message-site-hazard"
           ],
-          "description": "Investigation and recoverable information. Arcana/Crafting read the signal, Society interprets old civic authority."
+          "description": "Investigation and recoverable information. Arcana/Crafting read the signal, Society interprets old civic authority. Three enchanted fixtures guard the relay archive; use source mechanics."
         },
         {
           "id": "the-brass-message-area-4",
