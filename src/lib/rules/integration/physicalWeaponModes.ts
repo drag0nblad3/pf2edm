@@ -62,8 +62,12 @@ export function spendPhysicalThrow(actor:Combatant,b:PhysicalThrowBinding,clock:
  const owned=modes(actor,b);
  if(!owned||!physicalModeReady(actor,b,owned.thrown)||physicalModeStockIssue(actor,b,clock))
   throw Error('No held source-owned physical weapon or stock');
- const result={...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,physicalModeKey(b),policy(b),clock),
-  weapons:actor.weapons.map(w=>w.id===b.thrownId?{...w,loaded:false}:w)};
+ const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,physicalModeKey(b),policy(b),clock);
+ const remaining=abilityResources.entries.find(e=>e.key===physicalModeKey(b))!.uses.length<b.quantity;
+ // Explicit-grip stacks use loaded as remaining stock, not as a second hand.
+ // Historical adapters still require their existing paid readiness action.
+ const result={...actor,abilityResources,
+  weapons:actor.weapons.map(w=>w.id===b.thrownId?{...w,loaded:b.explicitGrip&&remaining}:w)};
  if(!b.explicitGrip)return result;
  const held={...actor.heldWeaponHands};delete held[physicalGripKey(b)];
  return {...result,heldWeaponHands:held,freeHands:Math.max(0,2-Object.values(held).reduce((n,h)=>n+h,0)-Number(actor.shieldHeld)-(actor.combatGrabHands??0))};
@@ -163,9 +167,18 @@ export function publishedPhysicalThrowHistoryIssue(snapshot:RuleSnapshot<Combata
  });
  function reconcile(state:readonly Combatant[],history:readonly Txn[]):string|undefined{
   const uses=new Map<string,{count:number;lastRound:number}>();
+  const stackHeld=new Map([...authorized].filter(([,p])=>p.quantity>1).map(([id,p])=>[id,p.initialHands===1]));
   for(const t of history){
    const request=t.request,p=authorized.get(request.actorId),marks=t.changes.filter(marker);
    const thrown=!!p&&request.actionId==='basic:strike'&&request.choices?.weaponId===p.thrown.id;
+   if(p&&p.quantity>1){
+    const gripChanges=t.changes.filter(c=>c.type==='equipment.change'&&c.entityId===request.actorId&&c.data.weaponId===p.melee.id);
+    if(gripChanges.length){
+     const c=gripChanges[0],draw=request.actionId==='basic:draw',stow=request.actionId==='basic:stow';
+     if(gripChanges.length!==1||(!draw&&!stow)||request.choices?.kind!=='weapon'||request.choices?.weaponId!==p.melee.id||c.source.id!==request.actionId||c.data.actionId!==request.actionId||c.data.kind!=='weapon'||stackHeld.get(request.actorId)===draw||(uses.get(request.actorId)?.count??0)>=p.quantity)return 'Invalid stack grip transition';
+     stackHeld.set(request.actorId,draw);
+    }
+   }
    if(!thrown){if(marks.length)return 'Foreign physical throw receipt';continue;}
    const complete='status' in t&&t.status==='completed';
    if(!marks.length){if(complete)return 'Missing physical throw expenditure';continue;}
@@ -176,6 +189,7 @@ export function publishedPhysicalThrowHistoryIssue(snapshot:RuleSnapshot<Combata
     typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||d.round>round||
     prior&&d.round<prior.lastRound|| (prior?.count??0)>=p.quantity||
     t.changes.filter(x=>x.type==='strike.consume'&&x.entityId===request.actorId&&x.data.weaponId===p.thrown.id&&x.data.reload===false&&x.data.targetId===request.targetIds[0]).length!==1)return 'Invalid or unpaired physical throw expenditure';
+   if(p.quantity>1){if(!stackHeld.get(request.actorId))return 'Stack throw without paid grip';stackHeld.set(request.actorId,false);}
    uses.set(request.actorId,{count:(prior?.count??0)+1,lastRound:d.round});
   }
   for(const actor of state){
@@ -187,12 +201,13 @@ export function publishedPhysicalThrowHistoryIssue(snapshot:RuleSnapshot<Combata
    const w=actor.weapons.find(w=>w.id===b.thrownId)!;
    const held=actor.heldWeaponHands;
    if(!held||Object.hasOwn(held,b.thrownId)||typeof actor.shieldHeld!=='boolean'||p.initialHands!==undefined&&!standaloneGripValid(actor,p))return 'Invalid shared physical grip history';
+   if(p.quantity>1&&Object.hasOwn(held,physicalGripKey(b))!==stackHeld.get(actor.id))return 'Stack grip differs from retained receipt history';
    if(!use){
     if(entries.length||w.loaded!==true)return 'Unexpected physical throw ledger or readiness';
    }else{
     if(entries.length!==1||entries[0].key!==key(p)||entries[0].policy.kind!=='scope'||entries[0].policy.scope!=='encounter'||
      entries[0].policy.limit!==p.quantity||entries[0].uses.length!==use.count||entries[0].lastRound!==use.lastRound||
-     actor.abilityResources?.encounterId!==encounter!.id||w.loaded!==false||Object.hasOwn(held,physicalGripKey(b)))return 'Physical weapon ledger differs from retained receipt history';
+     actor.abilityResources?.encounterId!==encounter!.id||w.loaded!==(use.count<p.quantity)||use.count===p.quantity&&Object.hasOwn(held,physicalGripKey(b)))return 'Physical weapon ledger differs from retained receipt history';
    }
   }
   for(const id of uses.keys())if(!state.some(a=>a.id===id))return 'Missing physical weapon owner';

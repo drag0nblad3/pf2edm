@@ -135,12 +135,13 @@ export function representedOptionalGrip(strike){
 /** A melee and a thrown Strike can be two modes of one carried item, not
  * two weapons. Retain both exact occurrences and their import status, while
  * leaving shared grip, expenditure and dropped-item ownership to runtime. */
-export function sharedPhysicalWeaponModes(root,item,matches,projected){
+export function sharedPhysicalWeaponModes(root,item,matches,projected,{allowStack=false}={}){
  const v=item.system??{},traits=v.traits?.value??[];
  const throws=traits.filter(t=>/^thrown-[1-9][0-9]*$/.test(t));
- if(item.type!=='weapon'||!owned(root,item)||v.quantity!==1||v.range!==null||
+ if(item.type!=='weapon'||!owned(root,item)||(!allowStack?v.quantity!==1:!qty(v.quantity))||v.range!==null||
   v.usage?.value!=='held-in-one-hand'||throws.length!==1||matches.length!==2||
   new Set(matches.map(s=>s.sourceId)).size!==2)return;
+ if(v.quantity>1&&(v.containerId!==null||v.equipped?.carryType!=='worn'||v.equipped.handsHeld!==0||v.rules?.length!==0||v.runes?.potency!==0||v.runes?.striking!==0||v.runes?.property?.length||v.material?.type!=null))return;
  const thrownTrait=throws[0],range=Number(thrownTrait.split('-')[1]);
  const isThrown=s=>(s.system?.traits?.value??[]).includes(thrownTrait);
  const ranged=matches.filter(isThrown),melee=matches.filter(s=>!isThrown(s));
