@@ -14,6 +14,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
+import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
 
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup } from './pf2eClassProgression';
 import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
@@ -92,7 +93,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
-    const classified=classifyImportedFeat(name, category, level);
+    const display=classifyImportedFeat(name, category, level);
+    const edge=category==='Feature'&&!slot?findClassFeatureEdge(cls.name,name):undefined;
+    const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);

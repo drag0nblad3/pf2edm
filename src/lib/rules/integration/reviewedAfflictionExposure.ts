@@ -9,7 +9,7 @@ import {campaignElapsedEvent} from '../../campaigns/campaignElapsedTime';
 import {prepareReviewedAfflictionExposure} from './reviewedAfflictionCheckpoint';
 import type {ReviewedAfflictionClock} from './reviewedAfflictionTransactions';
 import {equalJson,isJson} from '../core/predicates';
-import type {ReviewedStrikeRiderAuthority} from './reviewedStrikeRiders';
+import type {ReviewedStrikeRiderAuthority,ReviewedStrikeRiderPart} from './reviewedStrikeRiders';
 import {settleReviewedAfflictionStage,validateReviewedAfflictionStageProfile,type ReviewedAfflictionStageProfile} from './reviewedAfflictionStages';
 
 /** Materialized from reviewed exact source/weapon links. No runtime name match. */
@@ -82,7 +82,7 @@ export interface ReviewedAfflictionStrikeOwner {
  readonly authorize:StrikeExposureAuthority;
 }
 const eq=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
-export function bindReviewedAfflictionStrikeOwner(owner:ReviewedAfflictionStrikeOwner):ReviewedStrikeRiderAuthority{
+function bindAfflictionAuthority(owner:ReviewedAfflictionStrikeOwner,part:boolean):ReviewedStrikeRiderAuthority{
  const {profile,binding,clock,owns,authorize}=owner;
  validateReviewedAfflictionStageProfile(profile);
  if(binding.sourceId!==profile.sourceId||binding.sourceFingerprint!==profile.sourceFingerprint||
@@ -91,11 +91,11 @@ export function bindReviewedAfflictionStrikeOwner(owner:ReviewedAfflictionStrike
     !campaignElapsedEvent(clock.campaign,clock.active,clock.previousSeconds))throw Error('Invalid affliction Strike owner');
  const supports=(state:readonly Combatant[],actor:Combatant,weapon:WeaponAttack,target:Combatant)=>
    actor.side==='enemy'&&target.side==='pc'&&!weapon.isRanged&&binding.weaponId===binding.parentId+'/item:'+weapon.id&&
-   weapon.attackEffects?.length===1&&weapon.attackEffects[0]===binding.effectSlug&&owns(state,actor,weapon,target);
+   (part?weapon.attackEffects?.includes(binding.effectSlug):weapon.attackEffects?.length===1&&weapon.attackEffects[0]===binding.effectSlug)===true&&owns(state,actor,weapon,target);
  const empty=():ResolutionOutput=>({changes:[],events:[],trace:[]});
  return {
   supports,
-  ownsChange:change=>change.type==='affliction.exposure',
+  ownsChange:change=>change.type==='affliction.exposure'&&change.source.id===profile.sourceId,
   apply(state,change){
    const d=change.data;
    if(change.source.id!==profile.sourceId||d.sourceFingerprint!==profile.sourceFingerprint||typeof d.applicationKey!=='string'||typeof d.nowSeconds!=='number')
@@ -128,3 +128,8 @@ export function bindReviewedAfflictionStrikeOwner(owner:ReviewedAfflictionStrike
   }
  };
 }
+
+/** Complete single-rider authority, retaining the original strict gate. */
+export function bindReviewedAfflictionStrikeOwner(owner:ReviewedAfflictionStrikeOwner):ReviewedStrikeRiderAuthority{return bindAfflictionAuthority(owner,false);}
+/** Only for an exhaustive composite; the owner still validates the full weapon. */
+export function bindReviewedAfflictionStrikePart(owner:ReviewedAfflictionStrikeOwner):ReviewedStrikeRiderPart{return {effectSlugs:[owner.binding.effectSlug],authority:bindAfflictionAuthority(owner,true)};}

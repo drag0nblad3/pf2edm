@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readReviewedAfflictionProfiles,readReviewedAfflictionExposureBindings} from '../scripts/primitive-reviewed-affliction-stages.mjs';
-import {bindReviewedAfflictionStrikeOwner} from '../src/lib/rules/integration/reviewedAfflictionExposure.ts';
+import {composeReviewedStrikeRiders} from '../src/lib/rules/integration/reviewedStrikeRiders.ts';
+import {bindReviewedAfflictionStrikeOwner,bindReviewedAfflictionStrikePart} from '../src/lib/rules/integration/reviewedAfflictionExposure.ts';
 import {lookupCreature,instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
@@ -58,3 +59,42 @@ assert.deepEqual(replay.snapshot,result.snapshot);
 const noOwner={...geometry,strike:{...geometry.strike,reviewedStrikeRiders:undefined}};
 assert.equal(previewBasicAction(before,request,noOwner).result.allowed,false);
 console.log('Native root Strike dispatcher commits an opted-in compatible rider with normal payment, damage and replay; published unmodified Zebub also executes with explicit fixture authority');
+
+ // Synthetic two-rider fixture: a genuine existing affliction part plus a
+ // deterministic second marker. Never advertise this as a published weapon.
+const compoundWeapon={...fixtureWeapon,attackEffects:[binding.effectSlug,'fixture-secondary']};
+const compoundBefore=initialCombatantSnapshot([{...fixtureOrigin,weapons:[compoundWeapon]},target]);
+const compoundRequest={...request,id:'compound-rider-fixture'};
+const afflictionPart=bindReviewedAfflictionStrikePart({profile,binding,clock,
+ owns:(_s,a,w,t)=>a.id===origin.id&&t.id===recipient.id&&w.id===compoundWeapon.id&&w.attackEffects.length===2&&w.attackEffects.includes('fixture-secondary'),
+ authorize:()=>({ordinaryRollAuthorized:true,originTraits:[]})});
+const markerSource={id:'fixture-secondary',kind:'creature',name:'Fixture secondary rider'};
+const secondary={
+ supports:(_s,a,w,t)=>a.id===origin.id&&w.id===compoundWeapon.id&&w.attackEffects.length===2&&t.id===target.id,
+ ownsChange:c=>c.type==='fixture.secondary'&&c.source.id===markerSource.id,
+ apply:(state,c)=>state.map(a=>a.id===c.entityId?{...a,tempHp:a.tempHp+1}:a),
+ settle:(state,r,h)=>{
+  assert.equal(h.changes.filter(c=>c.type==='affliction.exposure').length,1,'Prior part must be settled first');
+  assert.ok(state.find(a=>a.id===target.id));
+  return {changes:[{id:r.id+':secondary',type:'fixture.secondary',entityId:target.id,source:markerSource,data:{}}],events:[],trace:[]};
+ }
+};
+const secondaryPart={effectSlugs:['fixture-secondary'],authority:secondary};
+assert.throws(()=>composeReviewedStrikeRiders([afflictionPart,afflictionPart]),/overlapping/);
+const composed=composeReviewedStrikeRiders([afflictionPart,secondaryPart]);
+const compoundGeometry={...geometry,strike:{...geometry.strike,reviewedStrikeRiders:composed}};
+assert.equal(previewBasicAction(compoundBefore,compoundRequest,geometry).result.allowed,false,'Single-rider authority cannot admit compound weapon');
+const partialGeometry={...geometry,strike:{...geometry.strike,reviewedStrikeRiders:composeReviewedStrikeRiders([afflictionPart])}};
+assert.equal(previewBasicAction(compoundBefore,compoundRequest,partialGeometry).result.allowed,false,'Incomplete coverage rejected');
+assert.equal(previewBasicAction(compoundBefore,compoundRequest,compoundGeometry).result.allowed,true);
+let compoundDraws=0;
+const compound=dispatchCombatAction(compoundBefore,compoundRequest,0,compoundGeometry,{next:()=>++compoundDraws===1?0.99:0});
+assert.equal(compound.route.result.status,'completed',JSON.stringify(compound.route));
+const compoundReceipt=compound.snapshot.receipts.at(-1);
+assert.equal(compoundReceipt.changes.filter(c=>c.type==='affliction.exposure').length,1);
+assert.equal(compoundReceipt.changes.filter(c=>c.type==='fixture.secondary').length,1);
+assert.equal(compound.snapshot.state.find(a=>a.id===origin.id).actionsRemaining,2);
+assert.equal(compound.snapshot.state.find(a=>a.id===origin.id).attacksThisTurn,1);
+assert.equal(compound.snapshot.state.find(a=>a.id===target.id).tempHp,1);
+assert.deepEqual(dispatchCombatAction(compound.snapshot,compoundRequest,0,compoundGeometry,{next:()=>{throw Error('Compound replay consumed RNG');}}).snapshot,compound.snapshot);
+console.log('Compound rider fixture settles disjoint ordered effects in one native transaction; incomplete coverage rejects');

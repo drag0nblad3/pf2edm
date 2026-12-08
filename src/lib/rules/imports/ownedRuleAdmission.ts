@@ -4,6 +4,7 @@ import {isPredicate} from '../core/predicates';
 import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
+import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
@@ -16,6 +17,7 @@ const saveSelectors=['saving-throw','fortitude','reflex','will'];
 const saveOptions=effectTraitScope([],SAVE_EFFECT_TRAITS).options;
 const attackOptions=new Map(['strike','aid','escape'].map(a=>['action:'+a,'action:'+a]));
 const acOptions=new Map([['self:effect:rage','self:effect:rage']]);
+export const OFF_GUARD_PROTECTION_OPTIONS=new Map(['stunned','unconscious','paralyzed'].map(name=>['self:condition:'+name,'self:condition:'+name]));
 export const vitalityDiceSelector='spell-vitality-dice';
 export const vitalityDiceOptions=()=>new Map<string,string>(['heal','harm'].map(s=>['item:slug:'+s,'item:slug:'+s]));
 /** Both damage and healing selectors must be present: the native vitality
@@ -53,6 +55,16 @@ const scopedSkillPredicate=(p:unknown)=>Array.isArray(p)&&p.some(x=>typeof x==='
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
 
+/** Translate exact Foundry path into a semantic native selector, never evaluate it. */
+export function translateDefaultActorValue(rule:Record<string,unknown>,options:ReadonlyMap<string,string>){
+ if(Object.keys(rule).some(k=>!['key','mode','path','predicate','value','ignored'].includes(k))||
+    rule.path!=='system.attributes.flanking.offGuardable'||rule.mode!=='override'||rule.value!=='@actor.level'||
+    (rule.ignored!==undefined&&rule.ignored!==false))return {code:'unbound-actor-value'} as const;
+ const translated=translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],new Map(options));
+ if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
+   return {code:translated.code??'unmapped-actor-value-predicate'} as const;
+ return {predicate:translated.predicate,data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}} as const;
+}
 /** The native save degree consumer matches the original outcome and does not
  * cascade upgrades. Only conditional, one-step improvements have a complete
  * binding here; unconditional progression remains with its existing owner. */
@@ -90,6 +102,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(rule.ignored===true)continue;
   const kind=typeof rule.key==='string'?rule.key:'unknown';
   if(!registry.hasElementHandler(kind)){fail('unsupported-element',index,'No production handler for '+kind);continue;}
+  if(kind==='ActiveEffectLike'){
+   const translated=translateDefaultActorValue(rule,OFF_GUARD_PROTECTION_OPTIONS);
+   if('code' in translated)fail(translated.code??'unbound-actor-value',index,'No complete actor-value consumer for '+String(rule.path));
+   continue;
+  }
   if(kind==='AdjustDegreeOfSuccess'){
    const translated=translateDefaultSaveDegree(rule,saveOptions);
    if('code' in translated)fail(translated.code??'unsupported-degree',index,'Unbound save degree adjustment');
@@ -110,7 +127,13 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
    if('code' in translated)fail(translated.code??'unsupported-defense',index,'Unbound damage defense');
    continue;
   }
+  if(kind==='GrantItem'){
+   const translated=translateOwnedGrant(source,rule);
+   if('code' in translated)fail(translated.code??'unsupported-grant',index,'Unbound passive acquisition edge');
+   continue;
+  }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
+  if(translateUntrainedProficiency(rule,20)!==undefined)continue;
   // Unconditional bonuses may already be included in authored/imported
   // sheet bases. Do not blindly add them a second time.
   const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
@@ -181,11 +204,12 @@ export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['fea
  if(!id)return {status:'missing-identity',blockers:[]};
  const record=records.get(id);
  if(!record)return {status:'no-rule-inventory',sourceId:id,blockers:[]};
- if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[]};
+ const ruleKeys=[...new Set(record.system.rules.filter(rule=>rule.ignored!==true).map(rule=>String(rule.key??'unknown')))];
+ if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[],ruleKeys};
  const result=defaultOwnedRules({...owner,feats:[feat]},overrides,revision);
  const blockers=result.issues.map(issue=>{
   const index=Number(issue.ruleId?.split('/rule:')[1]);
   return {code:issue.code,key:Number.isSafeInteger(index)&&index>=0?String(record.system.rules[index]?.key??'unknown'):'source',occurrence:issue.ruleId,message:issue.message};
  });
- return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers};
+ return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers,ruleKeys};
 }

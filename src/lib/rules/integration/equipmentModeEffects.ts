@@ -4,56 +4,39 @@ import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isNonemptyString} from '../core/predicates';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {AGILE_SHIELD_GRIP_SOURCE,GRASPING_REACH_SOURCE,EQUIPMENT_MODE_EFFECT,type EquipmentModeSelection} from './equipmentModeDefinitions';
-import {agileShieldModeEligible,readAgileShieldMode,selectAgileShieldMode} from './equipmentModeState';
-import {ownsGraspingReach,readGraspingReachSelection,graspingReachWeaponEligible,selectGraspingReachWeapon} from './ancestryEquipmentModes';
+import {EQUIPMENT_MODE_EFFECT,equipmentModeProfile,type EquipmentModeProfile} from './equipmentModeDefinitions';
+import {selfEquipmentModeEligible,readEquipmentModeSelection,writeEquipmentModeSelection} from './equipmentModeState';
+import {ownsAncestryModeSource,selectedWeaponModeEligible} from './ancestryEquipmentModes';
 
-type Selection=EquipmentModeSelection;
 type Value=string|null;
 type Lookup=(actionId:string)=>ActionDefinition|undefined;
-interface ModePolicy{
- selection:Selection;
- current:(actor:Combatant)=>Value;
- requested:(actor:Combatant,selected:Value,before:Value)=>string;
- apply:(actor:Combatant,next:Value)=>Combatant;
+/** Selection shape determines the admission algorithm. Content supplies
+ * reviewed profile data; there are no source-specific toggle callbacks. */
+function requestedSelection(actor:Combatant,profile:EquipmentModeProfile,selected:Value,before:Value):string{
+ if(profile.selection==='self'){
+  if(selected!==null||!selfEquipmentModeEligible(actor,profile))throw Error('Held shield with eligible attachment required');
+  return profile.value;
+ }
+ if(selected===null||!ownsAncestryModeSource(actor,profile.ancestry,profile.sourceId))throw Error('Eligible acquired weapon mode required');
+ const weapons=actor.weapons.filter(w=>w.id===selected);
+ if(weapons.length!==1||selected!==before&&!selectedWeaponModeEligible(actor,weapons[0],profile))throw Error('Selected weapon is ineligible');
+ return selected;
 }
-const modes:ReadonlyMap<string,ModePolicy>=new Map<string,ModePolicy>([
- [GRASPING_REACH_SOURCE,{
-  selection:'weapon',
-  current:a=>readGraspingReachSelection(a)??null,
-  requested(a,selected,before){
-   if(!ownsGraspingReach(a)||selected===null)throw Error('Eligible acquired weapon mode required');
-   const weapons=a.weapons.filter(w=>w.id===selected);
-   if(weapons.length!==1||selected!==before&&!graspingReachWeaponEligible(a,weapons[0]))throw Error('Selected weapon is ineligible');
-   return selected;
-  },
-  apply:(a,next)=>selectGraspingReachWeapon(a,next??undefined),
- }],
- [AGILE_SHIELD_GRIP_SOURCE,{
-  selection:'self',
-  current:a=>readAgileShieldMode(a)?'agile':null,
-  requested(a,selected){
-   if(selected!==null||!agileShieldModeEligible(a))throw Error('Held shield with eligible attachment required');
-   return 'agile';
-  },
-  apply:(a,next)=>selectAgileShieldMode(a,next==='agile'),
- }],
-]);
 const same=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 function binding(lookup:Lookup,actionId:string,effectId:string){
  const action=lookup(actionId),effect=action?.effects.find(e=>e.id===effectId&&e.type===EQUIPMENT_MODE_EFFECT);
- const policy=action&&modes.get(action.source.id);
- if(!action||!effect||!policy||action.source.kind!=='feat'||effect.scope==='target'||
+ const profile=action&&equipmentModeProfile(action.source.id);
+ if(!action||!effect||!profile||action.source.kind!=='feat'||effect.scope==='target'||
   action.target.kind!=='self'||action.target.min!==0||action.target.max!==0||
-  Object.keys(effect.data).length!==1||effect.data.selection!==policy.selection)throw Error('Unbound equipment mode declaration');
- return {action,effect,policy};
+  Object.keys(effect.data).length!==1||effect.data.selection!==profile.selection)throw Error('Unbound equipment mode declaration');
+ return {action,effect,profile};
 }
 function plan(actor:Combatant,b:ReturnType<typeof binding>,selected:Value){
  const traits=(b.action.traits.action??[]).map(t=>t.id);
  if(actor.defeated||cannotAct(actor)||traits.includes('manipulate')&&
   (combatActionRestrictions(actor,{id:b.action.id,traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')))
   throw Error('Actor cannot change equipment mode');
- const before=b.policy.current(actor),requested=b.policy.requested(actor,selected,before);
+ const before=readEquipmentModeSelection(actor,b.profile),requested=requestedSelection(actor,b.profile,selected,before);
  const after=before===requested?null:requested;
  return {before,after};
 }
@@ -68,9 +51,9 @@ export function createEquipmentModeHandler(lookup:Lookup,turnOwnerId:string|unde
    i.occurrenceId!==JSON.stringify([instance.id,i.effect.id])||!same(b.action,definition)||!same(b.effect,i.effect)||!same(context.source,b.action.source))
    throw Error('Unbound equipment mode occurrence');
   const fact=context.facts['equipment.modeWeaponId'];
-  if(b.policy.selection==='weapon'&&!isNonemptyString(fact)||b.policy.selection==='self'&&fact!==undefined)
+  if(b.profile.selection==='weapon'&&!isNonemptyString(fact)||b.profile.selection==='self'&&fact!==undefined)
    throw Error('Invalid equipment mode choice');
-  const selected=b.policy.selection==='weapon'?fact as string:null;
+  const selected=b.profile.selection==='weapon'?fact as string:null;
   return {actor,instance,b,selected,...plan(actor,b,selected)};
  }
  return {type:EQUIPMENT_MODE_EFFECT,validate(state,i){
@@ -92,6 +75,6 @@ export function applyEquipmentModeChange(state:readonly Combatant[],change:State
  if(!actor||!same(change.source,b.action.source))throw Error('Unbound equipment mode receipt');
  const expected=plan(actor,b,d.selected);
  if(expected.before!==d.before||expected.after!==d.after)throw Error('Stale or forged equipment mode transition');
- const next=b.policy.apply(actor,expected.after);
+ const next=writeEquipmentModeSelection(actor,b.profile,expected.after);
  return state.map(a=>a.id===actor.id?next:a);
 }

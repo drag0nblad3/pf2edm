@@ -180,6 +180,8 @@ console.log('Deny Advantage: level, geometry, hidden attackers and independent c
  
 // Surprise Attack: actual initiative statistic, persisted first-round window,
 // per-target turn state and Deny Advantage. No inference from numeric order.
+assert.equal(rogue3.sheet.feats.find(f=>f.name==='Surprise Attack')?.publishedFeatSourceId,'class-features:w6rMqmGzhUahdnA7');
+assert.equal(rogue3.actor.feats?.find(f=>f.name==='Surprise Attack')?.publishedFeatSourceId,'class-features:w6rMqmGzhUahdnA7');
 const sneaky:Combatant={...rogue3.actor,id:'sneaky',x:1,y:1,conditions:[],initiativeStatistic:'stealth',firstRoundActive:true,firstTurnStarted:true};
 const surprised:Combatant={...left,x:5,y:1,firstRoundActive:true,firstTurnStarted:false,conditions:[]};
 assert.equal(surpriseAttackApplies(sneaky,surprised),true);

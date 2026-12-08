@@ -149,6 +149,8 @@ export interface StrikeGeometry {
  /** Independent encounter authority, never stored in an action request. */
  regeneration?:RegenerationDamageAuthority;
  reviewedStrikeRiders?:ReviewedStrikeRiderAuthority;
+ /** Reconstructed at dispatch from the immediately preceding completed native Strike. */
+ immediateFollowupHit?:{actorId:string;targetId:string;weaponId:string;receiptId:string};
 }
 export {supportedStrikeTraits} from './strikeTraitAdmission';
 export type StrikeMode='ordinary'|'reaction'|'subordinate';

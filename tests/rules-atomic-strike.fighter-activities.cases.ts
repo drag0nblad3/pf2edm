@@ -171,7 +171,8 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  // shield without changing its imported base profile.
  import {fighterShieldGripRequest} from '../src/lib/rules/integration/basicCombatActions';
  import {effectiveShieldHardness,effectiveShieldWeapon,availableHands as shieldGripHands,weaponReady as shieldGripReady} from '../src/lib/playerRules';
- import {collectShieldWeaponAdjustments} from '../src/lib/rules/integration/equipmentModeState';
+ import {collectShieldWeaponAdjustments,readEquipmentModeSelection} from '../src/lib/rules/integration/equipmentModeState';
+ import {AGILE_SHIELD_MODE,GRASPING_REACH_MODE} from '../src/lib/rules/integration/equipmentModeDefinitions';
  const shieldBoss={...sword,id:'boss',name:'Shield Boss',traits:[],damageDie:6};
  const fighterShieldHero={...hero,heldWeaponHands:{},shieldHeld:true,freeHands:1,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[shieldBoss],feats:[{...exactFeat,name:'Everstand Stance'},{...exactFeat,name:'Agile Shield Grip',publishedFeatSourceId:'feats:dFQj6gLrbQi7APiA'}]};
  const fighterShieldInit=initialCombatantSnapshot([fighterShieldHero,exactEnemy]);
@@ -199,6 +200,9 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  assert.throws(()=>applyModeReceipt(fighterShieldInit.state,{...modeReceipt,source:{...modeReceipt.source,id:'feats:wrong'}}),/Unbound/);
  assert.throws(()=>applyModeReceipt(fighterShieldInit.state,{...modeReceipt,data:{...modeReceipt.data,after:'forged'}}),/Stale or forged/);
  assert.equal(agileActor.shieldAgileGrip,undefined);
+ assert.equal(readEquipmentModeSelection(agileActor,AGILE_SHIELD_MODE),'agile');
+ assert.equal(readEquipmentModeSelection(agileActor,GRASPING_REACH_MODE),null);
+ assert.throws(()=>applyModeReceipt(fighterShieldInit.state,{...modeReceipt,data:{...modeReceipt.data,selected:'boss'}}),/Held shield/);
  assert.equal(agileActor.sourceScopedEffects?.find(e=>e.sourceId==='feats:dFQj6gLrbQi7APiA')?.option,'equipment:shield-mode:agile');
  assert.equal(effectiveShieldWeapon({...fighterShieldHero,shieldAgileGrip:true},shieldBoss).damageDie,6);
  assert.equal(effectiveShieldWeapon({...agileActor,feats:[]},shieldBoss).damageDie,6);

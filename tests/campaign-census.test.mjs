@@ -79,3 +79,20 @@ test('linked shield uses existing census occurrence and stays manual',()=>{
  assert.equal(unlabeled.entries[0].occurrence,'shield');
  assert.equal(unlabeled.entries[0].sourceId,'equipment:shield');
 });
+
+test('implicit progression edges use source identity, deduplicate exact labels and expose per-source blockers',()=>{
+ const edge={classId:'classes:rogue',edge:'deny',id:'class-features:deny',name:'Deny Advantage',sourceName:'Deny Advantage',level:3};
+ const other={...edge,edge:'other',id:'class-features:other',name:'Other Feature',sourceName:'Other Feature'};
+ const sessions=[{sessionNumber:1,nodes:{}}];
+ const pc={id:'pc',name:'Rogue',level:3,feats:[],specials:['Deny Advantage','Unmatched (1d6)']};
+ const input={sessions,parties:[{session:1,level:3,characters:[pc],classFeatures:{pc:[
+  {edge,admission:{status:'admitted',sourceId:edge.id,blockers:[]}},
+  {edge:other,admission:{status:'implicit-unbound',sourceId:other.id,blockers:[{key:'source',code:'implicit-class-feature-native-binding-required'}]}}
+ ]}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const census=buildCampaignCensus(input);
+ assert.equal(census.counts.total,3);
+ assert.deepEqual(census.implicitClassFeatures,{total:2,automated:0,partial:1,manual:1});
+ assert.equal(census.entries.find(e=>e.sourceId===edge.id).authoredLabels[0],'Deny Advantage');
+ assert.equal(census.registryRootWorklist[0].sourceId,other.id);
+ assert.equal(census.entries.filter(e=>e.name==='Deny Advantage').length,1);
+});

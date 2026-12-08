@@ -1,0 +1,1126 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        5086,
+        5088
+      ],
+      [
+        5094,
+        5097
+      ],
+      [
+        5098,
+        5099
+      ],
+      [
+        5109,
+        5111
+      ],
+      [
+        5122,
+        5123
+      ],
+      [
+        5125,
+        5127
+      ],
+      [
+        5139,
+        5142
+      ],
+      [
+        5144,
+        5145
+      ],
+      [
+        5147,
+        5149
+      ],
+      [
+        5153,
+        5154
+      ],
+      [
+        5168,
+        5169
+      ],
+      [
+        5185,
+        5187
+      ],
+      [
+        5194,
+        5197
+      ],
+      [
+        5207,
+        5208
+      ],
+      [
+        5220,
+        5223
+      ],
+      [
+        5227,
+        5228
+      ],
+      [
+        5234,
+        5235
+      ],
+      [
+        5238,
+        5239
+      ],
+      [
+        5243,
+        5246
+      ],
+      [
+        5257,
+        5258
+      ],
+      [
+        5271,
+        5272
+      ],
+      [
+        5281,
+        5282
+      ],
+      [
+        5317,
+        5319
+      ],
+      [
+        5324,
+        5325
+      ],
+      [
+        5327,
+        5328
+      ],
+      [
+        5356,
+        5357
+      ],
+      [
+        5382,
+        5384
+      ],
+      [
+        5388,
+        5390
+      ],
+      [
+        5399,
+        5401
+      ],
+      [
+        5408,
+        5410
+      ],
+      [
+        5422,
+        5423
+      ],
+      [
+        5444,
+        5447
+      ],
+      [
+        5453,
+        5454
+      ],
+      [
+        5491,
+        5492
+      ],
+      [
+        5504,
+        5506
+      ],
+      [
+        5511,
+        5512
+      ],
+      [
+        5514,
+        5517
+      ],
+      [
+        5519,
+        5520
+      ],
+      [
+        5524,
+        5526
+      ],
+      [
+        5541,
+        5542
+      ],
+      [
+        5554,
+        5557
+      ],
+      [
+        5575,
+        5576
+      ],
+      [
+        5577,
+        5581
+      ],
+      [
+        5584,
+        5586
+      ],
+      [
+        5597,
+        5598
+      ],
+      [
+        5604,
+        5605
+      ],
+      [
+        5628,
+        5632
+      ],
+      [
+        5672,
+        5674
+      ],
+      [
+        5710,
+        5712
+      ],
+      [
+        5716,
+        5717
+      ],
+      [
+        5722,
+        5725
+      ],
+      [
+        5736,
+        5738
+      ],
+      [
+        5745,
+        5747
+      ],
+      [
+        5759,
+        5760
+      ],
+      [
+        5763,
+        5765
+      ],
+      [
+        5772,
+        5773
+      ],
+      [
+        5788,
+        5793
+      ],
+      [
+        5817,
+        5819
+      ],
+      [
+        5837,
+        5838
+      ],
+      [
+        5843,
+        5845
+      ],
+      [
+        5861,
+        5863
+      ],
+      [
+        5929,
+        5932
+      ],
+      [
+        5955,
+        5956
+      ],
+      [
+        5971,
+        5973
+      ],
+      [
+        5985,
+        5987
+      ],
+      [
+        5988,
+        5990
+      ],
+      [
+        5991,
+        5992
+      ]
+    ],
+    "groupManifestSha256": "b2f10e04bf88631bd68c80d063c94a8d4a7f1039043cc95a86370dd0092a4d58",
+    "occurrences": 121,
+    "lowOccurrences": 121,
+    "definitions": 75
+  },
+  "decisions": [
+    [
+      [
+        5086
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Drained identifies the condition against which the eater gains the +1 item Fortitude bonus for three days; not a condition application."
+    ],
+    [
+      [
+        5087
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child FlatModifier matches +1 item Fortitude against drained or fatigued for three days; retain separately the parent's no-food requirement."
+    ],
+    [
+      [
+        5094
+      ],
+      "corroborating-rule-reference",
+      "effect.owner / variant",
+      "Armor child contains Athletics +1 and nonlethal resistance 2 for this tier; select the correct variant and armor ownership, not permanent free-standing application."
+    ],
+    [
+      [
+        5095
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / effect.duration",
+      "Weapon child selects weapon and tier for 1d4 piercing through next turn end; parent requires first casting through the item."
+    ],
+    [
+      [
+        5096
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Activation casts Needle Darts; use item spell DC and attack modifier, not an independent grant."
+    ],
+    [
+      [
+        5098
+      ],
+      "mechanical-constraint",
+      "composition.source-reference / detection.observer-state",
+      "Status spell is the catalyst's specific casting prerequisite; add reciprocal direction and distance information but no condition information."
+    ],
+    [
+      [
+        5109,
+        5110
+      ],
+      "mechanical-dependency",
+      "composition.choice / spell.cast",
+      "Symbol casts one of Bane or Bless on activation; retain the source choice rather than cast both."
+    ],
+    [
+      [
+        5122
+      ],
+      "mechanical-constraint",
+      "composition.source-reference / composition.event-trigger",
+      "Noise Blast cast using rubble gates one-round movement rider; only initial failure or critical failure and moving at least 10 feet next turn triggers 2d10 sonic."
+    ],
+    [
+      [
+        5125
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Titanic additive for Medium or smaller drinker applies Clumsy 1 alongside size and reach changes for the cocktail duration."
+    ],
+    [
+      [
+        5126
+      ],
+      "unresolved-intent",
+      "effect.owner / variant",
+      "Child has additive choices, modifiers, size and Clumsy grant; preserve crafted additive, original size and reach rules and verify variant predicate and grant value before binding."
+    ],
+    [
+      [
+        5139,
+        5140,
+        5141
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Each linked Athletics action selects the glove's +1 item modifier for that action; no free action grant."
+    ],
+    [
+      [
+        5144
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "On glove activation the grabbed or restrained enemy gains Slowed 1 for one round."
+    ],
+    [
+      [
+        5147
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Foam immobilizes its enclosed wearer while foam exists, with reciprocal cover; release on removal or destruction."
+    ],
+    [
+      [
+        5148
+      ],
+      "mechanical-dependency",
+      "action.subordinate / effect.owner",
+      "Escape DC 15 is the foam removal alternative to three Interacts or destruction; do not trigger Escape automatically."
+    ],
+    [
+      [
+        5153
+      ],
+      "mechanical-dependency",
+      "condition.apply",
+      "Talisman activation makes triggering attack nonlethal and user falls prone while feigning death; illusion has distinct ending conditions."
+    ],
+    [
+      [
+        5168
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / effect.duration",
+      "Five-minute child custom immunity to auditory items reflects parent immunity to auditory spells and actions; retain trait scope and removal timing."
+    ],
+    [
+      [
+        5185,
+        5186
+      ],
+      "mechanical-dependency",
+      "composition.choice / spell.cast",
+      "Occult scroll case offers these two alternate castable spells; retain scroll case usage and choice."
+    ],
+    [
+      [
+        5194,
+        5195
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Thieves' tools are required for Pick a Lock or applicable Disable a Device checks, not granted actions; infiltrator bonus is a separate variant."
+    ],
+    [
+      [
+        5196
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Concealable kit +1 item Stealth bonus applies to concealing these tools, not every concealment check."
+    ],
+    [
+      [
+        5207
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Acid rifle's acid outcome applies Sickened 1 to target; retain parent activation/hit scope."
+    ],
+    [
+      [
+        5220
+      ],
+      "corroborating-rule-reference",
+      "composition.item-mutation",
+      "Child doubles selected weapon range increment for one minute, matching parent ranged-weapon use; not a second application."
+    ],
+    [
+      [
+        5221
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Potion invokes Shrink with one-minute onset and ten-minute duration, not the spell's ordinary duration."
+    ],
+    [
+      [
+        5222
+      ],
+      "unresolved-intent",
+      "movement.footprint / variant",
+      "Child sets absolute Tiny size and resizes gear for ten minutes; prose invokes Shrink and says remain small. Preserve onset and verify eligible starting size rather than blindly binding child."
+    ],
+    [
+      [
+        5227
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Activation transforms tattoo into Retribution Axe, reversible while held; maintain identity and etched rune persistence."
+    ],
+    [
+      [
+        5234
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.target-eligibility",
+      "Fire rifle pushes target 10 feet; prone applies only if target is on ground, within parent outcome."
+    ],
+    [
+      [
+        5238
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Spyglass activation casts Guiding Star with the chosen person in mind."
+    ],
+    [
+      [
+        5243
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / effect.duration",
+      "Lesser mistform makes drinker concealed for three rounds without obscuring position."
+    ],
+    [
+      [
+        5244,
+        5245
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-restriction",
+      "This concealment explicitly cannot qualify the user to Hide or Sneak."
+    ],
+    [
+      [
+        5257
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-binding",
+      "Hag can cast Message through her eye onto its carrier with same-plane range exception; carrier gets no casting benefit."
+    ],
+    [
+      [
+        5271
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / composition.source-reference",
+      "Salts suspend corpse freshness clock and extend Talking Corpse retarget wait by preservation interval; do not cast spell."
+    ],
+    [
+      [
+        5281
+      ],
+      "unresolved-intent",
+      "effect.check-modifier / variant",
+      "Child +1 item Recall Knowledge for one hour has limited skill selector list; verify all eligible parent skills and keep no-information reroll, inertness and daily immunity separate."
+    ],
+    [
+      [
+        5317
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "More than one mushroom consumed per day applies Stupefied 3 until next daily preparations."
+    ],
+    [
+      [
+        5318
+      ],
+      "corroborating-rule-reference",
+      "movement.footprint",
+      "Child CreatureSize minus one for one minute matches smaller mushroom; no additional bonuses and repeat-consumption penalty remain separate."
+    ],
+    [
+      [
+        5324
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Current Hunt Prey designation constrains +1 item Survival and attack bonus against prey while carrying charm."
+    ],
+    [
+      [
+        5327
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child matches +1 status attack and Fortitude and mental-only Will for one round; parent selects allies within 30 feet able to see display."
+    ],
+    [
+      [
+        5356
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Wand casts Pet Cache with luxurious accommodation modifications, not separate creature creation."
+    ],
+    [
+      [
+        5382
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "After successful Strike deals vitality damage, DC 19 Fortitude failure applies Enfeebled 1 until next turn start."
+    ],
+    [
+      [
+        5383
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Same vitality-damage save critical failure applies Enfeebled 2 until next turn start instead."
+    ],
+    [
+      [
+        5388
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Critical hit adds immobilized until Escape DC18; speed penalty has separate 2d4-round limit."
+    ],
+    [
+      [
+        5389
+      ],
+      "unresolved-intent",
+      "effect.duration / variant",
+      "Child has fixed two-round default, -10 speed and critical-success immobilized grant; parent rolls 2d4 and escape may end penalty, immobilized lasts until Escape."
+    ],
+    [
+      [
+        5399
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Helm reservoir holds a single Dread Ampoule installed with three Interacts; generic label points to lesser entry, preserve variant eligibility rather than automatically grant."
+    ],
+    [
+      [
+        5400
+      ],
+      "mechanical-constraint",
+      "composition.suppression",
+      "Ignore only fatigued -1 status AC/save penalty for four hours; do not remove condition."
+    ],
+    [
+      [
+        5408,
+        5409
+      ],
+      "mechanical-dependency",
+      "composition.choice / spell.cast",
+      "Tattoo casts chosen Calm or Sanctuary on one visible ally within 30 feet until next turn end; willing except controlled ally with controller DC20 Will disruption."
+    ],
+    [
+      [
+        5422
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Guardian Rose prevents knockout and heals, but wearer gains Enfeebled 1 until own next turn end."
+    ],
+    [
+      [
+        5444
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / variant",
+      "Child matches ten-minute unarmed 1d4 acid, vampire extra die and resistance 10 electricity for moderate variant; use variant-specific selectors."
+    ],
+    [
+      [
+        5445
+      ],
+      "unresolved-intent",
+      "effect.duration / variant",
+      "Child weakness 5 acid agrees, but one-day duration differs from next daily preparations; parent repeat-dose trigger and expiry govern."
+    ],
+    [
+      [
+        5446
+      ],
+      "corroborating-rule-reference",
+      "movement.ground-plan",
+      "Child fly Speed min(30, land speed) for one round corroborates bun consumption effect."
+    ],
+    [
+      [
+        5453
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment",
+      "Child chosen energy and selected weapon damage override plus 1d6 critical persistent damage match parent; constrain to triggering shot, not every attack during child default round."
+    ],
+    [
+      [
+        5491
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Set lenses with Interact; +1 item Perception only on Seek until wearer moves."
+    ],
+    [
+      [
+        5504
+      ],
+      "mechanical-dependency",
+      "composition.source-reference",
+      "Inherit standard wayfinder mechanics with explicit additional daily Heal ability."
+    ],
+    [
+      [
+        5505
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-eligibility",
+      "Once daily cast rank-one Heal one- or two-action version on another creature, not self."
+    ],
+    [
+      [
+        5511
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Destruction while hag looks through eye blinds that hag for one hour."
+    ],
+    [
+      [
+        5514
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical failure gives target Frightened 3; fleeing separately has one-round duration."
+    ],
+    [
+      [
+        5515
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Critical failure also gives target Fleeing for one round."
+    ],
+    [
+      [
+        5516
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.owner",
+      "Unholy wielder gains Enfeebled 2 and cannot recover while wielding shield."
+    ],
+    [
+      [
+        5519
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / composition.item-mutation",
+      "Child variant persistent-bleed weakness 1 and recovery DC17 for one minute match parent; retain particularly effective assistance DC12 and damaging ammunition trigger."
+    ],
+    [
+      [
+        5524
+      ],
+      "mechanical-dependency",
+      "spell.cast",
+      "Wand casts Fleet Step with additional concealment rider, not another independent spell."
+    ],
+    [
+      [
+        5525
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.predicate",
+      "Caster concealed only while Striding during Fleet Step duration."
+    ],
+    [
+      [
+        5541
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child +1 item Athletics and Acrobatics ten minutes matches ordinary tea; ceremony extends duration to one hour, retain override."
+    ],
+    [
+      [
+        5554,
+        5555
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Chromatophores +1 item Stealth applies specifically to Sneak and Hide checks."
+    ],
+    [
+      [
+        5556
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.branch",
+      "Fan casts Gust of Wind except sail-directed use instead grants vessel +10 circumstance Speed eight hours."
+    ],
+    [
+      [
+        5575
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-binding",
+      "Shield casts Alarm centered on itself, choose mental or audible; also fires at duration end if not triggered earlier."
+    ],
+    [
+      [
+        5577
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Staff activation uses Cast a Spell procedure and standard staff restrictions, not a separate automatic action."
+    ],
+    [
+      [
+        5578,
+        5579,
+        5580,
+        5672,
+        5673,
+        5722,
+        5723,
+        5724
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Listed spell is a staff casting option at its listed rank or cantrip status; preserve staff preparation, access and charge rules, not innate grant or simultaneous cast."
+    ],
+    [
+      [
+        5584
+      ],
+      "mechanical-dependency",
+      "composition.zone / detection.observer-state",
+      "Cloud causes reciprocal observer-specific concealment for occupants and outside creatures for one minute or until dispersed; retain independent once-per-round damage."
+    ],
+    [
+      [
+        5585
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / detection.observer-state",
+      "Widget detects mundane hidden locks but not magically concealed objects; constrains nearest-lock search rather than condition application."
+    ],
+    [
+      [
+        5597
+      ],
+      "corroborating-rule-reference",
+      "composition.derived-mutation",
+      "Child tier flag 1 for five minutes matches lesser bomb cover AC circumstance reduction; parent limits to alchemical bomb Strikes, not general AC penalty."
+    ],
+    [
+      [
+        5604
+      ],
+      "mechanical-constraint",
+      "composition.source-reference / composition.action-adjustment",
+      "Harm catalyst alters range to 30 feet one action or 60 two actions, not three-action area; requires empowered casting."
+    ],
+    [
+      [
+        5628
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Lasso as net enables Grapple up to 30 feet; retain chaotic target modifier and degree adjustment."
+    ],
+    [
+      [
+        5629
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Force Open lasso uses Athletics DC18, not automatic use."
+    ],
+    [
+      [
+        5630
+      ],
+      "mechanical-dependency",
+      "action.subordinate / effect.owner",
+      "Escape lasso uses DC18 as release option."
+    ],
+    [
+      [
+        5631
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-binding",
+      "Guitar shares chosen memory with hearing audience within 30 feet using Mindlink effects; override ordinary single-target scope."
+    ],
+    [
+      [
+        5710
+      ],
+      "mechanical-dependency",
+      "spell.cast / movement.footprint",
+      "Wand casts Jump with up-to-60-foot override and landing consequences."
+    ],
+    [
+      [
+        5711
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "On landing each creature in five-foot emanation becomes off-guard until start of its own next turn."
+    ],
+    [
+      [
+        5716
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.target-binding",
+      "Calliope casts Charm on one listener, not entire audience."
+    ],
+    [
+      [
+        5736
+      ],
+      "mechanical-dependency",
+      "action.subordinate",
+      "Talisman activation immediately allows an Escape attempt, not guaranteed success."
+    ],
+    [
+      [
+        5737
+      ],
+      "mechanical-dependency",
+      "composition.grant / spell.cast",
+      "While wearing pendant grants innate Forbidding Ward cantrip access."
+    ],
+    [
+      [
+        5745,
+        5746
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Attract/repel mode and metal creature determine opposite +1/-1 status modifiers to Grapple and Shove; separate Climb metal objects rule."
+    ],
+    [
+      [
+        5759
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Sextant while used gives +1 item Survival, raised to +2 for Sense Direction; no extra action."
+    ],
+    [
+      [
+        5763
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "After tasting or ingesting repellent during attack, DC18 Fortitude failure gives Sickened 1."
+    ],
+    [
+      [
+        5764
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Same save critical failure gives Sickened 2 instead."
+    ],
+    [
+      [
+        5772
+      ],
+      "corroborating-rule-reference",
+      "action.strike / effect.duration",
+      "Child fist Strike 1d6 bludgeoning and no nonlethal for one hour corroborates parent; do not create unrelated additional attack."
+    ],
+    [
+      [
+        5788
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Talisman melee Strike hit and damage gives Frightened 1; critical and feat alternatives override."
+    ],
+    [
+      [
+        5789
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Critical damaging hit gives Frightened 2 without feat."
+    ],
+    [
+      [
+        5790
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Ownership of Intimidating Strike feat gates increased frightened values; does not grant or execute feat."
+    ],
+    [
+      [
+        5791
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "With feat, damaging hit gives Frightened 2."
+    ],
+    [
+      [
+        5792
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "With feat, critical damaging hit gives Frightened 3."
+    ],
+    [
+      [
+        5817
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Success causes target off-guard until user's next turn start."
+    ],
+    [
+      [
+        5818
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure inherits success and adds Slowed 1 for one round."
+    ],
+    [
+      [
+        5837
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.action-adjustment",
+      "Phantom roll grants +1 item Stealth during Avoid Notice and permits speed/combined exploration exceptions until earlier of 24h or preparations."
+    ],
+    [
+      [
+        5843
+      ],
+      "mechanical-constraint",
+      "composition.requirement",
+      "Next action must Cast a Spell with area and matching dragon damage type; only first-rank spells qualify."
+    ],
+    [
+      [
+        5844
+      ],
+      "mechanical-dependency",
+      "composition.action-adjustment / composition.source-reference",
+      "Qualifying cast gains Widen Spell effects without granting feat; preserve area restrictions and one-use trigger."
+    ],
+    [
+      [
+        5861
+      ],
+      "corroborating-rule-reference",
+      "composition.derived-mutation",
+      "Child dying maximum 5 for ten minutes matches persistent benefit; immediate dying 2 to 1 adjustment and trigger remain separate."
+    ],
+    [
+      [
+        5862
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Tattoo gives +1 item Deception for Feint checks only."
+    ],
+    [
+      [
+        5929
+      ],
+      "mechanical-dependency",
+      "composition.zone / condition.apply",
+      "On square entry critical failure DC20 Reflex immobilizes in square until next turn end unless removed earlier."
+    ],
+    [
+      [
+        5930
+      ],
+      "mechanical-dependency",
+      "action.subordinate / effect.owner",
+      "Escape DC20 ends coating effects, alternative to two nonconsecutive assisted Interacts."
+    ],
+    [
+      [
+        5931
+      ],
+      "mechanical-dependency",
+      "spell.cast / composition.source-reference",
+      "Activation gives effect of arcane Void Warp cantrip; preserve item casting rules."
+    ],
+    [
+      [
+        5955
+      ],
+      "corroborating-rule-reference",
+      "effect.check-modifier",
+      "Child +1 status saves one round matches Call to Arms; parent targets self and allies in 60-foot emanation once daily."
+    ],
+    [
+      [
+        5971,
+        5972
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Electricity rifle outcome applies both dazzled and off-guard to target for same rolled 1d4 rounds."
+    ],
+    [
+      [
+        5985,
+        5986
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Oozepick +2 item Thievery applies only to Pick a Lock or Disable a Device on original poured mechanism during one-hour use."
+    ],
+    [
+      [
+        5988
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / variant",
+      "Armor child resistance 2 fire/unholy for base tier matches parent; bind only appropriate armor attachment and tier."
+    ],
+    [
+      [
+        5989
+      ],
+      "corroborating-rule-reference",
+      "composition.damage-adjustment / effect.duration",
+      "Weapon child selected weapon 1d4 spirit through next turn end matches base tier; parent requires casting by item activation first."
+    ],
+    [
+      [
+        5991
+      ],
+      "corroborating-rule-reference",
+      "damage.iwr / effect.check-modifier",
+      "Child resistance 3 physical and -2 item Acrobatics/Athletics for one minute corroborate stew consumption."
+    ]
+  ]
+}

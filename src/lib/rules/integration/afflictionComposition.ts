@@ -1,6 +1,9 @@
 import {exposeAffliction,advanceAffliction,repeatPoisonExposure,type AfflictionDefinition,type AfflictionState,type AfflictionTransition,type SaveDegree} from '../effects/afflictions';
 import {validateEffectGroups,type EffectGroup} from '../effects/effectGroups';
 import type {CharacterSheet} from '../../../types/pf2e';
+import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
+import {validSpellOutcomeCondition} from './spellSaveOutcomes';
+import type {DieRoller} from '../resolution/checks';
 import {ancestryIdentity} from '../../ancestryFeatSlots';
 
 /** An exact reviewed mapping, not a new affliction store. The existing
@@ -129,4 +132,41 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  const keptGroup=result.removeStageEffects?undefined:previous?.stageGroupId;
  const next=result.state?{ownerId,recipientId,lifecycle:result.state,...(newGroup??keptGroup?{stageGroupId:newGroup??keptGroup}:{})}:null;
  return {next,reason:result.reason,apply,...(result.removeStageEffects&&previous?.stageGroupId?{removeGroup:{groupId:previous.stageGroupId,ownerId}}:{}),...(newGroup?{stageGroupId:newGroup}:{})};
+}
+
+/** Typed operations for the EXISTING affliction planner. No second stage
+ * clock, exposure policy or condition store. The native transaction owner
+ * still proves acquisition, damage/reaction authority and persistent groups. */
+export type AfflictionStageOperation=
+ | {effectId:string;kind:'damage';formula:string;damageType:'poison'}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed';value:number};
+export interface ReviewedAfflictionOperations extends ReviewedAffliction {
+ readonly operations:readonly AfflictionStageOperation[];
+}
+export function bindAfflictionStageOperations(review:ReviewedAfflictionOperations){
+ validateDefinition(review);
+ if(!Array.isArray(review.operations)||review.operations.length!==review.effects.length||
+    new Set(review.operations.map(o=>o.effectId)).size!==review.operations.length)throw Error('Incomplete affliction stage operations');
+ const byId=new Map(review.operations.map(o=>[o.effectId,o]));
+ for(const e of review.effects){
+  const o=byId.get(e.effectId);
+  if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||o.damageType!=='poison'||!isReviewedAmountFormula(o.formula))||
+    o.kind==='condition'&&(e.lifetime!=='stage-bound'||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed'].includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value}))||
+    !['damage','condition'].includes(o.kind))throw Error('Unsupported affliction operation binding');
+ }
+ return byId;
+}
+export function planAfflictionStageOperations(review:ReviewedAfflictionOperations,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,party:readonly AfflictionPartyMember[]=[]){
+ const byId=bindAfflictionStageOperations(review);
+ const plan=planAfflictionBoundary(review,command,groups,degree,party);
+ return {...plan,operations:plan.apply.map(e=>({...byId.get(e.effectId)!}))};
+}
+/** Roll stage-entry damage only after the native clock/save owner accepts
+ * the boundary. The calling damage transaction records dice and settles
+ * ordinary IWR; damage never becomes a persistent stage group member. */
+export function rollAfflictionStageDamage(operations:readonly AfflictionStageOperation[],roll:DieRoller){
+ const damages=operations.filter((o):o is Extract<AfflictionStageOperation,{kind:'damage'}>=>o.kind==='damage');
+ if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>o.damageType!=='poison'||!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
+ const amount=damages.reduce((n,o)=>n+rollReviewedFormula(o.formula,roll),0);
+ return damages.length?[{type:'poison' as const,amount}]:[];
 }
