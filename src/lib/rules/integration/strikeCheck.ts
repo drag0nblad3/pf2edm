@@ -10,6 +10,7 @@ import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../comb
 import { weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
 import {occupiedReviewedGrabLimb} from './monsterGrab';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
+import {fixedStrikeRange} from '../combat/weaponRange';
 import { resolveCheck, type CheckInput, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
@@ -32,7 +33,9 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');
  const distance=creatureDistanceFt(attacker,target);
- const max=weapon.isRanged?(strikeRangeIncrement(attacker,weapon)??60)*6:meleeReachFt(attacker,weapon)+meleeReachBonusFt;
+ const fixed=fixedStrikeRange(weapon);
+ if(fixed&&'issue' in fixed)return reject('range-profile',fixed.issue);
+ const max=weapon.isRanged?(fixed?.limitFt??(strikeRangeIncrement(attacker,weapon)??60)*6):meleeReachFt(attacker,weapon)+meleeReachBonusFt;
  if(weapon.isRanged?distance>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
  if(checkCreatureLine(attacker,target,tileMap,max,!weapon.isRanged).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};

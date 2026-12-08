@@ -9,6 +9,9 @@ import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenli
 import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
 import {INITIAL_SESSION_FOUR} from '../src/data/sessionFour';
+import {INITIAL_SESSION_THREE} from '../src/data/sessionThree';
+import {fixedStrikeRange} from '../src/lib/rules/combat/weaponRange';
+import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
 
 // Unit: descriptor traits are admitted alone and alongside profile traits.
 for(const traits of [['Arcane'],['divine','agile'],['Uncommon','Evocation'],['Alchemical']])
@@ -64,3 +67,37 @@ for(const [session,enemyId,name] of [
  assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait');
 }
 console.log('strike descriptor traits ok');
+
+// Fixed range is not a range increment. Exercise the real authored Force Bolt
+// rather than merely accepting punctuation in the native gate.
+{
+ const {actor,weapon,enc}=placed(INITIAL_SESSION_THREE as unknown as Session,'s3-ledger-arcanist','Force Bolt');
+ assert.deepEqual(fixedStrikeRange(weapon),{limitFt:60});
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined);
+ const attacker={...actor,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[]};
+ const target={...actor,id:'range-probe',side:'pc' as const,x:12,y:0,zFt:0,conditions:[],weapons:[]};
+ const at=(x:number)=>{const t={...target,x};return validateStrike(attacker,t,weapon,[attacker,t],new Map(),1,true);};
+ assert.equal(at(12).allowed,true,'fixed range boundary');
+ const outside=at(13);
+ assert.ok(!outside.allowed&&outside.reason==='range','fixed range rejects first square outside boundary');
+ const w2={...weapon,traits:['Range Increment 60']};
+ assert.equal(fixedStrikeRange(w2),undefined,'increment retains its existing six-increment path');
+ const second={...target,x:13};
+ assert.equal(validateStrike(attacker,second,w2,[attacker,second],new Map(),1,true).allowed,true);
+ assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],'real campaign Force Bolt settles natively');
+ for(const altered of [
+  {...weapon,traits:['Range 60 ft.','Range 30 ft.']},
+  {...weapon,traits:['Range 60 ft.','Range Increment 60']},
+  {...weapon,traits:['Range 60 ft.','Thrown 60']},
+  {...weapon,traits:['Range 0 ft.']},
+  {...weapon,rangeIncrementFt:30},
+  {...weapon,isRanged:false},
+ ]){
+  assert.ok(fixedStrikeRange(altered)&&'issue' in fixedStrikeRange(altered)!);
+  assert.ok(strikeWeaponTraitIssue(actor,altered,enc));
+ }
+ assert.equal(supportedStrikeTraits(['Range 60 ft.']),true);
+ assert.equal(supportedStrikeTraits(['Range 0 ft.']),false);
+ assert.equal(supportedStrikeTraits(['Range 60 ft.','Concussive']),false,'other mechanical traits remain blocked');
+ assert.equal(supportedStrikeTraits(['Thrown 20 ft.']),false,'finite thrown stock is not inferred');
+}
