@@ -1,0 +1,1193 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "660df8899f0f5df9f67a0eac8d0c7adc98e81e1b",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "artifactId": 16028063087,
+  "selection": {
+    "ranges": [
+      [
+        12336,
+        12338
+      ],
+      [
+        12339,
+        12340
+      ],
+      [
+        12400,
+        12404
+      ],
+      [
+        12411,
+        12415
+      ],
+      [
+        12418,
+        12420
+      ],
+      [
+        12427,
+        12429
+      ],
+      [
+        12436,
+        12437
+      ],
+      [
+        12446,
+        12448
+      ],
+      [
+        12475,
+        12476
+      ],
+      [
+        12494,
+        12495
+      ],
+      [
+        12500,
+        12502
+      ],
+      [
+        12505,
+        12507
+      ],
+      [
+        12568,
+        12574
+      ],
+      [
+        12576,
+        12577
+      ],
+      [
+        12579,
+        12580
+      ],
+      [
+        12592,
+        12594
+      ],
+      [
+        12598,
+        12600
+      ],
+      [
+        12620,
+        12623
+      ],
+      [
+        12639,
+        12640
+      ],
+      [
+        12648,
+        12651
+      ],
+      [
+        12674,
+        12678
+      ],
+      [
+        12686,
+        12691
+      ],
+      [
+        12706,
+        12709
+      ],
+      [
+        12801,
+        12802
+      ],
+      [
+        12852,
+        12854
+      ],
+      [
+        12870,
+        12871
+      ],
+      [
+        12880,
+        12885
+      ],
+      [
+        12899,
+        12902
+      ],
+      [
+        12926,
+        12928
+      ],
+      [
+        12961,
+        12962
+      ],
+      [
+        12974,
+        12976
+      ],
+      [
+        13057,
+        13058
+      ],
+      [
+        13075,
+        13076
+      ],
+      [
+        13111,
+        13113
+      ],
+      [
+        13121,
+        13125
+      ],
+      [
+        13203,
+        13207
+      ],
+      [
+        13208,
+        13210
+      ],
+      [
+        13232,
+        13236
+      ],
+      [
+        13246,
+        13247
+      ],
+      [
+        13285,
+        13287
+      ],
+      [
+        13288,
+        13289
+      ],
+      [
+        13298,
+        13299
+      ],
+      [
+        13303,
+        13316
+      ],
+      [
+        13335,
+        13337
+      ],
+      [
+        13355,
+        13357
+      ],
+      [
+        13412,
+        13413
+      ],
+      [
+        13420,
+        13427
+      ],
+      [
+        13439,
+        13443
+      ],
+      [
+        13451,
+        13454
+      ],
+      [
+        13459,
+        13465
+      ],
+      [
+        13520,
+        13521
+      ],
+      [
+        13536,
+        13537
+      ],
+      [
+        13557,
+        13558
+      ],
+      [
+        13592,
+        13593
+      ],
+      [
+        13608,
+        13610
+      ],
+      [
+        13617,
+        13622
+      ],
+      [
+        13648,
+        13649
+      ],
+      [
+        13654,
+        13655
+      ],
+      [
+        13673,
+        13675
+      ],
+      [
+        13676,
+        13677
+      ],
+      [
+        13683,
+        13685
+      ],
+      [
+        13690,
+        13692
+      ],
+      [
+        13803,
+        13805
+      ],
+      [
+        13807,
+        13808
+      ],
+      [
+        13810,
+        13812
+      ],
+      [
+        13813,
+        13814
+      ],
+      [
+        13824,
+        13825
+      ]
+    ],
+    "occurrences": 160,
+    "lowOccurrences": 160,
+    "definitions": 99,
+    "groupManifestSha256": "e9f725eda4593372178f80d3194c99779b6fe2f81fc51ab88ab01cc7f025c8b0"
+  },
+  "decisions": [
+    [
+      [
+        12336
+      ],
+      "mechanical-constraint",
+      "composition.source-reference / movement.footprint",
+      "Ride own Carryall disk, fly speed +10 and heavy shield use by feet while mounted."
+    ],
+    [
+      [
+        12337
+      ],
+      "mechanical-constraint",
+      "sense.precise-imprecise / composition.target-eligibility",
+      "Gate illustrates detectable ongoing planar rift spells within mile; no spell grant."
+    ],
+    [
+      [
+        12339
+      ],
+      "mechanical-dependency",
+      "composition.counteract",
+      "Astral Recoil counteracts projection as rank5 Dispel Magic +18."
+    ],
+    [
+      [
+        12400,
+        12649,
+        12852,
+        12853,
+        12870,
+        12881,
+        13206,
+        13246,
+        13315,
+        13674
+      ],
+      "unresolved-intent",
+      "effect.reverse-provenance",
+      "Isolated linked effect requires parent/child comparison of exact trigger, recipient, variant, scope and expiry before binding; no independent activation."
+    ],
+    [
+      [
+        12401
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Forced onto maintained road Fleeing until off road."
+    ],
+    [
+      [
+        12402,
+        12403
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Start in 10ft aura Fort20 failure Frightened1 crit2, immunity minute."
+    ],
+    [
+      [
+        12411,
+        12412
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Rant within30ft Will20 failure Frightened1 crit2."
+    ],
+    [
+      [
+        12413
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Punishing Strike self off-guard until next turn start."
+    ],
+    [
+      [
+        12414
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Hit adds die and Push rider, counts two attacks."
+    ],
+    [
+      [
+        12418,
+        12419
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Hit Fort20 failure Dazzled minute or 3 Interacts; critical hit failed save also Blinded round."
+    ],
+    [
+      [
+        12427,
+        12428
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Basic Reflex20 failure Sickened1 crit2 in addition to damage."
+    ],
+    [
+      [
+        12436
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Pitfall Grab Edge DC20 reaction avoids falling."
+    ],
+    [
+      [
+        12446
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Critical jaws hit Fort20 failure Wounded1."
+    ],
+    [
+      [
+        12447
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility / movement.footprint",
+      "Drag jaws targets prone enemy; hit Stride10 dragging target."
+    ],
+    [
+      [
+        12475
+      ],
+      "mechanical-constraint",
+      "spell.cast / effect.duration",
+      "Dryad One with Plants unlimited duration."
+    ],
+    [
+      [
+        12494
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "+2 circumstance damage against own grabbed creatures."
+    ],
+    [
+      [
+        12500,
+        12501
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Implant Eggs requires adjacent paralyzed or unconscious target, exposes disease."
+    ],
+    [
+      [
+        12505,
+        12506
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Jaws/claw hit Enfeebled1 or crit2 round."
+    ],
+    [
+      [
+        12568,
+        12571
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Dread Gaze failure frightened1 slowed1 round, crit frightened2 slowed1 minute."
+    ],
+    [
+      [
+        12569
+      ],
+      "mechanical-constraint",
+      "composition.predicate / composition.target-eligibility",
+      "Existing Dying gates special unconscious outcome and later save, not new Dying."
+    ],
+    [
+      [
+        12570
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Dying target failed gaze remains unconscious day then Fort20 or death."
+    ],
+    [
+      [
+        12572
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.source-reference",
+      "Sea Hag Bargain inherits Change Shape with target-specific size/speeds/damage-type adjustments."
+    ],
+    [
+      [
+        12573
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.suppression",
+      "Transformed target Sickened2 floor2, can slowly eat/drink."
+    ],
+    [
+      [
+        12576
+      ],
+      "mechanical-constraint",
+      "composition.damage-adjustment / composition.predicate",
+      "Extra sonic equal twice existing frightened value."
+    ],
+    [
+      [
+        12579
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Nonboggard within30ft failed Will19 frightened1, crit success immunity minute."
+    ],
+    [
+      [
+        12592
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "During flight willing adjacent creature Mounts using reaction."
+    ],
+    [
+      [
+        12593
+      ],
+      "mechanical-dependency",
+      "composition.grant / action.subordinate",
+      "Shape's jaws gain Knockdown rider."
+    ],
+    [
+      [
+        12598
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "Capturing Grab inherits Grab, success optional pull then mandibles Strike, not maintenance."
+    ],
+    [
+      [
+        12599
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "First round not-yet-acted foes off-guard to mantis."
+    ],
+    [
+      [
+        12620,
+        12621
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.branch",
+      "Peck Fort20 failure Slowed1 crit2, further failures increase, ends after minute without failure unless petrified."
+    ],
+    [
+      [
+        12622
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Calcification reduces actions to zero then petrified."
+    ],
+    [
+      [
+        12639
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Frightened by display off-guard to gorilla while frightened."
+    ],
+    [
+      [
+        12648,
+        12650
+      ],
+      "mechanical-dependency",
+      "composition.transform / composition.choice",
+      "Untamed Form selects Pest Form ten minutes; heightened rank2 Animal Form one minute; preserve feat additions."
+    ],
+    [
+      [
+        12674,
+        12675
+      ],
+      "mechanical-dependency",
+      "composition.source-reference / composition.branch",
+      "Distinct Draxie Dust branches use Charm or Sleep effects, not separate cast."
+    ],
+    [
+      [
+        12676,
+        12677
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Euphoria Stupefied2 Slowed1 minute."
+    ],
+    [
+      [
+        12686,
+        12687
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Nongrothlut enter/start aura Will17 failure Sickened1 crit2 immunity minute."
+    ],
+    [
+      [
+        12688,
+        12689
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Death burst Fort19 failure Sickened1 crit2 and damage."
+    ],
+    [
+      [
+        12690
+      ],
+      "mechanical-dependency",
+      "sense.precise-imprecise / composition.source-reference",
+      "Imprecise crystal sense60ft functions as scent for crystals/gems."
+    ],
+    [
+      [
+        12706
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Fly up to twice fly speed straight, descend10ft then talon strike."
+    ],
+    [
+      [
+        12707,
+        12708
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / movement.footprint",
+      "Fly half speed while carrying own talon-grabbed/restrained creature."
+    ],
+    [
+      [
+        12801
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Twin Feint target off-guard only to second strike, normal MAP."
+    ],
+    [
+      [
+        12880
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Tag Team failed basic Reflex16 prone."
+    ],
+    [
+      [
+        12882
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Pinch crit failed Reflex20 Sickened1."
+    ],
+    [
+      [
+        12883,
+        12884
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Death burst Fort20 failure Sickened1 crit2."
+    ],
+    [
+      [
+        12899
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Strangle Grapple +2 circumstance, success extra damage."
+    ],
+    [
+      [
+        12900,
+        12901
+      ],
+      "mechanical-constraint",
+      "composition.action-restriction / composition.predicate",
+      "Target cannot speak including casting while grabbed/restrained by Strangle."
+    ],
+    [
+      [
+        12926
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.zone",
+      "Enter/start aura Fort22 failure Sickened1."
+    ],
+    [
+      [
+        12927
+      ],
+      "mechanical-dependency",
+      "detection.observer-state / composition.zone",
+      "All aura occupants concealed by smoke."
+    ],
+    [
+      [
+        12961
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Thundering Charge damaging strike Medium or smaller Fort18 failure Stunned1."
+    ],
+    [
+      [
+        12974
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Invoke Haunter failure Stupefied1 round plus full damage."
+    ],
+    [
+      [
+        12975
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Shock Mind hit Will20 incapacitation failure Confused round."
+    ],
+    [
+      [
+        13057
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Flexible +1 circumstance Escape."
+    ],
+    [
+      [
+        13075
+      ],
+      "mechanical-constraint",
+      "condition.adjust / composition.suppression",
+      "Cannot reduce Sickened while malaria persists."
+    ],
+    [
+      [
+        13111
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Deception initiative first round foes not acted off-guard to divoynik."
+    ],
+    [
+      [
+        13112
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Window failure Fascinated minute, hostile actions don't end; shape change, range or visibility loss ends."
+    ],
+    [
+      [
+        13121,
+        13122
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Drain Blood failed save Drained1 crit2, owner heals5/10."
+    ],
+    [
+      [
+        13123,
+        13124
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Drain Vitality failed save Enfeebled1 crit2 hour."
+    ],
+    [
+      [
+        13203
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Destroyed immersed object causes reappearance adjacent and Stunned1."
+    ],
+    [
+      [
+        13204,
+        13205
+      ],
+      "mechanical-dependency",
+      "condition.remove / composition.event-trigger",
+      "Protean automatically recovers Blinded/Deafened next turn end."
+    ],
+    [
+      [
+        13208
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Garbled Thoughts crit failure additionally Confused round."
+    ],
+    [
+      [
+        13209
+      ],
+      "mechanical-constraint",
+      "sense.precise-imprecise / composition.suppression",
+      "Veil of Privacy blocks entropy sense automatically, no counteract."
+    ],
+    [
+      [
+        13232,
+        13233,
+        13234,
+        13235
+      ],
+      "mechanical-constraint",
+      "effect.check-modifier / composition.predicate",
+      "Craft/Earn Income/Repair/Subsist in yard +2 circumstance friendly or -2 unfriendly."
+    ],
+    [
+      [
+        13285,
+        13286
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Visible Unsettling Movement failed Will19 Frightened1 crit also Sickened1, immunity24h."
+    ],
+    [
+      [
+        13288
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Warning Howl Will17 failure Frightened1, immunity all same hazards hour."
+    ],
+    [
+      [
+        13298
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Swarming Beaks crit failed Reflex20 Blinded1d4 rounds."
+    ],
+    [
+      [
+        13303,
+        13304,
+        13305,
+        13306,
+        13307,
+        13308,
+        13309,
+        13310,
+        13311,
+        13312,
+        13313,
+        13314
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Listed Ganzi spell options, preserve exact individual innate spell selection and casting limits; not simultaneous automatic cast."
+    ],
+    [
+      [
+        13335
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Wrench Spirit other living targets paralyzed, repeat end-turn save, ends on esobok jaws Strike or speech; undead branches separate."
+    ],
+    [
+      [
+        13336
+      ],
+      "mechanical-constraint",
+      "detection.observer-state / composition.action-adjustment",
+      "Pounce preserves starting Hidden until after Strike."
+    ],
+    [
+      [
+        13355
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Blessed Aspect sonic cone crit failed Will19 Stunned1."
+    ],
+    [
+      [
+        13356
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Blessed Aspect crash crit failed Fort17 prone."
+    ],
+    [
+      [
+        13412
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.target-eligibility",
+      "Bardic Lore any Recall Knowledge subject +7."
+    ],
+    [
+      [
+        13420,
+        13421,
+        13422
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.choice",
+      "Healing Bomb crafts one listed basic elixir and applies as imbibed to eligible ally within30ft."
+    ],
+    [
+      [
+        13423
+      ],
+      "mechanical-constraint",
+      "composition.target-eligibility",
+      "Healing Bomb target willing or unconscious ally."
+    ],
+    [
+      [
+        13424,
+        13425,
+        13426
+      ],
+      "mechanical-dependency",
+      "composition.item-mutation / composition.choice",
+      "Rare materials upgrade chosen elixir to listed stronger variant, ten-minute replenishment."
+    ],
+    [
+      [
+        13439
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.event-trigger",
+      "Dramatic Death actor falls prone, feigned death."
+    ],
+    [
+      [
+        13440
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.check-adjustment",
+      "Suspicious observer may Seek secret Perception vs Performance DC."
+    ],
+    [
+      [
+        13441,
+        13442
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Overacted Strike success chooses another witnessing creature within30ft Frightened1 or crit2."
+    ],
+    [
+      [
+        13451
+      ],
+      "mechanical-dependency",
+      "action.subordinate / movement.footprint",
+      "Leap10 vertical or30 horizontal."
+    ],
+    [
+      [
+        13452
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / movement.footprint",
+      "Successful Tumble Through or Leap above foe gates next attack benefit."
+    ],
+    [
+      [
+        13453
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Eligible foe off-guard to next own attack before turn end."
+    ],
+    [
+      [
+        13459
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Retreat self Fleeing until current turn end, Stride with speed/AC bonus."
+    ],
+    [
+      [
+        13460
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Bombard failed basic Reflex19 prone, reload 2 Interacts."
+    ],
+    [
+      [
+        13461
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell.cast",
+      "At-will occult innate Sending only known fiend on any plane."
+    ],
+    [
+      [
+        13462,
+        13463
+      ],
+      "mechanical-dependency",
+      "composition.acquisition / spell-list",
+      "Binding Circle and Commune to contact fiends despite rank limit, Legal Lore primary check allowed."
+    ],
+    [
+      [
+        13464
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Contract crit failure caster Drained2."
+    ],
+    [
+      [
+        13520
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.event-trigger",
+      "As Reactive Strike, arcane spell disrupted on failed DC11 flat check or automatic critical hit."
+    ],
+    [
+      [
+        13536
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Start turn Will10 failure Confused that turn."
+    ],
+    [
+      [
+        13557
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "No off-guard or melee bludgeoning/slashing penalty underwater."
+    ],
+    [
+      [
+        13592
+      ],
+      "mechanical-constraint",
+      "composition.event-trigger / effect.duration",
+      "Divine Frenzy ends unconscious, minute or encounter end; cannot voluntarily end."
+    ],
+    [
+      [
+        13608,
+        13609
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Encounter/difficult lip reading self Fascinated and off-guard, possible Society check."
+    ],
+    [
+      [
+        13617,
+        13618
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Enemies within30ft Will19 failure Frightened1 crit2, adjacent allied ratfolk -2 circumstance, immunity after save."
+    ],
+    [
+      [
+        13619
+      ],
+      "mechanical-dependency",
+      "action.subordinate / composition.choice",
+      "Same-warren ratfolk in15ft reaction Step/Stride/Take Cover."
+    ],
+    [
+      [
+        13620
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.action-restriction",
+      "Luring Retreat failed Will17 Fascinated round, must move closer one action or crit two."
+    ],
+    [
+      [
+        13621
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Longspear hit failed Reflex20 immobilized until guardian moves, attacks or no longer wields spear."
+    ],
+    [
+      [
+        13648
+      ],
+      "mechanical-dependency",
+      "condition.apply / effect.duration",
+      "Live to Tell Tale unconscious1d4 hours or until regains1HP."
+    ],
+    [
+      [
+        13654
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.choice",
+      "Failed disbelief rope pantomime optional prone or pull5ft."
+    ],
+    [
+      [
+        13673
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Musket hit target off-guard vs musketeer melee through next turn end, then swap weapon/Stride."
+    ],
+    [
+      [
+        13676
+      ],
+      "mechanical-dependency",
+      "condition.adjust / composition.event-trigger",
+      "Bravery reduces newly gained frightened by1."
+    ],
+    [
+      [
+        13683
+      ],
+      "mechanical-constraint",
+      "composition.action-adjustment / composition.check-adjustment",
+      "Diplomacy replaces Deception for Create Diversion/Feint and Intimidation Coerce."
+    ],
+    [
+      [
+        13684
+      ],
+      "mechanical-constraint",
+      "composition.check-adjustment / composition.predicate",
+      "Incoming Sense Motive one degree worse."
+    ],
+    [
+      [
+        13690
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Adverse weather or rough-water vessel occupants off-guard to harbormaster."
+    ],
+    [
+      [
+        13691
+      ],
+      "mechanical-constraint",
+      "composition.suppression / movement.footprint",
+      "No off-guard while Balancing; success upgrades."
+    ],
+    [
+      [
+        13803,
+        13804
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Failure Deafened minute; crit Deafened2min and Frightened1 with doubled damage."
+    ],
+    [
+      [
+        13807
+      ],
+      "mechanical-dependency",
+      "condition.apply / detection.observer-state",
+      "Possessed target's compelled bite ally off-guard to that attack only."
+    ],
+    [
+      [
+        13810,
+        13811
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Spray failure Dazzled round, crit Blinded round."
+    ],
+    [
+      [
+        13813
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.branch",
+      "Smile crit failure Stunned1 plus full damage."
+    ],
+    [
+      [
+        13824
+      ],
+      "mechanical-dependency",
+      "condition.apply / composition.predicate",
+      "Wight spawn Clumsy2 until creator death; then removes clumsy and regains listed abilities."
+    ]
+  ]
+}
