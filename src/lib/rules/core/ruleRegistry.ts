@@ -104,6 +104,14 @@ const rollOption: RuleElementHandler = {
   },
 };
 
+/** Stable comparison of the validated mechanical fields, not object insertion order. */
+function occurrenceSignature(element:RuleElement):string {
+  const {id,kind,name,edition,origin}=element.source;
+  return JSON.stringify([element.type,{id,kind,name,edition,origin},element.predicate,element.data],(_key,value)=>
+    value&&typeof value==='object'&&!Array.isArray(value)
+      ?Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]])):value);
+}
+
 /** Construct per ruleset/version; duplicate registrations are configuration errors. */
 export class RuleRegistry {
   private readonly actions = new Map<string, ActionDefinition>();
@@ -151,13 +159,27 @@ export class RuleRegistry {
     const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
     const damageDefenses: RuleDamageDefense[] = [];
     const seen = new Set<string>(), valid: RuleElement[] = [];
+    const signatures=new Map<string,string|undefined>(), conflicts=new Set<string>();
     const rollOptions: RuleRollOption[] = [];
     // Strip any preinjected derived values. Every invocation recomputes them.
     const base = { ...context, options: context.options.filter(o => !o.startsWith(ownedOptionPrefix)) };
+    // Exact repeats are idempotent; conflicting or malformed competing
+    // records have no authority, regardless of input order.
+    for(const element of elements){
+      if(typeof element?.id!=='string')continue;
+      const signature=validElement(element)?occurrenceSignature(element):undefined;
+      if(signatures.has(element.id)&&(signature===undefined||signatures.get(element.id)!==signature))
+        conflicts.add(element.id);
+      signatures.set(element.id,signature);
+    }
     for (const element of elements) {
       if (!validElement(element)) {
         issues.push({ code: 'invalid-element', ruleId: element?.id ?? 'unknown-element', message: 'Malformed rule element' });
         continue;
+      }
+      if(conflicts.has(element.id)){
+        if(!seen.has(element.id))issues.push({code:'conflicting-element',ruleId:element.id,source:element.source,message:'Conflicting occurrence copies excluded'});
+        seen.add(element.id);continue;
       }
       if (seen.has(element.id)) {
         issues.push({ code: 'duplicate-element', ruleId: element.id, message: 'Rule element supplied more than once', source: element.source });
