@@ -96,6 +96,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 1: Breach at the Grand Plaza',
     location: 'Absalom · Ascendant Court Outer Plaza',
     encounter: S24_GRAND_PLAZA_ENCOUNTER,
+    victoryFlag: 's24_grand_plaza_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s24-starstone-ring-explore',
     victoryNarration:
@@ -232,6 +233,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 2: Defense of the Starstone Bridge (6-Foe Siege Wave)',
     location: 'Absalom · Ascendant Bridge Over the Chasm',
     encounter: S24_STARSTONE_BRIDGE_ENCOUNTER,
+    victoryFlag: 's24_starstone_bridge_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s24-outer-seals-fight',
     victoryNarration:
@@ -245,6 +247,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 3: The Outer Cathedral Seals',
     location: 'Absalom · Starstone Ring Outer Wards',
     encounter: S24_OUTER_SEALS_ENCOUNTER,
+    victoryFlag: 's24_outer_seals_fight_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s24-convergence-climax',
     victoryNarration:

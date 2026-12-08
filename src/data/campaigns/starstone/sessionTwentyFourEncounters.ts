@@ -59,28 +59,28 @@ const RAW_S24_GRAND_PLAZA_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:TbkLKyfQI6hBwaVo',
       id: 's24-plaza-katpaskir',
       name: 'Convergence Shock-Fiend (Katpaskir)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.katpaskirDemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.katpaskirDemon,
       spawnX: 11,
       spawnY: 8,
-      role: 'Abyssal Vanguard · Plaza Center',
+      // Role: 'Abyssal Vanguard · Plaza Center'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:mEjCLVRt7iDiNZL6',
       id: 's24-plaza-thulgant',
       name: 'Rift-Torn Abomination (Thulgant)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.thulgantQlippoth,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.thulgantQlippoth,
       spawnX: 6,
       spawnY: 11,
-      role: 'Large Qlippoth Bruiser · West Fountain',
+      // Role: 'Large Qlippoth Bruiser · West Fountain'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:rxeSI37OvsSoXvYf',
       id: 's24-plaza-deimavigga',
       name: 'Cabal Hell-Liaison (Deimavigga)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.deimaviggaDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.deimaviggaDevil,
       spawnX: 16,
       spawnY: 11,
-      role: 'Diabolic Spellcaster · East Fountain',
+      // Role: 'Diabolic Spellcaster · East Fountain'
     }),
   ],
   flagEffects: [
@@ -131,55 +131,55 @@ const RAW_S24_STARSTONE_BRIDGE_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-npc-core:Vp2PPBttJl1h8iZe',
       id: 's24-bridge-world-ender-1',
       name: 'Split-Astrolabe Doom-Blade (World Ender)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.worldEnderChampion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.worldEnderChampion,
       spawnX: 12,
       spawnY: 13,
-      role: 'Elite Martial Striker · Bridge Center-West',
+      // Role: 'Elite Martial Striker · Bridge Center-West'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:Vp2PPBttJl1h8iZe',
       id: 's24-bridge-world-ender-2',
       name: 'Split-Astrolabe Executioner (World Ender)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.worldEnderChampion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.worldEnderChampion,
       spawnX: 17,
       spawnY: 13,
-      role: 'Elite Martial Striker · Bridge Center-East',
+      // Role: 'Elite Martial Striker · Bridge Center-East'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:hSSe2FxlXKvjKsEw',
       id: 's24-bridge-astradaemon-1',
       name: 'Chasm Soul-Reaver (Astradaemon)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.astradaemonFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.astradaemonFiend,
       spawnX: 8,
       spawnY: 9,
-      role: 'Large Daemon Skirmisher · West Span',
+      // Role: 'Large Daemon Skirmisher · West Span'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:hSSe2FxlXKvjKsEw',
       id: 's24-bridge-astradaemon-2',
       name: 'Chasm Soul-Hound (Astradaemon)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.astradaemonFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.astradaemonFiend,
       spawnX: 20,
       spawnY: 9,
-      role: 'Large Daemon Skirmisher · East Span',
+      // Role: 'Large Daemon Skirmisher · East Span'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:qStWCL0wtOuQlqVy',
       id: 's24-bridge-graveknight-1',
       name: 'Cabal Oathbreaker Vanguard (Graveknight Champion)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.graveknightChampion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.graveknightChampion,
       spawnX: 7,
       spawnY: 15,
-      role: 'Undead Champion · West Parapet',
+      // Role: 'Undead Champion · West Parapet'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:qStWCL0wtOuQlqVy',
       id: 's24-bridge-graveknight-2',
       name: 'Cabal Oathbreaker Sentinel (Graveknight Champion)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.graveknightChampion,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.graveknightChampion,
       spawnX: 22,
       spawnY: 15,
-      role: 'Undead Champion · East Parapet',
+      // Role: 'Undead Champion · East Parapet'
     }),
   ],
   flagEffects: [
@@ -228,28 +228,28 @@ const RAW_S24_OUTER_SEALS_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core:zkl6planCbeCuAdS',
       id: 's24-seals-skulltaker',
       name: 'Chasm Ossuary Behemoth (Skulltaker)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.skulltakerJuggernaut,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.skulltakerJuggernaut,
       spawnX: 7,
       spawnY: 9,
-      role: 'Huge Undead Juggernaut · West Seal',
+      // Role: 'Huge Undead Juggernaut · West Seal'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:w6MKljfQYYaCYsFR',
       id: 's24-seals-adamant-sentinel',
       name: 'Corrupted Starstone Warden (Adamant Sentinel)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.adamantSentinel,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.adamantSentinel,
       spawnX: 19,
       spawnY: 9,
-      role: 'Huge Construct Tank · East Seal',
+      // Role: 'Huge Construct Tank · East Seal'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:kqbvkWsmrnlziWNp',
       id: 's24-seals-phasmadaemon',
       name: 'Nightmare Ward-Shatterer (Phasmadaemon)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.phasmadaemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.phasmadaemon,
       spawnX: 14,
       spawnY: 7,
-      role: 'Large Daemon Controller · Center Rim',
+      // Role: 'Large Daemon Controller · Center Rim'
     }),
   ],
   flagEffects: [
@@ -305,28 +305,28 @@ const RAW_S24_CONVERGENCE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T',
       id: 's24-climax-eremite-herald',
       name: 'Herald of the First Age Convergence (Eremite)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.eremiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.eremiteHerald,
       spawnX: 17,
       spawnY: 7,
-      role: 'Level 20 Fiend Boss · Convergence Commander',
+      // Role: 'Level 20 Fiend Boss · Convergence Commander'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:BPznJcLvfkpfeQ2q',
       id: 's24-climax-guthallath',
       name: 'Siege-Colossus of the Starstone Ring (Guthallath)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.guthallathColossus,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.guthallathColossus,
       spawnX: 15,
       spawnY: 11,
-      role: 'Gargantuan Construct Behemoth · Chasm Anchor',
+      // Role: 'Gargantuan Construct Behemoth · Chasm Anchor'
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:rxeSI37OvsSoXvYf',
       id: 's24-climax-deimavigga',
       name: 'Convergence Herald-Commander (Deimavigga)',
-      tokenUrl: FULLBODY_TOKEN_ASSETS.deimaviggaDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.deimaviggaDevil,
       spawnX: 22,
       spawnY: 12,
-      role: 'Diabolic Tactician · East Monolith',
+      // Role: 'Diabolic Tactician · East Monolith'
     }),
   ],
   flagEffects: [

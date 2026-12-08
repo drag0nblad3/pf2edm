@@ -17,6 +17,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Fight 4 (Climax): Sovereign of the Open Road',
     location: 'Maze of the Open Road · Starlight Sovereign Glade',
     encounter: S22_HEART_OPEN_ROAD_CLIMAX,
+    victoryFlag: 's22_heart_open_road_climax_won',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s22-resonance-key-forging',
     victoryNarration:
