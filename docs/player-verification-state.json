@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "3d7650ce000d6fc75ff85f43e33618bd9d6e3e235fa5a606601e37f29d1bac51",
+  "shared": "6a6bc124ebd020a812821edcc71ef0ae2c7e373a0c3c694a9cf8bb183244ec4d",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -6236,7 +6236,7 @@
     },
     "feat:cooperative nature": {
       "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
-      "direct": "236c2d678411e93b73c2d25babeef6ae79192cba9b33f36eb1602b36f8303069"
+      "direct": "caed2177fa0b38279fc30a3f6ce2bd637ffa5dc44da2464b0907ed2854bb2904"
     },
     "feat:coral growth": {
       "source": "dfacde62942664d78ac373804a4cc7367206066711db5990de5118f2f7ad8843",
@@ -8040,7 +8040,7 @@
     },
     "feat:forlorn": {
       "source": "94c1346b84eefe0a180da94d4c31ada3c73200fd7f5c4f917b3fa83c09acdb54",
-      "direct": "c20836342514b82b964b7f2d2e2e0de22f026a9b46519d89e9db378edaca2dff"
+      "direct": "c7fb8ca8ff50c0e4e3219c1c8cd3e1a59476c6d4d8d0655e27ea2da1eb2d16a9"
     },
     "feat:form control": {
       "source": "9ca3197d4f950c199322e937fecc6f0c68bc7fe0ce25836ba1a20c4c76e4d6c1",
@@ -13588,7 +13588,7 @@
     },
     "feat:undaunted": {
       "source": "93f08cf88b633429b931576296a25c0e9b47de71afd5b38dbed7862515c689d6",
-      "direct": "61c8cf5e69f1ee791d0cf51812564cbcb79a5d9c128b8947ffba5dfa3f5793c0"
+      "direct": "c467b1f5ecdfd3e753c35f3355e3c33e492767f5e9b72dcd994f2aec3aec947c"
     },
     "feat:undead companion": {
       "source": "ac9a0f8d8f083933b88bc68f21f25d7b529b2d1d1cea01ca160d6238755daafe",
@@ -24971,8 +24971,8 @@
     },
     "feat:cooperative nature": {
       "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
-      "direct": "236c2d678411e93b73c2d25babeef6ae79192cba9b33f36eb1602b36f8303069",
-      "shared": "594b23feae8895d3d68c4e68b846a70f85523d92b32e5b32f004409cc29de16a",
+      "direct": "caed2177fa0b38279fc30a3f6ce2bd637ffa5dc44da2464b0907ed2854bb2904",
+      "shared": "6a6bc124ebd020a812821edcc71ef0ae2c7e373a0c3c694a9cf8bb183244ec4d",
       "day": "2026-12-08",
       "outcome": "scoped-pass-needs-case",
       "checks": [
@@ -30399,8 +30399,8 @@
     },
     "feat:forlorn": {
       "source": "94c1346b84eefe0a180da94d4c31ada3c73200fd7f5c4f917b3fa83c09acdb54",
-      "direct": "c20836342514b82b964b7f2d2e2e0de22f026a9b46519d89e9db378edaca2dff",
-      "shared": "594b23feae8895d3d68c4e68b846a70f85523d92b32e5b32f004409cc29de16a",
+      "direct": "c7fb8ca8ff50c0e4e3219c1c8cd3e1a59476c6d4d8d0655e27ea2da1eb2d16a9",
+      "shared": "6a6bc124ebd020a812821edcc71ef0ae2c7e373a0c3c694a9cf8bb183244ec4d",
       "day": "2026-12-08",
       "outcome": "scoped-pass-needs-case",
       "checks": [
@@ -47079,8 +47079,8 @@
     },
     "feat:undaunted": {
       "source": "93f08cf88b633429b931576296a25c0e9b47de71afd5b38dbed7862515c689d6",
-      "direct": "61c8cf5e69f1ee791d0cf51812564cbcb79a5d9c128b8947ffba5dfa3f5793c0",
-      "shared": "594b23feae8895d3d68c4e68b846a70f85523d92b32e5b32f004409cc29de16a",
+      "direct": "c467b1f5ecdfd3e753c35f3355e3c33e492767f5e9b72dcd994f2aec3aec947c",
+      "shared": "6a6bc124ebd020a812821edcc71ef0ae2c7e373a0c3c694a9cf8bb183244ec4d",
       "day": "2026-12-08",
       "outcome": "scoped-pass-needs-case",
       "checks": [
