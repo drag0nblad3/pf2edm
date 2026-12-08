@@ -20,6 +20,16 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
       {currentNode.type === 'exploration' && (
         <div className="space-y-3">
           <ExplorationSceneIntro node={currentNode} context={context} />
+          {context.hazardSearch && (
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 space-y-2 text-xs">
+              <div className="font-semibold text-[#F3F4F6]">{context.hazardSearch.label}</div>
+              {'discoveredName' in context.hazardSearch && context.hazardSearch.discoveredName ? (
+                <p className="text-[#E5B85C]">Discovered: {context.hazardSearch.discoveredName}. {context.hazardSearch.phase==='disabled'?'Disabled.':context.hazardSearch.phase==='spent'?'Spent.':'Avoid this threshold; full hazard interaction is not yet available.'}</p>
+              ) : context.hazardSearch.actors.length ? (
+                <div className="flex flex-wrap gap-2">{context.hazardSearch.actors.map(pc=><button key={pc.id} type="button" disabled={currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck)} onClick={()=>context.handleHazardSearch(pc.id)} className="px-3 py-2 rounded border border-[#D4A24C]/45 text-[#E5B85C]">{pc.name} · Search (10 min)</button>)}</div>
+              ) : <p className="text-[#9CA3AF]">No further eligible search available. The main route remains open.</p>}
+            </div>
+          )}
 
           {/* Interactive Single-Party-Token Explorable Map */}
           {currentNode.mapConfig && activePc && (() => {
