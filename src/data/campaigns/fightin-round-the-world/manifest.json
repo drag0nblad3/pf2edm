@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "fightin-round-the-world",
+  "title": "Fightin' 'Round the World",
+  "status": "design-only",
+  "selectable": false,
+  "levelRange": [
+    1,
+    20
+  ],
+  "defaultPartySize": 4,
+  "progression": "regional-milestones",
+  "regionOrder": [
+    "rust-belt-rumble",
+    "free-captains-cup",
+    "golden-gauntlet",
+    "crowns-challenge",
+    "trial-of-ancestors",
+    "five-winds",
+    "emerald-crucible",
+    "celestial-masters",
+    "dragons-crown",
+    "world-grand-championship"
+  ],
+  "formatIds": [
+    "elimination",
+    "capture-flag",
+    "territory",
+    "relic-scramble",
+    "escort",
+    "siege",
+    "monster-hunt",
+    "survival",
+    "gauntlet",
+    "relay-duels",
+    "three-way",
+    "hazard-course"
+  ],
+  "standings": {
+    "placementPoints": {
+      "champion": 12,
+      "runnerUp": 9,
+      "semifinalist": 6,
+      "quarterfinalist": 4,
+      "participant": 2,
+      "failedQualifier": 0
+    },
+    "bestRegionalResults": 6,
+    "groupPoints": {
+      "win": 3,
+      "draw": 1,
+      "loss": 0
+    },
+    "worldChampionshipSlots": {
+      "ranked": 10,
+      "regionalChampions": 4,
+      "wildcard": 2
+    }
+  },
+  "sponsors": [
+    {
+      "id": "ironmark-armories",
+      "benefit": "gear discounts",
+      "status": "concept"
+    },
+    {
+      "id": "wayfarers-guild",
+      "benefit": "travel and lodging",
+      "status": "concept"
+    },
+    {
+      "id": "golden-chalice-alchemicals",
+      "benefit": "consumable allowance",
+      "status": "concept"
+    },
+    {
+      "id": "grand-arcane-consortium",
+      "benefit": "magical item access",
+      "status": "concept"
+    },
+    {
+      "id": "peoples-champion-fund",
+      "benefit": "appearance fees",
+      "status": "concept"
+    },
+    {
+      "id": "gilded-exchange",
+      "benefit": "victory bonuses",
+      "status": "concept"
+    }
+  ],
+  "economy": {
+    "automaticRuneProgression": false,
+    "targetWealthShares": {
+      "appearanceFees": 45,
+      "basePrizes": 20,
+      "exhibitions": 15,
+      "performanceBonuses": 20
+    }
+  }
+}
