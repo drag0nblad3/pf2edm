@@ -39,7 +39,7 @@ export function createCampaignSourceReview(archiveSources) {
     return {status:hits.length===1?'unique-candidate':hits.length?'ambiguous':'unmatched',candidates:hits};
   };
 }
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, integrability}) {
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, integrability}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -53,6 +53,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const roots = new Map(enemyAudit.roots.map(r=>[r.id,r]));
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
   const strikeCapability = enemyStrikes ? new Map(enemyStrikes.map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues])) : undefined;
+  const abilityProbes = new Map(arr(enemyAbilities).map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues]));
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   // Integrability marks from the whole-archive scan. Strong tiers block
   // automation: the mechanic needs a redesigned alternative or removal.
@@ -187,9 +188,13 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           // Exact occurrence and save-source match, not merely a shared root or name.
           const q=root.requirements.find(q=>q.occurrence==='ability:'+i&&q.name===a.name&&q.status==='scoped-native-evidence'&&q.detail?.saveSourceId===a.publishedSaveSourceId&&a.publishedSaveSourceId);
           const variation=root.requirements.some(q=>q.domain==='placement-variation'&&q.detail?.placement===placement.placement&&q.occurrence.endsWith(':ability:'+i));
+          // Ability greenlight by execution (abilityGreenlight.ts) replaces
+          // route review for abilities a native primitive family claims.
+          const probe=abilityProbes.get(key(sn,nodeId,enemy.id,i));
+          const greenlit=!!probe&&!probe.length&&!variation;
           add(where,'ability','ability:'+i,a.name,a.publishedSaveSourceId??a.spell?.publishedSpellSourceId,
-            q&&!variation?'partial':'manual',[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(variation?['placement-variation']:[])],
-            {abilityType:a.type,ruleSlug:a.ruleSlug??null,integrabilityRoot:enemy.compendiumId??null});
+            greenlit?'automated':q&&!variation?'partial':'manual',greenlit?[]:[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(variation?['placement-variation']:[]),...arr(probe).map(x=>'ability:'+slug(x))],
+            {abilityType:a.type,ruleSlug:a.ruleSlug??null,...(probe?{abilityProbe:probe}:{}),integrabilityRoot:enemy.compendiumId??null});
         }
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
