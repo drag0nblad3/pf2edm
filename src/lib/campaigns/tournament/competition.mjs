@@ -86,22 +86,29 @@ export function rankCircuit(teamIds, regionResults, tieOrder = teamIds, bestCoun
     .sort((a,b)=>b.points-a.points || b.titles-a.titles || tieOrder.indexOf(a.teamId)-tieOrder.indexOf(b.teamId));
 }
 
-export function qualifyChampionship(ranked, wildcardWinners, slots = {ranked:10,regionalChampions:4,wildcard:2}) {
-  uniqueIds(ranked.map(r=>r.teamId)); uniqueIds(wildcardWinners);
+export function directChampionshipQualifiers(ranked, slots = {ranked:10,regionalChampions:4,wildcard:2}) {
+  uniqueIds(ranked.map(r=>r.teamId));
   for (const key of ["ranked","regionalChampions","wildcard"]) requireCondition(Number.isSafeInteger(slots[key]) && slots[key]>=0, "Invalid qualification slot count");
-  const selected = [], used = new Set();
-  const add = (teamId,route) => { requireCondition(!used.has(teamId), "Duplicate qualifier"); used.add(teamId); selected.push({teamId,route}); };
-  const remaining = () => ranked.filter(r=>!used.has(r.teamId));
   requireCondition(ranked.length >= slots.ranked+slots.regionalChampions+slots.wildcard, "Insufficient teams");
-  for (const row of ranked.slice(0,slots.ranked)) add(row.teamId,"ranked");
+  const selected = [], used = new Set();
+  const add = (row,route) => { used.add(row.teamId); selected.push({teamId:row.teamId,route}); };
+  const remaining = () => ranked.filter(r=>!used.has(r.teamId));
+  for (const row of ranked.slice(0,slots.ranked)) add(row,"ranked");
   for (let i=0;i<slots.regionalChampions;i++) {
     const row = remaining().find(r=>r.titles>0) ?? remaining()[0];
-    add(row.teamId,row.titles>0?"regional-champion":"ranked-passdown");
+    add(row,row.titles>0?"regional-champion":"ranked-passdown");
   }
+  return selected;
+}
+
+export function qualifyChampionship(ranked, wildcardWinners, slots = {ranked:10,regionalChampions:4,wildcard:2}) {
+  uniqueIds(wildcardWinners);
+  const selected=directChampionshipQualifiers(ranked,slots);
+  const used=new Set(selected.map(r=>r.teamId));
   requireCondition(wildcardWinners.length===slots.wildcard, "Incorrect wildcard count");
   for (const id of wildcardWinners) {
-    requireCondition(remaining().some(r=>r.teamId===id), "Wildcard winner already qualified or unknown");
-    add(id,"wildcard");
+    requireCondition(!used.has(id)&&ranked.some(r=>r.teamId===id), "Wildcard winner already qualified or unknown");
+    used.add(id);selected.push({teamId:id,route:"wildcard"});
   }
   return selected;
 }
