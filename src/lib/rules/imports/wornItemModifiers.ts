@@ -73,6 +73,7 @@ export function investmentBudgetUsed(pc:CharacterSheet, active=activeInvestmentC
 export function recordInvestmentSpend(previous:CharacterSheet,next:CharacterSheet,spend:number,active=activeInvestmentCount(previous)):CharacterSheet {
  const used=investmentBudgetUsed(previous,active)+spend;
  if(spend>0&&used>10)return previous;
+ if(used===0&&previous.daily?.investmentsUsed===undefined)return next;
  return {...next,daily:{...next.daily,investmentsUsed:used}};
 }
 export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps',id:string|undefined):CharacterSheet{
