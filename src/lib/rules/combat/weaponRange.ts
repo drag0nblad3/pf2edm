@@ -19,3 +19,13 @@ export function fixedStrikeRange(weapon:Pick<WeaponAttack,'traits'|'isRanged'|'r
  }
  return {limitFt:fixed.value};
 }
+
+// Share the legal ceiling between validation and targeting. The caller
+// supplies the effective increment (after any owned range-increment feats).
+// The optional increment count also supports AI's tactical preference for
+// short-range shots without turning that preference into a fixed-range rule.
+export function rangedStrikeLimit(weapon:Pick<WeaponAttack,'traits'|'isRanged'|'rangeIncrementFt'>,effectiveIncrement:number|undefined,incrementCount=6):FixedStrikeRange{
+ const fixed=fixedStrikeRange(weapon);
+ if(fixed)return fixed;
+ return {limitFt:(effectiveIncrement??60)*incrementCount};
+}
