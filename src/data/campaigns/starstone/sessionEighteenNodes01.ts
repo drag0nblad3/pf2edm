@@ -139,10 +139,10 @@ export const nodes: Record<string, SessionNode> = {
       {
         id: 'hs-s18-stacks-phase-step',
         exclusiveGroup: 's18-stacks-route',
-        label: 'Lock-Step Between Frozen Memory Echoes Past the Orrery (Stealth or Thievery)',
+        label: 'Lock-Step Between Frozen Memory Echoes Past the Orrery (Stealth)',
         description:
           'Time your movement to the exact half-second blinks between temporal echoes to bypass the Rune Dragon and Akhana wardens bloodlessly.',
-        skill: 'thievery',
+        skill: 'stealth',
         dc: 34,
         setFlagOnSuccess: 's18_frozen_stacks_bypassed',
         outcomes: {
@@ -201,19 +201,19 @@ export const nodes: Record<string, SessionNode> = {
       title: 'The Grand Escapement Chronometer',
       subtitle: '4-Dial Temporal Synchronization Puzzle',
       prompt:
-        'Four interlocking brass dials regulate Talmandor’s Wake’s seventeen-minute loop. Set each dial to trace Azlant’s final day in chronological order to stabilize time, unlock Lyra’s stasis bell-jar, and bless your squad against the Bythos!',
+        'Four interlocking brass dials regulate the seventeen-minute loop, but their original labels are worn away. Lyra points to a surviving inscription: the Zenith-Gear immediately follows the Dawn-Bell; the Dusk-Chime comes after Zenith; the Earthfall-Stop must end the cycle. Use each setting once to stabilize time and release the stasis bell-jar.',
       dials: [
-        { id: 'time-1', label: 'First Chime Dial', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Dawn-Bell' },
-        { id: 'time-2', label: 'High Sun Dial', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Zenith-Gear' },
-        { id: 'time-3', label: 'Evening Dial', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Dusk-Chime' },
-        { id: 'time-4', label: 'Terminal Lock Dial', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Earthfall-Stop' },
+        { id: 'time-1', label: 'Position I', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Dawn-Bell' },
+        { id: 'time-2', label: 'Position II', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Zenith-Gear' },
+        { id: 'time-3', label: 'Position III', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Dusk-Chime' },
+        { id: 'time-4', label: 'Position IV', options: ['Dawn-Bell', 'Zenith-Gear', 'Dusk-Chime', 'Earthfall-Stop'], correctOption: 'Earthfall-Stop' },
       ],
       clueFlags: [
         { flag: 's18_chronometer_order_known', hint: 'Lyra’s field notes & Akhet-Ra’s lintel translation confirm the exact order: Dawn-Bell → Zenith-Gear → Dusk-Chime → Earthfall-Stop.' },
       ],
       bypassSkill: 'crafting',
-      bypassDc: 35,
-      failureHint: 'Follow the hours of Azlant’s final day from morning to the Starstone’s fall: Dawn-Bell, Zenith-Gear, Dusk-Chime, Earthfall-Stop.',
+      bypassDc: 39,
+      failureHint: 'Treat Dawn and Zenith as an inseparable pair. There must still be space after that pair for Dusk and the terminal stop.',
       setsFlagOnSolve: 's18_escapement_synced',
       lootReward: {
         name: 'Time Shield Potion',

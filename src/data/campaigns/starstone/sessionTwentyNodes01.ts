@@ -187,19 +187,19 @@ export const nodes: Record<string, SessionNode> = {
       title: 'Abyssal Ballast Valves',
       subtitle: '4-Dial First Age Pressure-Manifold Puzzle',
       prompt:
-        'Four heavy orichalcum wheels govern the drowned sanctum’s ballast, ward-seals, Starstone tether, and surface sending-buoy. Turn all four manifolds in exact engineering order to unlock the *Weapon Potency (+3)* runestone and flood Xal-Oroth’s sanctum with First Age counter-wards (+1 Blessed in the Act V Finale)!',
+        'Four heavy orichalcum wheels govern the sanctum’s ballast, ward-seals, tether, and sending-buoy. A diagram warns that pressure must be relieved before the ward can seal; severing the tether requires a sealed ward; a surface signal is safe only once the tether is cut. Use each setting once to open the armory tube and activate the counter-wards.',
       dials: [
-        { id: 'valve-1', label: 'Stage I · Intake Manifold', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Pressure-Bleed' },
-        { id: 'valve-2', label: 'Stage II · Dome Bulkhead', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Ward-Seal' },
-        { id: 'valve-3', label: 'Stage III · Conduit Relay', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Tether-Cut' },
-        { id: 'valve-4', label: 'Stage IV · Surface Buoy', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Signal-Home' },
+        { id: 'valve-1', label: 'Stage I', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Pressure-Bleed' },
+        { id: 'valve-2', label: 'Stage II', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Ward-Seal' },
+        { id: 'valve-3', label: 'Stage III', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Tether-Cut' },
+        { id: 'valve-4', label: 'Stage IV', options: ['Pressure-Bleed', 'Ward-Seal', 'Tether-Cut', 'Signal-Home'], correctOption: 'Signal-Home' },
       ],
       clueFlags: [
         { flag: 's20_valve_order_known', hint: 'The First Age manifold schematics confirm the sequence: Pressure-Bleed → Ward-Seal → Tether-Cut → Signal-Home.' },
       ],
       bypassSkill: 'crafting',
-      bypassDc: 37,
-      failureHint: 'Follow safe deep-sea engineering logic: bleed pressure first, lock the dome ward-seal, sever the tether relay, then launch the surface signal home.',
+      bypassDc: 40,
+      failureHint: 'Imagine what would happen if the tether were cut while the dome was still unsealed. Work backward through the safeguards.',
       setsFlagOnSolve: 's20_abyssal_tether_cut',
       lootReward: {
         name: 'Weapon Potency (+3)',
