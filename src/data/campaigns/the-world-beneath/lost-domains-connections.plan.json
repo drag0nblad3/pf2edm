@@ -102,37 +102,50 @@
       "status": "planned cross-region route"
     }
   ],
-  "futureStubs": [
-    {
-      "from": "inverted-keep.vault-road",
-      "destinationRegion": "memory-vault",
-      "accessible": false,
-      "reason": "destination not authored"
-    },
-    {
-      "from": "blackwater.sun-road",
-      "destinationRegion": "hollow-sun",
-      "accessible": false,
-      "reason": "destination not authored"
-    },
-    {
-      "from": "engineworks.roots-gate",
-      "destinationRegion": "roots-of-night",
-      "accessible": false,
-      "reason": "destination not authored"
-    },
-    {
-      "from": "engineworks.sun-passage",
-      "destinationRegion": "hollow-sun",
-      "accessible": false,
-      "reason": "destination not authored"
-    }
-  ],
+  "futureStubs": [],
   "surfaceAccess": [
     {
       "location": "blackwater.sinkhole",
       "condition": "chart navigable shaft and establish bidirectional service",
       "status": "planned"
+    }
+  ],
+  "resolvedStubs": [
+    {
+      "from": "inverted-keep.vault-road",
+      "destinationRegion": "memory-vault",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.inverted-keep--memory-vault",
+      "destinationLocation": "memory-vault.keep-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
+    },
+    {
+      "from": "blackwater.sun-road",
+      "destinationRegion": "hollow-sun",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.blackwater--hollow-sun",
+      "destinationLocation": "hollow-sun.sea-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
+    },
+    {
+      "from": "engineworks.roots-gate",
+      "destinationRegion": "roots-of-night",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.engineworks--roots-of-night",
+      "destinationLocation": "roots-of-night.engine-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
+    },
+    {
+      "from": "engineworks.sun-passage",
+      "destinationRegion": "hollow-sun",
+      "accessible": false,
+      "reason": "destination not authored",
+      "resolvedBy": "bridge.engineworks--hollow-sun",
+      "destinationLocation": "hollow-sun.keeper-entry",
+      "status": "superseded by truth-beneath-connections.plan.json; not runtime active"
     }
   ]
 }
