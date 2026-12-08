@@ -11,6 +11,7 @@ import { computeReachableCells, type ReachableCell } from '../combat/reachabilit
 import { checkCreatureLine } from '../combat/visibility';
 import { resolveCombatSkillCheck, resolveEffectiveSave } from '../combat/statistics';
 import { actionDisruption, sensoryConsequences } from '../effects/conditionChecks';
+import { equalJson,isJson } from '../core/predicates';
 import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck } from '../resolution/checks';
 import { combatActionRestrictions, projectCombatConditions } from './combatConditionProjection';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
@@ -31,6 +32,37 @@ const catfolkDanceSource: RuleSource = { id: 'feats:Iqv8qj7ym63YjexN', kind: 'fe
 const graspingReachSource: RuleSource = { id: 'feats:weYZzyMmlCIC2TZt', kind: 'feat', name: 'Grasping Reach' };
 const scamperSource: RuleSource = { id: 'feats:xzpMQ2ZRn9zC23XG', kind: 'feat', name: 'Scamper' };
 
+/** One skill roll opposed by each selected defense DC. Conditions and
+ * degree branches are trusted action data; source admission and immunity
+ * remain adapters to the existing native ownership contracts. */
+export const SKILL_DEFENSE_EFFECT='check.skill-vs-defense';
+type DefenseGrant={
+  condition:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
+  successRounds?:number; criticalSuccessRounds:number;
+  changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
+};
+type SkillDefensePolicy={
+  skill:'performance'|'acrobatics'; defense:'will'|'reflex'; shared:boolean;
+  auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
+};
+const songPolicy:SkillDefensePolicy={
+  skill:'performance',defense:'will',shared:true,auditory:true,criticalFailureImmunity:true,
+  grants:[{condition:{name:'Goblin Song',value:1,checkModifiers:[
+    {kind:'check',selector:'perception',type:'status',value:-1},
+    {kind:'check',selector:'save',attribute:'wis',type:'status',value:-1}]},
+    successRounds:1,criticalSuccessRounds:10,changeSuffix:'apply',eventSuffix:'cond',reportDuration:true}],
+};
+const dancePolicy:SkillDefensePolicy={
+  skill:'acrobatics',defense:'reflex',shared:false,auditory:false,criticalFailureImmunity:false,
+  grants:[
+    {condition:{name:'Catfolk Dance',value:2,checkModifiers:[{kind:'check',selector:'reflex',type:'circumstance',value:-2}]},
+      successRounds:1,criticalSuccessRounds:1,changeSuffix:'dance',eventSuffix:'cond:dance'},
+    {condition:{name:'Off-Guard'},criticalSuccessRounds:1,changeSuffix:'off-guard',eventSuffix:'cond:off-guard'},
+  ],
+};
+const defenseEffect=(id:string,policy:SkillDefensePolicy)=>({id:id+':effect',type:SKILL_DEFENSE_EFFECT,
+  data:JSON.parse(JSON.stringify(policy)) as Record<string,Json>});
+
 export const goblinSongDefinition: ActionDefinition = {
   id: GOBLIN_SONG,
   source: goblinSongSource,
@@ -38,7 +70,7 @@ export const goblinSongDefinition: ActionDefinition = {
   traits: { action: [{ id: 'auditory' }, { id: 'concentrate' }] },
   costs: [{ id: GOBLIN_SONG + ':action', resource: 'actions', amount: 1 }],
   target: { min: 1, max: 8, kind: 'creature' },
-  effects: [{ id: GOBLIN_SONG + ':effect', type: GOBLIN_SONG, data: {} }],
+  effects: [defenseEffect(GOBLIN_SONG,songPolicy)],
 };
 
 export const catfolkDanceDefinition: ActionDefinition = {
@@ -48,7 +80,7 @@ export const catfolkDanceDefinition: ActionDefinition = {
   traits: { action: [] },
   costs: [{ id: CATFOLK_DANCE + ':action', resource: 'actions', amount: 1 }],
   target: { min: 1, max: 1, kind: 'creature' },
-  effects: [{ id: CATFOLK_DANCE + ':effect', type: CATFOLK_DANCE, data: {} }],
+  effects: [defenseEffect(CATFOLK_DANCE,dancePolicy)],
 };
 
 export const graspingReachDefinition: ActionDefinition = {
@@ -125,79 +157,6 @@ function goblinSongIssues(state: readonly Combatant[], actorId: string, targetId
   return undefined;
 }
 
-export function createGoblinSongHandler(geometry: StrikeGeometry): EffectHandler<Combatant[]> {
-  return {
-    type: GOBLIN_SONG,
-    validate(state, invocation): RuleIssue[] {
-      const c = invocation.action.context;
-      const issue = goblinSongIssues(state, c.actorId, c.targetIds, geometry);
-      return issue ? [{ code: 'goblin-song-unavailable', ruleId: GOBLIN_SONG, message: issue, source: goblinSongSource }] : [];
-    },
-    begin(state, invocation, random) {
-      const c = invocation.action.context;
-      const issue = goblinSongIssues(state, c.actorId, c.targetIds, geometry);
-      const actor = find(state, c.actorId);
-      if (issue || !actor) throw Error(issue ?? 'Goblin Song unavailable');
-      const roll = dieRollerFromRandom(random);
-      const disruption = actionDisruption(projectCombatConditions(actor), { id: GOBLIN_SONG, traits: ['auditory', 'concentrate'] });
-      if (disruption && !resolveFlatCheck(disruption.dc, roll).success) {
-        return { status: 'disrupted', changes: [], events: [], trace: [{ phase: 'effect', ruleId: GOBLIN_SONG, outcome: 'suppressed', detail: 'Disrupted by Deafened flat check', source: goblinSongSource }] };
-      }
-      const gBonus = guidanceBonus(actor.conditions);
-      const check = resolveCombatSkillCheck(actor, 'performance', gBonus ? [{ source: 'guidance', type: 'status', value: gBonus }] : []);
-      const natural = roll(20);
-      const total = natural + check.total;
-      const changes: StateChange[] = [];
-      const events: RuleEvent[] = [];
-      if (gBonus > 0) {
-        changes.push({ id: invocation.occurrenceId + ':guidance', type: 'ancestry.consume-guidance', entityId: actor.id, source: goblinSongSource, data: {} });
-      }
-      const immuneTargets: string[] = [];
-      for (const tid of c.targetIds) {
-        const target = find(state, tid)!;
-        const auditoryBlocked =
-          sensoryConsequences(projectCombatConditions(target), { visionOnlyPrecise: false, incomingTraits: ['auditory'] }).auditoryImmune ||
-          explicitEffectTraitImmunities(target, ['auditory']).length > 0 ||
-          target.immunities?.some((i) => i.trim().toLowerCase() === 'auditory');
-        const willDc = 10 + resolveEffectiveSave(target, 'will').total;
-        const degree: DegreeOfSuccess = evaluateCheckDegree(natural, total, willDc);
-        events.push({
-          id: `${invocation.occurrenceId}:check:${tid}`,
-          type: 'check.after',
-          transactionId: c.instance?.rootId ?? invocation.occurrenceId,
-          actorId: actor.id,
-          actionId: GOBLIN_SONG,
-          targetIds: [tid],
-          instance: c.instance,
-          data: { kind: 'skill', skill: 'performance', natural, total, dc: willDc, degree, auditoryBlocked: Boolean(auditoryBlocked) },
-        });
-        if (auditoryBlocked) continue;
-        if (degree === 'criticalSuccess' || degree === 'success') {
-          const durationRounds = degree === 'criticalSuccess' ? 10 : 1;
-          const condition: ConditionInstance = { name: 'Goblin Song', value: 1, checkModifiers:[{kind:'check',selector:'perception',type:'status',value:-1},{kind:'check',selector:'save',attribute:'wis',type:'status',value:-1}], sourceId: actor.id, durationRounds, expiresOnId: actor.id, expiresAt: 'start' };
-          if (!explicitConditionImmunity(target, condition)) {
-            changes.push({ id: `${invocation.occurrenceId}:apply:${tid}`, type: 'ancestry.condition', entityId: tid, source: goblinSongSource, data: { condition: json(condition) } });
-            events.push({
-              id: `${invocation.occurrenceId}:cond:${tid}`,
-              type: 'condition.apply',
-              transactionId: c.instance?.rootId ?? invocation.occurrenceId,
-              actorId: actor.id,
-              actionId: GOBLIN_SONG,
-              targetIds: [tid],
-              instance: c.instance,
-              data: { condition: 'Goblin Song', durationRounds },
-            });
-          }
-        } else if (degree === 'criticalFailure') {
-          immuneTargets.push(tid);
-        }
-      }
-      for(const targetId of immuneTargets)changes.push(sourceImmunityChange(invocation.occurrenceId+':immune:'+targetId,goblinSongSource,actor.id,targetId,combatImmunityClock(geometry)));
-      return { status: 'continue', changes, events, trace: [{ phase: 'effect', ruleId: GOBLIN_SONG, outcome: 'applied', detail: `Performance ${total} (${c.targetIds.length} target${c.targetIds.length === 1 ? '' : 's'})`, source: goblinSongSource }] };
-    },
-  };
-}
-
 function catfolkDanceIssues(state: readonly Combatant[], actorId: string, targetId: string | undefined, geometry: StrikeGeometry): string | undefined {
   const actor = find(state, actorId);
   const target = targetId ? find(state, targetId) : undefined;
@@ -211,74 +170,86 @@ function catfolkDanceIssues(state: readonly Combatant[], actorId: string, target
   return undefined;
 }
 
-export function createCatfolkDanceHandler(geometry: StrikeGeometry): EffectHandler<Combatant[]> {
-  return {
-    type: CATFOLK_DANCE,
-    validate(state, invocation): RuleIssue[] {
-      const c = invocation.action.context;
-      const issue = catfolkDanceIssues(state, c.actorId, c.targetIds[0], geometry);
-      return issue ? [{ code: 'catfolk-dance-unavailable', ruleId: CATFOLK_DANCE, message: issue, source: catfolkDanceSource }] : [];
+type DefenseBinding={
+  definition:ActionDefinition; policy:SkillDefensePolicy;
+  admit:(state:readonly Combatant[],context:EffectInvocation['action']['context'],geometry:StrikeGeometry)=>string|undefined;
+  onCriticalFailure?:(id:string,actorId:string,targetId:string,geometry:StrikeGeometry)=>StateChange;
+};
+const defenseBindings=new Map<string,DefenseBinding>([
+  [GOBLIN_SONG,{definition:goblinSongDefinition,policy:songPolicy,
+    admit:(state,c,g)=>goblinSongIssues(state,c.actorId,c.targetIds,g),
+    onCriticalFailure:(id,actorId,targetId,g)=>sourceImmunityChange(id,goblinSongSource,actorId,targetId,combatImmunityClock(g))}],
+  [CATFOLK_DANCE,{definition:catfolkDanceDefinition,policy:dancePolicy,
+    admit:(state,c,g)=>c.targetIds.length===1?catfolkDanceIssues(state,c.actorId,c.targetIds[0],g):'One target required'}],
+]);
+const sameJson=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
+
+/** Shared registered skill-versus-defense mechanic. A single check is rolled
+ * once, target degrees remain independent, and native condition and immunity
+ * receipts retain their existing identities. */
+export function createSkillDefenseHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]> {
+  function read(state:readonly Combatant[],i:EffectInvocation){
+    const c=i.action.context,binding=defenseBindings.get(i.action.definition.id);
+    const actor=find(state,c.actorId);
+    if(!binding||!actor||!c.instance||c.instance.actorId!==actor.id||
+      c.instance.actionId!==binding.definition.id||c.actionId!==binding.definition.id||
+      i.targetId!==undefined||i.occurrenceId!==JSON.stringify([c.instance.id,i.effect.id])||
+      !sameJson(i.action.definition,binding.definition)||!sameJson(i.effect,binding.definition.effects[0])||
+      !sameJson(c.source,binding.definition.source))
+      throw Error('Unbound skill-versus-defense occurrence');
+    const issue=binding.admit(state,c,geometry);
+    if(issue)throw Error(issue);
+    return {actor,c,binding};
+  }
+  return {type:SKILL_DEFENSE_EFFECT,
+    validate(state,i):RuleIssue[]{
+      try{read(state,i);return [];}catch(e){return [{code:'skill-defense-unavailable',ruleId:i.effect.id,message:String(e),source:i.action.definition.source}];}
     },
-    begin(state, invocation, random) {
-      const c = invocation.action.context;
-      const issue = catfolkDanceIssues(state, c.actorId, c.targetIds[0], geometry);
-      const actor = find(state, c.actorId);
-      const target = find(state, c.targetIds[0]);
-      if (issue || !actor || !target) throw Error(issue ?? 'Catfolk Dance unavailable');
-      const roll = dieRollerFromRandom(random);
-      const gBonus = guidanceBonus(actor.conditions);
-      const check = resolveCombatSkillCheck(actor, 'acrobatics', gBonus ? [{ source: 'guidance', type: 'status', value: gBonus }] : []);
-      const natural = roll(20);
-      const total = natural + check.total;
-      const reflexDc = 10 + resolveEffectiveSave(target, 'reflex').total;
-      const degree = evaluateCheckDegree(natural, total, reflexDc);
-      const changes: StateChange[] = [];
-      const events: RuleEvent[] = [{
-        id: invocation.occurrenceId + ':check',
-        type: 'check.after',
-        transactionId: c.instance?.rootId ?? invocation.occurrenceId,
-        actorId: actor.id,
-        actionId: CATFOLK_DANCE,
-        targetIds: [target.id],
-        instance: c.instance,
-        data: { kind: 'skill', skill: 'acrobatics', natural, total, dc: reflexDc, degree },
-      }];
-      if (gBonus > 0) {
-        changes.push({ id: invocation.occurrenceId + ':guidance', type: 'ancestry.consume-guidance', entityId: actor.id, source: catfolkDanceSource, data: {} });
-      }
-      if (degree === 'success' || degree === 'criticalSuccess') {
-        const dance: ConditionInstance = { name: 'Catfolk Dance', value: 2, checkModifiers:[{kind:'check',selector:'reflex',type:'circumstance',value:-2}], sourceId: actor.id, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start' };
-        if (!explicitConditionImmunity(target, dance)) {
-          changes.push({ id: invocation.occurrenceId + ':dance', type: 'ancestry.condition', entityId: target.id, source: catfolkDanceSource, data: { condition: json(dance) } });
-          events.push({
-            id: invocation.occurrenceId + ':cond:dance',
-            type: 'condition.apply',
-            transactionId: c.instance?.rootId ?? invocation.occurrenceId,
-            actorId: actor.id,
-            actionId: CATFOLK_DANCE,
-            targetIds: [target.id],
-            instance: c.instance,
-            data: { condition: 'Catfolk Dance' },
-          });
+    begin(state,i,random){
+      const {actor,c,binding}=read(state,i),{policy,definition}=binding,source=definition.source;
+      const roll=dieRollerFromRandom(random);
+      const disruption=actionDisruption(projectCombatConditions(actor),{id:definition.id,traits:definition.traits.action?.map(t=>t.id)??[]});
+      if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
+        return {status:'disrupted',changes:[],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Disrupted by Deafened flat check',source}]};
+      const gBonus=guidanceBonus(actor.conditions);
+      const check=resolveCombatSkillCheck(actor,policy.skill,gBonus?[{source:'guidance',type:'status',value:gBonus}]:[]);
+      const natural=roll(20),total=natural+check.total;
+      const changes:StateChange[]=[],events:RuleEvent[]=[],immunities:StateChange[]=[];
+      if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
+      let lastDc=0,lastDegree:DegreeOfSuccess='failure';
+      for(const tid of c.targetIds){
+        const target=find(state,tid)!;
+        const auditoryBlocked=policy.auditory&&(
+          sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
+          explicitEffectTraitImmunities(target,['auditory']).length>0||
+          target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
+        const dc=10+resolveEffectiveSave(target,policy.defense).total,degree=evaluateCheckDegree(natural,total,dc);
+        lastDc=dc;lastDegree=degree;
+        const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
+          id:i.occurrenceId+':'+suffix,type,transactionId:c.instance!.rootId,
+          actorId:actor.id,actionId:definition.id,targetIds:[tid],instance:c.instance,data});
+        events.push(event(policy.shared?'check:'+tid:'check','check.after',
+          {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
+        if(auditoryBlocked)continue;
+        for(const grant of policy.grants){
+          const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?grant.successRounds:undefined;
+          if(durationRounds===undefined)continue;
+          const condition:ConditionInstance={...structuredClone(grant.condition),sourceId:actor.id,durationRounds,expiresOnId:actor.id,expiresAt:'start'};
+          if(explicitConditionImmunity(target,condition))continue;
+          const suffix=(s:string)=>policy.shared?s+':'+tid:s;
+          changes.push({id:i.occurrenceId+':'+suffix(grant.changeSuffix),type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
+          events.push(event(suffix(grant.eventSuffix),'condition.apply',{condition:condition.name,...(grant.reportDuration?{durationRounds}:{})}));
         }
-        if (degree === 'criticalSuccess') {
-          const offGuard: ConditionInstance = { name: 'Off-Guard', sourceId: actor.id, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start' };
-          if (!explicitConditionImmunity(target, offGuard)) {
-            changes.push({ id: invocation.occurrenceId + ':off-guard', type: 'ancestry.condition', entityId: target.id, source: catfolkDanceSource, data: { condition: json(offGuard) } });
-            events.push({
-              id: invocation.occurrenceId + ':cond:off-guard',
-              type: 'condition.apply',
-              transactionId: c.instance?.rootId ?? invocation.occurrenceId,
-              actorId: actor.id,
-              actionId: CATFOLK_DANCE,
-              targetIds: [target.id],
-              instance: c.instance,
-              data: { condition: 'Off-Guard' },
-            });
-          }
+        if(degree==='criticalFailure'&&policy.criticalFailureImmunity){
+          if(!binding.onCriticalFailure)throw Error('Missing critical failure immunity binding');
+          immunities.push(binding.onCriticalFailure(i.occurrenceId+':immune:'+tid,actor.id,tid,geometry));
         }
       }
-      return { status: 'continue', changes, events, trace: [{ phase: 'effect', ruleId: CATFOLK_DANCE, outcome: 'applied', detail: `Acrobatics ${total} vs Reflex DC ${reflexDc} (${degree})`, source: catfolkDanceSource }] };
+      changes.push(...immunities);
+      const capitalize=(value:string)=>value[0].toUpperCase()+value.slice(1);
+      const detail=policy.shared?capitalize(policy.skill)+' '+total+' ('+c.targetIds.length+' target'+(c.targetIds.length===1?'':'s')+')':
+        capitalize(policy.skill)+' '+total+' vs '+capitalize(policy.defense)+' DC '+lastDc+' ('+lastDegree+')';
+      return {status:'continue',changes,events,trace:[{phase:'effect',ruleId:definition.id,outcome:'applied',detail,source}]};
     },
   };
 }
