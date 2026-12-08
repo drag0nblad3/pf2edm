@@ -95,6 +95,7 @@ export function createMerisiel(): CharacterSheet {
       classifyImportedFeat('Surprise Attack', 'Feature', 1),
     ],
     specials: ['Sneak Attack (1d6)', 'Thief Racket (DEX to Damage)', 'Darkvision'],
+    specialSourceIds: {'Sneak Attack (1d6)': 'class-features:j1JE61quDxdge4mg', 'Thief Racket (DEX to Damage)': 'class-features:wAh2riuFRzz0edPl'},
     languages: ['Common', 'Elven', 'Varisian'],
     equipment: ['Leather Armor', 'Rapier', 'Shortbow', 'Thieves’ Toolkit', 'Minor Elixir of Life', 'Wayfinder'],
     equipmentSourceIds: {'Leather Armor': 'equipment:4tIVTg9wj56RrveA', 'Thieves’ Toolkit': 'equipment:zvLyCVD8g2PdHJAc', 'Wayfinder': 'equipment:gbwr57aT9ou8yKWT'},
