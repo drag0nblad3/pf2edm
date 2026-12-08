@@ -299,7 +299,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
-    if(sc.castingType==='innate')return {...sc,attackBonus:sc.attackBonus+1+spellProfBump+castAttrDelta,spellDC:sc.spellDC+1+spellProfBump+castAttrDelta,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,true):sp)};
+    if(sc.castingType==='innate')return {...sc,proficiencyRank:undefined,attackBonus:sc.attackBonus+1+spellProfBump+castAttrDelta,spellDC:sc.spellDC+1+spellProfBump+castAttrDelta,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,true):sp)};
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
     // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
@@ -416,6 +416,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
     const ordinary = {
       ...sc,
+      proficiencyRank: undefined,
       attackBonus: sc.attackBonus + 1 + spellProfBump + castAttrDelta,
       spellDC: sc.spellDC + 1 + spellProfBump + castAttrDelta,
       slotsMax: nextSlotsMax,
@@ -471,6 +472,8 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     xp: nextXp,
     pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
     attributes: baseAttrs,
+    // Invalidate derived sheet facts until the advancement projection can certify them.
+    sheetDetails: pc.sheetDetails ? { currency: pc.sheetDetails.currency } : undefined,
     ...(iconicPlan ? { iconicPartialBoosts: [...iconicPartialBoosts] } : {}),
     maxHp: newMaxHp,
     currentHp: newMaxHp,

@@ -145,6 +145,8 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     // Label identities describe the kept display inventory.
     equipmentSourceIds: old.equipmentSourceIds,
     inventory: old.inventory ?? next.inventory,
+    // Derived projections must come from the new build, not a stale snapshot.
+    sheetDetails: { ...next.sheetDetails, currency: old.sheetDetails?.currency },
     eidolonInvestedHandwraps:typeof next.className==='string'&&next.className.trim().toLowerCase()==='summoner'&&!!old.eidolonInvestedHandwraps&&old.equipment.filter(n=>n===old.eidolonInvestedHandwraps).length===1?old.eidolonInvestedHandwraps:undefined,
     eidolonInvestedWeaponId:typeof next.className==='string'&&next.className.trim().toLowerCase()==='summoner'&&!!old.eidolonInvestedWeaponId&&old.weapons.filter(w=>w.id===old.eidolonInvestedWeaponId).length===1?old.eidolonInvestedWeaponId:undefined,
     wornItemRules:old.wornItemRules,

@@ -192,3 +192,16 @@ import { createStarterRoster } from '../src/data/characterBuilder/iconics/roster
 }
 
 console.log('Character build & leveling choice record tests passed');
+
+// Creating a higher-level character is not a grant of fundamental runes.
+{
+  const sheet = buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level:5,primaryWeaponId:'longsword'});
+  const weapon = sheet.weapons.find(w=>w.id==='wpn-b-longsword');
+  assert.ok(weapon);
+  assert.equal(weapon.potency,0);
+  assert.equal(weapon.striking,0);
+  assert.equal(weapon.damageDice,1);
+  assert.equal(sheet.armorPotency,0);
+  assert.equal(sheet.armorResilient,0);
+  assert.notEqual(sheet.sheetDetails?.proficiencies?.perception,undefined);
+}
