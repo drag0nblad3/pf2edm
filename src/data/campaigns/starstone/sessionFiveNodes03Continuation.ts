@@ -193,9 +193,10 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s5-reckon-rigging',
-          label: 'Climb the Mainmast to Cut Loose the Aspis Signal Pennant (Acrobatics)',
+          label: 'Climb the Mainmast to Cut Loose the Aspis Signal Pennant (Athletics)',
           description: 'Scale the wet shrouds before the harbor crowd to hoist the Open Road compass banner.',
-          skill: 'acrobatics',
+          skill: 'athletics',
+          checkAction: 'climb',
           dc: 20,
           setFlagOnSuccess: 's5_diobel_acclaim',
           outcomes: {

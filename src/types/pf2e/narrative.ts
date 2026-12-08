@@ -311,6 +311,8 @@ export interface SqueezePassage {
 }
 export interface ExplorationHotspot {
   timeMinutes?:number;
+  /** Explicit native action context for a scene-specific check. Never inferred from prose. */
+  checkAction?: 'climb';
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};
