@@ -1014,6 +1014,254 @@
           "concept": "Achieve a major durable resolution: Advanced materials, Greenveil long-term resolution; one reward across all resolution branches."
         }
       ]
+    },
+    {
+      "id": "letters-of-credit",
+      "title": "Letters of Credit",
+      "level": 9,
+      "locationId": "ledger-island",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Locate a stolen account book; intercept the smugglers before they leave, then settle legitimate debt claims.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Lys or contract financial administration"
+      ],
+      "encounters": [
+        {
+          "id": "letters-of-credit-combat-1",
+          "kind": "combat",
+          "xp": 60,
+          "concept": "Assassin: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:jOASgCgSyk3enLfP",
+              "name": "Assassin",
+              "level": 8,
+              "count": 2,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "letters-of-credit-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Mercenary Band: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-npc-core:nN1fOQT8FDgbmQdx",
+              "name": "Mercenary Band",
+              "level": 9,
+              "count": 3,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "letters-of-credit-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Recover records and offer restitution; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-root-vault",
+      "title": "The Root Vault",
+      "level": 10,
+      "locationId": "root-vault",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "An archive of seeds lies inside a deteriorating living vault. Save viable seeds and safely leave the living guardians alone where possible.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Oren or unlock sustainable agriculture contract"
+      ],
+      "encounters": [
+        {
+          "id": "the-root-vault-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Giant Flytrap: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy",
+              "name": "Giant Flytrap",
+              "level": 10,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-root-vault-combat-2",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Arboreal Regent: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:z2l8K7woKYPkm0qz",
+              "name": "Arboreal Regent",
+              "level": 8,
+              "count": 4,
+              "baselineXpPerCreature": 20
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-root-vault-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Recover a seed collection and agree to preservation terms; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-stone-bridge",
+      "title": "The Stone Bridge",
+      "level": 11,
+      "locationId": "giantstone-bridge",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Inspect an ancient bridge, rescue a crew on the broken span and establish an alternate crossing if repairs fail.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Vaska or acquire engineering blueprints"
+      ],
+      "encounters": [
+        {
+          "id": "the-stone-bridge-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Stone Bulwark: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:6FW3MILVXOy6mMrY",
+              "name": "Stone Bulwark",
+              "level": 11,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-stone-bridge-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Fire Giant: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:rEDhI2oI4TqTICN2",
+              "name": "Fire Giant",
+              "level": 10,
+              "count": 4,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-stone-bridge-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Restore or bypass the crossing; only award once for a significant resolution."
+        }
+      ]
+    },
+    {
+      "id": "the-lantern-hospital",
+      "title": "The Lantern Hospital",
+      "level": 12,
+      "locationId": "lantern-refuge",
+      "prerequisiteIds": [
+        "forgotten-fort"
+      ],
+      "optional": true,
+      "availability": "Reveal through exploration, recruitment rumor, or local faction contact. No mandatory prerequisite for any finale.",
+      "objective": "Evacuate a threatened refuge, contain undead incursions, and preserve the healer's medicines.",
+      "choices": [
+        "Resolve locally and establish lasting cooperation",
+        "Help without taking ownership",
+        "Withdraw or return later"
+      ],
+      "outcomes": [
+        "Recruit Sera or form a medical partnership"
+      ],
+      "encounters": [
+        {
+          "id": "the-lantern-hospital-combat-1",
+          "kind": "combat",
+          "xp": 80,
+          "concept": "Lich: approach challenge with an alternative route",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core:smItqlbr0iuDJ8nL",
+              "name": "Lich",
+              "level": 12,
+              "count": 2,
+              "baselineXpPerCreature": 40
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-lantern-hospital-combat-2",
+          "kind": "combat",
+          "xp": 120,
+          "concept": "Unrisen: defend the rescue or recovery objective; disengagement is valid",
+          "enemies": [
+            {
+              "compendiumId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+              "name": "Unrisen",
+              "level": 11,
+              "count": 4,
+              "baselineXpPerCreature": 30
+            }
+          ],
+          "baselinePartySize": 4,
+          "sourceStatus": "pinned-creature-roster; runtime verification pending"
+        },
+        {
+          "id": "the-lantern-hospital-resolution",
+          "kind": "accomplishment",
+          "xp": 80,
+          "concept": "Defend refuge and restore safe access; only award once for a significant resolution."
+        }
+      ]
     }
   ]
 }
