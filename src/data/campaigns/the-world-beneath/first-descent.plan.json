@@ -1,0 +1,294 @@
+{
+  "campaignDefinitionId": "the-world-beneath",
+  "status": "incomplete-design",
+  "targetLevels": [
+    1,
+    4
+  ],
+  "startLocation": "first-descent.camp",
+  "locations": [
+    {
+      "id": "first-descent.camp",
+      "region": "gateworks",
+      "name": "Surface Expedition Camp",
+      "kind": "haven",
+      "hook": "Starting refuge, supplies and missing expedition rumors.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.gatehouse",
+      "region": "gateworks",
+      "name": "Outer Gatehouse",
+      "kind": "encounter",
+      "hook": "Fixed scavenger encounter; visibly stronger patrol beyond.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.barracks",
+      "region": "gateworks",
+      "name": "Collapsed Barracks",
+      "kind": "encounter",
+      "hook": "Ruined barracks, combat and recoverable cache.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.survey",
+      "region": "gateworks",
+      "name": "Abandoned Survey Station",
+      "kind": "discovery",
+      "hook": "Missing expedition notes and False Constellation clue.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.bells",
+      "region": "gateworks",
+      "name": "Old Guard Tower",
+      "kind": "secret",
+      "hook": "Silent Bells; initially inert, later clue unlocks sanctuary.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.refuge",
+      "region": "gateworks",
+      "name": "Lantern Refuge",
+      "kind": "haven",
+      "hook": "Discover Lantern Company; negotiate access and services.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.cistern",
+      "region": "waterways",
+      "name": "Northern Cistern",
+      "kind": "hazard",
+      "hook": "Aquatic threats and flooded footing.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.sluice",
+      "region": "waterways",
+      "name": "Sluice Control Chamber",
+      "kind": "puzzle",
+      "hook": "Three Cisterns; persistent water settings and downstream risks.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.maintenance",
+      "region": "waterways",
+      "name": "Maintenance Tunnels",
+      "kind": "route",
+      "hook": "Alternate Rootworks path, conditional flooding.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.shrine",
+      "region": "waterways",
+      "name": "Flooded Shrine",
+      "kind": "optional",
+      "hook": "Dangerous aquatic encounter and historical clue.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.root-cavern",
+      "region": "rootworks",
+      "name": "Root Cavern",
+      "kind": "encounter",
+      "hook": "Plant and animal territory, alternate passage.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.prospectors",
+      "region": "rootworks",
+      "name": "Abandoned Prospectors' Camp",
+      "kind": "social",
+      "hook": "Faction contact and prospecting documents.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.smugglers-stair",
+      "region": "rootworks",
+      "name": "Smuggler's Stair",
+      "kind": "secret",
+      "hook": "Trade documents point to Under-Veyr shortcut; later content.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    },
+    {
+      "id": "first-descent.deep-gate",
+      "region": "rootworks",
+      "name": "Deep Gate",
+      "kind": "route",
+      "hook": "Telegraphed descent to later regions; not playable yet.",
+      "status": "draft",
+      "encounterRef": null,
+      "hazardRef": null,
+      "rewardRef": null
+    }
+  ],
+  "connections": [
+    {
+      "from": "first-descent.camp",
+      "to": "first-descent.gatehouse",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.gatehouse",
+      "to": "first-descent.barracks",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.gatehouse",
+      "to": "first-descent.survey",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.barracks",
+      "to": "first-descent.bells",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.survey",
+      "to": "first-descent.bells",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.survey",
+      "to": "first-descent.refuge",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.barracks",
+      "to": "first-descent.cistern",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.refuge",
+      "to": "first-descent.root-cavern",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.cistern",
+      "to": "first-descent.sluice",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.cistern",
+      "to": "first-descent.shrine",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.sluice",
+      "to": "first-descent.maintenance",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.shrine",
+      "to": "first-descent.maintenance",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.maintenance",
+      "to": "first-descent.root-cavern",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.root-cavern",
+      "to": "first-descent.prospectors",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.prospectors",
+      "to": "first-descent.smugglers-stair",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.root-cavern",
+      "to": "first-descent.deep-gate",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    },
+    {
+      "from": "first-descent.prospectors",
+      "to": "first-descent.deep-gate",
+      "bidirectional": true,
+      "conditions": "to be authored"
+    }
+  ],
+  "unimplementedDestinations": [
+    "ossuary",
+    "drowned-halls",
+    "iron-roads",
+    "under-veyr",
+    "sporewild"
+  ],
+  "puzzleDraft": {
+    "id": "three-cisterns",
+    "stateVariables": [
+      "reservoir capacities and water levels",
+      "pump availability",
+      "gate positions",
+      "pipe integrity",
+      "downstream route flooding"
+    ],
+    "requirements": [
+      "Conserve water except defined inflow/outflow",
+      "Allow reversible settings and non-puzzle bypass where justified",
+      "Persist changes across travel/save",
+      "No repeat XP",
+      "Define exact initial state, legal actions, solutions and failure recovery before implementation"
+    ],
+    "status": "concept-only"
+  }
+}
