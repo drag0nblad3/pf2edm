@@ -1,5 +1,6 @@
 import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted} from './rules/integration/reviewedDirectSaveRanks';
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
+import {linkSpellAcquisition} from './compendium/spellIdentity';
 import { sizeSpellPatch } from './rules/combat/sizeEffects';
 /**
  * Bundled PF2e rules compendium: every feat (levels 1–20) and every spell (cantrips,
@@ -425,7 +426,11 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   // Normalize optional false flags and omitted undefined properties only.
   // Preserve *all* other fields, including additional unknown mechanics.
   const canonical=(v:SpellEntry)=>JSON.parse(JSON.stringify({...v,isFocus:!!v.isFocus,isCantrip:!!v.isCantrip,isInnate:!!v.isInnate}));
-  if(!equalJson(canonical(spell),canonical(expected)))return;
+  // Old saves may predate the acquisition ID. Compare every mechanical
+  // field against the same canonical materialization; an explicit foreign
+  // ID still fails. Missing provenance here is not an acquisition grant.
+  const comparable=spell.publishedSpellSourceId===undefined?{...spell,publishedSpellSourceId:expected.publishedSpellSourceId}:spell;
+  if(!equalJson(canonical(comparable),canonical(expected)))return;
   return matches[0].id;
 }
 
@@ -502,7 +507,7 @@ export function spellFromCompendium(
     ...reviewedSpellSavePatch(hit,base,effRank),
     ...sizeSpellPatch(base,effRank),
   };
-  return reviewedVariantEntry(hit,entry,effRank)??entry;
+  return linkSpellAcquisition(reviewedVariantEntry(hit,entry,effRank)??entry,hit);
 }
 
 export {lookupArchivedSpellMechanics,spellSourceEvidence} from '../data/compendium/spell-facts';
