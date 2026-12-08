@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "4f4dd0d7fc4e287ff7b7bd0d70ce08a26c68bdf4",
+  "sourceCommit": "36caad18391babddc03b5cec8593235412f6dc7d",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
     "activeRuleCount": 10274,
     "ignoredRuleCount": 0,
     "byStatus": {
-      "admissible": 43,
-      "blocked": 4608
+      "admissible": 47,
+      "blocked": 4604
     },
     "byHandler": [
       {
@@ -29,7 +29,7 @@
         "admissibleOccurrences": 0,
         "admissibleRoots": 0,
         "lowLevelRoots": 609,
-        "soleBlockingRoots": 285
+        "soleBlockingRoots": 286
       },
       {
         "key": "ActiveEffectLike",
@@ -212,16 +212,6 @@
         "soleBlockingRoots": 6
       },
       {
-        "key": "EphemeralEffect",
-        "registered": true,
-        "occurrences": 28,
-        "roots": 26,
-        "admissibleOccurrences": 0,
-        "admissibleRoots": 0,
-        "lowLevelRoots": 16,
-        "soleBlockingRoots": 6
-      },
-      {
         "key": "RollTwice",
         "registered": false,
         "occurrences": 7,
@@ -259,6 +249,16 @@
         "admissibleOccurrences": 0,
         "admissibleRoots": 0,
         "lowLevelRoots": 23,
+        "soleBlockingRoots": 2
+      },
+      {
+        "key": "EphemeralEffect",
+        "registered": true,
+        "occurrences": 28,
+        "roots": 26,
+        "admissibleOccurrences": 4,
+        "admissibleRoots": 4,
+        "lowLevelRoots": 16,
         "soleBlockingRoots": 2
       },
       {
@@ -381,7 +381,7 @@
         "key": "GrantItem",
         "code": "unsupported-element",
         "rootCount": 808,
-        "soleRootCount": 285,
+        "soleRootCount": 286,
         "lowLevelRootCount": 590
       },
       {
@@ -539,13 +539,6 @@
         "lowLevelRootCount": 19
       },
       {
-        "key": "EphemeralEffect",
-        "code": "unbound-element-consumer",
-        "rootCount": 17,
-        "soleRootCount": 6,
-        "lowLevelRootCount": 12
-      },
-      {
         "key": "AdjustDegreeOfSuccess",
         "code": "unmapped-option",
         "rootCount": 18,
@@ -609,6 +602,13 @@
         "lowLevelRootCount": 9
       },
       {
+        "key": "EphemeralEffect",
+        "code": "unsupported-ephemeral-shape",
+        "rootCount": 10,
+        "soleRootCount": 1,
+        "lowLevelRootCount": 5
+      },
+      {
         "key": "SpecialResource",
         "code": "unsupported-element",
         "rootCount": 6,
@@ -633,6 +633,13 @@
         "key": "SubstituteRoll",
         "code": "unsupported-element",
         "rootCount": 4,
+        "soleRootCount": 1,
+        "lowLevelRootCount": 2
+      },
+      {
+        "key": "EphemeralEffect",
+        "code": "unmapped-option",
+        "rootCount": 2,
         "soleRootCount": 1,
         "lowLevelRootCount": 2
       },
@@ -51981,11 +51988,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
-        "direct": "4ffbed6ac0f4f058d888abec95f48452da7042ea473dfcfcc1a2744f1553a0cf",
-        "shared": "82581e42b3432cf5ab8cbb9df0075e523ebcb94414ed103b011bc8aed1a6443b",
+        "direct": "aef18e86ce842f54726005c77ab05fc373fbcbdb4a312d0c8a782817e84c791f",
+        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
         "day": "2026-12-08",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -131328,12 +131335,12 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "a6682995df187cfefece2892a94475fda04b76a61cebfdaf2357d260249dfcd8",
-        "direct": "6e0baf4426a09a18adc3ac605e349479399c3aa5c4e6bba169a74999e41cd37f",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "3ff233c6e5177e947d95685d3897682dffd60ffcb1355865450a7853e2a50c25",
+        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
+        "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -140855,12 +140862,12 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "83730743b42429ff5441d51fa578e26e2a1423a21f6aeec8efb2886bfef5feb5",
-        "direct": "06c714ad8673fd13204c7f76239e91599bdfa508b18b4cc4fcc6572a3c160efc",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "6227940afacb150dd9f35ea7dd04114f9ef8fdfabc8a9d37d6ae03308de51f35",
+        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
+        "day": "2026-12-08",
         "outcome": "failed",
         "checks": [
           "catalog-exact-archive-identity",
@@ -141623,12 +141630,12 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "cc7185b5095c8a8041912f70dac438c1b0679602503d9cce94b3e958bdfaf1a2",
-        "direct": "0ec4e6738f229b83682fe688efd3e1de4e92ca18040c60260cdb996311cfc930",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "8d08e51f27df1a2cb3753362de6ea2567e74464346ef7e00710215940a5e0453",
+        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
+        "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -159730,11 +159737,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "4317a920895f4a57bc190311fe1052ff38a7668c1fbe06e3381beb42e717b59b",
-        "direct": "6e420fd07260db7f61bc321964c12dc78a3ebd4405255fd231446d40cad5ae98",
-        "shared": "594b23feae8895d3d68c4e68b846a70f85523d92b32e5b32f004409cc29de16a",
+        "direct": "21e826cfe7270034f65127556db05e9d84ed3c2a60a0ca527572421cb6382746",
+        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
         "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -162746,12 +162753,12 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "4cb5d14cac7f0f93a856a1ab4fb4ee1a618447b3e2826184b0a814d7e1e594b6",
-        "direct": "7b7bb9bc8bbb1b428836340776c25e19bb4edb335b18c929a8fcf671f1fdd670",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "e1b8f3433b096a082d83fca4a045afcd0567907db2cb9e4c23fc387fa21b2885",
+        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
+        "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -162796,12 +162803,12 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "ee92799676b34fc4c58ff2f3f1e44b295210e1abe740f9c2994bf31cfdaec13d",
-        "direct": "60199979e60ab9330318d2f7031048d0820104564d7624d5c7aee7f6df759e15",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "b6bc83789c1a738504ca947416863fbc222fc8a83bd6990772d3786ea333830c",
+        "shared": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
+        "day": "2026-12-08",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -165603,14 +165610,18 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "d39caca7add6aae5c071e8ca161b54bfda747334036e5fb1a14a7b97aa459158",
+    "sharedFingerprint": "1d2261ec6ebc754efe245b148f9e12ba2d18bffc951ff2ef8394b326aab4a54e",
     "counts": {
       "never": 969,
-      "stale": 3640
+      "stale": 3633,
+      "fresh": 7
     },
     "outcomes": {
       "never": 969,
-      "stale": 3640
+      "stale": 3633,
+      "scoped-pass-needs-case": 1,
+      "baseline-pass-needs-case": 5,
+      "failed": 1
     },
     "byScope": {
       "archive": {
@@ -165619,11 +165630,16 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3526
+        "stale": 3519,
+        "scoped-pass-needs-case": 1,
+        "baseline-pass-needs-case": 5,
+        "failed": 1
       }
     },
-    "selected": 0,
-    "suites": [],
+    "selected": 7,
+    "suites": [
+      "tests/level1-ancestry-rules.test.ts"
+    ],
     "pendingDirect": 0
   }
 }
