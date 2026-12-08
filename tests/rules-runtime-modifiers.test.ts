@@ -262,3 +262,5 @@ for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Ru
  assert.equal(collectActionGrants({...actor,side:'enemy'}).length,0);
  assert.equal(collectActionGrants({...actor,className:className+' Dedication'}).length,0);
 }
+
+import './owned-ephemeral.cases';
