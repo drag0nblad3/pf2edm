@@ -11,6 +11,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const censusMode=process.argv[2]==='--campaign-census';
 const levelMode=process.argv[2]==='--enemy-level';
+const fullMode=process.argv.includes('--all-sessions');
+if(censusMode&&fullMode)throw Error('Player census remains scoped to sessions 1–6');
 const enemyLevel=levelMode?Number(process.argv[3]):undefined;
 if(levelMode&&(!/^-?\d+$/.test(process.argv[3]??'')||!Number.isSafeInteger(enemyLevel)))throw Error('Usage: --enemy-level <integer> [report.json]');
 const probeMode=censusMode||levelMode;
@@ -24,9 +26,9 @@ try{
     import saves from './src/data/compendium/runtime-monster-save-rules.json';
     const campaign=createInitialCampaignState();
     export const allSessionNumbers=campaign.sessions.map(s=>s.sessionNumber);
-    // Preserve the existing early-game player census/delta contract; the
-    // enemy inventory and level-specific execution modes use the full roster.
-    export const sessions=${censusMode}?campaign.sessions.filter(s=>s.sessionNumber>=1&&s.sessionNumber<=6):campaign.sessions;
+    // The current implementation milestone is sessions 1–6. Full inventory
+    // is opt-in; the tutorial and future sessions remain discoverable.
+    export const sessions=${fullMode}?campaign.sessions:campaign.sessions.filter(s=>s.sessionNumber>=1&&s.sessionNumber<=6);
     const enemyLevel=${JSON.stringify(enemyLevel)??'undefined'};
     export {creatures,saves};
     ${probeMode?`
@@ -135,7 +137,8 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
  }
  const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
  report.revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
- if(!censusMode&&(!allSessionNumbers.includes(0)||report.sessionNumbers.length!==allSessionNumbers.length||!allSessionNumbers.every(n=>report.sessionNumbers.includes(n))))throw Error('Incomplete active campaign enemy scope');
+ const expectedSessions=fullMode?allSessionNumbers:[1,2,3,4,5,6];
+ if(report.sessionNumbers.length!==expectedSessions.length||!expectedSessions.every(n=>report.sessionNumbers.includes(n)))throw Error('Incomplete requested campaign enemy scope');
  if(levelMode){
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
   const turns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
@@ -161,7 +164,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
- const dest=levelMode?(process.argv[4]??'session-enemy-level-'+enemyLevel+'.json'):process.argv[2];
+ const dest=levelMode?((process.argv[4]==='--all-sessions'?undefined:process.argv[4])??'session-enemy-level-'+enemyLevel+'.json'):(process.argv[2]==='--all-sessions'?undefined:process.argv[2]);
  if(dest)writeFileSync(dest,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify({revision:report.revision,counts:report.counts,sessionNumbers:report.sessionNumbers,byLevel:report.byLevel,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings,...(levelMode?{execution:report.execution}:{})},null,2));
  if(report.findings.length||!report.counts.encounters)process.exitCode=1;
