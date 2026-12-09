@@ -8,7 +8,7 @@ export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignS
  {
   // Exercise the first actual downtime window, not the zero-day tutorial.
   const session=original.sessions.find(s=>s.sessionNumber===1)!;
-  assert.ok(session.downtimeDays>=3);
+  assert.ok((session.downtimeDays??0)>=3);
   const record:import('../src/types/pf2e').CompletedSessionRecord={
    sessionId:session.id,sessionNumber:session.sessionNumber,title:session.title,completedAt:'2026-01-01T00:00:00Z',
    partyIds:[],partyNames:[],visitedNodes:[],skippedLeads:[],flagsEarned:[],noticedSeeds:[],missedSeeds:[],
