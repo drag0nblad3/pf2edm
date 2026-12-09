@@ -128,6 +128,14 @@ function inferBand(spriteId: BattleMapSpriteId): 'underlay' | 'overlay' {
   return UNDERLAY_EMISSIVE_SPRITES.has(spriteId) ? 'underlay' : 'overlay';
 }
 
+function wallRotation(tile: GridTile, tiles: ReadonlyMap<string, GridTile>, spriteId: BattleMapSpriteId, hasBackgroundMap: boolean): number {
+  const matches = (dx: number, dy: number) => {
+    const neighbor = tiles.get(`${tile.x + dx},${tile.y + dy}`);
+    return Number(!!neighbor && resolveBarrierPropSpriteId(neighbor, hasBackgroundMap) === spriteId);
+  };
+  return matches(0, -1) + matches(0, 1) > matches(-1, 0) + matches(1, 0) ? 90 : 0;
+}
+
 function tileHashRotation(x: number, y: number): number {
   const idx = Math.abs((x * 31 + y * 17) % 4);
   return idx * 90;
@@ -211,6 +219,7 @@ export function resolveTerrainPatchSpriteId(
   if (tile.spriteId && (tile.terrain === 'difficult' || tile.terrain === 'greater_difficult' || tile.terrain === 'open' || tile.terrain === 'water')) {
     return tile.spriteId;
   }
+  if (tile.terrain === 'water') return /\b(whirlpool|surge|eddy|rapids|undertow)\b/i.test(tile.label ?? '') ? 'patch_flood_whirlpool' : undefined;
   if (tile.terrain !== 'difficult' && tile.terrain !== 'greater_difficult') return undefined;
 
   const label = (tile.label ?? '').toLowerCase();
@@ -294,7 +303,7 @@ export function resolveObjectiveSpriteId(objective: CombatObjective): BattleMapS
 }
 
 export function resolveLightSourceSpriteId(light: MapLightSource): BattleMapSpriteId | undefined {
-  if (light.attachedToCombatantId) return undefined;
+  if (light.attachedToCombatantId && !light.magical && !light.label) return undefined;
   const label = (light.label ?? '').toLowerCase();
 
   if (/\b(starstone|triangulation|conduit|ley|resonator)\b/.test(label)) return 'vfx_starstone_conduit';
@@ -387,8 +396,9 @@ export function collectBattleMapSpritePlacements(
   const rulesOpacityScale = mapLayerMode === 'rules_high' ? 0.85 : 1;
   const placements: BattleMapSpritePlacement[] = [];
   const hazardCoords = new Set<string>();
+  const tiles = new Map(Array.from(visibleTiles, tile => [`${tile.x},${tile.y}`, tile]));
 
-  for (const tile of visibleTiles) {
+  for (const tile of tiles.values()) {
     const coordKey = `${tile.x},${tile.y}`;
 
     if (tile.terrain === 'hazard') {
@@ -421,6 +431,7 @@ export function collectBattleMapSpritePlacements(
         y: tile.y,
         scale: tile.objectKind === 'crate' ? 0.88 : 0.96,
         opacity: 0.96 * rulesOpacityScale,
+        rotationDeg: /^(wall_|prop_door_|prop_portcullis)/.test(barrierSprite) ? wallRotation(tile, tiles, barrierSprite, hasBackgroundMap) : undefined,
         label: tile.label ?? (tile.objectKind === 'crate' ? 'Liftable crate' : undefined),
       });
       continue;
@@ -437,7 +448,7 @@ export function collectBattleMapSpritePlacements(
         y: tile.y,
         scale: 0.96,
         opacity: 0.88 * rulesOpacityScale,
-        rotationDeg: tileHashRotation(tile.x, tile.y),
+        rotationDeg: patchSprite.startsWith('patch_') ? tileHashRotation(tile.x, tile.y) : undefined,
         label: tile.label,
       });
     }
@@ -468,16 +479,18 @@ export function collectBattleMapSpritePlacements(
     const spriteId = resolveLightSourceSpriteId(light);
     if (!spriteId) continue;
     // Skip duplicate non-magical light fixture if a hazard (e.g., Molten Crucible) already paints this tile.
-    if (!light.magical && hazardCoords.has(coordKey)) continue;
+    if (!light.attachedToCombatantId && !light.magical && hazardCoords.has(coordKey)) continue;
     const isEmissive = EMISSIVE_SPRITES.has(spriteId);
     placements.push({
       key: `light:${light.id}`,
       spriteId,
       layer: inferLayer(spriteId),
-      renderBand: inferBand(spriteId),
+      renderBand: light.attachedToCombatantId ? 'overlay' : inferBand(spriteId),
       x: light.x,
       y: light.y,
-      scale: isEmissive ? 1.15 : 0.78,
+      scale: light.attachedToCombatantId ? 0.72 : isEmissive ? 1.15 : 0.78,
+      offsetXRatio: light.attachedToCombatantId ? 0.30 : undefined,
+      offsetYRatio: light.attachedToCombatantId ? -0.22 : undefined,
       opacity: (isEmissive ? 0.85 : 0.9) * rulesOpacityScale,
       label: light.label ?? 'Light source',
       accent: 'light',
