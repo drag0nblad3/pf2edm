@@ -8,7 +8,7 @@ import {normalizeTraits} from '../traits/traitRegistry';
 export function strikePhysicalDefenseAlternative(w:WeaponAttack):'piercing'|'bludgeoning'|undefined{
  const traits=normalizeTraits(w.traits,'weapon');
  if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='concussive'&&t.status==='recognized')||
-    w.propertyRunes.length||w.attackEffects?.length||
+    w.propertyRunes.length||w.attackEffects?.length||(w.damageComponents?.length??0)>1||
     w.damageComponents?.some(p=>p.category||p.type!==w.damageType))return;
  return w.damageType==='piercing'?'bludgeoning':w.damageType==='bludgeoning'?'piercing':undefined;
 }
@@ -17,6 +17,17 @@ function ownedAlternative(actor:Combatant,w:WeaponAttack,packets:readonly Damage
  if(actor.side!=='enemy'||owned.length!==1||strikePhysicalDefenseAlternative(owned[0])!==strikePhysicalDefenseAlternative(w)||
     owned[0].damageType!==w.damageType||packets.some(p=>p.type!==w.damageType))return;
  return strikePhysicalDefenseAlternative(w);
+}
+/** Remove only the supported trait from the allowlist input. All other
+ * mechanics, including the separate reload gates, remain authoritative. */
+export function concussiveAdmissionTraits(a:Combatant,w:WeaponAttack):readonly string[]{
+ if(!ownedAlternative(a,w,[]))return w.traits;
+ return w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='concussive'&&t.status==='recognized'));
+}
+export function concussiveContextIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{legacyDynamicStrike?:boolean;reviewedStrikeRiders?:unknown;reviewedAuras?:unknown}):string|undefined{
+ if(!normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='concussive'))return;
+ if(!ownedAlternative(a,w,[])||mode!=='ordinary'||actionId!=='basic:strike'||g.legacyDynamicStrike||g.reviewedStrikeRiders||g.reviewedAuras)
+  return 'Concussive requires an owned ordinary physical Strike';
 }
 export function bindStrikePhysicalDefense(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[],context:DamageSourceContext|undefined,mode:string,actionId:string):DamageSourceContext|undefined{
  if(mode!=='ordinary'||actionId!=='basic:strike')return context;
