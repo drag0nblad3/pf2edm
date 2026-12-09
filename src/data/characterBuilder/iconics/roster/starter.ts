@@ -8,8 +8,9 @@ import { createMerisiel } from './merisiel';
 import { createHarsk } from './harsk';
 import { createTalia } from './talia';
 import { createExtendedIconics } from './extended';
+import { levelOneIconic } from './levelOne';
 
-export function createStarterRoster(): CharacterSheet[] {
+export function createStarterRoster(level: 1 | 2 = 1): CharacterSheet[] {
   const [valeros, kyra, ezren, merisiel, harsk, talia] = [createValeros(), createKyra(), createEzren(), createMerisiel(), createHarsk(), createTalia()];
-  return [valeros, kyra, ezren, merisiel, ...createExtendedIconics(), harsk, talia].map(pc=>linkAuthoredEquipment(linkAuthoredClassFeatures(pc)));
+  return [valeros, kyra, ezren, merisiel, ...createExtendedIconics(), harsk, talia].map(pc=>linkAuthoredEquipment(linkAuthoredClassFeatures(level===1?levelOneIconic(pc):pc)));
 }
