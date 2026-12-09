@@ -1,5 +1,6 @@
 import type { PfsFaction } from './core';
-import type { ConsumableItem, CharacterSheet, SpellcasterProfile } from './characters';
+import type { ConsumableItem, CharacterSheet } from './characters';
+import type { SpellcasterProfile } from './spells';
 import type { StoryChoiceRecord, CharacterNote, ForeshadowingSeed, SessionModule } from './narrative';
 
 export interface PerCharacterSessionDelta {
