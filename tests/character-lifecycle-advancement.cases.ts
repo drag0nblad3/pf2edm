@@ -182,3 +182,30 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
  assert.equal(wizard.spellcasters[0].curriculum,undefined);
  assert.equal(preparedBookRequirements(wizard,2),undefined);
 }
+
+import {mandatoryClassChoiceOptions} from '../src/lib/campaigns/classAdvancementChoices';
+import {settleChampionBlessing} from '../src/lib/campaigns/championBlessingAdvancement';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Champion',2));
+ const choice=mandatoryClassChoiceOptions(pc,3).find(c=>c.flag==='blessing');
+ assert.ok(choice?.options.includes('shield'));
+ assert.ok(choice?.options.includes('swiftness'));
+ const projected={...pc,level:3,shield:{...pc.shield!,currentHp:pc.shield!.maxHp-4}};
+ const shield=settleChampionBlessing(pc,projected,'shield');
+ assert.ok(shield);
+ assert.equal(shield.character.championBlessing?.kind,'shield');
+ assert.equal(shield.character.shield!.maxHp-shield.character.shield!.currentHp,4);
+ assert.equal(shield.child.publishedFeatSourceId,'class-features:QQP0mu0cyWIwNUh9');
+ const swift=settleChampionBlessing(pc,projected,'swiftness');
+ assert.ok(swift);
+ assert.equal(swift.character.shield,projected.shield);
+ assert.equal(swift.child.publishedFeatSourceId,'class-features:Z6E1O8X7CFcyczB1');
+ const armament=choice!.options.find(v=>v.startsWith('armament:'));
+ assert.ok(armament);
+ const arm=settleChampionBlessing(pc,projected,armament);
+ assert.ok(arm);
+ assert.equal(arm.character.championBlessing?.kind,'armament');
+ assert.ok(arm.character.weapons.find(w=>w.id===armament.slice(9))?.propertyRunes.some(r=>r.name==='Ghost Touch'));
+ assert.equal(settleChampionBlessing(pc,projected,'armament:unowned'),undefined);
+ assert.equal(settleChampionBlessing(pc,{...projected,shield:{...projected.shield!,hardness:99}},'shield'),undefined);
+}

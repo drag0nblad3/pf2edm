@@ -8,6 +8,7 @@ import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
+import {blessingChoiceEdge,settleChampionBlessing} from './championBlessingAdvancement';
 
 import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
@@ -154,7 +155,8 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const targets=draft&&grant.sourceId&&grant.grants.length
       ?classSubclassGrantTargets(pc.className,pc.subclass??'',staged.level,grant.sourceId):undefined;
     const actionTargets=draft&&grant.sourceId&&grant.grants.length?classLiteralActionGrantTargets(pc.className,staged.level,grant.sourceId):undefined;
-    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets){unresolved.push(grant);continue;}
+    const blessing=extra&&blessingChoiceEdge(grant)?settleChampionBlessing(pc,character,extra):undefined;
+    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets&&!blessing){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
     const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
@@ -171,7 +173,8 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
         actions,traits:[...target.traits],ruleStatus:'resolved',publishedFeatSourceId:target.childId,sourceBook:target.childBook,
         summary:'Granted by '+edge.sourceName});
     }
-    const updated=addMandatoryFeatures(character,[record,...children]);
+    if(blessing)children.push(blessing.child);
+    const updated=addMandatoryFeatures(blessing?.character??character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
     if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
     character=updated;

@@ -5,6 +5,7 @@ import {WEAPON_CATALOG} from '../../data/characterBuilder/equipment';
 import {acquiredCatalogWeapon} from '../inventoryWeapon';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {nativeAncestryWeaponRank} from '../ancestryFeatEffects';
+import {blessingChoiceEdge,championBlessingOptions} from './championBlessingAdvancement';
 
 export interface ClassAdvancementChoice {sourceId:string;flag:string;value:string}
 type Requirement=NonNullable<ReturnType<typeof classLevelFeatureRequirements>>[number];
@@ -18,6 +19,7 @@ function fighterFlag(g:Requirement):string|undefined{
 }
 export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
  return (classLevelFeatureRequirements(pc.className,level)??[]).flatMap(g=>{
+   if(blessingChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'blessing',label:g.name,options:championBlessingOptions(pc)}];
    const flag=fighterFlag(g);
    return flag&&g.sourceId?[{sourceId:g.sourceId,flag,label:g.name,options:[...FIGHTER_WEAPON_GROUPS]}]:[];
  });
@@ -32,9 +34,13 @@ export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,ch
  let fighterGroup=pc.fighterWeaponGroup;
  for(const choice of choices){
    const match=options.find(o=>o.sourceId===choice.sourceId&&o.flag===choice.flag);
-   if(!match||resolved.has(match.sourceId)||!isFighterWeaponGroup(choice.value)||!match.options.includes(choice.value))
+   if(!match||resolved.has(match.sourceId)||!match.options.includes(choice.value))
      return {ok:false,reason:'Invalid mandatory class choice'};
-   fighterGroup=choice.value;resolved.set(match.sourceId,choice.value);
+   if(match.flag!=='blessing'){
+     if(!isFighterWeaponGroup(choice.value))return {ok:false,reason:'Invalid weapon group'};
+     fighterGroup=choice.value;
+   }
+   resolved.set(match.sourceId,choice.value);
  }
  return {ok:true,fighterGroup,resolved};
 }
