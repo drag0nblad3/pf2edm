@@ -115,10 +115,10 @@ const STARTING_STIPEND_GP = 24;
 
 
 import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
-import {hasRestrictedSpellCandidate} from '../lib/rules/integration/restrictedSpellAuthority';
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 
 interface SessionRunnerProps {
+  settling?:boolean;
   campaign: CampaignState;
   session: SessionModule;
   party: CharacterSheet[];
@@ -211,7 +211,7 @@ function useSessionRunnerController({
   onExitToLodge,
   onUpdateCharacter,
   initialProgress: savedProgress,
-  initialCasters,
+  initialCasters,settling,
 }: SessionRunnerReadyProps) {
   const { longPressProps } = useInspect();
   const { dmMode } = useDmMode();
@@ -394,7 +394,7 @@ function useSessionRunnerController({
 
   // Autosave expedition progress.
   useEffect(() => {
-    if(!restrictedAuthority.ok)return;
+    if(settling||!restrictedAuthority.ok)return;
     try {
       const payload: SavedSessionProgress = {
         schemaVersion: session.schemaVersion ?? 0,
@@ -446,7 +446,7 @@ function useSessionRunnerController({
     campaign.id,
     session.id,
     session.schemaVersion,
-    restrictedAuthority.ok,
+    restrictedAuthority.ok,settling,
     trialActiveMs,
     trialTimingPartial,
     currentNodeId,
