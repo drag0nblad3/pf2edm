@@ -94,3 +94,30 @@ assert.equal(stable.heroPoints,dyingAlly.heroPoints);
 assert.equal(settleOrdinaryStabilization({...dyingAlly,defeated:true}),null);
 assert.equal(settleOrdinaryStabilization(hero),null);
 console.log('Stabilize source, prior manual save refresh and ordinary Dying removal without HP restoration');
+
+import {AZLANTI_SANCTUM_ENCOUNTER} from '../src/data/initialCampaign';
+import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounters';
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import {authoredMonsterSaveId,bindPublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+// Actual differently shaped enemy actions use the same save/damage/condition
+// settlement and authoritative placement binding, not named executors.
+for(const [enc,enemyId,abilityName] of [
+ [road,'causeway-captain','Cut-Off Bark'],
+ [AZLANTI_SANCTUM_ENCOUNTER,'resonance-construct','Starstone Arc Pulse'],
+ [STAKE_CLIMAX_ENCOUNTER,'s4-cabal-surveyor','Resonance Tuning Pulse'],
+] as const){
+ const actor=spawn(enc).find(c=>c.sourceEnemyId===enemyId)!;
+ assert.ok(actor,enemyId);
+ const index=actor.abilities!.findIndex(a=>a.name===abilityName);
+ assert.ok(index>=0,abilityName);
+ const g={...geometry.strike,encounter:enc,turnOwnerId:actor.id};
+ const id=authoredMonsterSaveId(enemyId,index);
+ const bound=bindPublishedMonsterSave(actor,id,g);
+ assert.ok(bound,abilityName);
+ assert.equal(bound.actions,actor.abilities![index].actions);
+ assert.deepEqual(abilityGreenlightIssues(actor,actor.abilities![index],enc),[],abilityName);
+ const forged={...actor,abilities:actor.abilities!.map((a,i)=>i===index?{...a,dc:99}:a)};
+ assert.equal(bindPublishedMonsterSave(forged,id,g),undefined);
+}
+console.log('Enemy save compositions: ordinary repeatable debuff, basic emanation and scoped burst with timed condition use the shared native route.');
