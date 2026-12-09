@@ -28,7 +28,7 @@ import { InfiltrationSubsystem } from './InfiltrationSubsystem';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionChallengeViews({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, partyHp, partyConditions, noticedSeeds, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const { campaign, session, party, partyHp, partyConditions, sessionFlags, noticedSeeds, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
   return (<>
       {/* ==================== NODE TYPE: INFLUENCE ==================== */}
       {currentNode.type === 'influence' && (
@@ -42,6 +42,9 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             party={party.map((p) => ({ ...p, currentHp:partyHp[p.id]??p.currentHp, persistentConditions:partyConditions[p.id]??p.persistentConditions, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
             onComplete={(res) => {
+              const completionFlag='challenge-complete:'+currentNode.id;
+              if(sessionFlags.includes(completionFlag)){navigateToNode(currentNode.nextNodeId);return;}
+              addFlagsAndSeeds([completionFlag],[]);
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
               const isMajorSubsystem =
@@ -79,6 +82,10 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             party={party.map((p) => ({ ...p, currentHp:partyHp[p.id]??p.currentHp, persistentConditions:partyConditions[p.id]??p.persistentConditions, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:infil:${currentNode.id}`}
             onComplete={(res) => {
+              const completionFlag='challenge-complete:'+currentNode.id;
+              const cleanFlag=completionFlag+':clean';
+              if(sessionFlags.includes(completionFlag)){navigateToNode(sessionFlags.includes(cleanFlag)?currentNode.cleanNextNodeId:currentNode.blownNextNodeId);return;}
+              addFlagsAndSeeds([completionFlag,...(res.clean?[cleanFlag]:[])],[]);
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, []);
               if (res.lootEarned.length > 0) {
@@ -87,7 +94,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
                   const gpMatch = d.name.match(/(\d+)\s*gp/i);
                   if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
                   return {
-                    id: `infil-loot-${Date.now()}-${idx}`,
+                    id: `infil-loot-${session.id}-${currentNode.id}-${idx}`,
                     ...d,
                     assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
                   };
@@ -123,6 +130,9 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             party={party.map((p) => ({ ...p, currentHp:partyHp[p.id]??p.currentHp, persistentConditions:partyConditions[p.id]??p.persistentConditions, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
             onComplete={(res) => {
+              const completionFlag='challenge-complete:'+currentNode.id;
+              if(sessionFlags.includes(completionFlag)){navigateToNode(currentNode.nextNodeId);return;}
+              addFlagsAndSeeds([completionFlag],[]);
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
               const isMajorSubsystem =

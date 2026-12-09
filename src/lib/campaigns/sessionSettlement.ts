@@ -44,7 +44,7 @@ export function settleCompletedSession(
 
   // 1. Update NPCs based on earned world flags
   const updatedNpcs = prev.knownNpcs.map((n) => ({ ...n }));
-  for (const flag of newFlags.filter(flag=>!prev.worldFlags.includes(flag))) {
+  for (const flag of [...new Set(newFlags)].filter(flag=>!prev.worldFlags.includes(flag))) {
     const meta = campaignFlagMetadata(prev, flag);
     if (!meta?.npcUpdates) continue;
     for (const upd of meta.npcUpdates) {
@@ -97,7 +97,10 @@ export function settleCompletedSession(
       ...pc,
       xp: milestone ? 0 : finalXp,
       pendingLevelUp: milestone ? pc.level < milestoneLevel(prev,record.sessionNumber) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
-      currentHp: survivingHp[pc.id] ?? pc.maxHp,
+      currentHp: Math.max(0,Math.min(pc.maxHp,survivingHp[pc.id] ?? pc.currentHp)),
+      persistentConditions: extras?.partyConditions?.[pc.id] ?? pc.persistentConditions,
+      shield: pc.shield && {...pc.shield,currentHp:Math.max(0,Math.min(pc.shield.maxHp,extras?.partyShieldHp?.[pc.id]??pc.shield.currentHp))},
+      daily: extras?.partyDaily?.[pc.id] ?? pc.daily,
       focusPointsCurrent: pc.focusPointsMax,
       consumables: combinedConsumables,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),

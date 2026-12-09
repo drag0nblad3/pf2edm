@@ -208,5 +208,5 @@ console.log('Source-owned trained-only Squeeze permission, actual-rank limits, a
 import {canParticipate,bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
 assert.equal(canParticipate({...a,currentHp:0}),false);
 assert.equal(canParticipate({...a,persistentConditions:[{name:'Paralyzed'}]}),false);
-assert.equal(bestChallengeActor([{...b,currentHp:0},a],'athletics')?.id,a.id);
+assert.equal(bestChallengeActor([{...b,currentHp:0},{...a,currentHp:10}],'arcana')?.id,a.id);
 assert.equal(resolveChallengeCheck({...a,currentHp:0},'athletics',15,()=>{throw Error('ineligible actor rolled')}),undefined);

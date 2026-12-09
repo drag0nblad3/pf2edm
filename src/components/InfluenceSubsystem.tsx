@@ -279,7 +279,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     const pointsBeforeRoll = baselinePoints ?? (pointsByNpc[npc.id] ?? 0);
     const check=resolveChallengeCheck(pc,skill,dc,()=>rollD20());
     if(!check)return;
-    const {total,degree:deg}=check;
+    const {total,degree:deg,natural:nat,modifier:mod}=check;
 
     const delta =
       deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;

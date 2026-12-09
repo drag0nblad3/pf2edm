@@ -59,15 +59,11 @@ import {
   wardMedicCapacity,
   treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
-import { battleMedicineEncounterRounds, settleBattleMedicineClock } from '../lib/restTracking';
-import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
-import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
 import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
-import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
@@ -93,9 +89,6 @@ import { InfiltrationSubsystem } from './InfiltrationSubsystem';
 import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
 import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
-import { buildChatHandoffPacket } from '../lib/handoffPacket';
-import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
-import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { merchantStock, merchantEquipmentLoot, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
 import { getCharacterInitials } from '../lib/portraitRenderer';
@@ -117,7 +110,6 @@ import { ChoiceChronicle } from './ChoiceChronicle';
 const STARTING_STIPEND_GP = 24;
 
 
-import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
 import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
 import {hasRestrictedSpellCandidate} from '../lib/rules/integration/restrictedSpellAuthority';
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
@@ -252,7 +244,7 @@ function useSessionRunnerController({
     Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>
   >(() => savedProgress?.lootFound ?? []);
   const [partyHp, setPartyHp] = useState<Record<string, number>>(() => {
-    const defaults = Object.fromEntries(party.map((p) => [p.id, p.maxHp]));
+    const defaults = Object.fromEntries(party.map((p) => [p.id, p.currentHp]));
     return savedProgress?.partyHp ? { ...defaults, ...savedProgress.partyHp } : defaults;
   });
   const [partyFocus, setPartyFocus] = useState<Record<string, number>>(() => {
@@ -266,7 +258,7 @@ function useSessionRunnerController({
   const restrictedAuthority = useMemo(()=>restrictedSpellSessionAuthority(campaign,party.map(p=>({...p,spellcasters:partyCasters[p.id]??p.spellcasters}))),[campaign,party,partyCasters]);
   // Staff charges, versatile vials, prepared tactics, Familiar Focus (reset at daily preparations)
   const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(() =>
-    Object.fromEntries(party.map((p) => [p.id, ensureDailyResources({ ...p, daily: savedProgress?.partyDaily?.[p.id] ?? p.daily })]))
+    Object.fromEntries(party.map((p) => [p.id, savedProgress?.partyDaily?.[p.id] ? ensureDailyResources({...p,daily:savedProgress.partyDaily[p.id]}) : refreshDailyResources(p,p.daily)]))
   );
   // Hero Points: every PC starts a session with 1 (max 3); spending carries across scenes.
   const [partyHeroPoints, setPartyHeroPoints] = useState<Record<string, number>>(() => {
@@ -536,16 +528,16 @@ function useSessionRunnerController({
     setAdjudicationNotes([]);
     setConsumablesUsedByPc({});
     setLootFound([]);
-    setPartyHp(Object.fromEntries(party.map((p) => [p.id, p.maxHp])));
+    setPartyHp(Object.fromEntries(party.map((p) => [p.id, p.currentHp])));
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters(Object.fromEntries(party.map((p) => [p.id, p.spellcasters.map(refreshSlots)])));
     setPartyHeroPoints(Object.fromEntries(party.map((p) => [p.id, 1])));
     setPartyConditions(Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []])));
     setBattleMedicineImmunity({});
-    setPartyDaily(Object.fromEntries(party.map(p=>[p.id,ensureDailyResources(p)])));
+    setPartyDaily(Object.fromEntries(party.map(p=>[p.id,refreshDailyResources(p,p.daily)])));
     setHotspotGmDetails({});
     setRecoveryLog([]);
-    setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.maxHp])));
+    setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp])));
     setRestClock(initialSessionClock(session));
     setShortRestsAtNode({});
     setDailyPrep(null);

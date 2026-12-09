@@ -209,6 +209,9 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
               const finishPayload = () => {
                 // Parent commits the campaign and removes checkpoints in one transaction.
                 return {
+                  partyConditions:context.partyConditions,
+                  partyShieldHp:context.partyShieldHp,
+                  partyDaily:context.partyDaily,
                   remainingGoldGp: goldPurseGp,
                   debriefGoldAwardPerPc: currentNode.goldAwardPerPc,
                   lootFound,
