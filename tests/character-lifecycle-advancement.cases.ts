@@ -118,3 +118,42 @@ assert.equal(sourceClassRankFloor('Commander',17)?.heavy,6);
 assert.equal(sourceClassRankFloor('Runesmith',19)?.classDC,8);
 assert.deepEqual(sourceWeaponSpecializationLevels('Summoner'),[13]);
 assert.deepEqual(sourceWeaponSpecializationLevels('Exemplar'),[]);
+
+import {preparedBookRequirements,suggestPreparedBook,settlePreparedBook} from '../src/lib/campaigns/preparedBookAdvancement';
+for(const className of ['Wizard','Witch'] as const){
+ const draft=createRecommendedDraft(className,1);
+ let actor=buildCharacterSheetFromDraft({...draft,...(className==='Wizard'?{subclassName:'School of Unified Magical Theory' as const,wizardThesis:'Spell Substitution' as const}:{}),selectedFeats:[]});
+ // Recommended Unified Theory is distinct from a curriculum school: ensure
+ // its additional known rank-one spell is included in the creation fixture.
+ const initial=ensurePreparedSlots(actor.spellcasters[0]);
+ const known=initial.spells;
+ const knownNames=new Set(known.map(s=>s.name));
+ if(className==='Wizard'&&known.filter(s=>s.rank===1).length<6){
+  const extra=listCompendiumSpells(s=>s.r===1&&s.tr.includes('arcane')&&!!s.sourceId&&!s.fo&&(!s.ra||s.ra==='common')&&!knownNames.has(s.n))
+   .map(s=>resolveSpellEntry(s.n,1,'arcane',1)).find(s=>!!s.publishedSpellSourceId);
+  assert.ok(extra);
+  initial.spells=[...known,extra];
+ }
+ initial.preparedSlots={1:initial.preparedSlots![1].map((s,i)=>({...s,expended:i===0}))};
+ initial.slotsUsed={1:1};
+ actor={...actor,spellcasters:[initial]};
+ for(let level=2;level<=18;level++){
+  const req=preparedBookRequirements(actor,level);
+  assert.ok(req,className+' book admission '+level);
+  const choices=suggestPreparedBook(req,level);
+  assert.ok(choices,className+' book choices '+level);
+  const count=req.pool.spells.length;
+  const projected={...req.pool,slotsMax:req.capacity};
+  const settled=settlePreparedBook(req,projected,level,choices);
+  assert.ok(settled.ok,className+' book settlement '+level);
+  assert.equal(settled.pool.spells.length,count+2);
+  assert.equal(settled.pool.slotsUsed[1],1);
+  assert.ok(settled.pool.preparedSlots![1][0].expended);
+  assert.equal(settlePreparedBook(req,projected,level,{ordinarySourceIds:[choices.ordinarySourceIds[0],choices.ordinarySourceIds[0]]}).ok,false);
+  actor={...actor,level,spellcasters:[settled.pool]};
+ }
+}
+
+import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
+
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
