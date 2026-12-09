@@ -72,6 +72,7 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
         goldGained: debrief.goldAwardPerPc,
         lootClaimed: [...claimed, ...bought],
         consumablesUsed: used,
+        consumableExpenditures:[...(consumablesUsedByPc[pc.id]??[])],
         reputationChange: `+${debrief.reputationAward} ${debrief.factionAffected}`,
         newNpcTies: ties,
       };

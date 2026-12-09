@@ -1,4 +1,5 @@
 import {sessionInventory,rewardCashGp} from '../lib/campaigns/sessionInventory';
+import { applyCombatCarrySettlement } from '../lib/combatCarriedItems';
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
 import { sessionProgressKey } from '../lib/campaigns/sessionProgress';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
@@ -14,7 +15,7 @@ import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemy
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionCombatView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
   return (<>
       {/* ==================== NODE TYPE: 24x30 FLIP-MAT COMBAT ==================== */}
       {currentNode.type === 'combat' && !showRecoveryBar && (
@@ -95,6 +96,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             worldFlags={sessionFlags}
             subtierTemplate={subtierTemplate}
             onComplete={(payload: CombatCompletionPayload) => {
+              if(payload.carryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.carryByPc[pc.id];if(changes)onUpdateCharacter(applyCombatCarrySettlement(pc,changes));}
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
@@ -106,10 +108,10 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               if (payload.adjudicationNotes.length > 0) {
                 setAdjudicationNotes((prev) => [...prev, ...payload.adjudicationNotes]);
               }
-              for (const [pcId, items] of Object.entries(payload.consumablesUsedByPc)) {
+              for (const [pcId, items] of Object.entries(payload.consumableExpendituresByPc??payload.consumablesUsedByPc)) {
                 setConsumablesUsedByPc((prev) => ({
                   ...prev,
-                  [pcId]: [...(prev[pcId] ?? []), ...(payload.consumableInstancesUsedByPc?.[pcId]??items)],
+                  [pcId]: [...(prev[pcId] ?? []), ...items],
                 }));
               }
               if (payload.victory && !sessionFlags.includes(currentNode.victoryFlag)) {

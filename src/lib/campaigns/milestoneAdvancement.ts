@@ -1,4 +1,4 @@
-import {applyPf2eLevelUp} from './characterAdvancement';
+import {applyPf2eLevelUp,requiresLevelBoostChoices} from './characterAdvancement';
 import type { CampaignState, CharacterSheet } from '../../types/pf2e';
 import { campaignDefinition, campaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
 
@@ -30,6 +30,7 @@ export function advanceToCampaignMilestone(campaign:CampaignState,pc:CharacterSh
  const cap=Math.min(requestedLevel,milestoneLevel(campaign));
  let current=pc;
  while(current.level<cap){
+  if(advance===applyPf2eLevelUp&&requiresLevelBoostChoices(current))break;
   const next=advance(current);
   if(next.level!==current.level+1)break;
   const hp=current.currentHp<=0?0:Math.min(next.maxHp,current.currentHp+Math.max(0,next.maxHp-current.maxHp));

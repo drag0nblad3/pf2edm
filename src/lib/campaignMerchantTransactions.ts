@@ -1,0 +1,65 @@
+import type { CampaignState, CharacterSheet, ConsumableItem, DowntimeActivityRecord, CampaignVaultItem } from '../types/pf2e';
+import { merchantStock, nextMerchantSession, merchantEquipmentLoot } from './merchantStock';
+import { addInventoryItem } from './inventoryState';
+import { purchaseInventoryItem, readRecordedWallet, walletCopper, copperToWallet } from './characterWallet';
+import { lookupEquipment } from './equipmentCompendium';
+import { detectVaultFundamentalRunes } from './runeTransfer';
+import { matchLootToConsumable } from '../data/outfitterCatalog';
+export type MerchantFunding='treasury'|'personal';
+type Result={ok:true;campaign:CampaignState;summary:string}|{ok:false;reason:string};
+function recipient(c:CampaignState,id:string){return c.activePartyIds.includes(id)?c.roster.find(p=>p.id===id):undefined;}
+/** Check live session stock and current funds in one campaign transaction. */
+export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:string,funding:MerchantFunding,purchaseId:string,timestamp:string):Result{
+ const pc=recipient(c,pcId);
+ if(!pc)return {ok:false,reason:'Choose a current party member.'};
+ const level=Math.max(1,...c.roster.filter(p=>c.activePartyIds.includes(p.id)).map(p=>p.level));
+ const item=merchantStock(c.id,nextMerchantSession(c),level).find(i=>i.id===offerId);
+ if(!item)return {ok:false,reason:'Item is not in current merchant stock.'};
+ if(c.downtimeLog?.some(l=>l.id===purchaseId)||c.vaultItems?.some(v=>v.id===purchaseId)||c.roster.some(p=>p.consumables.some(s=>s.id===purchaseId)))return {ok:false,reason:'Purchase already recorded.'};
+ const treasury=c.treasuryGp??24;
+ const cost=Math.round(item.priceGp*100);
+ if(!Number.isSafeInteger(cost)||cost<=0||Math.abs(cost-item.priceGp*100)>0.000001)return {ok:false,reason:'Invalid merchant price.'};
+ let updated:CharacterSheet=pc;
+ let vault=c.vaultItems;
+ if(funding==='personal'){
+   const wallet=readRecordedWallet(pc.sheetDetails?.currency);
+   if(!wallet)return {ok:false,reason:'Personal balance is not fully recorded.'};
+   const balance=walletCopper(wallet)!;
+   if(balance<cost)return {ok:false,reason:'Insufficient personal funds.'};
+   if(item.kind==='equipment'){
+    const result=purchaseInventoryItem(pc,{name:item.name,equipmentSourceId:item.equipment.id,quantity:item.pricePer,carryState:'stowed'});
+    if(!result.ok)return result;
+    if(walletCopper(readRecordedWallet(result.sheet.sheetDetails?.currency)!)!==balance-cost)return {ok:false,reason:'Merchant and equipment prices disagree.'};
+    updated=result.sheet;
+   }else updated={...pc,consumables:[...pc.consumables,{id:purchaseId,quantity:1,usedThisSession:0,...item.supply.template}],sheetDetails:{...pc.sheetDetails,currency:copperToWallet(balance-cost)}};
+ }else{
+   if(!Number.isFinite(treasury)||Math.round(treasury*100)<cost)return {ok:false,reason:'Insufficient treasury funds.'};
+   if(item.kind==='supply')updated={...pc,consumables:[...pc.consumables,{id:purchaseId,quantity:1,usedThisSession:0,...item.supply.template}]};
+   else vault=[...(vault??[]),{...merchantEquipmentLoot(item,purchaseId,pcId),originSession:c.completedSessions.length,isConsumable:false}];
+ }
+ const summary=(funding==='personal'?'Purchased with personal funds: ':'Requisitioned from treasury: ')+item.name+' for '+pc.name+'.';
+ const entry:DowntimeActivityRecord={id:purchaseId,timestamp,afterSessionNumber:c.completedSessions.length,characterId:pc.id,characterName:pc.name,activityType:'lodge_purchase',summary,goldDeltaGp:funding==='treasury'?-item.priceGp:0,personalGoldDeltaGp:funding==='personal'?-item.priceGp:undefined};
+ return {ok:true,summary,campaign:{...c,roster:c.roster.map(p=>p.id===pcId?updated:p),treasuryGp:funding==='treasury'?(Math.round(treasury*100)-cost)/100:c.treasuryGp,vaultItems:vault,downtimeLog:[entry,...(c.downtimeLog??[])].slice(0,40)}};
+}
+/** Claim a source-pinned vault lot once; do not turn rune carriers into mundane duplicates. */
+export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Result{
+ const pc=recipient(c,pcId),item=c.vaultItems?.find(v=>v.id===id&&!v.sold);
+ if(!pc||!item)return {ok:false,reason:'Item or active recipient unavailable.'};
+ if(item.assignedToPcId&&item.assignedToPcId!==pcId)return {ok:false,reason:'Assign the vault item to the intended recipient first.'};
+ let updated:CharacterSheet;
+ if(item.equipmentSourceId){
+   const source=lookupEquipment(item.equipmentSourceId);
+   const quantity=item.quantity??(source?.pricePer===1?1:source&&item.name===source.n+' (lot of '+source.pricePer+')'?source.pricePer:undefined);
+   if(!source||!quantity||!Number.isSafeInteger(quantity)||quantity<1||detectVaultFundamentalRunes(item).length||item.fundamentalRunes&&Object.values(item.fundamentalRunes).some(n=>n>0)||source.n!==item.name&&item.name!==source.n+' (lot of '+quantity+')')return {ok:false,reason:'This vault carrier or lot needs manual ownership review.'};
+   const result=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,quantity,carryState:'stowed'});
+   if(!result.ok)return result;
+   updated=result.sheet;
+ }else{
+   const consumable=item.isConsumable?matchLootToConsumable(item.name,'vault-'+item.id):null;
+   if(!consumable)return {ok:false,reason:'Vault item has no verified equipment identity.'};
+   const quantity=item.remainingQuantity??item.quantity??consumable.quantity;
+   if(!Number.isSafeInteger(quantity)||quantity<1||quantity>consumable.quantity)return {ok:false,reason:'Invalid remaining consumable quantity.'};
+   updated={...pc,consumables:[...pc.consumables,{...consumable,quantity}]};
+ }
+ return {ok:true,summary:'Claimed '+item.name+' for '+pc.name+'.',campaign:{...c,roster:c.roster.map(p=>p.id===pcId?updated:p),vaultItems:c.vaultItems!.map(v=>v.id===id?{...v,sold:true,claimedByPcId:pcId}:v)}};
+}

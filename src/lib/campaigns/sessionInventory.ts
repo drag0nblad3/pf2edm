@@ -1,3 +1,4 @@
+import {decodeConsumableUse,consumableUseLabel} from './sessionConsumables';
 import type {CharacterSheet,ConsumableItem,CampaignVaultItem,SessionCompletionExtras} from '../../types/pf2e';
 import {matchLootToConsumable} from '../../data/outfitterCatalog';
 
@@ -11,14 +12,15 @@ export function sessionInventory(pc:Pick<CharacterSheet,'id'|'consumables'>,purc
   ...purchased.map(item=>({item,kind:'purchased' as const})),
   ...loot.filter(drop=>drop.assignedToPcId===pc.id&&!drop.equipmentSourceId).flatMap(drop=>{
    const item=matchLootToConsumable(drop.name,drop.id);
-   return item?[{item,kind:'loot' as const,dropId:drop.id}]:[];
+   return item?[{item:{...item,quantity:drop.quantity??item.quantity},kind:'loot' as const,dropId:drop.id}]:[];
   }),
  ];
  const rows=sources.map(row=>({...row,item:{...row.item,usedThisSession:Math.min(row.item.quantity,Math.max(0,row.item.usedThisSession??0))}}));
  const spend=(row:typeof rows[number])=>{row.item.usedThisSession++;};
  const available=(row:typeof rows[number])=>row.item.usedThisSession<row.item.quantity;
  for(const token of used){
-  const row=rows.find(r=>available(r)&&r.item.id===token)??rows.find(r=>available(r)&&r.item.name===token);
+  const exact=decodeConsumableUse(token);
+  const row=exact?rows.find(r=>available(r)&&r.item.id===exact.id&&r.item.name===exact.name):token.startsWith('@pf2edm:consumable:')?undefined:rows.find(r=>available(r)&&r.item.id===token)??rows.find(r=>available(r)&&r.item.name===token);
   if(row)spend(row);
  }
  return rows;
@@ -30,7 +32,7 @@ export function vaultConsumable(item:CampaignVaultItem):ConsumableItem|null{
  if(item.sold||item.equipmentSourceId)return null;
  const supply=matchLootToConsumable(item.name,'vault-'+item.id);
  if(!supply)return null;
- const quantity=item.remainingQuantity??supply.quantity;
+ const quantity=item.remainingQuantity??item.quantity??supply.quantity;
  return Number.isSafeInteger(quantity)&&quantity>0&&quantity<=supply.quantity?{...supply,quantity}:null;
 }
 export function refundEligible(pc:Pick<CharacterSheet,'id'|'consumables'>,purchased:readonly ConsumableItem[],loot:readonly Drop[],used:readonly string[],itemId:string){
@@ -42,7 +44,7 @@ export function refundEligible(pc:Pick<CharacterSheet,'id'|'consumables'>,purcha
  * needs instance identifiers. Unresolved legacy labels remain unchanged. */
 export function consumableUseLabels(pc:Pick<CharacterSheet,'id'|'consumables'>,purchased:readonly ConsumableItem[],loot:readonly Drop[],used:readonly string[]){
  const rows=sessionInventory(pc,purchased,loot,[]);
- return used.map(token=>rows.find(row=>row.item.id===token)?.item.name??token);
+ return used.map(token=>rows.find(row=>row.item.id===token)?.item.name??consumableUseLabel(token));
 }
 
 /** Preserve existing authored cash-denominated rewards. Only the reward

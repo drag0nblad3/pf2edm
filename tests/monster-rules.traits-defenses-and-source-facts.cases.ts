@@ -151,8 +151,12 @@ console.log('Reviewed monster damage contexts, resistance exceptions, suppressio
 
 const weaponDraft=createRecommendedDraft('Fighter',2);
 export const weaponSheet=buildCharacterSheetFromDraft({...weaponDraft,level:2,primaryWeaponId:'longsword'});
-const sourceWeapon=weaponSheet.weapons.find(w=>w.id==='wpn-b-longsword')!;
-assert.ok(sourceWeapon);
+const mundaneWeapon=weaponSheet.weapons.find(w=>w.id==='wpn-b-longsword')!;
+assert.ok(mundaneWeapon);
+assert.equal(mundaneWeapon.potency,0,'level alone does not grant a rune');
+// This damage-source fixture explicitly supplies an etched rune, rather than
+// relying on the former automatic level-based equipment grant.
+const sourceWeapon={...mundaneWeapon,potency:1 as const};
 assert.deepEqual(strikeDamageSource({conditions:[]},sourceWeapon),{magical:true,ghostTouch:false,materials:[]});
 export const ordinary={...sourceWeapon,potency:0 as const,striking:0 as const};
 assert.deepEqual(strikeDamageSource({conditions:[]},ordinary),{ghostTouch:false,materials:[]});

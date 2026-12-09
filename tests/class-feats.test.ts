@@ -290,7 +290,7 @@ assert.equal(nativeAncestryWeaponRank('Fighter',1,familiarAdvanced,elfWizard.fea
 assert.equal(nativeFamiliarCategory({...familiarAdvanced,traits:['elflike']},elfWizard.feats),'advanced');
 assert.equal(nativeFamiliarCategory(familiarAdvanced,ordinaryWizard.feats),'advanced');
 const leveledElfWizard=applyPf2eLevelUp(elfWizard);
-assert.equal(leveledElfWizard.weapons.find(w=>w.id===elfRapier.id)!.attackBonus,elfRapier.attackBonus+2);
+assert.equal(leveledElfWizard.weapons.find(w=>w.id===elfRapier.id)!.attackBonus,elfRapier.attackBonus+1);
 console.log('Native ancestry familiarity regressions passed.');
 
 import {resolveAncestrySkillChoices} from '../src/lib/ancestryFeatEffects';

@@ -1,3 +1,4 @@
+import {classAdvancementEntitlements, type AdvancementFeatSlot} from './characterSourceFacts';
 import {ownedMaximumHpDelta} from './rules/imports/ownedVitalityRuntime';
 import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey, SpellEntry } from '../types/pf2e';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
@@ -15,15 +16,10 @@ export function getIconicPlan(pc: CharacterSheet): IconicPlan | undefined {
   return pc.source === 'iconic' && !pc.pathbuilderBlueprint ? ICONIC_PLANS[pc.id] : undefined;
 }
 
-type Slot = 'class' | 'skill' | 'general' | 'ancestry';
+type Slot = AdvancementFeatSlot;
 export function iconicSlots(pc: CharacterSheet, level: number): Slot[] {
-  if (level < 3 || level > ICONIC_LEVEL_CAP) return [];
-  const slots: Slot[] = [];
-  if (level % 2 === 0) slots.push('class');
-  if (level % 2 === 0 || /^(rogue|investigator)$/i.test(pc.className)) slots.push('skill');
-  if ([3,7,11,15,19].includes(level)) slots.push('general');
-  if ([5,9,13,17].includes(level)) slots.push('ancestry');
-  return slots;
+  if (level < 2 || level > ICONIC_LEVEL_CAP) return [];
+  return classAdvancementEntitlements(pc.className,level)?.featSlots.map(s=>s.kind)??[];
 }
 const categories: Record<Slot, ImportedFeat['category']> = {
   class: 'Class', skill: 'Skill', general: 'General', ancestry: 'Ancestry',
@@ -38,7 +34,10 @@ export function applyIconicFeatPlan(pc: CharacterSheet): { character: CharacterS
   const priorities = new Map(plan.preferred.map((name, i) => [normalizeRulesName(name), i]));
   const general = ['Toughness','Fleet','Diehard','Incredible Initiative','Fast Recovery','Breath Control','Feather Step'];
   const generalOrder = new Map(general.map((name, i) => [normalizeRulesName(name), i]));
-  for (const slot of iconicSlots(pc, pc.level)) {
+  for (const entitlement of (pc.level>=2?classAdvancementEntitlements(pc.className,pc.level)?.featSlots??[]:[])) {
+    const slot=entitlement.kind;
+    // Do not auto-spend a restricted entitlement without verified style/methodology eligibility.
+    if(entitlement.restriction){highlights.push(`Unfilled ${slot} feat slot — ${entitlement.restriction} selection required`);continue;}
     const ctx = contextFromCharacter(character);
     const candidates = listCompendiumFeats(f => {
       if (f.l > pc.level || (f.ra && f.ra !== 'common') || featKind(f) !== slot) return false;
