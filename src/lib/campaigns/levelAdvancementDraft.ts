@@ -1,7 +1,7 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
 import { classAdvancementEntitlements, classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
-import { settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
+import { advancementFeatSlots,settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
 import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/classFeatureIdentity';
 import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
@@ -52,7 +52,7 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
 
 /** Recompute requirements from the current actor and pinned source on resume.
  * A draft can be incomplete; this view never advances the character. */
-export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft){
+export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false){
   if(!levelDraftMatchesActor(pc,draft))return undefined;
   const entitlements=classAdvancementEntitlements(pc.className,draft.toLevel)!;
   const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
@@ -61,7 +61,7 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
     intelligenceGrant: draft.toLevel%5===0&&draft.boosts.includes('int')&&(pc.attributes.int<4||!!pc.iconicPartialBoosts?.includes('int')),
     intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages),
     skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
-    featSlots:entitlements.featSlots.map((slot,index)=>({...slot,index})),
+    featSlots:advancementFeatSlots(pc.className,draft.toLevel,freeArchetype)!.map((slot,index)=>({...slot,index})),
     classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!.map(g=>({...g,
       subclassTargets:g.sourceId?classSubclassGrantTargets(pc.className,pc.subclass??'',draft.toLevel,g.sourceId):undefined,
       actionTargets:g.sourceId?classLiteralActionGrantTargets(pc.className,draft.toLevel,g.sourceId):undefined})),
@@ -107,11 +107,11 @@ export function stageLevelSkillChoices(
  * projection after skill and ability changes. The shared caller must complete
  * all mandatory feature/spell/resource choices and run final reconciliation. */
 export function stageLevelFeatChoices(
-  pc:CharacterSheet,draft:LevelAdvancementDraft,staged:CharacterSheet,
+  pc:CharacterSheet,draft:LevelAdvancementDraft,staged:CharacterSheet,freeArchetype=false,
 ){
   if(!levelDraftMatchesActor(pc,draft)||staged.id!==pc.id||staged.className!==pc.className||
     staged.level!==draft.toLevel)return {ok:false as const,reason:'Stale or mismatched advancement projection'};
-  return settleAdvancementFeatChoices(staged,draft.featChoices);
+  return settleAdvancementFeatChoices(staged,draft.featChoices,freeArchetype);
 }
 
 /** Append a complete, source-bound feature acquisition batch. An existing
