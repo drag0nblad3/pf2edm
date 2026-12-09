@@ -1,28 +1,37 @@
-import type { CharacterSheet, ConditionInstance } from '../types/pf2e';
+import type { CharacterSheet, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,parseCompendiumBulk } from './inventorySynthesis';
 import { lookupEquipment } from './equipmentCompendium';
+import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 export const INVENTORY_BULK_SOURCE='inventory:encumbrance';
-export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefined {
+
+/** One projection feeds both the roster and encounter condition. Estimates
+ * are visible but cannot authorize a mechanical condition. Item size and
+ * unsupported capacity effects remain explicit blockers. */
+export function characterBulkProjection(pc:CharacterSheet,items:readonly InventoryItemEntry[]=ensureCharacterInventory(pc)){
  const size=pc.size??defaultAncestrySize(pc.ancestry);
- if(!pc.inventory?.length||!Number.isFinite(pc.attributes.str)||(size!=='Small'&&size!=='Medium'))return;
- // These effects alter capacity or item Bulk and are not covered by this projection.
- if(pc.feats.some(f=>/hefty hauler|expeditious search|bulk/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s)))return;
- const items=ensureCharacterInventory(pc);
- // A spent linked consumable can retain a zero-quantity row until settlement.
- // Reject invalid quantities, but do not require Bulk evidence for absent stock.
+ const hefty=lookupCompendiumFeat('Hefty Hauler');
+ const heft=pc.feats.filter(f=>f.name.trim().toLowerCase()==='hefty hauler');
+ const owned=hefty?.sourceId&&heft.length===1&&heft[0].publishedFeatSourceId===hefty.sourceId&&heft[0].level>=hefty.l&&heft[0].level<=pc.level&&['Skill','General'].includes(heft[0].category)&&/bulk limits by 2/i.test(hefty.d);
+ const bulk=computeBulkTotals(items,pc.attributes.str,owned?2:0);
  const carried=items.filter(i=>i.carryState!=='dropped');
- if(carried.some(i=>!Number.isSafeInteger(i.quantity)||i.quantity<0||i.quantity===0&&!i.linkedConsumableId))return;
  const present=carried.filter(i=>i.quantity>0);
- if(present.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk)||i.bulk<0))return;
- // Only certified item Bulk: a source-pinned matching record or a custom
- // entry with an explicit Bulk observation (not an inferred legacy default).
- const verified=present.every(i=>{
+ let issue:string|undefined;
+ if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';
+ else if(size!=='Small'&&size!=='Medium')issue='Size-specific item Bulk conversion not verified.';
+ else if(heft.length&&!owned)issue='Hefty Hauler acquisition is not verified.';
+ else if(pc.feats.some(f=>f.name.trim().toLowerCase()!=='hefty hauler'&&/bulk|hardy traveler|adrenaline rush|dreadnought subjectivity/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s))||present.some(i=>i.carryState==='worn'&&/lifting belt/i.test(i.name)))issue='Additional carrying-capacity effects are not verified.';
+ else if(carried.some(i=>!Number.isSafeInteger(i.quantity)||i.quantity<0||i.quantity===0&&!i.linkedConsumableId))issue='Invalid carried quantity.';
+ else if(present.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk)||i.bulk<0))issue='Bulk is missing or invalid.';
+ else if(!present.every(i=>{
   if(i.bulkVerified===true)return true;
   const rec=i.equipmentSourceId?lookupEquipment(i.equipmentSourceId):undefined;
   return !!rec&&normItemName(rec.n)===normItemName(i.name)&&rec.bulk!==undefined&&i.bulk===parseCompendiumBulk(rec.bulk);
- });
- if(!verified)return;
- if(!computeBulkTotals(present,pc.attributes.str).isEncumbered)return;
+ }))issue='One or more carried items lack verified Bulk.';
+ return {bulk,issue};
+}
+export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefined {
+ const {bulk,issue}=characterBulkProjection(pc);
+ if(issue||!bulk.isEncumbered)return;
  return {name:'Encumbered',sourceId:INVENTORY_BULK_SOURCE,applicationId:pc.id};
 }
