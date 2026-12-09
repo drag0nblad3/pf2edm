@@ -26,8 +26,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    route=routeNativeBomb(snapshot,id,actorId,targetId,c,g,random,decision);
  }else if(actionId===USE_HEALING_CONSUMABLE){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
-   if(!itemId||targetIds.length!==1||targetId!==actorId||decision)throw Error('Invalid healing consumable request');
-   route=routeNativeHealingConsumable(snapshot,id,actorId,itemId,g,random);
+   if(!itemId||targetIds.length!==1||targetId!==actorId)throw Error('Invalid healing consumable request');
+   route=routeNativeHealingConsumable(snapshot,id,actorId,itemId,g,random,decision);
  }else if(actionId===USE_AUTHORED_DAMAGE_ITEM){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId)throw Error('Invalid pending damage item');
