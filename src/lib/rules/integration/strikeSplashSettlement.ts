@@ -52,7 +52,7 @@ function receiptPackets(state:readonly Combatant[],change:StateChange,g:StrikeGe
  const d=change.data,actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===d.primaryId),victim=state.find(c=>c.id===change.entityId);
  const weapon=actor?.weapons.find(w=>w.id===d.weaponId);
  if(!actor||!target||!victim||!weapon||actor.id!==g.turnOwnerId||d.turnOwnerId!==g.turnOwnerId||change.source.id!==source.id||
-  typeof d.attemptId!=='string'||change.id!==d.attemptId.replace(/:strike\.attempt$/,':strike.splash:')+victim.id)throw Error('Invalid splash receipt identity');
+  typeof d.attemptId!=='string'||!d.attemptId.endsWith(':strike.attempt')||change.id!==d.attemptId.replace(/:strike\.attempt$/,':strike.splash:')+victim.id)throw Error('Invalid splash receipt identity');
  const attempt=actor.weaponAttemptsThisTurn?.find(v=>v.id===d.attemptId);
  if(!attempt||attempt.turnId!==JSON.stringify([g.round,actor.id])||attempt.weaponId!==weapon.id||attempt.targetId!==target.id||attempt.outcome==='criticalFailure'||
   (hit(attempt.outcome)&&target.id===victim.id))throw Error('Invalid splash attempt');
