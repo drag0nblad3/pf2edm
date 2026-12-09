@@ -9,6 +9,7 @@ import {
   resolveTerrainPatchSpriteId,
   resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
+import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
 import type { CombatObjective, GridTile } from '../src/types/pf2e/combat';
 
 test('hazard sprite resolver maps real campaign hazards and disarmed markers', () => {
@@ -145,4 +146,31 @@ test('terrain sprites honor authored water decals and common plural or inflected
   assert.equal(resolveTerrainPatchSpriteId({ x: 0, y: 0, terrain: 'greater_difficult', label: 'Cobwebs' }, true), 'patch_webbing');
   assert.equal(resolveBarrierPropSpriteId({ x: 0, y: 0, terrain: 'cover', label: 'Stacked barrels' }, false), 'prop_barrels_cover');
   assert.equal(resolveHazardSpriteId({ x: 0, y: 0, terrain: 'hazard', hazardDamage: '2d6 electricity', label: 'Starstone Conduit' }, false), 'trap_electric_conduit');
+});
+
+
+test('hidden authored trap sprites never survive the player map projection', () => {
+  const tile: GridTile = { x: 2, y: 3, terrain: 'hazard', hazardKind: 'trap', spriteId: 'trap_snare_jaws' };
+  const tiles = new Map([['2,3', tile]]);
+  assert.equal(projectVisibleTiles(tiles, new Set()).get('2,3')?.spriteId, undefined);
+  assert.equal(projectVisibleTiles(tiles, new Set(['2,3'])).get('2,3')?.spriteId, 'trap_snare_jaws');
+  assert.equal(projectVisibleTiles(tiles, new Set(), true).get('2,3')?.spriteId, 'trap_snare_jaws');
+});
+
+test('projected attached magical light and vertical spell walls have correct bands and orientation', () => {
+  const tiles: GridTile[] = [
+    { x: 2, y: 2, terrain: 'wall', label: 'Wall of Fire' },
+    { x: 2, y: 3, terrain: 'wall', label: 'Wall of Fire' },
+    { x: 4, y: 3, terrain: 'water', label: 'Whirlpool' },
+  ];
+  const result = collectBattleMapSpritePlacements({
+    encounter: { gridWidth: 8, gridHeight: 8, backgroundMapUrl: '/map.jpg' },
+    visibleTiles: tiles, lightSources: [{ id: 'attached', x: 4, y: 4, magical: true, attachedToCombatantId: 'pc-1', brightRadiusFt: 20, dimRadiusFt: 40 }],
+    areas: [], showEffectAreas: true, completedObjectiveIds: [], hazardsDisabled: false, mapLayerMode: 'art_rules',
+  });
+  assert.equal(result.find(p => p.key === 'prop:2,2')?.rotationDeg, 90);
+  assert.equal(result.find(p => p.key === 'prop:2,3')?.rotationDeg, 90);
+  assert.equal(result.find(p => p.key === 'patch:4,3')?.spriteId, 'patch_flood_whirlpool');
+  assert.equal(result.find(p => p.key === 'light:attached')?.spriteId, 'vfx_light_orb');
+  assert.equal(result.find(p => p.key === 'light:attached')?.renderBand, 'overlay');
 });
