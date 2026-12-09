@@ -52,7 +52,7 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
 
     const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
       const nextXp = pc.xp + earnedXpFinal;
-      const leveledUp = nextXp >= 1000;
+      const leveledUp = (session.sessionNumber === 0 && session.id === 'session-00-arrival-absalom' && pc.level === 1) || nextXp >= 1000;
       const newLevel = leveledUp ? pc.level + 1 : pc.level;
       const claimed = lootFound.filter((l) => l.assignedToPcId === pc.id).map((l) => l.name);
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
