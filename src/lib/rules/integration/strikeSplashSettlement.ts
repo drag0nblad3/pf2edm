@@ -15,6 +15,7 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
 
 const source={id:'basic:strike',kind:'basic' as const,name:'Strike'};
 export const STRIKE_SPLASH='strike.splash';
+export type StrikeSplashFollowup={weaponId:string;primaryId:string;recipientIds:string[]};
 const hit=(degree:DegreeOfSuccess)=>degree==='success'||degree==='criticalSuccess';
 function binding(actor:Combatant,w:WeaponAttack,g:StrikeGeometry){
  const b=ownedStrikeSplash(actor,w,g.encounter);
@@ -31,7 +32,7 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
  if(mode!=='ordinary'||actionId!==source.id||g.turnOwnerId!==a.id||g.legacyDynamicStrike||g.reviewedAuras||g.reviewedStrikeRiders||g.regeneration?.grants.length||state.some(c=>c.companionKind==='eidolon'))
   return 'Splash requires an ordinary unlinked Strike';
  const recipients=splashRecipients(state,t,'success',false,g.tileMap);
- if(recipients.some(v=>damageReactionCandidate(state,v.id,false)||canOfferReaction(v)&&(ownsAncestryAbility(v,'Orc Ferocity')||ownsAncestryFeat(v,'kobold','Cringe'))||
+ if(recipients.some(v=>!g.defensiveWindows&&damageReactionCandidate(state,v.id,false)||canOfferReaction(v)&&(ownsAncestryAbility(v,'Orc Ferocity')||(!g.defensiveWindows&&v.id===t.id&&ownsAncestryFeat(v,'kobold','Cringe')))||
   state.some(c=>c.side==='pc'&&championHitTargetEligible(c,v.id)&&canOfferReaction(c))))return 'Splash recipient damage reaction not migrated';
 }
 /** Primary damage is added to its single typed hit batch after critical
@@ -57,9 +58,15 @@ function receiptPackets(state:readonly Combatant[],change:StateChange,g:StrikeGe
 }
 function applyPackets(state:readonly Combatant[],change:StateChange,g:StrikeGeometry,roll:(sides:number)=>number){
  const packets=receiptPackets(state,change,g),amount=packets.reduce((n,p)=>n+p.amount,0);
+ const resistance=change.data.phaseFamiliarResistance;
+ if(resistance!==undefined){
+  const victim=state.find(c=>c.id===change.entityId),caster=state.find(c=>c.id===victim?.masterCombatantId);
+  if(!caster||victim?.companionKind!=='familiar'||caster.reactionAvailable||!caster.hexCastThisTurn||!caster.focusSpells?.some(v=>v.name.toLowerCase()==='phase familiar'&&v.isFocus&&v.actions==='reaction')||
+   resistance!==0&&resistance!==5+2*(Math.max(1,Math.ceil(caster.level/2))-1))throw Error('Invalid splash familiar protection');
+ }
  // Not a direct hit: no crit multiplier, hit riders, Strike-only precision,
  // retaliation or critical effects. IWR and HP settlement remain shared.
- return applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:packets[0].type,isCrit:false,extra:{packets,attackerId:String(change.data.actorId),criticalAttack:false}},g.turnOwnerId,roll);
+ return applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:packets[0].type,isCrit:false,extra:{packets,attackerId:String(change.data.actorId),criticalAttack:false,...(typeof resistance==='number'?{phaseFamiliarResistance:resistance}:{})}},g.turnOwnerId,roll);
 }
 export function applyStrikeSplashChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry){
  if(g.regeneration?.grants.length||!Array.isArray(change.data.recoveryDice))throw Error('Splash receipt requires supported vitality authority');
@@ -68,14 +75,15 @@ export function applyStrikeSplashChange(state:readonly Combatant[],change:StateC
  if(tape.length)throw Error('Unused splash recovery dice');
  return reconcileReachBoundConditions(result.state);
 }
-export function settleStrikeSplash(state:readonly Combatant[],instance:ActionInstance,a:Combatant,t:Combatant,w:WeaponAttack,recipients:readonly string[],g:StrikeGeometry,random:RandomSource){
+export function settleStrikeSplash(state:readonly Combatant[],instance:ActionInstance,a:Combatant,t:Combatant,w:WeaponAttack,recipients:readonly string[],g:StrikeGeometry,random:RandomSource,phaseFamiliarResistance?:number){
+ if(phaseFamiliarResistance!==undefined&&recipients.length!==1)throw Error('Familiar protection is recipient-local');
  const packets=binding(a,w,g),changes:StateChange[]=[],events:RuleEvent[]=[],roll=dieRollerFromRandom(random);
  let working=[...state];
  for(const id of recipients){
   const victim=working.find(c=>c.id===id);
   if(!victim||victim.defeated)continue;
   const recoveryDice:number[]=[];
-  const change:StateChange={id:instance.id+':strike.splash:'+id,type:STRIKE_SPLASH,entityId:id,source,data:{actorId:a.id,primaryId:t.id,weaponId:w.id,attemptId:instance.id+':strike.attempt',turnOwnerId:g.turnOwnerId,packets:JSON.parse(JSON.stringify(packets)),recoveryDice}};
+  const change:StateChange={id:instance.id+':strike.splash:'+id,type:STRIKE_SPLASH,entityId:id,source,data:{actorId:a.id,primaryId:t.id,weaponId:w.id,attemptId:instance.id+':strike.attempt',turnOwnerId:g.turnOwnerId,packets:JSON.parse(JSON.stringify(packets)),recoveryDice,...(phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance})}};
   const result=applyPackets(working,change,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
   working=reconcileReachBoundConditions(result.state);
   changes.push(change);
