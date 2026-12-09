@@ -218,6 +218,22 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
    assert.equal(collected.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,1);
    assert.equal(projectExpendedPhysicalCopies(collected.snapshot,encounter,1).length,beforeGround.length-1);
    assert.equal(publishedReloadHistoryIssue(collected.snapshot,encounter,1),undefined);
+   // Two Strides followed by a distinct paid pickup; a 5-ft speed forces
+   // the lookahead even though the ground copy itself is unchanged.
+   const slow={...exhausted,x:5,y:1,speedFt:5};
+   let journey={...snapshot,state:snapshot.state.map(a=>a.id===slow.id?slow:a)};
+   for(let step=0;step<3;step++){
+    const active=journey.state.find(a=>a.id===slow.id),g=enemyPickupGeometry(journey,active,geometry);
+    const choice=decideEnemyAction(active,journey.state,encounter,tileMap,1,[],[],g);
+    assert.equal(choice.type,step<2?'move':'pickup',parentId);
+    const req=step<2?moveRequest('slow-recovery:'+parentId+':'+step,active.id,'stride',choice.destX,choice.destY):nativeEnemyDecisionRequest('slow-recovery:'+parentId+':'+step,active,choice);
+    const result=dispatchCombatAction(journey,req,journey.revision,geometry,{next:()=>0.5});
+    assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+    journey=result.snapshot;
+    assert.equal(journey.state.find(a=>a.id===slow.id).actionsRemaining,2-step);
+    assert.equal(projectExpendedPhysicalCopies(journey,encounter,1).length,beforeGround.length-(step===2?1:0));
+   }
+   assert.equal(publishedReloadHistoryIssue(journey,encounter,1),undefined);
    const decision=decideEnemyAction(exhausted,snapshot.state,encounter,tileMap,1,[],[],projected);
    assert.equal(decision.type,'pickup',parentId);
    const pickup=nativeEnemyDecisionRequest('pickup:'+parentId,exhausted,decision);
