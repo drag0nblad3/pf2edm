@@ -88,7 +88,7 @@ export default function App() {
 
   const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
   const activeSession = campaign.sessions.find((s) => s.id === campaign.activeSessionId) ?? null;
-  const latestSession = activeSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
+  const latestSession = activeSession ?? findNextRoadmapSessionInfo(campaign)?.existingSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
   const targetCampaignLevel =
     latestSession?.levelRange.min ??
     (activeParty.length > 0 ? Math.max(...activeParty.map((p) => p.level)) : 2);
@@ -260,6 +260,9 @@ export default function App() {
   };
 
   const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
+    if(campaign.sessions.some(s=>s.sessionNumber===0) && !campaign.completedSessions.length && char.level!==1){
+      window.alert('New Starstone recruits must begin at level 1. For Pathbuilder imports, select the campaign level.');return;
+    }
     if(char.spellcasters.some(hasRestrictedSpellCandidate)){
       window.alert('Restricted acquisitions must be created through the reviewed native builder, not imported as a character sheet.');return;
     }
@@ -470,7 +473,9 @@ export default function App() {
       if (autoAdvanceLevel && pc.level < targetLevel) {
         let cur = pc;
         while (cur.level < targetLevel) {
-          cur = applyPf2eLevelUp(cur);
+          const next = applyPf2eLevelUp(cur);
+          if (next.level !== cur.level + 1) break;
+          cur = next;
         }
         return cur;
       }
