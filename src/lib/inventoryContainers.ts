@@ -49,3 +49,10 @@ export function containerCapacityIssue(items:readonly InventoryItemEntry[],id:st
 export function ordinaryItemDrawable(i:InventoryItemEntry){
  return i.quantity===1&&!i.invested&&!i.linkedWeaponId&&!i.linkedShield&&!i.linkedConsumableId&&!['armor','weapon','shield','consumable'].includes(i.category);
 }
+
+/** Structural eligibility for unpacking a single consumable. The caller must
+ * independently establish potion/elixir identity, stock and accessible parent.
+ * Used by the live Bulk projection only with an authoritative carried link. */
+export function singlePackedDrinkItem(i:InventoryItemEntry){
+ return i.category==='consumable'&&!!i.linkedConsumableId&&!!i.containerId&&i.carryState==='stowed'&&i.quantity===1&&i.hands===1&&!i.invested;
+}
