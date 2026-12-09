@@ -227,7 +227,12 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
     if (prev) usedUnlinkedIds.add(prev.id);
 
     const cleanName = stripItemRunes(parsed.name);
-    const rec = lookupEquipmentByName(parsed.name) ?? lookupEquipmentByName(cleanName);
+    // A reviewed label or durable physical instance outranks a name lookup.
+    // Invalid explicit identities must not borrow another record's facts.
+    const explicitSource = prev?.equipmentSourceId ?? sheet.equipmentSourceIds?.[parsed.name];
+    const rec = explicitSource !== undefined
+      ? resolveEquipmentReference(explicitSource, [])
+      : lookupEquipmentByName(parsed.name) ?? lookupEquipmentByName(cleanName);
     const wornRuleSource = wornCatalogSources.find((src) => normItemName(src.name) === key);
     const activeRule = wornRuleSource ? activeRuleById.get(wornRuleSource.id) : undefined;
     const category = prev?.category ?? inferCategoryFromRecord(parsed.name, rec);
@@ -273,7 +278,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       itemLevel: prev?.itemLevel ?? rec?.l,
       priceGp: prev?.priceGp ?? equipmentUnitPrice(rec),
       traits: prev?.traits ?? rec?.t,
-      equipmentSourceId: prev?.equipmentSourceId ?? rec?.id,
+      equipmentSourceId: explicitSource ?? rec?.id,
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
       armorRunes,
