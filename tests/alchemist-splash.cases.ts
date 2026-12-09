@@ -8,6 +8,7 @@ import {strikeSplashHistoryIssue} from '../src/lib/rules/integration/strikeSplas
 import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
 import {strikeSplashContextIssue} from '../src/lib/rules/integration/strikeSplashSettlement';
 import {monsterDamageRevision} from '../src/lib/rules/imports/monsterDamageDefenses';
+import {alchemicalBombDamageSource,strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import {dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -90,6 +91,26 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  assert.equal(contextIssue([caster,primary,shadow,far]),'Splash recipient conditional damage defense requires source context');
  assert.equal(contextIssue([caster,primary,{...shadow,x:6},far]),undefined,'out of splash range does not block the attack');
  assert.equal(contextIssue([caster,primary,{...shadow,monsterSaveRoot:{...shadow.monsterSaveRoot!,parentId:'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG'}},far]),undefined,'energy splash has no unresolved physical-material exception');
+ // Explicit alchemical source facts resolve nonmagical resistance, but
+ // an unlabelled bomb and a conflicting magic modification stay unknown.
+ const acidBomb:WeaponAttack={...w,id:'alchemical-splash-probe',traits:['Splash','Bomb','Alchemical','Fire'],damageComponents:[{formula:'1d6',type:'fire'},{formula:'12',type:'fire',category:'splash'}]};
+ const acidCaster={...caster,weapons:[acidBomb]};
+ const acidArena={...arena,enemies:[{...arena.enemies[0],weapons:[acidBomb]}]};
+ const acidGeometry={...geometry,encounter:acidArena,strike:{...geometry.strike,encounter:acidArena}};
+ assert.deepEqual(alchemicalBombDamageSource(acidCaster,acidBomb),{magical:false,ghostTouch:false});
+ assert.deepEqual(strikeDamageSource(acidCaster,acidBomb),{magical:false,ghostTouch:false});
+ assert.equal(alchemicalBombDamageSource(caster,w),undefined);
+ assert.equal(alchemicalBombDamageSource(acidCaster,{...acidBomb,potency:1}),undefined);
+ assert.equal(alchemicalBombDamageSource(acidCaster,{...acidBomb,traits:[...acidBomb.traits,'Magical']}),undefined);
+ assert.ok('issue' in ownedStrikeSplash({...acidCaster,weapons:[{...acidBomb,potency:1}]},{...acidBomb,potency:1},acidArena));
+ const protectedShadow={...shadow,resistances:[],weaknesses:[],immunities:[]};
+ const acidStart=initialCombatantSnapshot([acidCaster,primary,protectedShadow,far]);
+ const acidRequest=strikeRequest('alchemical-splash-shadow',acidCaster.id,primary.id,acidBomb.id);
+ assert.equal(strikeSplashContextIssue(acidStart.state,acidCaster,primary,acidBomb,acidGeometry.strike,'ordinary','basic:strike'),undefined);
+ const acidResult=dispatchCombatAction(acidStart,acidRequest,0,acidGeometry,rng(0.45,0.5));
+ assert.ok(acidResult.route.route==='resolver'&&acidResult.route.result.status==='completed',JSON.stringify(acidResult.route));
+ assert.equal(acidResult.snapshot.state.find(v=>v.id===protectedShadow.id)?.currentHp,58,'12 nonmagical fire splash minus doubled resistance 10');
+ assert.equal(strikeSplashHistoryIssue(acidResult.snapshot,acidArena,1),undefined);
  const bombCaster={...caster,weapons:[w]},bombGeometry={...geometry,encounter:arena,strike:{...geometry.strike,encounter:arena}};
  let bombSnapshot=initialCombatantSnapshot([bombCaster,{...primary,currentHp:999,maxHp:999},near,far]);
  for(let i=0;i<3;i++){
