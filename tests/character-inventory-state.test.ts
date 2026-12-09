@@ -437,3 +437,14 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  const stowed=changeOrdinaryHeldItem({...actor,...drawn},torch.id,false);assert.ok(stowed);assert.equal(stowed.freeHands,1);
  assert.equal(changeOrdinaryHeldItem(actor,'unknown',true),null);
 }
+
+// Zero stock is absent from Bulk verification even before encounter settlement.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const potion={id:'spent',name:'Audit Potion',quantity:1,usedThisSession:1,category:'potion'} as CharacterSheet['consumables'][number];
+ const pc:CharacterSheet={...base,size:'Medium',inventory:[{id:'cargo',name:'Cargo',category:'other',quantity:1,carryState:'stowed',bulk:30,bulkVerified:true},{id:'inv-spent',name:potion.name,category:'consumable',quantity:0,carryState:'stowed',linkedConsumableId:potion.id}],equipment:[],weapons:[],shield:undefined,consumables:[potion],feats:[],specials:[]};
+ assert.equal(ensureCharacterInventory(pc).find(i=>i.linkedConsumableId===potion.id)?.quantity,0);
+ assert.equal(inventoryEncumbrance(pc)?.name,'Encumbered');
+ assert.equal(inventoryEncumbrance(JSON.parse(JSON.stringify(pc)))?.name,'Encumbered');
+ assert.equal(inventoryEncumbrance({...pc,consumables:[{...potion,usedThisSession:0}]}),undefined);
+}
