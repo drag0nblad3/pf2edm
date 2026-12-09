@@ -1,6 +1,7 @@
 import {canParticipate} from './campaigns/challengeChecks';
 import {nightlyRestHp,nightlyConditionReduction} from './restTracking';
 import {settleNightlyVitality} from './rules/integration/sessionVitality';
+import {recoverOwnedCompanion} from './pf2eCompanions';
 import {refreshDailyResources} from './dailyResources';
 import {refreshSlots} from './spellcasting';
 import {recordDowntimeGameTime} from './campaigns/campaignElapsedTime';
@@ -28,7 +29,7 @@ export function recoverDuringDowntime(pc:CharacterSheet,days:number):CharacterSh
   const recovered=settleNightlyVitality(current,current.currentHp,current.persistentConditions??[],nightlyRestHp(current),nightlyConditionReduction(current));
   current={...current,currentHp:recovered.hp,persistentConditions:recovered.conditions};
  }
- return {...current,focusPointsCurrent:current.focusPointsMax,spellcasters:current.spellcasters.map(refreshSlots),daily:refreshDailyResources(current,current.daily)};
+ return {...current,companions:current.companions?.map(c=>recoverOwnedCompanion(c,current.level,days)),focusPointsCurrent:current.focusPointsMax,spellcasters:current.spellcasters.map(refreshSlots),daily:refreshDailyResources(current,current.daily)};
 }
 
 /** Commit time, earned money and reviewed recovery once against the live campaign window. */

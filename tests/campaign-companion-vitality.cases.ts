@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import type {CampaignState,CombatEncounterData,CompanionProfile,SessionCompletionExtras,CompletedSessionRecord} from '../src/types/pf2e';
-import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';
+import {createAnimalCompanion,createFamiliar,rescaleCompanionToLevel,recoverOwnedCompanion} from '../src/lib/pf2eCompanions';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
 import {companionVitality,companionVitalityIssue,collectCompanionVitality,projectCompanionVitality,resizeCompanionVitality} from '../src/lib/campaigns/companionVitality';
+import {preserveCampaignCharacterState} from '../src/lib/characterSync';
+import {recoverDuringDowntime} from '../src/lib/campaignDowntime';
 import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
 
 export function checkCompanionVitality(campaign:CampaignState){
@@ -28,6 +30,19 @@ export function checkCompanionVitality(campaign:CampaignState){
  assert.equal(collectCompanionVitality(party,final.map(c=>c.id==='comb-comp-test-wolf'?{...c,masterCombatantId:'foreign'}:c)).ok,false);
  assert.deepEqual(resizeCompanionVitality(owner,[{...animal,maxHp:1},{...familiar,maxHp:familiar.maxHp+2},eidolon],hp[owner.id]),{'test-wolf':1,'test-familiar':0});
  const next=projectCompanionVitality(owner,hp[owner.id]);
+ const grown=rescaleCompanionToLevel(next.companions![0],owner.level+1,owner.maxHp+8,owner.ac+1);
+ assert.equal(grown.id,animal.id);
+ assert.equal(grown.maxHp-grown.currentHp!,animal.maxHp-2);
+ assert.equal(rescaleCompanionToLevel(next.companions![1],owner.level+1,owner.maxHp+8,owner.ac+1).currentHp,0);
+ const reimport=preserveCampaignCharacterState({...next,source:'pathbuilder'},{...owner,source:'pathbuilder',companions:[{...animal,id:'rebuilt-wolf'},{...familiar,id:'rebuilt-familiar'},eidolon]});
+ assert.deepEqual(companionVitality([reimport]),hp);
+ assert.equal(recoverOwnedCompanion(next.companions![0],owner.level).currentHp,Math.min(animal.maxHp,2+2*owner.level));
+ assert.equal(recoverOwnedCompanion(next.companions![1],owner.level).currentHp,0);
+ assert.equal(recoverOwnedCompanion({...familiar,currentHp:1},owner.level).currentHp,Math.min(familiar.maxHp,1+owner.level));
+ assert.equal(recoverOwnedCompanion({...animal,subtype:'Unknown',currentHp:2},owner.level).currentHp,2);
+ const rested=recoverDuringDowntime(next,1);
+ assert.equal(rested.companions?.[0].currentHp,Math.min(animal.maxHp,2+2*owner.level));
+ assert.equal(rested.companions?.[1].currentHp,0);
  const reentered=initializeCombatants([next],encounter,[]);
  assert.equal(reentered.find(c=>c.id==='comb-comp-test-wolf')?.currentHp,2);
  assert.equal(reentered.find(c=>c.id==='comb-comp-test-familiar')?.currentHp,0);

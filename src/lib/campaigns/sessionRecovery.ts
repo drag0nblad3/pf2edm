@@ -1,4 +1,5 @@
-import {resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
+import {recoverOwnedCompanion} from '../pf2eCompanions';
+import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality} from '../rules/integration/sessionVitality';
@@ -301,6 +302,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
     setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));
+    setPartyCompanionHp?.(prev=>companionVitality(party.map(pc=>{
+      const live=projectCompanionVitality(pc,prev[pc.id]);
+      return {...live,companions:live.companions?.map(c=>recoverOwnedCompanion(c,pc.level))};
+    })));
     setBattleMedicineImmunity({});
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters((prev) =>

@@ -28,6 +28,23 @@ export function projectCompanionVitality(pc:CharacterSheet,value?:Readonly<Recor
  if(!value||!pc.companions)return pc;
  return {...pc,companions:pc.companions.map(c=>independentCompanion(c)&&Object.hasOwn(value,c.id)?{...c,currentHp:Math.max(0,Math.min(c.maxHp,value[c.id]))}:c)};
 }
+/** A level-up changes capacity, not damage already sustained. Zero remains zero. */
+export function rescaledCompanionHp(old:CompanionProfile,newMax:number):number|undefined{
+ if(!independentCompanion(old)||old.currentHp===undefined)return undefined;
+ const hp=companionHp(old);
+ return hp===0?0:Math.max(0,Math.min(newMax,newMax-(old.maxHp-hp)));
+}
+/** A completed night of rest restores the ordinary level × Constitution
+ * amount, minimum one per level. Familiar ability modifiers are absent.
+ * Zero HP requires treatment or adjudication, never an inferred resurrection.
+ * Unknown animal Constitution is intentionally not inferred from a save DC. */
+export function recoverCompanionHp(comp:CompanionProfile,level:number,con:number|undefined,days=1):number{
+ const hp=companionHp(comp);
+ if(!independentCompanion(comp)||hp===0||!Number.isSafeInteger(level)||level<1||!Number.isSafeInteger(days)||days<1||days>14)return hp;
+ const modifier=comp.kind==='familiar'?1:con;
+ if(modifier===undefined||!Number.isSafeInteger(modifier))return hp;
+ return Math.min(comp.maxHp,hp+Math.max(1,modifier)*level*days);
+}
 /** Daily preparations can change maximum HP. Preserve the recorded current
  * HP up to the new maximum, including zero; never manufacture a heal. */
 export function resizeCompanionVitality(pc:CharacterSheet,companions:readonly CompanionProfile[],previous:Readonly<Record<string,number>>):Record<string,number>{
