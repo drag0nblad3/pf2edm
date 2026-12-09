@@ -1,3 +1,5 @@
+import {recoverOwnedCompanion} from '../pf2eCompanions';
+import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality} from '../rules/integration/sessionVitality';
@@ -27,6 +29,8 @@ interface SessionRecoveryContext {
   restClock: RestClock;
   shortRestsAtNode: ByPc<number>;
   partyHp: ByPc<number>;
+  partyCompanionHp?:CompanionHpByOwner;
+  setPartyCompanionHp?:Setter<CompanionHpByOwner>;
   partyFocus: ByPc<number>;
   partyDaily: ByPc<DailyResources>;
   partyConditions: ByPc<ConditionInstance[]>;
@@ -48,7 +52,7 @@ interface SessionRecoveryContext {
 }
 
 /** Session-scoped recovery actions; state remains owned by the session controller. */
-export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
+export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
   const liveParty=projectSessionParty(party,partyHp,partyConditions);
   const eligible=liveParty.filter(canParticipate);
   const currentRestRules = resolveNodeRestRules(currentNode);
@@ -56,29 +60,21 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const shortRestCheck = canTakeShortRestNow(shortRestsHere, currentRestRules);
   const dailyRestCheck = canTakeDailyRestNow(restClock, currentRestRules);
 
+  /** Apply only the actors' own crossed fatigue thresholds. */
+  const applyAwakeFatigue=(before:RestClock,after:RestClock)=>{
+    const affected=party.filter(p=>!isFatiguedFromAwakeTime(before,p.id)&&isFatiguedFromAwakeTime(after,p.id));
+    if(!affected.length)return;
+    setPartyConditions(prev=>{const next={...prev};for(const p of affected){const cur=prev[p.id]??[];if(!cur.some(c=>c.name==='Fatigued'))next[p.id]=[...cur,{name:'Fatigued'}];}return next;});
+    setRecoveryLog(prev=>[affected.map(p=>p.name).join(', ')+' reached 16 hours awake and became Fatigued.',...prev.slice(0,12)]);
+  };
   /** Advance the session clock and apply PF2e 16-hour Fatigue if the party pushes past a full day without rest. */
   let clockCursor=restClock;
   const advanceClockWithFatigue = (minutes: number, note?: string) => {
     if (minutes <= 0) return;
-    const wasFatigued = isFatiguedFromAwakeTime(clockCursor);
-    const updated = advanceMinutes(clockCursor, minutes, note);
-    clockCursor=updated;
-    const nowFatigued = isFatiguedFromAwakeTime(updated);
-    setRestClock(previous=>advanceMinutes(previous,minutes,!wasFatigued&&nowFatigued?`${note ? `${note} ` : ''}16+ hours awake without rest — party becomes Fatigued!`:note));
-    if (!wasFatigued && nowFatigued) {
-      setPartyConditions((prev) => {
-        const next: Record<string, ConditionInstance[]> = {};
-        for (const p of party) {
-          const cur = prev[p.id] ?? [];
-          next[p.id] = cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }];
-        }
-        return next;
-      });
-      setRecoveryLog((prev) => [
-        '16 hours without an 8-hour rest: the squad becomes Fatigued until resting for the night.',
-        ...prev.slice(0, 12),
-      ]);
-    }
+    const before=clockCursor;
+    clockCursor=advanceMinutes(before,minutes,note);
+    setRestClock(previous=>advanceMinutes(previous,minutes,note));
+    applyAwakeFatigue(before,clockCursor);
   };
 
   /** Parallel PF2e 10-minute exploration recovery for party members not busy with Medicine/Crafting. */
@@ -193,17 +189,11 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       (success?', wounded removed':'')+'. Immunity '+immunity+' min from activity start.'+
       (parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
-    const wasFatigued=isFatiguedFromAwakeTime(restClock);
     let nextClock=takeShortRest(restClock,practitioner.name+' spends 10 minutes treating '+names+'.');
     for(const {patient} of results)nextClock=logTreatWounds(nextClock,patient.id,line,restClock.totalMinutes,immunity);
     setRestClock(nextClock);
-    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
-    if(!wasFatigued&&isFatiguedFromAwakeTime(nextClock)){
-      setPartyConditions(prev=>Object.fromEntries(party.map(p=>{
-        const cur=prev[p.id]??[];
-        return [p.id,cur.some(c=>c.name==='Fatigued')?cur:[...cur,{name:'Fatigued'}]];
-      })));
-    }
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
+    applyAwakeFatigue(restClock,nextClock);
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
@@ -231,14 +221,11 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       ' (Crafting '+(fixed?'Assurance ':'')+check.total+' vs DC '+dc+' → '+degreeLabel(check.degree)+', '+minutes+' min): '+
       (delta>=0?'+':'')+delta+' HP ('+next+'/'+shield.maxHp+').'+(parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
-    const wasFatigued=isFatiguedFromAwakeTime(restClock);
+
     const nextClock=takeShortRest(restClock,line,minutes);
     setRestClock(nextClock);
-    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
-    if(!wasFatigued&&isFatiguedFromAwakeTime(nextClock))setPartyConditions(prev=>Object.fromEntries(party.map(p=>{
-      const cur=prev[p.id]??[];
-      return [p.id,cur.some(c=>c.name==='Fatigued')?cur:[...cur,{name:'Fatigued'}]];
-    })));
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
+    applyAwakeFatigue(restClock,nextClock);
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
@@ -249,20 +236,11 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     playSfx('heal');
     const line = parallelNotes.length ? `10-minute rest: ${parallelNotes.join('; ')}.` : '10-minute rest (clock +10 min).';
     setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
-    const wasFatigued = isFatiguedFromAwakeTime(restClock);
+
     const nextClock = takeShortRest(restClock, line);
     setRestClock(nextClock);
-    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
-    if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
-      setPartyConditions((prev) =>
-        Object.fromEntries(
-          party.map((p) => {
-            const cur = prev[p.id] ?? [];
-            return [p.id, cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }]];
-          })
-        )
-      );
-    }
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
+    applyAwakeFatigue(restClock,nextClock);
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
@@ -283,7 +261,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
 
   /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
   const handleFamiliarFocus = (pc: CharacterSheet) => {
-    if(!eligible.some(p=>p.id===pc.id)||!familiarFocusAvailable(pc,partyDaily[pc.id],restClock.day))return;
+    if(!eligible.some(p=>p.id===pc.id)||!familiarFocusAvailable(projectCompanionVitality(pc,partyCompanionHp?.[pc.id]),partyDaily[pc.id],restClock.day)||(partyFocus[pc.id]??pc.focusPointsMax)>=pc.focusPointsMax)return;
     setPartyFocus((prev) => ({ ...prev, [pc.id]: Math.min(pc.focusPointsMax, (prev[pc.id] ?? pc.focusPointsMax) + 1) }));
     setPartyDaily((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], familiarFocusDay: restClock.day } }));
     const line = `${pc.name}'s familiar uses Familiar Focus: +1 Focus Point.`;
@@ -299,6 +277,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
     setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));
+    setPartyCompanionHp?.(prev=>companionVitality(party.map(pc=>{
+      const live=projectCompanionVitality(pc,prev[pc.id]);
+      return {...live,companions:live.companions?.map(c=>recoverOwnedCompanion(c,pc.level))};
+    })));
     setBattleMedicineImmunity({});
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters((prev) =>
@@ -331,12 +313,18 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     for (const [id, patch] of Object.entries(patches)) {
       const pc = party.find((p) => p.id === id);
       if (!pc || !onUpdateCharacter) continue;
+      // Resize live HP and committed roster HP independently; do not publish
+      // expedition damage early when only daily preparation choices changed.
+      const companions=patch.companions??pc.companions;
+      if(companions&&setPartyCompanionHp)setPartyCompanionHp(prev=>({...prev,[id]:resizeCompanionVitality(pc,companions,prev[id]??{})}));
+      const prepared={...pc,companions};
+      const persistent=companions?projectCompanionVitality(prepared,resizeCompanionVitality(pc,companions,{})):prepared;
       // Save the preparations (not today's spent slots) so they carry into future days and sessions.
       onUpdateCharacter({
-        ...pc,
+        ...persistent,
         spellcasters: patch.spellcasters.map(refreshSlots),
         feats: patch.feats,
-        companions: patch.companions ?? pc.companions,
+
         daily: patch.daily ?? pc.daily,
       });
     }

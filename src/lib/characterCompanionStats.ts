@@ -9,7 +9,7 @@ export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): 
   const maxHp = fam.maxHp - base.hpBonus + hpBonus;
   const speedFt = has('Fast Movement') ? Math.max(base.speedFt, 40) : base.speedFt;
   const vision = has('Darkvision') ? 'darkvision' : base.vision;
-  return { ...fam, baseStats: { speedFt: base.speedFt, vision: base.vision, hpBonus }, maxHp, speedFt, vision };
+  return { ...fam, baseStats: { speedFt: base.speedFt, vision: base.vision, hpBonus }, maxHp, ...(fam.currentHp===undefined?{}:{currentHp:Math.max(0,Math.min(maxHp,fam.currentHp))}), speedFt, vision };
 }
 
 /** The same owner-linked statistics used when creating a combat familiar.

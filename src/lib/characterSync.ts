@@ -1,3 +1,4 @@
+import {rescaledCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { carryFeatSourceHints } from './rules/integration/persistedFeatSources';
@@ -141,7 +142,8 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     const prior=exact??(old.source==='pathbuilder'&&next.source==='pathbuilder'&&matches.length===1?matches[0]:undefined);
     if(!prior)return c;
     const merged={...c,id:prior.id,portraitUrl:prior.portraitUrl??c.portraitUrl,tokenArtRequest:prior.tokenArtRequest,dailyAbilities:prior.dailyAbilities};
-    return merged.kind==='familiar'?applyFamiliarStats(merged,next.level):merged;
+    const projected=merged.kind==='familiar'?applyFamiliarStats(merged,next.level):merged;
+    return {...projected,currentHp:rescaledCompanionHp(prior,projected.maxHp)};
   });
   if(mergedCompanions&&!unique(mergedCompanions.map(c=>c.id)))return old;
   if(companions&&companions.some(c=>!priorCompanions.some(o=>o.id===c.id&&o.kind===c.kind)&&priorCompanions.filter(o=>o.kind===c.kind&&norm(o.name)===norm(c.name)).length>1))return old;

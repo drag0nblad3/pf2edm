@@ -1,3 +1,4 @@
+import {companionHp} from '../lib/campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../lib/characterCompanionStats';
 import React from 'react';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
@@ -157,7 +158,7 @@ export function CompanionSheetFields({companion: comp, owner}: {companion: Compa
     <summary className="cursor-pointer font-semibold text-[#E5B85C]">Companion statistics</summary>
     {familiar && <p className="text-[#9CA3AF]">Owner-linked base checks and defenses, as used at encounter initialization.</p>}
     {comp.kind==='eidolon'&&owner && <p className="text-[#9CA3AF]">Shared HP: {owner.currentHp}/{owner.maxHp} (owner roster). Other statistics are stored values.</p>}
-    {comp.kind!=='eidolon' && <p className="text-[#9CA3AF]">Independent current HP is not persisted on the roster.</p>}
+    {comp.kind!=='eidolon' && <p className="text-[#9CA3AF]">Recorded HP: {companionHp(comp)}/{comp.maxHp} (roster; active expedition may differ).</p>}
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
       <Fact label="Maximum HP" value={sheetQuantityText(comp.kind==='eidolon'&&owner?owner.maxHp:comp.maxHp)}/>
       <Fact label={familiar?"AC (owner-linked)":"AC (stored)"} value={sheetQuantityText(stats.ac)}/>

@@ -1,3 +1,4 @@
+import {challengeFlag,reserveChallengeCompletion} from '../src/lib/campaigns/challengeSettlement';
 import {commitHotspotResult} from '../src/lib/campaignExploration';
 import {sessionLaunchIssue,partyForSessionLaunch} from '../src/lib/campaigns/sessionLaunch';
 import {usesMilestoneAdvancement} from '../src/lib/campaigns/milestoneAdvancement';
@@ -32,8 +33,18 @@ export function checkCampaignTraversal(campaign:CampaignState){
      assert.ok(sceneExitIssue(session,node.id,lead.targetNodeId,{...state,flags}),node.id+' unreserved lead');
      if(lead.timeCostSegments<=node.maxTimeSegments)assert.equal(sceneExitIssue(session,node.id,lead.targetNodeId,{...state,flags},lead.id),undefined,node.id+' authorized lead');
     }
-   }else if(node.type==='infiltration'){
-    for(const target of [node.cleanNextNodeId,node.blownNextNodeId])assert.equal(sceneExitIssue(session,node.id,target,state),undefined,node.id+' outcome exit');
+   }else if(node.type==='infiltration'||node.type==='influence'||node.type==='chase'){
+    const targets=node.type==='infiltration'?[node.cleanNextNodeId,node.blownNextNodeId]:[node.nextNodeId];
+    for(const target of targets)assert.ok(sceneExitIssue(session,node.id,target,state),node.id+' unresolved challenge');
+    const receipt=reserveChallengeCompletion(node,node.id,state.flags,true)!;
+    assert.ok(receipt.includes(challengeFlag(node.id)));
+    assert.equal(reserveChallengeCompletion(node,node.id,receipt,true),undefined);
+    assert.equal(reserveChallengeCompletion(node,'other',[],true),undefined);
+    assert.equal(sceneExitIssue(session,node.id,targets[0],{...state,flags:receipt}),undefined);
+    if(node.type==='infiltration'){
+      assert.equal(sceneExitIssue(session,node.id,node.blownNextNodeId,{...state,flags:reserveChallengeCompletion(node,node.id,[],false)!}),undefined);
+      if(targets[0]!==targets[1])assert.ok(sceneExitIssue(session,node.id,targets[1],{...state,flags:receipt}));
+    }
    }
   }
  }

@@ -22,3 +22,20 @@ const impaired=attemptHazardSearch(pitScene,empty,[frightened],{},frightened.id,
 assert.equal(impaired.gmCheck?.total,18);
 assert.equal(attemptHazardSearch(pitScene,empty,[searcher],{[searcher.id]:[{name:'Unconscious'}]},searcher.id,()=>{throw Error('ineligible roll');}),undefined);
 assert.equal(attemptHazardSearch(pitScene,empty,[searcher],{[searcher.id]:[{name:'Blinded'}]},searcher.id,()=>{throw Error('unknown sensory modality');}),undefined);
+
+import {reserveExplorationResult,explorationCheckpointIssue,pendingHazardIssue} from '../src/lib/campaigns/explorationAttempts';
+import {sceneExitIssue} from '../src/lib/campaigns/sceneRoutes';
+const session=createCampaignState().sessions.find(s=>Object.hasOwn(s.nodes,pitScene.id))!;
+const authored=pitScene.hazardPlacements![0];
+const pending={placementId:authored.id,sourceId:authored.sourceId,phase:'trigger-pending' as const,targetId:searcher.id,transactionId:'test-trigger'};
+const saved={currentNodeId:pitScene.id,hotspotResults:{},simpleHazardStates:{[authored.id]:pending}};
+assert.equal(explorationCheckpointIssue(session,saved,[searcher.id]),undefined);
+assert.ok(pendingHazardIssue(saved.simpleHazardStates));
+assert.ok(sceneExitIssue(session,pitScene.id,pitScene.nextNodeId,{flags:[],visitedLeadIds:[],discoveredMarkerIds:[],hotspotResults:{},simpleHazardStates:saved.simpleHazardStates}));
+assert.ok(explorationCheckpointIssue(session,{...saved,currentNodeId:pitScene.nextNodeId},[searcher.id]));
+assert.ok(explorationCheckpointIssue(session,{...saved,simpleHazardStates:{foreign:pending}},[searcher.id]));
+assert.ok(explorationCheckpointIssue(session,{...saved,simpleHazardStates:{[authored.id]:{...pending,phase:'spent'}}},[searcher.id]));
+const h=pitScene.hotspots[0],ref={current:{} as Record<string,string>};
+assert.equal(reserveExplorationResult(ref,pitScene,h.id,'Failure'),true);
+assert.equal(reserveExplorationResult(ref,pitScene,h.id,'Success'),false);
+assert.equal(ref.current[h.id],'Failure');

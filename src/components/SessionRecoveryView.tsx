@@ -1,3 +1,4 @@
+import {FamiliarFocusControl} from './FamiliarFocusControl';
 import {canParticipate,challengeModifier} from '../lib/campaigns/challengeChecks';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
@@ -6,7 +7,6 @@ import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeat
 import {skillActionCandidates} from '../lib/rules/exploration/skillActionAccess';
 import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
 import { slotSummary } from '../lib/spellcasting';
-import { familiarFocusAvailable } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
 import { formatMod } from '../lib/pf2eRules';
@@ -14,7 +14,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
   const eligible=liveParty.filter(canParticipate);
   const spentLoot=new Set(liveParty.flatMap(pc=>sessionInventory(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]).flatMap(row=>row.kind==='loot'&&'dropId' in row&&row.item.usedThisSession>0?[row.dropId]:[])));
   return (<>
@@ -158,17 +158,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     </div>
                   )}
                   <ArchetypeItemCounters daily={partyDaily[pc.id]} compact />
-                  {familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day) &&
-                    (partyFocus[pc.id] ?? pc.focusPointsMax) < pc.focusPointsMax && (
-                      <button
-                        type="button"
-                        onClick={() => handleFamiliarFocus(pc)}
-                        className="w-full py-1.5 min-h-[34px] rounded bg-[#7C8CF0]/15 text-[#9DB4FF] font-medium cursor-pointer"
-                        title="Once per day, the familiar uses 2 actions to restore 1 Focus Point"
-                      >
-                        Familiar Focus (+1 Focus Point)
-                      </button>
-                    )}
+                  <FamiliarFocusControl pc={pc} hp={partyCompanionHp[pc.id]} daily={partyDaily[pc.id]} day={restClock.day} focus={partyFocus[pc.id]??pc.focusPointsMax} onUse={()=>handleFamiliarFocus(pc)}/>
                   {casters.map((sc, i) => {
                     const slots = slotSummary(sc);
                     if (slots.length === 0) return null;

@@ -1,3 +1,4 @@
+import {collectCompanionVitality,type CompanionHpByOwner} from '../../campaigns/companionVitality';
 import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
 import { combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,type CombatCarrySettlement } from '../../combatCarriedItems';
 import {persistentElapsedCondition} from './elapsedConditions';
@@ -12,6 +13,7 @@ export interface CombatCompletionPayload {
   victory: boolean;
   rounds: number;
   survivingHp: Record<string, number>;
+  companionHpByPc?: CompanionHpByOwner;
   consumablesUsedByPc: Record<string, string[]>;
   /** Exact-ID receipts where encounter stock and use log agree. */
   consumableExpendituresByPc?:Record<string,string[]>;
@@ -74,6 +76,7 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 /** Validate restricted resources before producing any encounter completion payload. */
 export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
+    const companion=collectCompanionVitality(party,combatants);if(!companion.ok)return companion;
     const carryByPc:Record<string,CombatCarrySettlement>={};
     if(combatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(combatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
@@ -131,6 +134,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const completedObjs = (encounter.objectives ?? []).filter((o) => completedObjectiveIds.includes(o.id));
     return { ok: true, payload: {
       carryByPc,
+      companionHpByPc:companion.value,
       heroPointsByPc,
       conditionsByPc,
       battleMedicineImmunity,

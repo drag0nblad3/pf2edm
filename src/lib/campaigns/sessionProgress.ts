@@ -66,6 +66,7 @@ export interface SavedSessionProgress {
   consumablesUsedByPc: Record<string, string[]>;
   lootFound: import('../../types/pf2e').SessionCompletionExtras['lootFound'];
   partyHp: Record<string, number>;
+  partyCompanionHp?: import('./companionVitality').CompanionHpByOwner;
   /** Explicit elapsed, source-owned pools only; absent on older saves. */
   partyTemporaryHp?:SessionTemporaryHpPools;
   partyFocus: Record<string, number>;
