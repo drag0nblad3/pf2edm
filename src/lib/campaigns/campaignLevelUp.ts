@@ -1,8 +1,8 @@
-import type {AttributeKey,CampaignState,CharacterSheet} from '../../types/pf2e';
+import type {AttributeKey,CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
 import {campaignLevelReady,usesMilestoneAdvancement,advanceToCampaignMilestone} from './milestoneAdvancement';
 import {getIconicPlan} from '../iconicLevelPlans';
 import {applyPf2eLevelUp,previewPf2eLevelUp,planAutomaticPf2eLevelUp,applyPf2eLevelUpDraft,previewPf2eLevelUpDraft,type LevelUpPreview} from './characterAdvancement';
-import {levelDraftMatchesActor,type LevelAdvancementDraft} from './levelAdvancementDraft';
+import {levelDraftMatchesActor,saveLevelAdvancementDraft,discardLevelAdvancementDraft,type LevelAdvancementDraft} from './levelAdvancementDraft';
 
 type Failure={ok:false;reason:string};
 export type CampaignLevelReview={ok:true;mode:'saved-plan'|'automatic'|'manual';preview:LevelUpPreview;draft?:LevelAdvancementDraft}|Failure;
@@ -55,4 +55,24 @@ export function settleCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
  };
  const next=usesMilestoneAdvancement(campaign)?advanceToCampaignMilestone(campaign,pc,pc.level+1,advance):advance(pc);
  return next.level===pc.level+1?{ok:true,character:next}:{ok:false,reason:failure??'Advancement was not settled.'};
+}
+
+/** Pure campaign reducers keep UI callbacks thin and use current roster state. */
+export function persistCampaignLevelDraft(campaign:CampaignState,pcId:string,draft?:LevelAdvancementDraft):CampaignState{
+ if(campaign.activeSessionId)return campaign;
+ const pc=campaign.roster.find(c=>c.id===pcId);
+ if(!pc||!campaignLevelReady(campaign,pc)||draft&&hasSavedLevelPlan(pc))return campaign;
+ const next=draft?saveLevelAdvancementDraft(pc,draft):discardLevelAdvancementDraft(pc);
+ return next===pc?campaign:{...campaign,roster:campaign.roster.map(c=>c.id===pcId?next:c)};
+}
+export function commitCampaignLevelUp(campaign:CampaignState,pcId:string,boosts:readonly AttributeKey[]|undefined,draft:LevelAdvancementDraft|undefined,timestamp:string):CampaignState{
+ const pc=campaign.roster.find(c=>c.id===pcId);
+ if(!pc)return campaign;
+ const result=settleCampaignLevelUp(campaign,pc,boosts,draft);
+ if(!result.ok)return campaign;
+ const upgraded=result.character;
+ const entry:DowntimeActivityRecord={id:'dt-lvl-'+pcId+'-'+upgraded.level+'-'+timestamp,timestamp,afterSessionNumber:campaign.completedSessions.length,
+  characterId:upgraded.id,characterName:upgraded.name,activityType:'level_up',
+  summary:`${upgraded.name} advanced to Level ${upgraded.level} (Max HP ${upgraded.maxHp}, AC ${upgraded.ac}).`};
+ return {...campaign,roster:campaign.roster.map(c=>c.id===pcId?upgraded:c),downtimeLog:[entry,...(campaign.downtimeLog??[])].slice(0,40)};
 }
