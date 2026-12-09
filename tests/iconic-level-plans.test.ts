@@ -80,3 +80,30 @@ const classPool=[fixtureFeat('Class choice','class',['fighter']),fixtureFeat('Ot
 assert.equal(validateAdvancementFeat(fighter,0,'feats:Class choice',classPool).ok,true);
 assert.equal(validateAdvancementFeat(fighter,0,'feats:Other class',classPool).ok,false);
 assert.equal(validateAdvancementFeat(fighter,0,'feats:General choice',classPool).ok,false);
+
+import {settleAdvancementFeatChoices,advancementSlotLabel} from '../src/lib/advancementFeatChoices';
+import {listCompendiumFeats} from '../src/lib/pf2eRulesCompendium';
+// Use real compact source identities, rather than accepting a caller-provided pool.
+const realStage={...fighter,level:3,feats:[],specials:[],maxHp:30,currentHp:20};
+const realGeneral=advancementFeatCandidates(realStage,0,listCompendiumFeats()).find(c=>c.status==='eligible'&&c.feat.n==='Toughness');
+assert.ok(realGeneral?.feat.sourceId,'Toughness must retain its published identity');
+const realPick={slotIndex:0,sourceId:realGeneral!.feat.sourceId!};
+const initial=JSON.stringify(realStage);
+const settled=settleAdvancementFeatChoices(realStage,[realPick]);
+assert.equal(settled.ok,true);
+if(settled.ok){
+ assert.equal(settled.acquired.length,1);
+ assert.equal(settled.acquired[0].publishedFeatSourceId,realPick.sourceId);
+ assert.equal(settled.acquired[0].slot,advancementSlotLabel(3,0,{kind:'general'}));
+ assert.equal(settled.character.maxHp,33);
+ assert.equal(settled.character.currentHp,23);
+ assert.equal(settleAdvancementFeatChoices(settled.character,[realPick]).ok,false);
+}
+assert.equal(JSON.stringify(realStage),initial);
+assert.equal(settleAdvancementFeatChoices(realStage,[]).ok,false);
+assert.equal(settleAdvancementFeatChoices(realStage,[{slotIndex:1,sourceId:realPick.sourceId}]).ok,false);
+assert.equal(settleAdvancementFeatChoices(realStage,[{slotIndex:0,sourceId:'feats:forged'}]).ok,false);
+const noSlots={...realStage,className:'Wizard',level:2};
+assert.equal(settleAdvancementFeatChoices(noSlots,[]).ok,false);
+const wrongSlot={...realStage,level:2};
+assert.equal(settleAdvancementFeatChoices(wrongSlot,[realPick,realPick]).ok,false);
