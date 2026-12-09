@@ -112,3 +112,35 @@ import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
  assert.equal(verifiedWornRuneCarrier(imported),undefined);
  assert.ok(imported.importReport?.warnings.some(w=>w.includes('Invalid imported armor rune tier')));
 }
+
+
+// Two different suits from one unsliced export carry their own rune tiers.
+// Inventory synthesis initially guesses both are worn; the exact export
+// must correct that guess without duplicating either physical item.
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),armorId:'full_plate'});
+ const pc:CharacterSheet={...base,source:'pathbuilder',armorPotency:1,armorResilient:0,ac:base.ac+1,
+  equipment:[...base.equipment,'Leather Armor'],inventory:undefined};
+ const plate={name:'Full Plate',prof:'heavy',worn:true,pot:1,res:''};
+ const leather={name:'Leather Armor',prof:'light',worn:false,pot:2,res:'resilient'};
+ const raw={level:1,armor:[plate,leather]};
+ const bound=bindImportedArmorRunes(pc,raw);
+ const items=ensureCharacterInventory(bound);
+ const worn=items.find(i=>i.name==='Full Plate')!,spare=items.find(i=>i.name==='Leather Armor')!;
+ assert.ok(worn&&spare);
+ assert.equal(worn.carryState,'worn');assert.equal(spare.carryState,'stowed');
+ assert.deepEqual(worn.armorRunes,{potency:1,resilient:0});
+ assert.deepEqual(spare.armorRunes,{potency:2,resilient:1});
+ assert.equal(verifiedWornRuneCarrier(bound)?.id,worn.id);
+ assert.equal(bound.ac,pc.ac);
+ assert.equal(items.filter(i=>i.category==='armor').length,2);
+ assert.deepEqual(ensureCharacterInventory(JSON.parse(JSON.stringify(bound))),items);
+ assert.strictEqual(bindImportedArmorRunes(pc,{...raw,armor:[plate,{...leather,worn:true}]}),pc);
+ assert.strictEqual(bindImportedArmorRunes(pc,{...raw,armor:[plate]}),pc);
+ assert.strictEqual(bindImportedArmorRunes(pc,{...raw,armor:[plate,{...leather,name:'Full Plate'}]}),pc);
+ assert.strictEqual(bindImportedArmorRunes(pc,{...raw,armor:[plate,{...leather,pot:99}]}),pc);
+ const unarmored={...pc,armorPotency:0 as const,armorResilient:0 as const};
+ const stowed=bindImportedArmorRunes(unarmored,{...raw,armor:[{...plate,worn:false},leather]});
+ assert.equal(ensureCharacterInventory(stowed).filter(i=>i.category==='armor'&&i.carryState==='worn').length,0);
+ assert.equal(verifiedWornRuneCarrier(stowed),undefined);
+}

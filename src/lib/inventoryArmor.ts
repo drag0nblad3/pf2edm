@@ -1,4 +1,4 @@
-import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentProvenance';
+import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
@@ -118,15 +118,31 @@ export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:Cha
  return pc.ac+(nextRank>0?level+nextRank:0)-(rank>0?pc.level+rank:0)+deltaDex;
 }
 
-/** Unsliced export evidence can bind the tiers to one uniquely identified owned suit.
- * Ambiguous, reset and down-sliced exports retain their existing opaque totals. */
+/** Bind unsliced armor export records only through a complete, unique
+ * one-to-one match to existing physical items. Explicitly stowed suits must
+ * not contribute AC or receive the equipped suit's runes. No new ownership
+ * is inferred from an incomplete export or from an ambiguous duplicate. */
 export function bindImportedArmorRunes(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
  if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return pc;
  const source=importedArmorRunes(raw.armor);
- if(!source.worn||source.ambiguous||source.invalid||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
- const name=source.worn.name;
- if(typeof name!=='string'||!name.trim())return pc;
- const items=ensureCharacterInventory(pc),matches=items.filter(i=>i.category==='armor'&&i.quantity===1&&normItemName(stripItemRunes(i.name))===normItemName(stripItemRunes(name)));
- if(matches.length!==1||worn(items).length!==1||worn(items)[0].id!==matches[0].id)return pc;
- return {...pc,inventory:items.map(i=>i.id===matches[0].id?{...i,armorRunes:{potency:source.potency,resilient:source.resilient},investable:!!(source.potency||source.resilient)||i.investable}:i)};
+ if(!source.records.length||source.ambiguous||source.invalid||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
+ const items=ensureCharacterInventory(pc);
+ const armor=items.filter(i=>i.category==='armor'&&i.quantity>0);
+ if(armor.length!==source.records.length)return pc;
+ const matched=new Map<string,{equipped:boolean;runes:ArmorRunes}>();
+ for(const record of source.records){
+  if(typeof record.name!=='string'||!record.name.trim())return pc;
+  const name=normItemName(stripItemRunes(record.name));
+  const matches=armor.filter(i=>i.quantity===1&&normItemName(stripItemRunes(i.name))===name);
+  if(matches.length!==1||matched.has(matches[0].id))return pc;
+  const tiers=importedArmorRuneTiers(record);
+  if(tiers.invalid)return pc;
+  matched.set(matches[0].id,{equipped:record===source.worn,runes:{potency:tiers.potency,resilient:tiers.resilient}});
+ }
+ return {...pc,inventory:items.map(i=>{
+  const match=matched.get(i.id);
+  if(!match)return i;
+  return {...i,carryState:match.equipped?'worn':'stowed',invested:match.equipped&&!!i.invested,containerId:undefined,
+   armorRunes:match.runes,investable:!!(match.runes.potency||match.runes.resilient)||i.investable};
+ })};
 }
