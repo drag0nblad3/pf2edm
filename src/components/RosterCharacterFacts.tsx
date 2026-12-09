@@ -4,7 +4,7 @@ import type { ActorSheetDetails } from '../types/pf2e/characters';
 import { characterAncestryResistances } from '../lib/ancestryHeritageRules';
 import { getReviewedClassWeaponTraining } from '../lib/pf2eClassProgression';
 import { formatMod, profRankLabel } from '../lib/pf2eRules';
-import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText } from '../lib/characterSheetPresentation';
+import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText, publishedHeritageSheetFacts } from '../lib/characterSheetPresentation';
 
 function Fact({label, value}: {label: string; value: React.ReactNode}) {
   return <div className="rounded bg-[#11141B] border border-white/5 p-2 min-w-0">
@@ -77,6 +77,7 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
   details?: ActorSheetDetails; landSpeed: number; vision: string; character?: CharacterSheet;
 }) {
   const prof = details?.proficiencies;
+  const publishedHeritage = character ? publishedHeritageSheetFacts(character) : undefined;
   const classTraining = character?.source === 'builder' ? getReviewedClassWeaponTraining(character.className, character.level, character.fighterWeaponGroup, character.subclass) : undefined;
   const defense = (row: {type:string;value:number;exceptions?:string}) => row.type + ' ' + row.value + (row.exceptions ? ' (' + row.exceptions + ')' : '');
   const statSelectors = ['ac','perception','fortitude','reflex','will', ...(character ? ['class-dc', ...Object.keys(character.skills ?? {})] : [])];
@@ -120,6 +121,13 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
         <Fact label="Senses with unspecified acuity" value={details?.senses === undefined ? 'Not recorded' : sheetListText(details.senses.filter(s => s.acuity === undefined), s => s.type + (s.rangeFt === undefined ? '' : ' (' + s.rangeFt + ' ft)'))}/>
       </div>
     </details>
+    {publishedHeritage && <details open className="rounded border border-white/10 p-2 space-y-2">
+      <summary className="font-semibold text-[#E5B85C] cursor-pointer">Published heritage grants (reference only)</summary>
+      <p className="text-[#9CA3AF]">Unconditional source facts, not proof of active rules. Conditional grants and other sources may add or change these values.</p>
+      {publishedHeritage.senses.length > 0 && <Fact label="Additional senses" value={sheetListText(publishedHeritage.senses, s => s.acuity + ' ' + s.type + ' (' + s.rangeFt + ' ft)')}/>}
+      {publishedHeritage.speeds.length > 0 && <Fact label="Base alternate speeds" value={sheetListText(publishedHeritage.speeds, s => s.mode + ' ' + s.feet + ' ft')}/>}
+      {publishedHeritage.weaknesses.length > 0 && <Fact label="Base weaknesses" value={sheetListText(publishedHeritage.weaknesses, defense)}/>}
+    </details>}
     <details open className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Movement speeds</summary>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
