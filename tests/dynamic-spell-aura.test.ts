@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import type {Combatant,ConditionInstance,GridTile,WeaponAttack} from '../src/types/pf2e';
+import type {Combatant,CombatEncounterData,ConditionInstance,GridTile,WeaponAttack} from '../src/types/pf2e';
+import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
 import {projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
 import {planAuraSustain} from '../src/lib/rules/integration/combatSustain';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
@@ -50,3 +51,21 @@ assert.equal(baned(foe),true);
 assert.equal(baned({...foe,immunities:['mental']}),false);
 assert.equal(baned({...foe,x:3}),false);
 console.log('moving spell aura membership and fixed-duration Sustain passed');
+
+// The board must also render actual source-owned derived class/archetype auras.
+const encounter={gridWidth:10,gridHeight:10} as CombatEncounterData;
+const champion={...actor('champion','pc',2,2),hasChampionsReaction:true};
+const marshal={...actor('marshal','pc',4,4),feats:[{name:'Marshal Dedication'}] as Combatant['feats']};
+const projectedAreas=(state:Combatant[],tiles=empty)=>buildBoardEffectAreas(state,encounter,tiles,[]);
+const classAuras=projectedAreas([champion,marshal]);
+assert.equal(classAuras.length,2);
+assert.equal(classAuras.find(a=>a.id==='champion:derived:champion')?.radiusFt,15);
+assert.equal(classAuras.find(a=>a.id==='marshal:derived:marshal')?.radiusFt,15);
+assert.ok(classAuras.find(a=>a.id==='champion:derived:champion')?.cells.includes('2,2'));
+assert.equal(projectedAreas([{...champion,championAuraSuppressed:true},marshal]).length,1);
+assert.equal(projectedAreas([{...champion,conditions:[{name:'Unconscious'}]},marshal]).length,1);
+assert.equal(projectedAreas([champion,{...marshal,defeated:true}]).length,1);
+assert.equal(projectedAreas([{...champion,x:7},marshal]).find(a=>a.id==='champion:derived:champion')?.origin.x,7);
+assert.equal(projectedAreas([{...champion,side:'enemy'}]).length,0);
+assert.equal(buildBoardEffectAreas([{...champion,side:'enemy'}],encounter,empty,[],true).length,1);
+console.log('derived Marshal and Champion aura presentation follows runtime ownership and suppression');
