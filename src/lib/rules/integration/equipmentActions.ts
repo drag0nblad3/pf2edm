@@ -22,18 +22,27 @@ import { combatActionRestrictions, projectCombatConditions } from './combatCondi
 import {occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
 import {spokenDiversionEligible,rollSpokenDiversion} from './createDiversion';
 import type { GroundGeometry } from './groundMovement';
+import {normalizeTraits} from '../traits/traitRegistry';
 
 export const CROSSBOW_ACE_COVER='activity:crossbow-ace-cover' as const;
 export const CROSSBOW_ACE_DIVERSION='activity:crossbow-ace-diversion' as const;
 const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVERSION;
 export const equipmentActionIds=[CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_PHYSICAL] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
+/** Ordinary reload must not stand in for a distinct weapon-loading mode. */
+function ordinaryEnemyReload(w:Combatant['weapons'][number]):boolean{
+ const traits=normalizeTraits(w.traits,'weapon');
+ return w.isRanged&&w.reload===1&&!traits.conflicts.length&&!traits.inputs.some(t=>
+  ['capacity','double-barrel','repeating','thrown'].includes(t.id)||
+  t.id==='reload'&&(t.status!=='recognized'||t.parameter?.kind!=='count'||t.parameter.value!==w.reload));
+}
 /** Preserve exact source routes; ordinary NPC reloads use the same native
  * equipment action as PCs, with no invented ammunition inventory. */
 export function enemyReloadRequest(id:string,actor:Combatant,weapon:Combatant['weapons'][number]):ActionRequest|undefined{
  if(actor.side!=='enemy'||weapon.reload!==1)return;
  if(isPublishedReloadWeaponId(weapon.id))return publishedReloadRequest(id,actor,weapon.id);
  if(weapon.id===GUARD_CROSSBOW_ID)return guardReloadRequest(id,actor.id);
+ if(!ordinaryEnemyReload(weapon))return;
  return {id,actorId:actor.id,actionId:'basic:reload',targetIds:[],choices:{kind:'weapon',weaponId:weapon.id}};
 }
 export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'weapon';weaponId:string;diversionTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
@@ -85,6 +94,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)return {route:'rejected',reason:'Selected equipment is unavailable'};
  if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(id==='basic:reload'||isCrossbowAce(id)))return {route:'rejected',reason:'Use the source-owned Reload action'};
+ if(actor.side==='enemy'&&id==='basic:reload'&&weapon?.reload===1&&!ordinaryEnemyReload(weapon))return {route:'rejected',reason:'Special weapon loading mode requires native support'};
  if(id!==PICKUP_PHYSICAL&&publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))return {route:'rejected',reason:'Unbound physical NPC equipment'};
  if(isCrossbowAce(id)&&(!geometry||!hasCrossbowAce(actor)||!weapon||weapon.group!=='crossbow'||weapon.reload!==1||weapon.loaded!==false||!actor.heldWeaponHands||!canReloadWeapon(actor,weapon)))return {route:'rejected',reason:'Requires Crossbow Ace and held unloaded reload-1 crossbow'};
  if(id===CROSSBOW_ACE_COVER&&(!geometry||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires a valid Take Cover position'};
@@ -137,6 +147,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
  if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(id==='basic:reload'||isCrossbowAce(id)))throw Error('Use the source-owned Reload action');
+ if(actor.side==='enemy'&&id==='basic:reload'&&weapon&&!ordinaryEnemyReload(weapon))throw Error('Special weapon loading mode requires native support');
  if(publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))throw Error('Unbound physical NPC equipment');
  if(id==='basic:reload'||isCrossbowAce(id)){
    if(!weapon||!weapon.isRanged||weapon.reload!==1||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
