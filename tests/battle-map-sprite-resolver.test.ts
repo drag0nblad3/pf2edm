@@ -174,3 +174,16 @@ test('projected attached magical light and vertical spell walls have correct ban
   assert.equal(result.find(p => p.key === 'light:attached')?.spriteId, 'vfx_light_orb');
   assert.equal(result.find(p => p.key === 'light:attached')?.renderBand, 'overlay');
 });
+
+
+test('summon sigils follow only current projected summons and respect effects toggle', () => {
+  const input = {
+    encounter: { gridWidth: 8, gridHeight: 8 },
+    visibleTiles: [], lightSources: [], areas: [], showEffectAreas: true, completedObjectiveIds: [], hazardsDisabled: false, mapLayerMode: 'art_rules' as const,
+    summonedUnits: [{ id: 's1', x: 4, y: 5 }],
+  };
+  assert.equal(collectBattleMapSpritePlacements(input).find(p => p.key === 'summon:s1')?.spriteId, 'aura_summon_circle');
+  assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: [{id:'s1', x:6, y:5}]}).find(p => p.key === 'summon:s1')?.x, 6);
+  assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: []}).length, 0);
+  assert.equal(collectBattleMapSpritePlacements({...input, showEffectAreas: false}).length, 0);
+});
