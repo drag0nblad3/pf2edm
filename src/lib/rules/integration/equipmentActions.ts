@@ -1,3 +1,4 @@
+import { changeOrdinaryHeldItem } from '../../combatCarriedItems';
 import {manipulateThreats,createManipulateReactionDriver} from './manipulateReactionDriver';
 export {manipulateThreats,createManipulateReactionDriver} from './manipulateReactionDriver';
 import {isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
@@ -27,7 +28,7 @@ export const CROSSBOW_ACE_DIVERSION='activity:crossbow-ace-diversion' as const;
 const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVERSION;
 export const equipmentActionIds=[CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_PHYSICAL] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
-export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'weapon';weaponId:string;diversionTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
+export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'item';itemId:string}|{kind:'weapon';weaponId:string;diversionTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
 const label=(id:EquipmentActionId)=>id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':id==='basic:reload'?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
 const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip';
@@ -74,6 +75,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  const selection=id===PICKUP_PHYSICAL?requested.kind==='weapon'&&planPhysicalPickup(actor,requested.weaponId,requested.groundItemId,geometry):requested;
  if(!selection)return {route:'rejected',reason:'Physical pickup unavailable'};
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
+ if(selection.kind==='item'&&(id!=='basic:draw'&&id!=='basic:stow'||!changeOrdinaryHeldItem(actor,selection.itemId,id==='basic:draw')))return {route:'rejected',reason:'Ordinary equipment cannot be drawn or stowed.'};
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)return {route:'rejected',reason:'Selected equipment is unavailable'};
  if(actor.side==='enemy'&&weapon&&isPublishedReloadWeaponId(weapon.id)&&(id==='basic:reload'||isCrossbowAce(id)))return {route:'rejected',reason:'Use the exact finite-stock Reload action'};
  if(id!==PICKUP_PHYSICAL&&publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))return {route:'rejected',reason:'Unbound physical NPC equipment'};
@@ -87,13 +89,13 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
    if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon)||weapon.reload<1)
      return {route:'rejected',reason:'Requires a held unloaded weapon and available hands'};
    if(weapon.reload!==1)return {route:'legacy',reason:'Multi-action reload not migrated'};
- }else if(id!==PICKUP_PHYSICAL&&!(selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
+ }else if(id!==PICKUP_PHYSICAL&&!(selection.kind==='item'?changeOrdinaryHeldItem(actor,selection.itemId,id==='basic:draw'):selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
  const threats=isRelease(id)?[]:manipulateThreats(state,actor,geometry);
  if(threats.length&&(!geometry.strike||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)))
-   return {route:isCrossbowAce(id)||id===PICKUP_PHYSICAL?'rejected':'legacy',reason:'Unsupported Manipulate reaction'};
- return {route:'resolver',selection,name:selection.kind==='implement'?actor.thaumaturgeImplement+' implement':weapon?.name??actor.shield!.name};
+   return {route:selection.kind==='item'||isCrossbowAce(id)||id===PICKUP_PHYSICAL?'rejected':'legacy',reason:'Unsupported Manipulate reaction'};
+ return {route:'resolver',selection,name:selection.kind==='item'?actor.carriedItems!.find(i=>i.id===selection.itemId)!.name:selection.kind==='implement'?actor.thaumaturgeImplement+' implement':weapon?.name??actor.shield!.name};
 }
 export function applyEquipmentChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId);
@@ -122,9 +124,9 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  const id=change.data.actionId as EquipmentActionId;
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
  if(id===PICKUP_PHYSICAL)return state.map(c=>c.id===actor.id?applyPhysicalPickup(actor,change):c);
- const selection=change.data.kind==='implement'?{kind:'implement' as const}:change.data.kind==='shield'?{kind:'shield' as const}:change.data.kind==='weapon'&&typeof change.data.weaponId==='string'?{kind:'weapon' as const,weaponId:change.data.weaponId}:null;
+ const selection=change.data.kind==='item'&&typeof change.data.itemId==='string'?{kind:'item' as const,itemId:change.data.itemId}:change.data.kind==='implement'?{kind:'implement' as const}:change.data.kind==='shield'?{kind:'shield' as const}:change.data.kind==='weapon'&&typeof change.data.weaponId==='string'?{kind:'weapon' as const,weaponId:change.data.weaponId}:null;
  if(!selection)throw Error('Invalid equipment selection');
- if(selection.kind==='implement'&&id!=='basic:draw'&&id!=='basic:stow')throw Error('Invalid implement action');
+ if((selection.kind==='implement'||selection.kind==='item')&&id!=='basic:draw'&&id!=='basic:stow')throw Error('Invalid implement action');
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
  if(actor.side==='enemy'&&weapon&&isPublishedReloadWeaponId(weapon.id)&&(id==='basic:reload'||isCrossbowAce(id)))throw Error('Use the exact finite-stock Reload action');
@@ -133,7 +135,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
    if(!weapon||!weapon.isRanged||weapon.reload!==1||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
    return setCombatWeaponLoaded(state,actor.id,weapon.id);
  }
- const next=selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
+ const next=selection.kind==='item'?changeOrdinaryHeldItem(actor,selection.itemId,id==='basic:draw'):selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
  if(!next)throw Error('Equipment change unavailable');
  return refreshEidolonWeaponLinks(state.map(c=>{
    if(c.id!==actor.id)return c;
@@ -151,7 +153,7 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
        ?planLightningSwap(state,context.actorId,{kind:'swap',weaponIds:ids as string[],shield},geometry)
        :{route:'rejected' as const,reason:'Missing Lightning Swap selection'};
    }
-   const selection:EquipmentSelection|null=f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId'],...(typeof f['equipment.diversionTargetId']==='string'?{diversionTargetId:f['equipment.diversionTargetId']}:{}) ,...(typeof f['equipment.groundItemId']==='string'?{groundItemId:f['equipment.groundItemId']}:{})}:null;
+   const selection:EquipmentSelection|null=f['equipment.kind']==='item'&&typeof f['equipment.itemId']==='string'?{kind:'item',itemId:f['equipment.itemId']}:f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId'],...(typeof f['equipment.diversionTargetId']==='string'?{diversionTargetId:f['equipment.diversionTargetId']}:{}) ,...(typeof f['equipment.groundItemId']==='string'?{groundItemId:f['equipment.groundItemId']}:{})}:null;
    return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
  };
  const driver=createManipulateReactionDriver(geometry,mutate);

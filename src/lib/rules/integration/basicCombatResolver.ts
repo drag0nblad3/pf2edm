@@ -209,7 +209,8 @@ const ports: ResolverPorts<Combatant[]> = {
        facts['trait.inEncounter']=true;
      }
      if(equipmentActionIds.some(id=>id===d.id)){
-      if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
+      if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
+       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }

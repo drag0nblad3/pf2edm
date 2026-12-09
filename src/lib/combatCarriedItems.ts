@@ -1,0 +1,32 @@
+import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
+import { ensureCharacterInventory } from './inventorySynthesis';
+import { availableHands } from './playerEquipmentRules';
+export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean}
+function eligible(i:InventoryItemEntry){
+ return !i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&i.quantity===1&&!i.invested&&!i.linkedConsumableId&&!['armor','weapon','shield','consumable'].includes(i.category));
+}
+export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
+ return ensureCharacterInventory(pc).filter(eligible).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:i.quantity===1&&!i.invested&&!i.linkedConsumableId&&!['armor','weapon','shield','consumable'].includes(i.category)}));
+}
+export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
+ const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
+ if(!item||draw===Object.hasOwn(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ const next={...held};
+ if(draw)next[itemId]=item.hands;else delete next[itemId];
+ return {heldItemHands:next,freeHands:availableHands({...actor,heldItemHands:next})};
+}
+export type CarriedItemAuthority=ReadonlyMap<string,readonly CombatCarriedItem[]>;
+export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedItemAuthority{
+ return new Map(party.map(p=>['comb-pc-'+p.id,ordinaryCombatItems(p)]));
+}
+export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
+ for(const actor of state){
+  const expected=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
+  if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
+  if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items)!==JSON.stringify(expected))return 'Ordinary equipment ownership differs from character sheet.';
+  if(held!==undefined&&(!held||typeof held!=='object'||Array.isArray(held)||Object.entries(held).some(([id,h])=>!expected.some(i=>i.id===id&&i.hands===h))))return 'Invalid ordinary held item.';
+  const used=Object.values(held??{}).reduce((n,h)=>n+h,0)+Object.values(actor.heldWeaponHands??{}).reduce((n,h)=>n+h,0)+Number(!!actor.shieldHeld)+(actor.combatGrabHands??0);
+  if(Object.keys(held??{}).length&&used>2)return 'Ordinary equipment exceeds available hands.';
+ }
+}

@@ -1,3 +1,4 @@
+import { ordinaryCombatItems } from '../../combatCarriedItems';
 import { inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
@@ -333,6 +334,7 @@ export function initializeEncounterWithExploration(
       lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
       weapons: playerWeapons,
       ...held,
+      carriedItems:ordinaryCombatItems(pc),
       thaumaturgeImplement,
       thaumaturgeImplementWeaponId,
       thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
