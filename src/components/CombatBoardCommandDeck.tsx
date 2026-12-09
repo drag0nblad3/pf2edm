@@ -31,14 +31,14 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
               <p className="text-xs text-[#B4BAC6]">
                 {battleOutcome === 'victory'
                   ? `All hostile forces neutralized in ${round} rounds.`
-                  : 'The party has been overwhelmed. Return to the Lodge to resume this checkpoint or explicitly restart the expedition.'}
+                  : 'The party has been overwhelmed. Restore the last long-rest autosave (or expedition entry if no long rest was taken).'}
               </p>
               <button
                 type="button"
                 onClick={handleFinishEncounter}
                 className="w-full py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold cursor-pointer"
               >
-                {battleOutcome==='victory'?'Continue Chronicle':'Return to Lodge'}
+                {battleOutcome==='victory'?'Continue Chronicle':'Recover from Defeat'}
               </button>
             </div>
           ) : activeCombatant?.side === 'pc' ? (

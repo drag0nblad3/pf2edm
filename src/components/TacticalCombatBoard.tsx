@@ -113,6 +113,7 @@ export interface TacticalCombatBoardProps {
   worldFlags: string[];
   subtierTemplate?: 'none' | 'weak' | 'elite';
   onComplete: (payload: CombatCompletionPayload) => void;
+  onDefeat?:()=>void;
   /** Scoped session checkpoint key; omitted for transient boards. */
   checkpointKey?: string;
   encounterStartSeconds?:number;
@@ -132,7 +133,7 @@ function useTacticalBoardController({
   reviewedInitiativeAuthority = [],
   restrictedSpellAuthority,
   nativeRegeneration=false,
-  onComplete,
+  onComplete,onDefeat,
 }: TacticalCombatBoardProps) {
   const { inspect, longPressProps } = useInspect();
   const { dmMode } = useDmMode();
@@ -848,6 +849,7 @@ function useTacticalBoardController({
 
   const handleFinishEncounter = () => {
     if(battleOutcome==='active'||checkpointBlocked||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current)return;
+    if(battleOutcome==='defeat'&&onDefeat){onDefeat();return;}
     const result = settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes });
     if (!result.ok) { setCheckpointWarning('Encounter settlement rejected: ' + result.reason); return; }
     onComplete(result.payload);
