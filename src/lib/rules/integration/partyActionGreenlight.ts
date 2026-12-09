@@ -1,14 +1,17 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
-import {dispatchCombatAction,initialCombatantSnapshot,suddenChargeRequest} from './basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,suddenChargeRequest,strikeRequest,viciousSwingRequest} from './basicCombatActions';
 import {collectActionGrants} from '../imports/actionGrants';
 import {suddenChargeStrikeChoices,SUDDEN_CHARGE} from './suddenCharge';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
+import {VICIOUS_SWING} from './atomicStrike';
+import {sourceRecords} from '../imports/runtimeModifiers';
+import catalog from '../../../data/compendium/runtime-feat-rules.json';
 
 const rng={next:()=>0.999999};
 /** Probe both legal forms of the existing native sequential activity: two
  * Strides alone and two Strides followed by the optional subordinate Strike.
  * Do not fabricate a weapon or bypass the native activity's target planner. */
-export function probePartyActions(actorIn:Combatant,encounter:CombatEncounterData):OwnedReactionProbe[]{
+function probeSuddenCharge(actorIn:Combatant,encounter:CombatEncounterData):OwnedReactionProbe[]{
  if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return [];
  const grant=collectActionGrants(actorIn).find(g=>g.actionId===SUDDEN_CHARGE);
  if(!grant)return [];
@@ -41,4 +44,57 @@ export function probePartyActions(actorIn:Combatant,encounter:CombatEncounterDat
   if(rejected.route.route==='resolver'&&rejected.route.result.status==='completed')issues.push('probe:sudden-charge-flourish-reuse');
  }catch(e){issues.push('probe:sudden-charge:'+ (e instanceof Error?e.message:String(e)));}
  return [{sourceId:grant.source.id,route:SUDDEN_CHARGE,issues:[...new Set(issues)]}];
+}
+
+/** Probe acquired Strike activities against their ordinary Strike control.
+ * The owner retains the actual inventory and feat source; only the opponent
+ * and deterministic dice are synthetic. */
+function probeViciousSwing(actorIn:Combatant,encounter:CombatEncounterData):OwnedReactionProbe[]{
+ if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return [];
+ const feats=actorIn.feats?.filter(f=>['vicious swing','power attack'].includes(f.name.trim().toLowerCase())&&f.level<=actorIn.level)??[];
+ return feats.flatMap(feat=>{
+  const sources=sourceRecords(feat,catalog,{requireCompendiumId:true});
+  if(sources.length!==1)return [];
+  const issues:string[]=[];
+  const result={sourceId:sources[0].id,route:VICIOUS_SWING,issues};
+  const actor={...actorIn,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],heroPoints:0,flourishUsed:false,finisherUsed:false} as Combatant;
+  const target={id:'swing-probe-foe',name:'Probe foe',side:'enemy',x:1,y:0,zFt:0,level:actor.level,
+   actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
+   reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
+  const initial=initialCombatantSnapshot([actor,target]);
+  const attempts:string[]=[];
+  for(const weapon of actor.weapons.filter(w=>!w.isRanged)){
+   try{
+    // A natural 11, ordinary hit: match target AC to the weapon's effective
+    // attack band and verify the actual degree before comparing damage.
+    const defender={...target,ac:Math.max(1,weapon.attackBonus+6)};
+    const snapshot=initialCombatantSnapshot([actor,defender]);
+    const ordinary=strikeRequest('swing-control:'+weapon.id,actor.id,target.id,weapon.id);
+    const special=viciousSwingRequest('swing-owned:'+weapon.id,actor.id,target.id,weapon.id);
+    const dice={next:()=>0.5};
+    const run=(request:typeof ordinary)=>dispatchCombatAction(snapshot,request,0,geometry,dice);
+    const control=run(ordinary),swing=run(special);
+    if(control.route.route!=='resolver'||control.route.result.status!=='completed'||swing.route.route!=='resolver'||swing.route.result.status!=='completed')throw Error('native Strike/activity unavailable');
+    const damage=(s:typeof initial)=>s.receipts.at(-1)?.changes.find(c=>c.type==='strike.damage');
+    const base=damage(control.snapshot),extra=damage(swing.snapshot);
+    if(!base||!extra||base.data.critical!==false||extra.data.critical!==false)throw Error('comparable ordinary hits unavailable');
+    const actual=swing.snapshot.state.find(a=>a.id===actor.id)!;
+    const expected=(actor.level>=18?3:actor.level>=10?2:1)*(Math.floor(weapon.damageDie/2)+1);
+    if(Number(extra.data.amount)-Number(base.data.amount)!==expected)throw Error('extra weapon dice mismatch');
+    if(actual.actionsRemaining!==1||actual.attacksThisTurn!==2||!actual.flourishUsed)throw Error('action, MAP or Flourish mismatch');
+    for(const blocked of [{...actor,flourishUsed:true},{...actor,actionsRemaining:1},{...actor,feats:actor.feats?.filter(f=>!['vicious swing','power attack'].includes(f.name.trim().toLowerCase()))}]){
+     const before=initialCombatantSnapshot([blocked,defender]);
+     const rejected=dispatchCombatAction(before,special,0,geometry,{next:()=>{throw Error('rejected activity rolled');}});
+     if(rejected.route.route!=='resolver'||rejected.route.result.status!=='rejected'||rejected.snapshot.revision!==0)throw Error('unavailable activity not rejected');
+    }
+    return [result];
+   }catch(e){attempts.push(weapon.name+': '+(e instanceof Error?e.message:String(e)));}
+  }
+  issues.push('probe:vicious-swing:'+ (attempts.join('; ')||'no owned melee weapon').slice(0,300));
+  return [result];
+ });
+}
+export function probePartyActions(actorIn:Combatant,encounter:CombatEncounterData):OwnedReactionProbe[]{
+ return [...probeSuddenCharge(actorIn,encounter),...probeViciousSwing(actorIn,encounter)];
 }
