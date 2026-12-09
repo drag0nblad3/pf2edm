@@ -72,6 +72,7 @@ export type ConditionName =
   | 'Lay on Hands Penalty'
   | 'Soothe'
   | 'Frostbite Weakness'
+  | 'Fling Magic (Cold)'
   | 'Chilling Spray'
   /** Frost Vial: status penalty to Speeds (value in feet). */
   | 'Frost Vial'

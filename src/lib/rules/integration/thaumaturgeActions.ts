@@ -1,3 +1,5 @@
+import {adeptWandElement,wandDamageTypes,wandRangeFt,type WandElement} from './implementAdept';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {roundUseIssue,spendRoundUse} from './abilityResources';
 import {implementForActivity,applyImplementActivitySwap} from './implementActivitySwap';
 export {DRINK_CHALICE,drinkChaliceDefinition,drinkChaliceRequest,chaliceCanDrain,applyChaliceChange,createChaliceHandler} from './chaliceActions';
@@ -132,10 +134,10 @@ export const FLING_MAGIC='class:fling-magic';
 const wandSource={id:FLING_MAGIC,kind:'class' as const,name:'Fling Magic'};
 const wandTraits=['manipulate','concentrate','magical','thaumaturge'];
 export const flingMagicDefinition:ActionDefinition={id:FLING_MAGIC,source:wandSource,automation:'automated',traits:{action:wandTraits.map(id=>({id}))},
- costs:[{id:FLING_MAGIC+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature',rangeFeet:60},
+ costs:[{id:FLING_MAGIC+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature',rangeFeet:120},
  effects:[{id:FLING_MAGIC+':effect',type:FLING_MAGIC,data:{}}]};
-export function flingMagicRequest(id:string,actorId:string,targetId:string,boost:boolean):ActionRequest{
- return {id,actorId,actionId:FLING_MAGIC,targetIds:[targetId],choices:{boost}};
+export function flingMagicRequest(id:string,actorId:string,targetId:string,boost:boolean,damageType?:WandElement):ActionRequest{
+ return {id,actorId,actionId:FLING_MAGIC,targetIds:[targetId],choices:{boost,...(damageType?{damageType}:{})}};
 }
 function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:GroundGeometry):string|undefined{
  const context=i.action.context,original=state.find(c=>c.id===context.actorId),target=state.find(c=>c.id===context.targetIds[0]);
@@ -143,7 +145,8 @@ function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:Groun
  if(!actor||!actor.thaumaturgeWandType||!Number.isFinite(actor.classDC))return 'Held or swappable attuned wand and class DC required';
  if(actor!==original&&(!geometry||manipulateThreats(state,original!,geometry).length))return 'Free implement swap reaction requires manual settlement';
  if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id)return 'Acting turn and encounter geometry required';
- if(!target||target.side!=='enemy'||target.defeated||creatureDistanceFt(actor,target)>60||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a hostile creature within 60 feet and line of effect';
+ if(!target||target.side!=='enemy'||target.defeated||creatureDistanceFt(actor,target)>wandRangeFt(actor)||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a hostile creature within wand range and line of effect';
+ if(context.facts['wand.damageType']!==undefined&&!wandDamageTypes(actor).some(t=>t===context.facts['wand.damageType']))return 'Choose an acquired wand damage type';
  if(typeof context.facts['wand.boost']!=='boolean')return 'Choose normal or boosted Fling Magic';
  if(context.facts['wand.boost']===true&&!wandBoostAvailable(actor,geometry.strike.round))return 'Wand boost is still recharging';
  if(combatActionRestrictions(actor,{id:FLING_MAGIC,traits:wandTraits}).length||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Cannot voluntarily Fling Magic';
@@ -159,14 +162,18 @@ export function applyWandChange(state:readonly Combatant[],change:StateChange,re
   return state.map(c=>c.id===actor.id?next:c);
  }
  const actor=state.find(c=>c.id===d.actorId);
- if(change.type!=='thaumaturge.wand-damage'||!actor||actor.thaumaturgeImplement!=='wand'||d.damageType!==actor.thaumaturgeWandType||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice))throw Error('Invalid wand damage');
+ if(change.type!=='thaumaturge.wand-damage'||!actor||actor.thaumaturgeImplement!=='wand'||!wandDamageTypes(actor).some(t=>t===d.damageType)||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice))throw Error('Invalid wand damage');
  const authority=d.amount?directRegenerationDamageAuthority(regeneration,change.entityId,false):undefined;
  if((d.regenerationBound===true)!==!!authority)throw Error('Wand regeneration authority mismatch');
  const tape=[...d.recoveryDice];
  if(!d.amount)return [...state];
  const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:d.amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid wand recovery die');return n;},authority);
  if(tape.length)throw Error('Unused wand recovery dice');
- return result.state;
+ if(!adeptWandElement(actor)||!result.damage||d.degree!=='failure'&&d.degree!=='criticalFailure')return result.state;
+ const condition=d.damageType==='cold'?{name:'Fling Magic (Cold)' as const,value:10,durationRounds:1,expiresOnId:actor.id,expiresAt:'start' as const}:
+ d.damageType==='electricity'?{name:'Off-Guard' as const,durationRounds:2,expiresOnId:actor.id,expiresAt:'end' as const}:
+ {name:'Persistent Damage' as const,damageType:'fire',damageFormula:d.degree==='criticalFailure'?'2d10':'1d10'};
+ return settleCombatConditionGrants(result.state,change.entityId,[condition],{sourceId:actor.id,applicationId:change.id});
 }
 export function createWandHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const driver=createManipulateReactionDriver(geometry,mutate);
@@ -177,7 +184,7 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   const working=applyChanges([...state],changes,mutate,new Set()),context=i.action.context,instance=context.instance!;
   if(resolution.status==='disrupted'||issue(working,i))return {status:'disrupted',changes,events,trace};
   const actor=working.find(c=>c.id===context.actorId)!,target=working.find(c=>c.id===context.targetIds[0])!,round=geometry!.strike!.round;
-  const boost=context.facts['wand.boost']===true,roll=dieRollerFromRandom(random),damageType=actor.thaumaturgeWandType!;
+  const boost=context.facts['wand.boost']===true,roll=dieRollerFromRandom(random),damageType=(context.facts['wand.damageType']??actor.thaumaturgeWandType) as WandElement;
   const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix,type,transactionId:instance.rootId,actorId:actor.id,actionId:FLING_MAGIC,targetIds:[target.id],instance,data});
   const flat=actionDisruption(projectCombatConditions(actor),{id:FLING_MAGIC,traits:wandTraits});
   if(flat){const result=resolveFlatCheck(flat.dc,roll);events.push(event('manipulate-flat','check.after',{kind:'flat',natural:result.natural,dc:flat.dc,success:result.success}));if(!result.success)return {status:'disrupted',changes,events,trace};}
@@ -192,7 +199,7 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   const amount=scaleDamage(base,basicSaveMultiplier(save.degree)),recoveryDice:number[]=[];
   const authority=amount?directRegenerationDamageAuthority(geometry?.strike?.regeneration,target.id,false):undefined;
   const result=amount?applyCombatDamage(working,{targetId:target.id,rawDamage:amount,damageType,isCrit:save.degree==='criticalFailure',extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority):undefined;
-  changes.push({id:i.occurrenceId+':damage',type:'thaumaturge.wand-damage',entityId:target.id,source:wandSource,data:{actorId:actor.id,amount,damageType,critical:save.degree==='criticalFailure',recoveryDice,...(authority?{regenerationBound:true}:{})}});
+  changes.push({id:i.occurrenceId+':damage',type:'thaumaturge.wand-damage',entityId:target.id,source:wandSource,data:{actorId:actor.id,amount,damageType,degree:save.degree,critical:save.degree==='criticalFailure',recoveryDice,...(authority?{regenerationBound:true}:{})}});
   events.push(event('save','check.degree',{subjectId:target.id,degree:save.degree,saveType:'reflex'}),event('damage','damage.after',{amount:result?.damage??0,hpLost:result?.hpDamage??0,damageType,boost,...mitigationEventFields(result?.mitigation)}));
   return {status:'continue',changes,events,trace};
  };

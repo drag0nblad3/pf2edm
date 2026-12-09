@@ -18,6 +18,8 @@ import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
 
 import {classSaveChoiceEdge,settleClassSaveChoice} from '../classSaveChoices';
 
+import {implementAdeptEdge,settleImplementAdept} from './implementAdeptAdvancement';
+
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
 
 /** Serializable player intent. No derived totals, authoritative source objects,
@@ -162,7 +164,8 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const blessing=extra&&blessingChoiceEdge(grant)?settleChampionBlessing(pc,character,extra):undefined;
     const fork=extra&&kineticistThresholdEdge(grant)?settleKineticistFork(pc,character,extra):undefined;
     const second=extra&&secondImplementEdge(grant)?settleSecondImplement(pc,character,extra):undefined;
-    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets&&!blessing&&!fork&&!second){unresolved.push(grant);continue;}
+    const adept=extra&&implementAdeptEdge(grant)?settleImplementAdept(pc,character,extra):undefined;
+    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets&&!blessing&&!fork&&!second&&!adept){unresolved.push(grant);continue;}
     const saveChoice=classSaveChoiceEdge(grant)&&extra?settleClassSaveChoice(pc,character,extra):undefined;
     if(classSaveChoiceEdge(grant)&&!saveChoice){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
@@ -184,9 +187,10 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     if(blessing)children.push(blessing.child);
     if(fork)children.push(...fork.children);
     if(second)children.push(...second.children);
-    const updated=addMandatoryFeatures(blessing?.character??fork?.character??second?.character??saveChoice??character,[record,...children]);
+    if(adept)children.push(adept.child);
+    const updated=addMandatoryFeatures(blessing?.character??fork?.character??second?.character??(adept?adept.character:undefined)??saveChoice??character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
-    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(saveChoice?' — '+extra+' mastery':children.length?' — '+children.map(c=>c.name).join(', '):''));
+    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(saveChoice?' — '+extra+' mastery':children.length?' — '+children.map(c=>c.name).join(', '):'')+(adept&&adept.child.summary.includes('manually')?' (manual benefit)':''));
     character=updated;
   }
   return {ok:true as const,character,highlights,unresolved};
