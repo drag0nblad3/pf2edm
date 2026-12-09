@@ -5,6 +5,7 @@ import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
 import {bindPublishedMonsterSave,choosePublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
+import {grabGreenlightIssues} from './maneuverGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -127,6 +128,8 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 }
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const maneuver=grabGreenlightIssues(actor,ability,encounter);
+ if(maneuver!==undefined)return maneuver;
  const key=monsterAbilityRuleKey(ability);
  if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
