@@ -164,3 +164,15 @@ for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',18],['Or
  }
  assert.equal(repertoireRequirements(actor,stop+1),undefined);
 }
+
+{
+ const draft=createRecommendedDraft('Oracle',1);
+ const actor=buildCharacterSheetFromDraft(draft);
+ const schedule=repertoireGrantSchedule(actor)!;
+ assert.ok(schedule);
+ assert.equal(draft.selectedRank1Spells.length,3);
+ assert.equal(actor.spellcasters[0].spells.filter(s=>s.rank===1).length,4);
+ assert.equal(actor.spellcasters[0].slotsMax[1],3);
+ assert.equal(createRecommendedDraft('Oracle',2).selectedRank1Spells.length,4);
+ assert.equal(createRecommendedDraft('Oracle',3).selectedRank2Spells.length,3);
+}
