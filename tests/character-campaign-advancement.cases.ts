@@ -225,3 +225,10 @@ import {heightenSpell} from '../src/lib/rules/spellcasting/preparation';
  assert.equal(heightenSpell(unresolved,1).manualOnly,true);
  assert.equal(heightenSpell(unresolved,3).manualOnly,true);
 }
+
+{
+ const sending=resolveRepertoireGift('Sending',6,'occult',11);
+ assert.ok(sending,'Silent Whisper explicitly grants heightened Sending');
+ assert.equal(sending.rank,6);
+ assert.equal(resolveRepertoireGift('Sending',4,'occult',7),undefined);
+}
