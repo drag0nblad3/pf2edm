@@ -12,7 +12,9 @@
         "isolate source",
         "independent path via cliffs"
       ],
-      "clue": "Original Seal living record can also be copied at Seed Vault"
+      "clue": "Original Seal living record can also be copied at Seed Vault",
+      "ancestry": "Fungus Leshy / Myceloid",
+      "flavor": "Speaks in soft spore-harmonics for the living Sekamina colonies."
     },
     {
       "id": "luma-cap",
@@ -24,7 +26,9 @@
         "ordinary trade",
         "supply contract"
       ],
-      "clue": "cultivation notes copied on shelter placard"
+      "clue": "cultivation notes copied on shelter placard",
+      "ancestry": "Svirfneblin (Deep Gnome)",
+      "flavor": "Apothecary distilling glow-cap antitoxins and neutral healing tonics at Sporehaven."
     },
     {
       "id": "damas-venn",
@@ -37,7 +41,9 @@
         "bilateral treaties",
         "remain neutral"
       ],
-      "clue": "archive duplicate access via Keeper Cell"
+      "clue": "archive duplicate access via Keeper Cell",
+      "ancestry": "Svirfneblin",
+      "flavor": "Silver-bearded Under-Veyr councilor mediating between hryngar rail-lords and surface delvers."
     },
     {
       "id": "irena-sable",
@@ -49,7 +55,9 @@
         "authenticate records",
         "negotiate neutral embassy access"
       ],
-      "clue": "copied Silent Bells liturgy remains in archive"
+      "clue": "copied Silent Bells liturgy remains in archive",
+      "ancestry": "Veyran Undead (Dusk-veiled Elf)",
+      "flavor": "Immaculate Sepulchral Court envoy citing centuries-old Pharasmin-witnessed charters."
     },
     {
       "id": "tovan-reed",
@@ -61,7 +69,9 @@
         "nonexclusive tariffs",
         "independent charter"
       ],
-      "clue": "copy of trade cipher and Ninth Station manifest"
+      "clue": "copy of trade cipher and Ninth Station manifest",
+      "ancestry": "Ratfolk (Ysoki)",
+      "flavor": "Under-Veyr guild factor keeping track of ferry manifests, Ninth Station ciphers, and honest weights."
     },
     {
       "id": "keeper-ash",
@@ -73,7 +83,9 @@
         "evidence exchange",
         "independent recovery in sealed laboratory"
       ],
-      "clue": "historical contradiction and prism maintenance"
+      "clue": "historical contradiction and prism maintenance",
+      "ancestry": "Caligni (Stalker-scholar)",
+      "flavor": "Quiet Vault Keeper archivist preserving pre-Sundering containment schematics in Under-Veyr."
     },
     {
       "id": "saren-glass",
@@ -86,7 +98,9 @@
         "ordinary purchase",
         "neutral shelter"
       ],
-      "clue": "prism diagnostic instructions and coordinate plate fragments"
+      "clue": "prism diagnostic instructions and coordinate plate fragments",
+      "ancestry": "Fetchling (Kayal)",
+      "flavor": "Glass Wastes surveyor wearing smoked quartz goggles to shield against Earthfall prism flare."
     }
   ],
   "events": [
