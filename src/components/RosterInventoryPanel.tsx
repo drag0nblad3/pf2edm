@@ -12,7 +12,7 @@ import {
 import { formatMod } from '../lib/pf2eRules';
 import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
 import { ownedWornItemSources } from '../lib/rules/imports/wornItemModifiers';
-import { AddInventoryGearForm, InventoryRulesFooter } from './RosterInventoryExtras';
+import { AddInventoryGearForm, InventoryRulesFooter, PersonalCurrencyEditor } from './RosterInventoryExtras';
 import { RosterInventoryFacts } from './RosterCharacterFacts';
 
 interface RosterInventoryPanelProps {
@@ -83,6 +83,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
   return (
     <div className="space-y-3.5">
       <RosterInventoryFacts character={selected}/>
+      <PersonalCurrencyEditor key={selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter} onNotice={setNotice}/>
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
         <div className="rounded-xl bg-[#11141B] border border-white/10 p-3 space-y-1">
