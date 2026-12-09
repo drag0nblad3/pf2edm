@@ -1,8 +1,9 @@
+import {canParticipate,challengeModifier} from '../lib/campaigns/challengeChecks';
+import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
 import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes } from '../lib/restTracking';
 import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
 import {skillActionCandidates} from '../lib/rules/exploration/skillActionAccess';
-import {explorationSkillModifier} from '../lib/rules/exploration/untrainedImprovisation';
 import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
 import { slotSummary } from '../lib/spellcasting';
 import { familiarFocusAvailable } from '../lib/dailyResources';
@@ -13,9 +14,10 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, longPressProps, lootFound, setLootFound, partyHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
+  const eligible=liveParty.filter(canParticipate);
+  const spentLoot=new Set(liveParty.flatMap(pc=>sessionInventory(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]).flatMap(row=>row.kind==='loot'&&'dropId' in row&&row.item.usedThisSession>0?[row.dropId]:[])));
   return (<>
-      {/* Rests (10-minute and nightly) & Loot Drawer */}
       {showRecoveryBar && (
         <section className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/40 p-4 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -103,26 +105,26 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
-              const bestMedic = skillActionCandidates(party,'medicine',2)[0];
-              const assuranceMedic=[...party].filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
+              const bestMedic = skillActionCandidates(eligible,'medicine',2).sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+              const assuranceMedic=eligible.filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
                 .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
-              const natureMedic=[...party].filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0))
-                .sort((a,b)=>(b.skills?.nature?.modifier??0)-(a.skills?.nature?.modifier??0))[0];
-              const natureAssuranceMedic=[...party].filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0)&&assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)!==undefined)
+              const natureMedic=eligible.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0))
+                .sort((a,b)=>challengeModifier(b,'nature')-challengeModifier(a,'nature'))[0];
+              const natureAssuranceMedic=eligible.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0)&&assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)!==undefined)
                 .sort((a,b)=>(assuranceResult(b,'nature',b.level,b.skills?.nature?.profRank??0)??0)-(assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)??0))[0];
-              const surgeryMedic=[...party].filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
-                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
-              const continualMedic = [...party].filter(a=>treatWoundsImmunityMinutes(a)===10)
-                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
-              const wardMedic = [...party].filter(a=>wardMedicCapacity(a)>1)
-                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
+              const surgeryMedic=eligible.filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
+                .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+              const continualMedic = eligible.filter(a=>treatWoundsImmunityMinutes(a)===10)
+                .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+              const wardMedic = eligible.filter(a=>wardMedicCapacity(a)>1)
+                .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
               const wardOthers = wardMedic ? party.filter(p=>p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
                 ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
                 .slice(0,wardMedicCapacity(wardMedic)-1) : [];
-              const bestCrafter = skillActionCandidates(party,'crafting',0)[0];
-              const quickCrafter=[...party].filter(a=>repairMinutes(a)===1)
-                .sort((a,b)=>(b.skills?.crafting?.modifier??0)-(a.skills?.crafting?.modifier??0))[0];
-              const assuranceCrafter=[...party].filter(a=>repairAssurance(a)!==undefined)
+              const bestCrafter = skillActionCandidates(eligible,'crafting',0).sort((a,b)=>challengeModifier(b,'crafting')-challengeModifier(a,'crafting'))[0];
+              const quickCrafter=eligible.filter(a=>repairMinutes(a)===1)
+                .sort((a,b)=>challengeModifier(b,'crafting')-challengeModifier(a,'crafting'))[0];
+              const assuranceCrafter=eligible.filter(a=>repairAssurance(a)!==undefined)
                 .sort((a,b)=>(repairAssurance(b)??0)-(repairAssurance(a)??0)||repairMinutes(a)-repairMinutes(b))[0];
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
@@ -203,7 +205,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(explorationSkillModifier(bestCrafter,'crafting'))}, {repairMinutes(bestCrafter)} min)
+                      Repair shield ({bestCrafter.name} {formatMod(challengeModifier(bestCrafter,'crafting'))}, {repairMinutes(bestCrafter)} min)
                     </button>
                   )}
                   {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && quickCrafter && quickCrafter.id!==bestCrafter?.id && (
@@ -229,7 +231,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                         ? `Treated · again in ${formatDuration(cooldown)}`
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
-                        : `Treat (${bestMedic.name} ${formatMod(explorationSkillModifier(bestMedic,'medicine'))}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
+                        : `Treat (${bestMedic.name} ${formatMod(challengeModifier(bestMedic,'medicine'))}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && assuranceMedic && (
@@ -243,7 +245,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
                       onClick={()=>handleTreatWounds(natureMedic,pc,[],'nature')}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#62C38E]/15 text-[#86EFAC] font-medium disabled:opacity-45">
-                      Natural Medicine ({natureMedic.name}, {formatMod(natureMedic.skills?.nature?.modifier??0)}) · 10 min
+                      Natural Medicine ({natureMedic.name}, {formatMod(challengeModifier(natureMedic,'nature'))}) · 10 min
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && natureAssuranceMedic && (
@@ -264,7 +266,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
                       onClick={()=>handleTreatWounds(continualMedic,pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
-                      Continual Recovery ({continualMedic.name} {formatMod(continualMedic.skills?.medicine?.modifier??0)}, 10 min)
+                      Continual Recovery ({continualMedic.name} {formatMod(challengeModifier(continualMedic,'medicine'))}, 10 min)
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && wardMedic && wardOthers.length>0 && (
@@ -329,9 +331,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                   </span>
                   <select
                     value={item.assignedToPcId}
+                    disabled={spentLoot.has(item.id)} title={spentLoot.has(item.id)?'Partly used supplies remain with their current owner until debrief':undefined}
                     onChange={(e) =>
                       setLootFound((prev) =>
-                        prev.map((l) => (l.id === item.id ? { ...l, assignedToPcId: e.target.value } : l))
+                        prev.map(l=>l.id===item.id&&!spentLoot.has(l.id)?{...l,assignedToPcId:e.target.value}:l)
                       )
                     }
                     className="px-2 py-1 rounded bg-[#1A1F2B] border border-white/15 text-[#E5B85C]"

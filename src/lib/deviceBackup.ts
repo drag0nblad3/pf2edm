@@ -1,3 +1,5 @@
+import {challengeProgressKey} from './campaigns/storageKeys';
+import {challengeCheckpointValid} from './campaigns/challengeCheckpoint';
 import { decodeEncounterCheckpoint } from './rules/integration/encounterCheckpoint';
 import type { CampaignState } from '../types/pf2e';
 import { type CampaignSlotStore, SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX, LEGACY_SESSION_CAMPAIGN_ID, campaignProgressPrefix, sessionProgressKey, legacySessionProgressKey, combatProgressKey, matchingStorageKeys } from './campaigns/storageKeys';
@@ -58,6 +60,9 @@ export function buildDeviceBackup(store: CampaignSlotStore, storage: Storage = l
       // Ignore only obsolete schema-version saves, which the app cannot resume either.
       if (record(value) && (value.schemaVersion ?? 0) !== (session.schemaVersion ?? 0)) continue;
       validateProgress(value,session); progress[key] = value;
+      const node=session.nodes[(value as {currentNodeId:string}).currentNodeId];
+      const child=challengeProgressKey(key,node);
+      if(child){const raw=storage.getItem(child);if(raw!==null){const saved:unknown=JSON.parse(raw);if(!challengeCheckpointValid(node,saved))fail('Invalid challenge checkpoint: '+node.id);progress[child]=saved;}}
       const expected=combatKey(key,session,value);
       if(expected){
         const combat=storage.getItem(expected.key);
@@ -81,15 +86,21 @@ export function parseDeviceBackup(raw: string) {
   const store: CampaignSlotStore = {campaigns,activeCampaignId:b.store.activeCampaignId};
   const allowed = progressKeys(store);
   const combatAllowed=new Map<string,{key:string;encounterId:string}>();
+  const challengeAllowed=new Map<string,CampaignState['sessions'][number]['nodes'][string]>();
   for(const [key,session] of allowed){
     const value=b.progress[key];
     if(value===undefined)continue;
     validateProgress(value,session);
+    const node=session.nodes[(value as {currentNodeId:string}).currentNodeId];
+    const child=challengeProgressKey(key,node);
+    if(child)challengeAllowed.set(child,node);
     const expected=combatKey(key,session,value);
     if(expected)combatAllowed.set(expected.key,expected);
   }
   for(const [key,value] of Object.entries(b.progress)){
     if(allowed.has(key))continue;
+    const challenge=challengeAllowed.get(key);
+    if(challenge){if(!challengeCheckpointValid(challenge,value))fail('Invalid challenge checkpoint: '+challenge.id);continue;}
     const expected=combatAllowed.get(key);
     if(!expected)fail('Unknown expedition progress key');
     validateCombatCheckpoint(value,expected);

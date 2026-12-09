@@ -1,3 +1,6 @@
+import {infiltrationMinutes} from '../lib/campaigns/challengeRewards';
+import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
+import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -14,9 +17,7 @@ import { CharacterSheet, InfiltrationScene, SkillKey } from '../types/pf2e';
 import {
   degreeColorClass,
   degreeLabel,
-  evaluateDegreeOfSuccess,
   formatMod,
-  getBestPcForSkill,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -57,6 +58,7 @@ interface PendingHeroReroll {
 }
 
 interface PersistedInfilState {
+  pendingReroll?:PendingHeroReroll|null;
   vectorId: string | null;
   beat: number;
   awareness: number;
@@ -77,16 +79,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   storageKey,
   onComplete,
 }) => {
-  const restored = useMemo<PersistedInfilState | null>(() => {
-    if (!storageKey) return null;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) return null;
-      return JSON.parse(raw) as PersistedInfilState;
-    } catch {
-      return null;
-    }
-  }, [storageKey]);
+  const [restored]=useState(()=>readChallengeCheckpoint<PersistedInfilState>(storageKey,v=>Number.isFinite(v.beat)&&Array.isArray(v.actedIds)));
 
   const [vectorId, setVectorId] = useState<string | null>(restored?.vectorId ?? null);
   const [beat, setBeat] = useState<number>(restored?.beat ?? 1);
@@ -106,29 +99,10 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   const [logs, setLogs] = useState<InfilLogEntry[]>(restored?.logs ?? []);
   const [activeObstacleId, setActiveObstacleId] = useState<string>(scene.obstacles[0]?.id ?? '');
   const [selectedPcId, setSelectedPcId] = useState<string>('AUTO_BEST');
-  const [pendingReroll, setPendingReroll] = useState<PendingHeroReroll | null>(null);
+  const [pendingReroll, setPendingReroll] = useState<PendingHeroReroll | null>(restored?.pendingReroll??null);
 
   useEffect(() => {
-    if (!storageKey) return;
-    try {
-      const payload: PersistedInfilState = {
-        vectorId,
-        beat,
-        awareness,
-        infiltrationPoints,
-        obstacleProgress,
-        clearedObstacleIds,
-        actedIds,
-        flagsEarned,
-        lootEarned,
-        heroPoints,
-        outcome,
-        logs,
-      };
-      localStorage.setItem(storageKey, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors
-    }
+    saveChallengeCheckpoint<PersistedInfilState>(storageKey,{vectorId,beat,awareness,infiltrationPoints,obstacleProgress,clearedObstacleIds,actedIds,flagsEarned,lootEarned,heroPoints,outcome,logs,pendingReroll,});
   }, [
     storageKey,
     vectorId,
@@ -143,9 +117,11 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     heroPoints,
     outcome,
     logs,
+    pendingReroll,
   ]);
 
-  const unactedParty = useMemo(() => party.filter((p) => !actedIds.includes(p.id)), [party, actedIds]);
+  useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('blown');}},[outcome,party]);
+  const unactedParty=party.filter(p=>canParticipate(p)&&!actedIds.includes(p.id));
   const isAutoBest = selectedPcId === 'AUTO_BEST';
   const activeObstacle = scene.obstacles.find((o) => o.id === activeObstacleId) ?? scene.obstacles[0];
 
@@ -181,12 +157,11 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     isReroll = false,
   ) => {
     const obs = scene.obstacles.find((o) => o.id === obstacleId);
-    if (!obs || outcome !== 'active') return;
+    if (!obs || outcome !== 'active' || !canParticipate(pc) || (!isReroll&&(actedIds.includes(pc.id)||pendingReroll))) return;
 
-    const bonus = pc.skills?.[approach.skill]?.modifier ?? 0;
-    const nat = rollD20();
-    const total = nat + bonus;
-    const deg = evaluateDegreeOfSuccess(nat, total, approach.dc);
+    const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
+    if(!check)return;
+    const {total,degree:deg}=check;
 
     let ipGain = 0;
     let awareDelta = 0;
@@ -256,7 +231,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     }
 
     const nextActed = isReroll ? actedIds : actedIds.includes(pc.id) ? actedIds : [...actedIds, pc.id];
-    const allActed = nextActed.length >= party.length;
+    const allActed = party.filter(canParticipate).every(p=>nextActed.includes(p.id));
 
     setAwareness(nextAware);
     setInfiltrationPoints(nextIp);
@@ -329,14 +304,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   };
 
   const handleFinish = () => {
-    if (storageKey) {
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {
-        // Ignore
-      }
-    }
-    const mins = Math.max(10, beat * (scene.beatMinutes ?? 10));
+    const mins=infiltrationMinutes(scene,beat);
     onComplete({
       clean: outcome === 'clean',
       awarenessFinal: awareness,
@@ -353,7 +321,6 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
 
   return (
     <div className="rounded-2xl bg-[#161B26] border border-[#D4A24C]/35 overflow-hidden shadow-2xl">
-      {/* Header Banner */}
       <div className="relative p-5 border-b border-white/10 bg-gradient-to-r from-[#121722] via-[#182032] to-[#121722]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -551,14 +518,14 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                 {!clearedObstacleIds.includes(activeObstacle.id) && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     {activeObstacle.approaches.map((app) => {
-                      const actorPool = unactedParty.length > 0 ? unactedParty : party;
+                      const actorPool = unactedParty;
                       const chosenPc = isAutoBest
-                        ? (getBestPcForSkill(actorPool, app.skill) ?? actorPool[0])
-                        : (party.find((p) => p.id === selectedPcId && !actedIds.includes(p.id)) ??
-                          getBestPcForSkill(actorPool, app.skill) ??
+                        ? (bestChallengeActor(actorPool, app.skill) ?? actorPool[0])
+                        : (actorPool.find((p) => p.id === selectedPcId) ??
+                          bestChallengeActor(actorPool, app.skill) ??
                           actorPool[0]);
                       if (!chosenPc) return null;
-                      const mod = chosenPc.skills?.[app.skill]?.modifier ?? 0;
+                      const mod = challengeModifier(chosenPc,app.skill);
                       return (
                         <button
                           key={app.id}

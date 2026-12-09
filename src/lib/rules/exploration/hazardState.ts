@@ -46,11 +46,11 @@ export type SimpleHazardState=Identity&(
  {phase:'spent';targetId:string;transactionId:string}
 );
 export type HazardTransition={state:SimpleHazardState;check?:NonNullable<ReturnType<typeof resolveHazardCheck>>};
-const matches=(state:SimpleHazardState,hazard:BoundSimpleHazard)=>state.placementId===hazard.placementId&&state.sourceId===hazard.sourceId;
-export function initialSimpleHazardState(hazard:BoundSimpleHazard):SimpleHazardState{
+const matches=(state:SimpleHazardState,hazard:Identity)=>state.placementId===hazard.placementId&&state.sourceId===hazard.sourceId;
+export function initialSimpleHazardState(hazard:Identity):SimpleHazardState{
  return {placementId:hazard.placementId,sourceId:hazard.sourceId,phase:'hidden'};
 }
-export function detectSimpleHazard(hazard:BoundSimpleHazard,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,roll:DieRoller):HazardTransition|undefined{
+export function detectSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|'sourceId'|'detection'>,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,roll:DieRoller):HazardTransition|undefined{
  if(!matches(state,hazard)||state.phase!=='hidden')return;
  const check=resolveHazardCheck(hazard.detection,actor,eligible,roll);if(!check)return;
  return {state:check.degree==='success'||check.degree==='criticalSuccess'?{...state,phase:'discovered'}:state,check};
@@ -72,7 +72,7 @@ export function disableSimpleHazard(hazard:BoundSimpleHazard,state:SimpleHazardS
 }
 /** DTO validation for a future session checkpoint owner; old saves have
  * no hazard state. Unknown/malformed values fail closed, not rearm. */
-export function restoreSimpleHazardState(hazard:BoundSimpleHazard,value:unknown):SimpleHazardState|undefined{
+export function restoreSimpleHazardState(hazard:Identity,value:unknown):SimpleHazardState|undefined{
  if(!value||typeof value!=='object')return;
  const v=value as Record<string,unknown>;
  if(v.placementId!==hazard.placementId||v.sourceId!==hazard.sourceId)return;

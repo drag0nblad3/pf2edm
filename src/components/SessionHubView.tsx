@@ -1,3 +1,4 @@
+import {hubLeadVisible,hubLeadAvailable} from '../lib/campaigns/hubProgress';
 import {
   AlertTriangle,
   ArrowRight,
@@ -25,7 +26,7 @@ import { ExplorationMapBoard } from './ExplorationMapBoard';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
-  const { party, longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, setShowRecoveryBar, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, setShowOutfitter, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime } = context;
+  const { party, liveParty, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, setShowRecoveryBar, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, setShowOutfitter, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime } = context;
   return (<>
       {/* ==================== NODE TYPE: NON-LINEAR HUB ==================== */}
       {currentNode.type === 'hub' && (
@@ -61,13 +62,14 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 sceneTitle={currentNode.title}
                 location={currentNode.location}
                 mapConfig={currentNode.mapConfig}
-                party={party}
+                party={liveParty}
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
                 hubTravel
                 onAdvanceTime={advanceExplorationTime}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
+                inlineOptionResults={inlineDialogueResults} setInlineOptionResults={setInlineDialogueResults}
                 storyChoices={allKnownChoices}
                 onRecordChoice={(spec, actor, sourceName) =>
                   recordStoryChoice(spec, actor, currentNode.title, sourceName)
@@ -107,9 +109,9 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
 
             {showHubLeadCards && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                {currentNode.leads.map((lead) => {
+                {currentNode.leads.filter(lead=>hubLeadVisible(lead,sessionFlags)).map((lead) => {
                   const visited = visitedLeadIds.includes(lead.id);
-                  const outOfTime = !visited && timeSegmentsUsed + lead.timeCostSegments > currentNode.maxTimeSegments;
+                  const outOfTime=!hubLeadAvailable(currentNode,lead,visitedLeadIds,sessionFlags);
                   return (
                     <div
                       key={lead.id}
@@ -155,7 +157,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                             : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/40 text-[#E5B85C]'
                         }`}
                       >
-                        {visited ? 'Revisit Lead' : outOfTime ? 'No Time Remaining' : 'Pursue Lead'}
+                        {visited ? 'Revisit Lead' : outOfTime ? 'Unavailable' : 'Pursue Lead'}
                       </button>
                     </div>
                   );

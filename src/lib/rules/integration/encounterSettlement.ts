@@ -1,7 +1,7 @@
 import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
 import { combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,type CombatCarrySettlement } from '../../combatCarriedItems';
 import {persistentElapsedCondition} from './elapsedConditions';
-import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
+import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConsumableItem, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {applyRageFatigue} from '../../playerRules';
 import {settleMonsterHunterDaily} from './monsterHunter';
 import {settleAdvancedAlchemy} from '../../alchemistClass';
@@ -50,6 +50,25 @@ interface EncounterSettlementContext {
   round: number;
   consumablesUsedByPc: Record<string, string[]>;
   adjudicationNotes: string[];
+}
+
+/** Compare the same inventory instances at encounter entry and exit.
+ * Counters include previous scenes; only the increase is new expenditure.
+ * Infused or newly created items aren't members of the expedition pack.
+ * Match the old name log as a consistency check; otherwise retain that log
+ * for backward compatibility rather than invent an identity. */
+export function encounterConsumableInstances(initial:readonly ConsumableItem[],final:readonly ConsumableItem[],logged:readonly string[]):string[]|undefined{
+ const ids=new Set(initial.map(i=>i.id));
+ if(ids.size!==initial.length||new Set(final.map(i=>i.id)).size!==final.length)return;
+ const exact:string[]=[],names:string[]=[];
+ for(const item of initial){
+  const after=final.find(i=>i.id===item.id);
+  if(!after||after.name!==item.name||after.quantity!==item.quantity||
+     !Number.isSafeInteger(after.usedThisSession)||after.usedThisSession<item.usedThisSession||after.usedThisSession>item.quantity)return;
+  for(let n=item.usedThisSession;n<after.usedThisSession;n++){exact.push(item.id);names.push(item.name);}
+ }
+ if(JSON.stringify(names.sort())!==JSON.stringify([...logged].sort()))return;
+ return exact;
 }
 
 /** Validate restricted resources before producing any encounter completion payload. */

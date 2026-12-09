@@ -10,6 +10,10 @@ import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/explorat
 import {projectSessionTemporaryHp} from '../rules/integration/sessionTemporaryHp';
 
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
+/** Combat damage canonicalizes an empty rage-temp marker to false. Omission
+ * and false are equivalent only for this marker, not arbitrary booleans or
+ * resource fields. Preserve exact comparison of every other field. */
+const canonicalActor=(actor:Record<string,unknown>)=>({...actor,rageTempHp:actor.rageTempHp??false});
 type Settlement={snapshot:RuleSnapshot<HazardSettlementState>;receipt:TransactionReceipt};
 type Projection={status:'applied'|'replayed';progress:SavedSessionProgress};
 /** The current campaign save can represent HP and persistent conditions,
@@ -57,15 +61,16 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
   // here. Reject any extra effect on companions/resources/reactions/clocks.
   const {currentHp:_oldHp,conditions:_oldConditions,tempHp:_oldTemp,temporaryHpSource:_oldSource,...oldRest}=old;
   const {currentHp:_newHp,conditions:_newConditions,tempHp:_newTemp,temporaryHpSource:_newSource,...newRest}=updated;
-  if(!equal(oldRest,newRest))return;
-  if(old.id!==next.targetId&&!equal(old,updated))return;
+  if(!equal(canonicalActor(oldRest),canonicalActor(newRest)))return;
+  if(old.id!==next.targetId&&!equal(canonicalActor({...old}),canonicalActor({...updated})))return;
   if(!equal(old.conditions,updated.conditions))return; // no condition timeline owner yet
   if(old.id===next.targetId){
    const hits=receipt.events.filter(e=>e.type==='damage.after');
    const checks=receipt.events.filter(e=>e.type==='check.degree');
    if(checks.length!==1||hits.length>1)return;
    const hit=checks[0].data.degree==='success'||checks[0].data.degree==='criticalSuccess';
-   if(hit!==Boolean(hits.length)||old.currentHp-updated.currentHp!==(hits[0]?.data.hpLost??0))return;
+   const lost=hits[0]?.data.hpLost??0,amount=hits[0]?.data.amount??0;
+   if(hit!==Boolean(hits.length)||typeof lost!=='number'||!Number.isSafeInteger(lost)||lost<0||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<lost||old.currentHp-updated.currentHp!==lost)return;
   }
   hp[old.id]=updated.currentHp;
   conditions[old.id]=structuredClone(updated.conditions);

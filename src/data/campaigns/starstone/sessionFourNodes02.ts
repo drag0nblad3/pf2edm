@@ -14,6 +14,7 @@ const cairnlandsWatchfortBreachMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchfo
 export const nodes: Record<string, SessionNode> = {
     'node-s4-hound-chase': {
       id: 'node-s4-hound-chase',
+      xpReward:80,
       type: 'chase',
       title: 'Bonekeep Ridge: Pursuing the Brass Pack-Runner',
       location: 'Northern Cairnlands · Crumbled Siege Aqueducts',

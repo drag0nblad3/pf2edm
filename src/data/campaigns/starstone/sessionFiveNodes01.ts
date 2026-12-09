@@ -338,6 +338,7 @@ export const nodes: Record<string, SessionNode> = {
     // LEAD A: HIGH-STAKES SOLO INFLUENCE DUEL WITH OYSTER-BARONESS MARISSA VARN
     'node-s5-baron-salon': {
       id: 'node-s5-baron-salon',
+      xpReward:80,
       type: 'influence',
       title: 'Velvet & Salt: The Oyster-Baroness’s Pearl-House Salon',
       location: 'Diobel · Varn Pearl-House Veranda',

@@ -1,3 +1,5 @@
+import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
+import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -14,9 +16,7 @@ import { CharacterSheet, DegreeOfSuccess, InfluenceScene, SkillKey } from '../ty
 import {
   degreeColorClass,
   degreeLabel,
-  evaluateDegreeOfSuccess,
   formatMod,
-  getBestPcForSkill,
   rollD20,
   rollSecretCheck,
   formatSecretRollText,
@@ -69,21 +69,7 @@ interface SavedInfluenceState {
   heroPointsByPc: Record<string, number>;
   logs: InfluenceLog[];
   finished: boolean;
-}
-
-function loadSavedInfluence(storageKey?: string): SavedInfluenceState | null {
-  if (!storageKey) return null;
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SavedInfluenceState;
-    if (parsed && typeof parsed.round === 'number' && parsed.pointsByNpc) {
-      return parsed;
-    }
-  } catch {
-    // ignore corrupted storage
-  }
-  return null;
+  pendingReroll?: PendingInfluenceReroll | null;
 }
 
 
@@ -116,7 +102,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   storageKey,
   onComplete,
 }) => {
-  const saved = loadSavedInfluence(storageKey);
+  const [saved]=useState(()=>readChallengeCheckpoint<SavedInfluenceState>(storageKey,v=>Number.isFinite(v.round)&&!!v.pointsByNpc));
 
   const { dmMode } = useDmMode();
   const [round, setRound] = useState<number>(() => saved?.round ?? 1);
@@ -138,7 +124,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(0, Math.min(3, p.heroPoints ?? 0))]));
     return saved?.heroPointsByPc ? { ...defaults, ...saved.heroPointsByPc } : defaults;
   });
-  const [pendingReroll, setPendingReroll] = useState<PendingInfluenceReroll | null>(null);
+  const [pendingReroll, setPendingReroll] = useState<PendingInfluenceReroll | null>(()=>saved?.pendingReroll??null);
   const [logs, setLogs] = useState<InfluenceLog[]>(() => saved?.logs ?? []);
   const [finished, setFinished] = useState<boolean>(() => saved?.finished ?? false);
   const [showLogHistory, setShowLogHistory] = useState(false);
@@ -146,31 +132,17 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   const { longPressProps } = useInspect();
 
   useEffect(() => {
-    if (!storageKey) return;
-    try {
-      const payload: SavedInfluenceState = {
-        round,
-        actedThisRound,
-        selectedNpcId,
-        pointsByNpc,
-        discoveredNotes,
-        heroPointsByPc,
-        logs,
-        finished,
-      };
-      localStorage.setItem(storageKey, JSON.stringify(payload));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [storageKey, round, actedThisRound, selectedNpcId, pointsByNpc, discoveredNotes, heroPointsByPc, logs, finished]);
+    saveChallengeCheckpoint<SavedInfluenceState>(storageKey,{round,actedThisRound,selectedNpcId,pointsByNpc,discoveredNotes,heroPointsByPc,logs,finished,pendingReroll,});
+  }, [storageKey, round, actedThisRound, selectedNpcId, pointsByNpc, discoveredNotes, heroPointsByPc, logs, finished, pendingReroll]);
 
+  useEffect(()=>{if(!finished&&!party.some(canParticipate)){setPendingReroll(null);setFinished(true);}},[finished,party]);
   const isAutoBest = selectedPcId === 'auto';
-  const unactedParty = party.filter((p) => !actedThisRound.includes(p.id));
+  const unactedParty = party.filter((p) => canParticipate(p)&&!actedThisRound.includes(p.id));
   const selectedPc = isAutoBest
     ? unactedParty[0] ?? party[0]
     : party.find((p) => p.id === selectedPcId) ?? unactedParty[0] ?? party[0];
   const selectedNpc = scene.npcs.find((n) => n.id === selectedNpcId) ?? scene.npcs[0];
-  const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && !actedThisRound.includes(selectedPc.id));
+  const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && canParticipate(selectedPc) && !actedThisRound.includes(selectedPc.id));
   const latestLog = logs[0] ?? null;
 
   const totalMilestones = scene.npcs.reduce((sum, n) => sum + n.thresholds.length, 0);
@@ -180,14 +152,14 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   );
 
   const resolveActorForSkill = (skill: SkillKey): CharacterSheet | undefined => {
-    if (isAutoBest) return getBestPcForSkill(unactedParty, skill);
-    if (selectedPc && !actedThisRound.includes(selectedPc.id)) return selectedPc;
+    if (isAutoBest) return bestChallengeActor(unactedParty, skill);
+    if (selectedPc && canParticipate(selectedPc) && !actedThisRound.includes(selectedPc.id)) return selectedPc;
     return undefined;
   };
 
   const advanceTurnTracking = (actorId: string) => {
     const nextActed = actedThisRound.includes(actorId) ? actedThisRound : [...actedThisRound, actorId];
-    if (nextActed.length >= Math.max(1, party.length)) {
+    if (party.filter(canParticipate).every(p=>nextActed.includes(p.id))) {
       if (round >= scene.totalRounds) {
         setActedThisRound(nextActed);
         setFinished(true);
@@ -217,8 +189,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       falseReveal?: string;
     }
   ) => {
-    if (!actor || !selectedNpc || actedThisRound.includes(actor.id) || finished || pendingReroll) return;
-    const mod = actor.skills?.[disc.skill]?.modifier ?? 0;
+    if (!actor || !canParticipate(actor) || !actor.skills?.[disc.skill] || !selectedNpc || actedThisRound.includes(actor.id) || finished || pendingReroll) return;
+    const mod = challengeModifier(actor,disc.skill);
     const secretRoll = rollSecretCheck(mod, disc.dc);
     const { degree } = secretRoll;
     playSfx('click');
@@ -267,17 +239,16 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     isHeroReroll = false,
     baselinePoints?: number
   ) => {
-    if (finished) return;
+    if (finished || !canParticipate(pc)) return;
     if (!isHeroReroll && (actedThisRound.includes(pc.id) || pendingReroll)) return;
 
     const npc = scene.npcs.find((n) => n.id === npcId);
     if (!npc) return;
 
     const pointsBeforeRoll = baselinePoints ?? (pointsByNpc[npc.id] ?? 0);
-    const mod = pc.skills?.[skill]?.modifier ?? 0;
-    const nat = rollD20();
-    const total = nat + mod;
-    const deg = evaluateDegreeOfSuccess(nat, total, dc);
+    const check=resolveChallengeCheck(pc,skill,dc,()=>rollD20());
+    if(!check)return;
+    const {total,degree:deg,natural:nat,modifier:mod}=check;
 
     const delta =
       deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
@@ -355,14 +326,6 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       parts.push(`${npc.name}: ${pts} pts${unlocked.length ? ` (${unlocked.map((u) => u.rewardTitle).join(', ')})` : ''}`);
     }
 
-    if (storageKey) {
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {
-        // ignore storage errors
-      }
-    }
-
     onComplete({
       flagsEarned,
       noticedSeeds,
@@ -377,7 +340,6 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
 
   return (
     <div className="space-y-2.5">
-      {/* Header Banner */}
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
           <div className="h-16 sm:h-28 w-full relative">
@@ -789,11 +751,11 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         {...longPressProps(() => ({
                           title: `Observe via ${disc.skill}`,
                           subtitle: `Secret Discovery · ${selectedNpc.name}`,
-                          badge: formatMod(actor.skills?.[disc.skill]?.modifier ?? 0),
+                          badge: formatMod(challengeModifier(actor,disc.skill)),
                           accent: 'gold',
                           stats: [
                             { label: 'Agent', value: actor.name },
-                            { label: 'Modifier', value: formatMod(actor.skills?.[disc.skill]?.modifier ?? 0) },
+                            { label: 'Modifier', value: formatMod(challengeModifier(actor,disc.skill)) },
                             { label: 'Check Type', value: 'Secret Roll' },
                           ],
                           sections: [
@@ -811,7 +773,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         </span>
                         <span className="font-mono tabular-nums text-[#E5B85C] shrink-0">
                           {isAutoBest ? `${actor.name} · ` : ''}
-                          {formatMod(actor.skills?.[disc.skill]?.modifier ?? 0)}
+                          {formatMod(challengeModifier(actor,disc.skill))}
                         </span>
                       </button>
                     );
@@ -846,11 +808,11 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         {...longPressProps(() => ({
                           title: `Influence via ${inf.skill}`,
                           subtitle: `Open Persuasion · ${selectedNpc.name}`,
-                          badge: `${formatMod(actor.skills?.[inf.skill]?.modifier ?? 0)} vs DC ${inf.dc}`,
+                          badge: `${formatMod(challengeModifier(actor,inf.skill))} vs DC ${inf.dc}`,
                           accent: 'green',
                           stats: [
                             { label: 'Agent', value: actor.name },
-                            { label: 'Modifier', value: formatMod(actor.skills?.[inf.skill]?.modifier ?? 0) },
+                            { label: 'Modifier', value: formatMod(challengeModifier(actor,inf.skill)) },
                             { label: 'Target DC', value: `${inf.dc}` },
                           ],
                           sections: [
@@ -870,7 +832,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         </div>
                         <span className="font-mono tabular-nums text-[#62C38E] shrink-0">
                           {isAutoBest ? `${actor.name} · ` : ''}
-                          {formatMod(actor.skills?.[inf.skill]?.modifier ?? 0)} vs DC {inf.dc}
+                          {formatMod(challengeModifier(actor,inf.skill))} vs DC {inf.dc}
                         </span>
                       </button>
                     );

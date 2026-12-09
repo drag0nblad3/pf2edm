@@ -1,3 +1,6 @@
+import {incomeAssuranceTotal} from '../lib/campaigns/earnIncome';
+import {canParticipate} from '../lib/campaigns/challengeChecks';
+import {usesMilestoneAdvancement,campaignLevelReady,milestoneLevel} from '../lib/campaigns/milestoneAdvancement';
 import { readRecordedWallet,walletCopper } from '../lib/characterWallet';
 import { buyCampaignMerchantItem,claimCampaignVaultItem } from '../lib/campaignMerchantTransactions';
 import {useRuneForge} from './useRuneForge';
@@ -15,14 +18,10 @@ import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
 import { detectVaultFundamentalRunes, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
 
-/* =========================================================================
-   2. DOWNTIME, LEVEL-UP BENCH, QUARTERMASTER & PARTY VAULT
-   ========================================================================= */
-
 interface DowntimeVaultPanelProps {
   campaign: CampaignState;
   activeParty: CharacterSheet[];
-  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number,useAssurance?:boolean) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[]) => void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
@@ -52,7 +51,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const latestSessionNum = getDowntimeBudget(campaign).sessionNumber;
   const forge=useRuneForge(vaultItems,activeParty,onTransferRune);
   const {jumpToVaultRuneTransfer}=forge;
-  // Earn Income form state
+
   const [dtPcId, setDtPcId] = useState<string>(activeParty[0]?.id ?? '');
   const selectedDtPc = activeParty.find((p) => p.id === dtPcId) ?? activeParty[0];
 
@@ -70,7 +69,6 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const [dtDays, setDtDays] = useState<number>(8);
   const [lastEarnResult, setLastEarnResult] = useState<EarnIncomeResult | null>(null);
 
-  // Quartermaster state
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
   const [shopNotice, setShopNotice] = useState<string | null>(null);
   const [funding,setFunding]=useState<'treasury'|'personal'>('treasury');
@@ -86,11 +84,14 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     ? dtSkill
     : trainedSkills[0]?.key;
   const activeSkillMod = trainedSkills.find((s) => s.key === activeSkillKey)?.modifier ?? 0;
-  const previewDc = getLevelDC(dtTaskLevel);
+  const taskLevel=Math.min(dtTaskLevel,selectedDtPc?.level??1,20);
+  const previewDc=getLevelDC(taskLevel);
+  const fixed=selectedDtPc&&activeSkillKey?incomeAssuranceTotal(selectedDtPc,activeSkillKey):undefined;
+  const incomeBlocked=!selectedDtPc||!canParticipate(selectedDtPc)||!!campaign.activeSessionId||!remainingDays||!activeSkillKey;
 
-  const handleRunEarnIncome = () => {
-    if (!selectedDtPc || alreadyDidDowntime || !remainingDays || !activeSkillKey) return;
-    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, Math.min(dtDays, remainingDays));
+  const handleRunEarnIncome = (useAssurance=false) => {
+    if(incomeBlocked||!selectedDtPc||!activeSkillKey)return;
+    const res=onEarnIncome(selectedDtPc.id,activeSkillKey,taskLevel,Math.min(dtDays,remainingDays),useAssurance);
     if (res) setLastEarnResult(res);
   };
 
@@ -104,7 +105,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     setTimeout(() => setShopNotice(null), 3500);
   };
 
-  const levelReadyCount = campaign.roster.filter((p) => p.pendingLevelUp || p.xp >= 1000).length;
+  const milestone = usesMilestoneAdvancement(campaign);
+  const levelReadyCount = campaign.roster.filter(p=>campaignLevelReady(campaign,p)).length;
 
   return (
     <div className="space-y-4">
@@ -141,15 +143,15 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               <span>Squad Advancement &amp; Level-Up Bench</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              PF2e Remastered progression: 1,000 XP per level. Apply quick level-up scaling here or re-import an updated Pathbuilder 2e JSON in Roster.
+              {milestone ? 'Advance at authored campaign milestones, regardless of earned XP.' : 'PF2e Remastered progression: 1,000 XP per level.'} Apply level upgrades here or re-import an updated Pathbuilder 2e JSON in Roster.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {activeParty.map((pc) => {
-            const ready = Boolean(pc.pendingLevelUp || pc.xp >= 1000);
-            const pct = Math.min(100, Math.round((pc.xp / 1000) * 100));
+            const ready = campaignLevelReady(campaign,pc);
+            const pct = milestone ? 0 : Math.min(100, Math.round((pc.xp / 1000) * 100));
             const needsBoosts=requiresLevelBoostChoices(pc),choiceKey=pc.id+':'+(pc.level+1),boosts=boostChoices[choiceKey]??[];
             const preview = previewPf2eLevelUp(pc,needsBoosts?boosts:undefined);
             return (
@@ -187,9 +189,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] tabular-nums">
-                      <span className="text-[#9CA3AF]">XP Progress</span>
+                      <span className="text-[#9CA3AF]">{milestone ? 'Milestone' : 'XP Progress'}</span>
                       <span className={ready ? 'text-[#62C38E] font-semibold' : 'text-[#D1D5DB]'}>
-                        {ready ? 'Ready to Level!' : `${pc.xp} / 1,000 XP`}
+                        {ready ? 'Ready to Level!' : milestone ? `Current milestone: Level ${milestoneLevel(campaign)}` : `${pc.xp} / 1,000 XP`}
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -231,7 +233,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                   </button>
                 ) : (
                   <div className="text-[11px] text-[#9CA3AF] tabular-nums">
-                    {1000 - pc.xp} XP needed for Level {pc.level + 1}
+                    {milestone ? 'Complete further chapters to unlock advancement.' : `${1000-pc.xp} XP needed for Level ${pc.level+1}`}
                   </div>
                 )}
               </div>
@@ -294,7 +296,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           <label className="space-y-1">
             <span className="text-[#9CA3AF] block tabular-nums">Task Level (DC {previewDc})</span>
             <select
-              value={dtTaskLevel}
+              value={taskLevel}
               onChange={(e) => setDtTaskLevel(Number(e.target.value))}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6] tabular-nums"
             >
@@ -323,14 +325,15 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
           <button
             type="button"
-            disabled={!selectedDtPc || alreadyDidDowntime || !remainingDays || trainedSkills.length === 0}
-            onClick={handleRunEarnIncome}
+            disabled={incomeBlocked}
+            onClick={()=>handleRunEarnIncome()}
             className="w-full px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer tabular-nums"
           >
             {alreadyDidDowntime
               ? 'Downtime Completed'
               : `Roll ${formatMod(activeSkillMod)} vs DC ${previewDc}`}
           </button>
+          {fixed!==undefined&&<button type="button" disabled={incomeBlocked} onClick={()=>handleRunEarnIncome(true)} className="w-full py-2 rounded border border-[#D4A24C]/40 text-[#E5B85C] text-xs disabled:opacity-40">Assurance {fixed} vs DC {previewDc}</button>}
         </div>
 
         {lastEarnResult && (
@@ -344,12 +347,12 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
         <div className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-2">
           <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
-          <p className="text-xs text-[#9CA3AF]">Reserve time for research, crafting, retraining, learning spells, faction service or personal goals. This records the project in the chronicle; item creation, feat swaps and spell changes require separate rules adjudication.</p>
+          <p className="text-xs text-[#9CA3AF]">Reserve time for research, crafting, retraining, learning spells, faction service or personal goals. Recovery applies nightly healing and daily preparations. Other projects are recorded for GM adjudication.</p>
           <select value={projectKind} onChange={(e) => setProjectKind(e.target.value as DowntimeProject)} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]">
             {DOWNTIME_PROJECTS.map(kind => <option key={kind}>{kind}</option>)}
           </select>
           <input value={projectDescription} onChange={e => setProjectDescription(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]" />
-          <button type="button" disabled={!selectedDtPc || !remainingDays || !projectDescription.trim()} onClick={() => {
+          <button type="button" disabled={!selectedDtPc || !remainingDays || (projectKind!=='Recovery'&&!projectDescription.trim())} onClick={() => {
             if (selectedDtPc && onRecordDowntimeProject(selectedDtPc.id, projectKind, Math.min(dtDays, remainingDays), projectDescription)) {
               setProjectDescription(''); setProjectNotice('Project recorded; remaining days updated.');
             } else setProjectNotice('Project could not be recorded.');

@@ -1,3 +1,7 @@
+import {sceneDowntimeProgress,saveSceneDowntimeProgress} from '../src/lib/campaigns/downtimeVignettes';
+import {prepareDowntimeProject} from '../src/lib/campaignDowntime';
+import {settleNarrativeFlags} from '../src/lib/campaigns/campaignNarrative';
+import {recoverDuringDowntime} from '../src/lib/campaignDowntime';
 import assert from 'node:assert/strict';
 import type {CampaignState} from '../src/types/pf2e';
 import {campaignElapsedSeconds,campaignElapsedEvent,completeSessionGameTime} from '../src/lib/campaigns/campaignElapsedTime';
@@ -6,7 +10,8 @@ import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
 export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignState){
  // Campaign game-time history is independent of playtest wall time and save slot.
  {
-  const session=original.sessions[0];
+  const session=original.sessions.find(s=>s.sessionNumber===1)!;
+  assert.ok((session.downtimeDays??0)>=3);
   const record:import('../src/types/pf2e').CompletedSessionRecord={
    sessionId:session.id,sessionNumber:session.sessionNumber,title:session.title,completedAt:'2026-01-01T00:00:00Z',
    partyIds:[],partyNames:[],visitedNodes:[],skippedLeads:[],flagsEarned:[],noticedSeeds:[],missedSeeds:[],
@@ -22,6 +27,33 @@ export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignS
   assert.equal(campaignElapsedSeconds(settled),4200);
   assert.equal(settleCompletedSession(settled,record,[],[],{faction:'Grand Archive',amount:0},{}),settled);
   const first=settled.roster[0],second=settled.roster[1];
+  const plan=prepareDowntimeProject(settled,first.id,'Research',1,'Study ledger')!;
+  const recorded=settleDowntimeActivity(settled,plan.entry,plan.expectedUsed);
+  assert.equal(settleDowntimeActivity(recorded,plan.entry,plan.expectedUsed),recorded);
+  assert.equal(prepareDowntimeProject({...settled,activeSessionId:'next'},first.id,'Research',1,'Study ledger'),undefined);
+  const scene=(id:string,vignetteId:string)=>({id,type:'downtime',vignettes:[{id:vignetteId,responses:[{id:'reply'}]}]}) as import('../src/types/pf2e').DowntimeScene;
+  const a=scene('first','v1'),b=scene('second','v2'),ids=[first.id];
+  const legacy={[first.id]:{vignetteId:'v1',responseId:'reply'}};
+  assert.deepEqual(sceneDowntimeProgress(a,ids,legacy),legacy);
+  assert.deepEqual(sceneDowntimeProgress(b,ids,legacy),{});
+  const saved=saveSceneDowntimeProgress(a,ids,legacy,legacy);
+  const combined=saveSceneDowntimeProgress(b,ids,saved,{[first.id]:{vignetteId:'v2',responseId:'reply'}});
+  assert.deepEqual(sceneDowntimeProgress(a,ids,combined),legacy);
+  assert.equal(sceneDowntimeProgress(b,ids,combined)[first.id].vignetteId,'v2');
+  const flags=['valsin_impressed','valsin_impressed'];
+  const consequence=settleNarrativeFlags(original,flags,[first.id]);
+  const valsin=consequence.npcs.find(n=>n.id==='npc-ambrus-valsin')!;
+  assert.equal(valsin.attitude,'Helpful');
+  assert.ok(valsin.recognizedCharacters[first.id]);
+  assert.equal(valsin.recognizedCharacters[second.id],original.knownNpcs.find(n=>n.id===valsin.id)?.recognizedCharacters[second.id]);
+  assert.equal(consequence.ties.length,1);
+  assert.deepEqual(settleNarrativeFlags({...original,worldFlags:[...original.worldFlags,...flags],knownNpcs:consequence.npcs},flags,[second.id]).ties,[]);
+  assert.deepEqual(settleNarrativeFlags(custom,flags,[first.id]).ties,[]);
+  const injured={...first,currentHp:1,persistentConditions:[{name:'Fatigued' as const}]};
+  const rest=recoverDuringDowntime(injured,1);
+  assert.ok(rest.currentHp>1);
+  assert.equal(rest.persistentConditions?.some(c=>c.name==='Fatigued'),false);
+  assert.equal(recoverDuringDowntime({...injured,currentHp:0},1).currentHp,0);
   const activity=(characterId:string,id:string,days:number)=>({id,characterId,timestamp:'2026-01-01T00:00:00Z',afterSessionNumber:session.sessionNumber,activityType:'downtime_project' as const,characterName:'Agent',summary:'Test',daysSpent:days,goldDeltaGp:0});
   const one=settleDowntimeActivity(settled,activity(first.id,'clock-a',2),0);
   assert.equal(campaignElapsedSeconds(one),4200+2*86400);

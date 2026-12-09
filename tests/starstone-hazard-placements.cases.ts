@@ -228,7 +228,8 @@ const plainSnap={...snap,state:{...snap.state,combatants:[{...victim,tempHp:0}]}
 const plainHit=settleReservedHazardStrike(plainSnap,bound,0,authority,{next:()=>0.5})!;
 assert.equal(plainHit.snapshot.state.combatants[0].currentHp,28);
 const projectedHit=projectHazardCheckpoint(checkpointProgress,bound,plainSnap,plainHit);
-if(projectedHit)assert.equal(projectedHit.progress.partyHp[victim.id],28);
+assert.ok(projectedHit,'ordinary native damage must publish, not fail closed on empty temporary HP defaults');
+assert.equal(projectedHit.progress.partyHp[victim.id],28);
 assert.equal(projectHazardCheckpoint(checkpointProgress,bound,plainSnap,{...plainHit,snapshot:{...plainHit.snapshot,state:{...plainHit.snapshot.state,combatants:[{...plainHit.snapshot.state.combatants[0],currentHp:0}]}}}),undefined);
 console.log('Campaign hazard checkpoint: atomic payload and receipt, stale/replay protection and fail-closed unsupported vitality');
 
@@ -266,7 +267,9 @@ const poolSave={...checkpointProgress,partyTemporaryHp:{[victim.id]:pool}};
 assert.equal(projectHazardCheckpoint(poolSave,bound,ownedSnap,ownedHit),undefined);
 assert.equal(projectHazardCheckpoint(poolSave,bound,ownedSnap,ownedHit,120),undefined);
 const ownedProjection=projectHazardCheckpoint(poolSave,bound,ownedSnap,ownedHit,0);
-if(ownedProjection){assert.equal(ownedProjection.progress.partyHp[victim.id],31);assert.deepEqual(ownedProjection.progress.partyTemporaryHp,{});}
+assert.ok(ownedProjection,'a source-owned temporary HP debit must publish');
+assert.equal(ownedProjection.progress.partyHp[victim.id],31);assert.deepEqual(ownedProjection.progress.partyTemporaryHp,{});
 saveSessionProgress('hazard-pool-save',hazardSession,poolSave,storage);
 assert.deepEqual(loadSessionProgress('hazard-pool-save',hazardSession,storage)?.partyTemporaryHp?.[victim.id],pool);
 console.log('Source-owned session temporary HP: elapsed expiry, replacement, exact native debit and persistence');
+

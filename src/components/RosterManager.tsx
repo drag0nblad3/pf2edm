@@ -60,7 +60,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   roster,
   activePartyIds,
   campaignTitle,
-  targetPartyLevel = 2,
+  targetPartyLevel = 1,
   freeArchetype = false,
   defaultShowImport = false,
   onCloseDefaultImport,
@@ -263,7 +263,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       {showIconicPicker && (() => {
         const existingNames = new Set(roster.map((r) => r.name.toLowerCase()));
         const existingIds = new Set(roster.map((r) => r.id));
-        const availableIconics = createStarterRoster().filter(
+        const availableIconics = createStarterRoster(1).filter(
           (ic) => !existingIds.has(ic.id) && !existingNames.has(ic.name.toLowerCase())
         );
         return (
@@ -274,7 +274,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   Recruit Iconic Pregen ({availableIconics.length} available)
                 </h2>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
-                  Add a Level 2 iconic agent with a default advancement plan through Level 20. Long-press any hero to inspect their full stats.
+                  Add a Level 1 iconic agent with a default advancement plan through Level 20. Long-press any hero to inspect their full stats.
                 </p>
               </div>
               <button
@@ -371,6 +371,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       {showBuilder&&restrictedCreateError&&<p role="alert" className="text-sm text-red-300">{restrictedCreateError}</p>}
       {showBuilder && (
         <CharacterBuilder
+          startingLevel={targetPartyLevel}
           onCreate={(builtChar,approvals) => {
             onAddCharacter(builtChar,approvals);
             setSelectedId(builtChar.id);
