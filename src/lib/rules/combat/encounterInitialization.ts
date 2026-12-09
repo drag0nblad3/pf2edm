@@ -415,7 +415,7 @@ export function initializeEncounterWithExploration(
       actor.defeated=actor.conditions.some(c=>c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
-    // Spawn any attached Animal Companions, Eidolons, or Familiars adjacent to their Master!
+    // Spawn companions next to their owner.
     if (pc.companions && pc.companions.length > 0) {
       const masterId = `comb-pc-${pc.id}`;
       for (const comp of pc.companions) {
@@ -438,7 +438,7 @@ export function initializeEncounterWithExploration(
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
           currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
           tempHp: 0,
-          // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
+          // Familiar defenses and skills derive from the owner.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
           speedFt: comp.speedFt,
           perception: familiarStats?.perception ?? comp.perception+(sharedSkills?.included.perception??0),
