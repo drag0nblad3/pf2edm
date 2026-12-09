@@ -36,7 +36,7 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
 
 /** NPC attack/damage totals from the pinned published Strike already include
  * the relevant attribute contributions. Do not add Strength a second time.
- * Reload 0 and Reload 1 use the same unlimited NPC ammunition policy.
+ * Ordinary Reload 0–2 use the same unlimited NPC ammunition policy.
  * Actual thrown weapons and special loading modes still require their own
  * mechanical ownership and effects. */
 export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
@@ -60,7 +60,7 @@ export function samePublishedRangedWeapon(source:PublishedStrike,other:Published
   JSON.stringify(other.attackEffects??[])===JSON.stringify(source.attackEffects);
 }
 export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
- if(![0,1].includes(w.reload)||w.loaded!==true||!exactPublishedRangedPlacement(a,w,encounter))return false;
+ if(![0,1,2].includes(w.reload)||w.loaded!==true||!exactPublishedRangedPlacement(a,w,encounter))return false;
  const traits=normalizeTraits(w.traits,'weapon');
  return traits.conflicts.length===0&&traits.inputs.every(t=>t.status==='recognized')&&
   !traits.active.some(t=>t.id==='thrown'||t.id==='capacity'||t.id==='double-barrel'||t.id==='repeating')&&

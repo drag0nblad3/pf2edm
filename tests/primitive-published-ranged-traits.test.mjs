@@ -72,6 +72,7 @@ assert.equal(supportedStrikeTraits(['reload-1'],false,true),false);
 assert.equal(supportedStrikeTraits(['reload-2'],false,true),false);
 assert.equal(supportedStrikeTraits(['reload-1'],false,true,undefined,1),true);
 assert.equal(supportedStrikeTraits(['reload-2'],false,true,undefined,1),false);
+assert.equal(supportedStrikeTraits(['reload-2'],false,true,undefined,2),true);
 assert.equal(supportedStrikeTraits(['reload-1'],false,false,undefined,1),false);
 assert.equal(supportedStrikeTraits(['reload-1','reload-0'],false,true,undefined,1),false);
 assert.equal(supportedStrikeTraits(['reload-0'],false,false),false);
