@@ -1,3 +1,4 @@
+import {infiltrationMinutes} from '../lib/campaigns/challengeRewards';
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -303,7 +304,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   };
 
   const handleFinish = () => {
-    const mins = Math.max(10, beat * (scene.beatMinutes ?? 10));
+    const mins=infiltrationMinutes(scene,beat);
     onComplete({
       clean: outcome === 'clean',
       awarenessFinal: awareness,
