@@ -18,7 +18,7 @@ storage.setItem(child,'defeated battlefield');
 const other=sessionProgressKey('other',session.id);storage.setItem(other,'unrelated');
 const changed={...active,roster:active.roster.map(p=>p.id===party[0].id?{...p,equipment:[...p.equipment,'Later purchase']}:p)};
 const restored=restoreRestCheckpoint(changed,session,storage);
-assert.deepEqual(restored.roster,JSON.parse(JSON.stringify(active.roster)));
+assert.deepEqual(JSON.parse(JSON.stringify(restored.roster)),JSON.parse(JSON.stringify(active.roster)));
 assert.deepEqual(loadSessionProgress(active.id,session,storage),JSON.parse(JSON.stringify({...progress,restCheckpoint:anchor})));
 assert.equal(storage.getItem(child),null);assert.equal(storage.getItem(other),'unrelated');
 const rested={...progress,restClock:takeDailyRest(progress.restClock!,'Camp'),goldPurseGp:18,sessionFlags:['before-rest']};

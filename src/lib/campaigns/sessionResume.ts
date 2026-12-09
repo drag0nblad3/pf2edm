@@ -20,6 +20,9 @@ export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionMod
  for(const p of party){
   const hp=saved.partyHp[p.id],focus=saved.partyFocus[p.id];
   if(!nonnegative(hp)||hp>p.maxHp||!nonnegative(focus)||focus>p.focusPointsMax)return 'Invalid saved vitality or focus: '+p.id;
+  const conditions=saved.partyConditions?.[p.id];
+  if(conditions!==undefined&&(!Array.isArray(conditions)||conditions.some(c=>!record(c)||typeof c.name!=='string')))return 'Invalid saved conditions: '+p.id;
+  if(conditions?.some(c=>c.name==='Dead')&&hp!==0)return 'Dead character cannot have positive HP: '+p.id;
  }
  for(const key of ['partyHp','partyFocus','consumablesUsedByPc','purchasedConsumablesByPc','partyCasters','partyDaily','partyConditions','partyHeroPoints','partyShieldHp'] as const){
   const value=saved[key];

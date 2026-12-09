@@ -9,7 +9,7 @@ import {stackModifiers} from '../rules/resolution/modifiers';
 const effects=(pc:CharacterSheet)=>projectCombatConditions({conditions:pc.persistentConditions??[]});
 export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
  const active=effectiveConditions(effects(pc));
- return ['unconscious','dying','paralyzed','petrified'].some(name=>active.has(name));
+ return ['dead','unconscious','dying','paralyzed','petrified'].some(name=>active.has(name));
 }
 export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore'){
  const attribute=skill==='lore'?'int':ALL_SKILLS.find(s=>s.key===skill)?.ability;
