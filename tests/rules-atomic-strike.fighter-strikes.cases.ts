@@ -39,17 +39,19 @@ console.log('Vicious Swing: damage dice, degrees, shared Flourish and action deb
  // Exercise census evidence itself using an exact pinned source; the
  // existing name-only runtime fixture must never earn source-bound credit.
  import {probePartyActions} from '../src/lib/rules/integration/partyActionGreenlight';
- import featCatalog from '../src/data/compendium/runtime-feat-rules.json';
+ import sourceLinks from '../src/data/compendium/feats-source-links.json';
+ import {lookupArchivedFeatMechanics} from '../src/data/compendium/feat-facts';
  {
-  const source=featCatalog.records.find(r=>r.name==='Vicious Swing'&&r.publication.remaster);
-  assert.ok(source,'Pinned remaster Vicious Swing source missing');
-  const actor={...viciousHero,sourceCharacterId:'vicious-probe',feats:[{...viciousFeat,id:source.id,publishedFeatSourceId:source.id}]};
+  const sourceId=sourceLinks.matches['vicious swing'];
+  assert.equal(lookupArchivedFeatMechanics(sourceId)?.name,'Vicious Swing');
+  const actor={...viciousHero,sourceCharacterId:'vicious-probe',feats:[{...viciousFeat,id:sourceId,publishedFeatSourceId:sourceId}]};
   const row=probePartyActions(actor,{...geometry.encounter,id:'vicious-probe',ambientLight:'bright'}).find(p=>p.route==='feat:vicious-swing');
   assert.ok(row, 'Exact acquired feat did not produce probe evidence');
-  assert.equal(row.sourceId,source.id);
+  assert.equal(row.sourceId,sourceId);
   assert.deepEqual(row.issues,[],JSON.stringify(row));
   assert.equal(probePartyActions({...actor,feats:[viciousFeat]},geometry.encounter).some(p=>p.route==='feat:vicious-swing'),false);
   assert.equal(probePartyActions({...actor,feats:[]},geometry.encounter).some(p=>p.route==='feat:vicious-swing'),false);
+  assert.equal(probePartyActions({...actor,feats:[{...viciousFeat,publishedFeatSourceId:sourceLinks.matches['intimidating strike']}]},geometry.encounter).some(p=>p.route==='feat:vicious-swing'),false);
   const blocked=probePartyActions({...actor,weapons:[{...sword,isRanged:true}]},geometry.encounter).find(p=>p.route==='feat:vicious-swing');
   assert.ok(blocked?.issues.some(i=>i.includes('no owned melee weapon')));
   console.log('Vicious Swing exact-source census evidence and negative ownership passed.');

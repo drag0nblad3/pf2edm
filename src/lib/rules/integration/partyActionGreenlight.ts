@@ -4,8 +4,17 @@ import {collectActionGrants} from '../imports/actionGrants';
 import {suddenChargeStrikeChoices,SUDDEN_CHARGE} from './suddenCharge';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
 import {VICIOUS_SWING} from './atomicStrike';
-import {sourceRecords} from '../imports/runtimeModifiers';
-import catalog from '../../../data/compendium/runtime-feat-rules.json';
+import {lookupArchivedFeatMechanics} from '../../../data/compendium/feat-facts';
+import links from '../../../data/compendium/feats-source-links.json';
+
+/** Exact archived action identity, not admission to the passive-rule catalog. */
+function ownedActionSource(feat:NonNullable<Combatant['feats']>[number]):string|undefined{
+ const link=feat.sourceLink;
+ if(link&&(link.revision!==links.revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==link.documentId))return;
+ const sourceId=link?.documentId??feat.publishedFeatSourceId??(feat.id.startsWith('feats:')?feat.id:'feats:'+feat.id);
+ const record=lookupArchivedFeatMechanics(sourceId);
+ return record&&record.name.trim().toLowerCase()===feat.name.trim().toLowerCase()?sourceId:undefined;
+}
 
 const rng={next:()=>0.999999};
 /** Probe both legal forms of the existing native sequential activity: two
@@ -53,10 +62,10 @@ function probeViciousSwing(actorIn:Combatant,encounter:CombatEncounterData):Owne
  if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return [];
  const feats=actorIn.feats?.filter(f=>['vicious swing','power attack'].includes(f.name.trim().toLowerCase())&&f.level<=actorIn.level)??[];
  return feats.flatMap(feat=>{
-  const sources=sourceRecords(feat,catalog,{requireCompendiumId:true});
-  if(sources.length!==1||sources[0].name.trim().toLowerCase()!==feat.name.trim().toLowerCase())return [];
+  const sourceId=ownedActionSource(feat);
+  if(!sourceId)return [];
   const issues:string[]=[];
-  const result={sourceId:sources[0].id,route:VICIOUS_SWING,issues};
+  const result={sourceId,route:VICIOUS_SWING,issues};
   const actor={...actorIn,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],heroPoints:0,flourishUsed:false,finisherUsed:false} as Combatant;
   const target={id:'swing-probe-foe',name:'Probe foe',side:'enemy',x:1,y:0,zFt:0,level:actor.level,
    actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
