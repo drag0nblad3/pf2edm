@@ -8,6 +8,7 @@ export type { Combatant } from './combatant';
 
 export type ConditionName =
   | 'Distracting Feint'
+  | 'Intercepting Attack'
   | 'Taunted'
   | 'Off-Guard'
   | 'Frightened'
