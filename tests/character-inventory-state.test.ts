@@ -1,3 +1,4 @@
+import { bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
 import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../src/lib/characterWallet';
@@ -351,4 +352,17 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   const empty=reconcileConsumableInventory(one,[]);
   assert.ok(!ensureCharacterInventory(empty).some(i=>i.name===sample.name));
   assert.ok(!empty.equipment.includes(sample.name));
+}
+
+// A transferred rune stays etched on its own armor when that armor is stowed.
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),armorId:'full_plate'});
+ const carrier=verifiedWornRuneCarrier(pc);assert.ok(carrier);
+ const enchanted=bindTransferredArmorRunes(pc,{...pc,armorPotency:1,ac:pc.ac+1});
+ assert.equal(verifiedWornRuneCarrier(enchanted)?.armorRunes?.potency,1);
+ const stowed=setInventoryItemCarryState(enchanted,carrier.id,'stowed');assert.ok(stowed.ok);
+ assert.equal(stowed.sheet.armorPotency,0);
+ assert.equal(ensureCharacterInventory(stowed.sheet).find(i=>i.id===carrier.id)?.armorRunes?.potency,1);
+ const again=setInventoryItemCarryState(stowed.sheet,carrier.id,'worn');assert.ok(again.ok);
+ assert.equal(again.sheet.ac,enchanted.ac);assert.equal(again.sheet.armorPotency,1);
 }

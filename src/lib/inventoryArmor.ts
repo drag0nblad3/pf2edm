@@ -1,3 +1,4 @@
+import { explicitRuneTier } from './rules/imports/equipmentProvenance';
 import type { CharacterSheet, InventoryItemEntry } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
@@ -18,16 +19,38 @@ function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):numb
   return 10+Math.min(pc.attributes.dex,armor.dexCap)+armor.acBonus+(rank>0?pc.level+rank:0);
 }
 
-/** Apply only provable mundane armor changes; runes and opaque baselines need
- * explicit item-instance ownership before they can be moved safely. */
+type ArmorRunes=NonNullable<InventoryItemEntry['armorRunes']>;
+const emptyRunes:ArmorRunes={potency:0,resilient:0};
+function itemRunes(item:InventoryItemEntry|undefined):ArmorRunes|undefined {
+ if(!item)return emptyRunes;
+ const r=item.armorRunes;
+ if(!r||explicitRuneTier(r.potency)===undefined||explicitRuneTier(r.resilient)===undefined)return;
+ return r;
+}
+export function verifiedWornRuneCarrier(pc:CharacterSheet):InventoryItemEntry|undefined {
+ const entries=worn(ensureCharacterInventory(pc));
+ if(entries.length!==1||!catalogArmor(entries[0]))return;
+ const item=entries[0],r=itemRunes(item);
+ if(!r||r.potency!==pc.armorPotency||r.resilient!==pc.armorResilient)return;
+ return item;
+}
+/** Record a successful existing transfer on its exact worn instance. */
+export function bindTransferredArmorRunes(previous:CharacterSheet,next:CharacterSheet):CharacterSheet {
+ const carrier=verifiedWornRuneCarrier(previous),potency=explicitRuneTier(next.armorPotency),resilient=explicitRuneTier(next.armorResilient);
+ if(!carrier||potency===undefined||resilient===undefined)return previous;
+ return {...next,inventory:ensureCharacterInventory(previous).map(i=>i.id===carrier.id?{...i,armorRunes:{potency,resilient},investable:!!(potency||resilient)||i.investable}:i)};
+}
+/** Reproject armor only from verified item-owned tiers and a known AC baseline. */
 export function reconcileWornArmor(previous:CharacterSheet,next:CharacterSheet):{ok:true;sheet:CharacterSheet}|{ok:false;reason:string} {
-  const before=worn(ensureCharacterInventory(previous)),after=worn(ensureCharacterInventory(next));
-  if (before.length===after.length && before.every((item,i)=>item.id===after[i].id && item.name===after[i].name && item.quantity===after[i].quantity)) return {ok:true,sheet:next};
-  if (before.length>1 || after.length>1) return {ok:false,reason:'Resolve multiple worn armor records before changing armor.'};
-  if (previous.armorPotency!==0 || previous.armorResilient!==0) return {ok:false,reason:'Armor rune ownership is not yet item-specific. Review this armor change manually.'};
-  const oldAC=knownArmorAC(previous,before[0]),newAC=knownArmorAC(next,after[0]);
-  if (oldAC===undefined || newAC===undefined || previous.ac!==oldAC) return {ok:false,reason:'Armor or proficiency baseline is not verified for this change.'};
-  return {ok:true,sheet:{...next,ac:newAC}};
+ const before=worn(ensureCharacterInventory(previous)),after=worn(ensureCharacterInventory(next));
+ if(before.length===after.length&&before.every((item,i)=>item.id===after[i].id&&item.name===after[i].name&&item.quantity===after[i].quantity))return {ok:true,sheet:next};
+ if(before.length>1||after.length>1)return {ok:false,reason:'Resolve multiple worn armor records before changing armor.'};
+ const oldRunes=itemRunes(before[0]),newRunes=itemRunes(after[0]);
+ if(!oldRunes||!newRunes||oldRunes.potency!==previous.armorPotency||oldRunes.resilient!==previous.armorResilient)return {ok:false,reason:'Armor rune ownership is not verified for this change.'};
+ const oldAC=knownArmorAC(previous,before[0]),newAC=knownArmorAC(next,after[0]);
+ if(oldAC===undefined||newAC===undefined||previous.ac!==oldAC+oldRunes.potency)return {ok:false,reason:'Armor or proficiency baseline is not verified for this change.'};
+ const delta=newRunes.resilient-oldRunes.resilient;
+ return {ok:true,sheet:{...next,ac:newAC+newRunes.potency,armorPotency:newRunes.potency,armorResilient:newRunes.resilient,saves:{fortitude:next.saves.fortitude+delta,reflex:next.saves.reflex+delta,will:next.saves.will+delta}}};
 }
 
 /** Explicit carry state outranks legacy ownership labels for armor-dependent rules. */
@@ -45,12 +68,13 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
 /** Advance verified mundane AC using the actual worn armor's cap and rank. */
 export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number){
  const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
- if(!prior||items.length>1||pc.armorPotency!==0||pc.armorResilient!==0||knownArmorAC(pc,items[0])!==pc.ac)return;
+ const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
+ if(!prior||items.length>1||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
  // Class armor mastery advances trained categories, never untrained ones.
  // When a bump is due, category-specific and feat-granted ranks require review.
  if(rankBump!==0)return;
  const next={...pc,level,attributes};
  const ac=knownArmorAC(next,items[0]);
  if(ac===undefined)return;
- return {ac,ranks:prior};
+ return {ac:ac+runes.potency,ranks:prior};
 }

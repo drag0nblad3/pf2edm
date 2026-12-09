@@ -99,6 +99,8 @@ export interface InventoryItemEntry {
   linkedWeaponId?: string;
   /** True when this entry represents CharacterSheet.shield. */
   linkedShield?: boolean;
+  /** Fundamental runes etched on this specific armor instance; missing means unknown. */
+  armorRunes?: {potency:0|1|2|3;resilient:0|1|2|3};
   /** Linked ConsumableItem ID on CharacterSheet.consumables, when this entry represents a consumable. */
   linkedConsumableId?: string;
   notes?: string;
