@@ -1,3 +1,4 @@
+import { classProficiencyDeltas } from '../characterSourceFacts';
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
@@ -183,12 +184,13 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
+  const sourceRanks=draft?classProficiencyDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
   const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
   const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
-  const fortProfBump = oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0;
-  const refProfBump = profile.refBumpLevels.includes(toLevel) ? 2 : 0;
-  const willProfBump = profile.willBumpLevels.includes(toLevel) ? 2 : 0;
-  const percProfBump = profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0;
+  const fortProfBump = sourceRanks?.fortitude??(oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0);
+  const refProfBump = sourceRanks?.reflex??(profile.refBumpLevels.includes(toLevel) ? 2 : 0);
+  const willProfBump = sourceRanks?.will??(profile.willBumpLevels.includes(toLevel) ? 2 : 0);
+  const percProfBump = sourceRanks?.perception??(profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0);
   const weaponSpecDmgBump = profile.weaponSpecLevels.includes(toLevel) ? 2 : 0;
 
   if (weaponProfBump > 0) highlights.push(`Weapon Proficiency +${weaponProfBump}`);

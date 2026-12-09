@@ -106,3 +106,30 @@ export function classSubclassGrantTargets(className:string,subclass:string,level
  });
  return targets.every(t=>t!==undefined)?targets:undefined;
 }
+
+/** Absolute rank floors from every archived direct class feature, not a
+ * class-name schedule of guessed +2 increments. Subclass edges are applied
+ * only when their exact owning subclass and target resolve. No claim is
+ * made about independent archetype, item or elective rank grants. */
+export function classProficiencyFloor(className:string,level:number,subclass?:string){
+ const source=classSourceFacts(className);
+ if(!source||!Number.isSafeInteger(level)||level<1||level>20)return undefined;
+ const ranks:Record<string,number>={fortitude:source.savingThrows.fortitude*2,reflex:source.savingThrows.reflex*2,will:source.savingThrows.will*2,
+   perception:source.perception*2,spellcasting:source.spellcasting*2,
+   simple:source.attacks.simple*2,martial:source.attacks.martial*2,advanced:source.attacks.advanced*2,unarmed:source.attacks.unarmed*2,
+   unarmored:source.defenses.unarmored*2,light:source.defenses.light*2,medium:source.defenses.medium*2,heavy:source.defenses.heavy*2};
+ const apply=(entries:readonly {selector:string;rank:number}[])=>{for(const r of entries)ranks[r.selector]=Math.max(ranks[r.selector]??0,r.rank);};
+ for(const grant of source.grants.filter(g=>g.level<=level)){
+   if(!grant.acquisition)continue;
+   apply(grant.acquisition.proficiencies);
+   if(subclass&&grant.acquisition.grants.length)
+     for(const target of classSubclassGrantTargets(className,subclass,grant.level,grant.acquisition.sourceId)??[])if(target)apply(target.proficiencies);
+ }
+ return ranks;
+}
+export function classProficiencyDeltas(className:string,fromLevel:number,toLevel:number,subclass?:string){
+ const before=classProficiencyFloor(className,fromLevel,subclass),after=classProficiencyFloor(className,toLevel,subclass);
+ if(!before||!after||toLevel!==fromLevel+1)return undefined;
+ return Object.fromEntries([...new Set([...Object.keys(before),...Object.keys(after)])].map(k=>[k,Math.max(0,(after[k]??0)-(before[k]??0))]));
+}
+export function allClassSourceNames():string[]{return raw.classes.map(c=>c.name).sort();}
