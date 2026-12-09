@@ -138,6 +138,7 @@ export interface SessionCompletionExtras {
   debriefGoldAwardPerPc: number;
   lootFound: Array<{
     equipmentSourceId?: string;
+    quantity?:number;
     id: string;
     name: string;
     gpValue: number;

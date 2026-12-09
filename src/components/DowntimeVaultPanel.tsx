@@ -98,7 +98,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     const preview=buyCampaignMerchantItem(campaign,item.id,targetId,funding,'preview',new Date().toISOString());
     if(!preview.ok){setShopNotice(preview.reason);return;}
     onBuyLodgeSupply(item,targetId,funding);
-    setShopNotice(preview.summary);
+    setShopNotice('Purchase requested: '+item.name+'. Check the balance and ledger for confirmation.');
     setTimeout(() => setShopNotice(null), 3500);
   };
 
@@ -402,7 +402,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </div>
 
-          <label className="text-xs">Pay from <select value={funding} onChange={e=>setFunding(e.target.value==='personal'?'personal':'treasury')}><option value="treasury">Party treasury</option><option value="personal">Personal wallet ({wallet?shopGold+' gp equivalent':'not recorded'})</option></select></label>
+          <label className="text-xs">Pay from <select value={funding} onChange={e=>setFunding(e.target.value==='personal'?'personal':'treasury')}><option value="treasury">Party treasury</option><option value="personal">Personal wallet ({wallet?(walletCopper(wallet)??0)/100+' gp equivalent':'not recorded'})</option></select></label>
           {shopNotice && <p className="text-xs text-[#62C38E]">{shopNotice}</p>}
           <MerchantShop campaignId={campaign.id} sessionNumber={nextMerchantSession(campaign)} partyLevel={highestPartyLevel}
             gold={shopGold} personal={funding==='personal'} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
@@ -489,7 +489,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                         {(item.isConsumable||item.equipmentSourceId) && (
                           <button
                             type="button"
-                            onClick={()=>{const id=item.assignedToPcId||activeParty[0]?.id||'';const result=claimCampaignVaultItem(campaign,item.id,id);if(!result.ok){setShopNotice(result.reason);return;}onPackVaultConsumable(item.id,id);setShopNotice(result.summary);}}
+                            onClick={()=>{const id=item.assignedToPcId||activeParty[0]?.id||'';const result=claimCampaignVaultItem(campaign,item.id,id);if(!result.ok){setShopNotice(result.reason);return;}onPackVaultConsumable(item.id,id);setShopNotice('Claim requested: '+item.name+'.');}}
                             className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded bg-[#62C38E]/15 hover:bg-[#62C38E] hover:text-[#11141B] text-[#62C38E] text-[11px] font-semibold cursor-pointer"
                           >
                             <Package className="w-3 h-3" />

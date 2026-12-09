@@ -49,8 +49,8 @@ export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Re
  let updated:CharacterSheet;
  if(item.equipmentSourceId){
    const source=lookupEquipment(item.equipmentSourceId);
-   const quantity=item.quantity??(source?.pricePer===1?1:undefined);
-   if(!source||!quantity||detectVaultFundamentalRunes(item).length||item.fundamentalRunes&&Object.values(item.fundamentalRunes).some(n=>n>0)||source.n!==item.name&&item.name!==source.n+' (lot of '+quantity+')')return {ok:false,reason:'This vault carrier or lot needs manual ownership review.'};
+   const quantity=item.quantity??(source?.pricePer===1?1:source&&item.name===source.n+' (lot of '+source.pricePer+')'?source.pricePer:undefined);
+   if(!source||!quantity||!Number.isSafeInteger(quantity)||quantity<1||detectVaultFundamentalRunes(item).length||item.fundamentalRunes&&Object.values(item.fundamentalRunes).some(n=>n>0)||source.n!==item.name&&item.name!==source.n+' (lot of '+quantity+')')return {ok:false,reason:'This vault carrier or lot needs manual ownership review.'};
    const result=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,quantity,carryState:'stowed'});
    if(!result.ok)return result;
    updated=result.sheet;
