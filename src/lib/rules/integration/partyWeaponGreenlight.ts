@@ -1,5 +1,6 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {strikeGreenlightIssues} from './strikeGreenlight';
+import {optionalGripIssues} from './partyWeaponGripGreenlight';
 
 /** Evidence is tied to the projected owner, physical weapon ID and published
  * source, not the weapon name. A stowed weapon is drawn only through a
@@ -11,6 +12,7 @@ export interface PartyWeaponProbe {
  sourceId?:string;
  issues:string[];
  strikeVerified?:boolean;
+ verifiedModes?:string[];
 }
 export function probePartyWeapons(actor:Combatant,encounter:CombatEncounterData):PartyWeaponProbe[]{
  if(actor.side!=='pc'||!actor.sourceCharacterId)return [];
@@ -22,13 +24,20 @@ export function probePartyWeapons(actor:Combatant,encounter:CombatEncounterData)
   if(w.propertyRunes?.length)issues.push('bind:property-rune-verification-required');
   // These traits carry additional activity/lifecycle or conditional damage
   // beyond one ordinary Strike; don't certify the whole item from this probe.
-  if(w.traits.some(t=>/^(trip|shove|disarm|grapple|reposition|parry|thrown|forceful|sweep|backswing|backstabber|versatile|two-hand|fatal-aim)(?:\s|[-(]|$)/i.test(t.trim()))||w.reload>0)
+  const verifiedModes:string[]=[];
+  const additional=w.traits.filter(t=>/^(trip|shove|disarm|grapple|reposition|parry|thrown|forceful|sweep|backswing|backstabber|versatile|two-hand|fatal-aim)(?:\s|[-(]|$)/i.test(t.trim()));
+  if(!identityIssues&&additional.some(t=>/^two-hand(?:\s|[-(]|$)/i.test(t.trim()))){
+   const grip=optionalGripIssues(actor,w,encounter);
+   if(!grip.length)verifiedModes.push('two-hand');
+   else issues.push(...grip.map(i=>'probe:weapon-two-hand:'+i));
+  }
+  if(additional.some(t=>!(verifiedModes.includes('two-hand')&&/^two-hand(?:\s|[-(]|$)/i.test(t.trim())))||w.reload>0)
    issues.push('bind:additional-weapon-mode-verification-required');
   // Additional item mechanics are blockers for full certification, not
   // reasons to suppress execution evidence for the ordinary Strike itself.
   // The native gate still refuses any unsupported trait or unready weapon.
   const strikeIssues=identityIssues?[]:strikeGreenlightIssues(actor,w.id,encounter,true).map(i=>'probe:weapon-strike:'+i);
   issues.push(...strikeIssues);
-  return {weaponId:w.id,sourceId:w.equipmentSourceId,issues,strikeVerified:!identityIssues&&!strikeIssues.length};
+  return {weaponId:w.id,sourceId:w.equipmentSourceId,issues,strikeVerified:!identityIssues&&!strikeIssues.length,verifiedModes};
  });
 }

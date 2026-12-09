@@ -27,7 +27,7 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const blockers=probe?[...probe.issues,...sourceIssues]:consumableIssues??
       [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'];
     add(where,'item','structured:'+i,item.name,item.equipmentSourceId,probe&&!blockers.length?'automated':(strikeExact&&probe?.strikeVerified===true||consumableExact&&consumable?.activationVerified===true)?'partial':'manual',blockers,
-      {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues,strikeVerified:strikeExact&&probe.strikeVerified===true}:consumable?{equipmentRoute:consumable.route,equipmentProbe:consumableIssues,activationVerified:consumableExact&&consumable.activationVerified===true}:{})});
+      {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues,strikeVerified:strikeExact&&probe.strikeVerified===true,verifiedModes:strikeExact?arr(probe.verifiedModes):[]}:consumable?{equipmentRoute:consumable.route,equipmentProbe:consumableIssues,activationVerified:consumableExact&&consumable.activationVerified===true}:{})});
     for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
   }
   function shieldEvidence(sourceId,label){
