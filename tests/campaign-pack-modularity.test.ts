@@ -1,3 +1,4 @@
+import './battle-map-campaign-coverage.cases';
 import './campaign-hazard-detection.cases';
 import {checkCampaignTraversal} from './campaign-traversal.cases';
 import {checkCampaignStorageKeys,checkCampaignMilestones,checkSessionInventory,checkChallengeBackup} from './campaign-storage.cases';
