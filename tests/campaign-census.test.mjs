@@ -173,6 +173,17 @@ test('census delta lists turned-on occurrences and flags any automated occurrenc
  const off=censusDelta(base,report('head',[entry('a','manual',['x']),entry('b','manual',['strike:range'])]));
  assert.equal(off.turnedOff,1);
  assert.match(off.markdown,/Turned off \(1\).*\n\n- ability: Jaws \(session 1\) → manual: strike:range/);
+ const spell=(id,name,sourceId,status)=>({id,kind:'spell',ownerId:'pc',session:1,name,sourceId,status,blockers:[]});
+ const old=report('base',[spell('slot:0','Fear','spells:fear','automated'),spell('slot:1','Heal','spells:heal','manual')]);
+ const changed=censusDelta(old,report('head',[spell('slot:0','Heal','spells:heal','manual'),spell('slot:1','Bless','spells:bless','manual')]));
+ assert.equal(changed.turnedOff,0);assert.equal(changed.removedOwned,1);assert.equal(changed.addedOwned,1);
+ assert.match(changed.markdown,/Player loadout changes/);
+ const reordered=censusDelta(old,report('head',[spell('slot:0','Heal','spells:heal','manual'),spell('slot:1','Fear','spells:fear','automated')]));
+ assert.equal(reordered.turnedOff,0);assert.equal(reordered.removedOwned,0);
+ const regression=censusDelta(old,report('head',[spell('slot:0','Heal','spells:heal','manual'),spell('slot:1','Fear','spells:fear','manual')]));
+ assert.equal(regression.turnedOff,1);
+ assert.equal(censusDelta(base,report('head',[entry('a','manual')])).turnedOff,1);
+
 });
 
 test('text coverage holds partially encoded published sources at partial',async()=>{
