@@ -12,6 +12,7 @@ import { normalizeRulesName } from '../pf2eRulesCompendium';
 import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
 import { advanceKnownDivineFont } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
+import { ordinaryFullListCapacity } from './preparedSpellAdvancement';
 import { recommendedWizardLevelSpells,addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 
 /** Advance source-owned spell entries without duplicating actor-wide rank progression. */
@@ -68,7 +69,13 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       sc.name === 'Wizard (Arcane)' && sc.tradition === 'arcane' && sc.castingType === 'prepared' &&
       !sc.curriculum && !iconicPlan;
     const extraSlots = ordinaryNativeWizard ? 0 : profile.extraSlotsPerRank;
-    if(psychic){
+    if(explicitFullList){
+      const capacity=ordinaryFullListCapacity(toLevel);
+      Object.keys(nextSlotsMax).forEach(k=>delete nextSlotsMax[Number(k)]);
+      Object.assign(nextSlotsMax,capacity);
+      for(const rank of Object.keys(capacity).map(Number))if(!(rank in sc.slotsMax))nextSlotsUsed[rank]=0;
+      if(toLevel%2===1)unlockedSpellRankNote='Rank '+highestUnlockedRank+' Spells Unlocked';
+    } else if(psychic){
       nextSlotsMax[1]=2;
       if(toLevel===3){nextSlotsMax[2]=1;nextSlotsUsed[2]=0;unlockedSpellRankNote='Rank 2 Spells Unlocked';}
     } else if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
