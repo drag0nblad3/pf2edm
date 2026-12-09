@@ -238,7 +238,7 @@ export async function resolveBattleMapSpriteUrl(
 
     slicedSpriteCache.set(spriteId, finalUrl);
     return finalUrl;
-  })().finally(() => {
+  })().catch(() => undefined).finally(() => {
     slicedInflight.delete(spriteId);
   });
 
@@ -254,21 +254,22 @@ export function useBattleMapSprite(spriteId?: BattleMapSpriteId): {
 } {
   const blendMode: SpriteBlendMode = spriteId ? getSpriteBlendMode(spriteId) : 'cutout';
   const layer: SpriteLayer = spriteId ? getSpriteLayer(spriteId) : 'object';
-  const [src, setSrc] = useState<string | undefined>(() => (spriteId ? slicedSpriteCache.get(spriteId) : undefined));
+  const [loaded, setLoaded] = useState<{ id: BattleMapSpriteId; url: string | undefined }>();
+  const src = spriteId ? slicedSpriteCache.get(spriteId) ?? (loaded?.id === spriteId ? loaded.url : undefined) : undefined;
 
   useEffect(() => {
     if (!spriteId) {
-      setSrc(undefined);
+      setLoaded(undefined);
       return;
     }
     const cached = slicedSpriteCache.get(spriteId);
     if (cached) {
-      setSrc(cached);
+      setLoaded({ id: spriteId, url: cached });
       return;
     }
     let alive = true;
     resolveBattleMapSpriteUrl(spriteId).then((url) => {
-      if (alive) setSrc(url);
+      if (alive) setLoaded({ id: spriteId, url });
     });
     return () => {
       alive = false;

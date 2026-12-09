@@ -387,6 +387,8 @@ export function reconcileConsumableInventory(pc:CharacterSheet,consumables:Chara
  * A renamed rune carrier must not be synthesized as a second owned weapon.
  * Retain the exact prior inventory identity, carry state and physical Bulk. */
 export function reconcileRenamedWeaponInventory(pc:CharacterSheet,weapons:CharacterSheet['weapons']):CharacterSheet {
+ // Older partial records have no legacy inventory labels to reconcile.
+ if(!Array.isArray(pc.equipment)||!Array.isArray(pc.consumables))return {...pc,weapons};
  const indices=new Map<string,number>(),items=ensureCharacterInventory(pc,indices);
  const byId=new Map(weapons.map(w=>[w.id,w]));
  const labels=[...pc.equipment];
