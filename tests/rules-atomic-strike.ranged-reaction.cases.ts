@@ -51,7 +51,9 @@ const rangedWeapon={...sword,isRanged:true,rangeIncrementFt:30,reload:1,loaded:t
  const fp=fatal.snapshot.pending!;
  const stop=resumeCombatAction(fatal.snapshot,{id:'ranged-stop',transactionId:req.id,windowId:fp.windowId,choiceId:fp.choices[0].id},fatal.snapshot.revision,g,rng);
  assert.equal(stop.snapshot.receipts.at(-1)?.status,'disrupted',JSON.stringify(stop.route));
- assert.equal(stop.snapshot.state[0].actionsRemaining,2);
+ assert.equal(stop.snapshot.state[0].currentHp,0);
+ assert.equal(stop.snapshot.state[0].actionsRemaining,0); // incapacitation clears remaining actions
+ assert.equal(fp.workingState[0].actionsRemaining,2); // action paid once before response
  assert.equal(stop.snapshot.state[0].attacksThisTurn,0);
  assert.equal(stop.snapshot.state[0].weapons[0].loaded,true);
 }
