@@ -34,3 +34,30 @@ assert.equal(advanceSkills(fixture(5, 4), 'int', 5, 6, deltas, true).promotedSki
 assert.equal(advanceSkills(fixture(6, 4), 'int', 6, 7, deltas, true).skills.arcana.profRank, 6);
 assert.equal(advanceSkills(fixture(14, 6), 'int', 14, 15, deltas, true).skills.arcana.profRank, 8);
 console.log('Skill advancement tests passed');
+
+import {advanceChosenSkills,skillIncreaseChoiceSlots} from '../src/lib/skillAdvancement';
+const choice=advanceChosenSkills('Fighter',mixed,2,3,deltas,['athletics']);
+assert.equal(choice.ok,true);
+if(choice.ok){
+ assert.deepEqual(choice.skills.athletics,{profRank:2,modifier:7});
+ assert.deepEqual(choice.increases,[{skill:'athletics',fromRank:0,toRank:2}]);
+ assert.equal(choice.skills.arcana.profRank,2);
+}
+assert.equal(mixed.athletics.profRank,0);
+assert.equal(advanceChosenSkills('Fighter',mixed,1,2,deltas,['athletics']).ok,false);
+assert.equal(advanceChosenSkills('Rogue',mixed,1,2,deltas,['athletics']).ok,true);
+assert.equal(advanceChosenSkills('Fighter',mixed,2,3,deltas,[]).ok,false);
+assert.equal(advanceChosenSkills('Fighter',mixed,2,4,deltas,['athletics']).ok,false);
+assert.equal(advanceChosenSkills('Unknown',mixed,2,3,deltas,['athletics']).ok,false);
+assert.equal(advanceChosenSkills('Fighter',fixture(6,4),6,7,deltas,['athletics']).ok,true);
+assert.equal(advanceChosenSkills('Fighter',fixture(4,4),4,5,deltas,['athletics']).ok,false);
+const swash=fixture(2,2);
+const slots=skillIncreaseChoiceSlots('Swashbuckler',swash,3,'deception')!;
+assert.deepEqual(slots[1],{restriction:'stylish-tricks',candidates:ALL_SKILLS.map(s=>s.key).filter(k=>k==='acrobatics'||k==='deception')});
+assert.equal(advanceChosenSkills('Swashbuckler',swash,2,3,deltas,['athletics','deception'],'deception').ok,true);
+assert.equal(advanceChosenSkills('Swashbuckler',swash,2,3,deltas,['athletics','society'],'deception').ok,false);
+assert.equal(advanceChosenSkills('Swashbuckler',swash,2,3,deltas,['acrobatics','acrobatics'],'deception').ok,false);
+assert.equal(swash.acrobatics.profRank,2);
+const twice=advanceChosenSkills('Swashbuckler',fixture(2,0),2,3,deltas,['acrobatics','acrobatics'],'deception');
+assert.equal(twice.ok,true);
+if(twice.ok)assert.deepEqual(twice.skills.acrobatics,{profRank:4,modifier:9});
