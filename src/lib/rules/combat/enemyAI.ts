@@ -1,4 +1,5 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
+import {canNativeEnemyRetch} from '../integration/enemyRetch';
 import { meleeReachFt } from './sizeEffects';
 import {rangedStrikeLimitFt} from './weaponRange';
 import {strikeRangeIncrement} from '../../playerRules';
@@ -52,7 +53,7 @@ import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus } from './enemyCognition';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'retch' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
@@ -86,6 +87,8 @@ export function decideEnemyAction(
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
+  if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
+
   // Restrained creatures cannot attack or move — must Escape first!
   if (hasCondition(enemy, 'Restrained')) {
     return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape' };
@@ -99,8 +102,7 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
-  // A crit Disarm knocked the weapon to the ground: spend 1◆ Interact to pick it up before striking.
-  // (A weakened grip, value 1, ends on its own at the start of this turn, so no action is spent on it.)
+  // Severe Disarm requires a paid Interact; weakened grip expires on its own.
   if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }
