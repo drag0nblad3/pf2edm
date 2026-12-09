@@ -8,17 +8,20 @@ import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition,psychic
 import {validateOracleAccess,ownedOracleAccess,type OracleAccessChoice,type OracleAccessRecord} from './oracleDivineAccess';
 import {bardMuseSpell} from '../rules/spellcasting/bardAcquisition';
 import {ordinaryFullListCapacity} from './preparedSpellAdvancement';
+import {pinnedBoundedSlotCapacity} from '../pf2eClassProgression';
 import {slotRanks} from '../spellcasting';
 
 export interface RepertoireAdvanceChoices{
  learnedSourceIds:string[];
+ forgottenSourceIds?:string[];
  signatures:{rank:number;sourceId:string}[];
 }
 type Choice={sourceId:string;name:string;baseRank:number};
-type Requirement={rank:number;learnCount:number;signatureRanks:number[];candidates:Choice[];pool:SpellcasterProfile;capacity:Record<number,number>;granted:SpellEntry[];psiGranted:SpellEntry[];oracleAccess?:OracleAccessRecord};
+type Requirement={rank:number;learnCount:number;signatureRanks:number[];candidates:Choice[];pool:SpellcasterProfile;capacity:Record<number,number>;granted:SpellEntry[];psiGranted:SpellEntry[];oracleAccess?:OracleAccessRecord;forgetCount?:number;bounded?:true};
 const ranked=(pool:SpellcasterProfile)=>pool.spells.filter(s=>s.rank>0&&!s.isCantrip&&!s.isFocus&&!s.isInnate);
 const norm=normalizeRulesName;
 export function repertoireSlotCapacity(className:string,level:number):Record<number,number>{
+ if(className==='Summoner')return pinnedBoundedSlotCapacity(level);
  const ordinary=ordinaryFullListCapacity(level);
  const delta=['Sorcerer','Oracle'].includes(className)?1:className==='Psychic'?-1:0;
  return Object.fromEntries(Object.entries(ordinary).map(([rank,n])=>[rank,Number(rank)===10?n:n+delta]));
@@ -68,6 +71,7 @@ const failure=(reason:string)=>({ok:false as const,reason});
  * restricted slot. Additional slots from capstone feats remain independent. Old
  * incomplete repertoires are not silently repaired by acquiring extra spells. */
 export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,accessChoice?:OracleAccessChoice):Requirement|undefined{
+ if(pc.className==='Summoner')return accessChoice?undefined:boundedRepertoireRequirements(pc,toLevel);
  const schedule=repertoireGrantSchedule(pc);
  if(!schedule||pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>schedule.maxLevel||pc.spellcasters.length!==1)return;
  const sc=pc.spellcasters[0],{tradition,gifts,included}=schedule;
@@ -173,6 +177,11 @@ export function suggestRepertoire(req:Requirement,level:number):RepertoireAdvanc
  if(learnedSourceIds.length!==req.learnCount)return;
  const signatures=repertoireSignatureOptions(req,learnedSourceIds,level).flatMap(s=>s.options[0]?[{rank:s.rank,sourceId:s.options[0].sourceId}]:[]);
  if(signatures.length!==req.signatureRanks.length)return;
+ if(req.bounded){
+  const forgottenSourceIds=ranked(req.pool).slice().sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name)).slice(0,req.forgetCount??0).map(s=>s.publishedSpellSourceId!);
+  const picks={learnedSourceIds,signatures,forgottenSourceIds};
+  return settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,picks).ok?picks:undefined;
+ }
  return {learnedSourceIds,signatures};
 }
 /** Validate exactly the new repertoire and signature entitlements, without
@@ -182,6 +191,8 @@ export function settleRepertoire(req:Requirement,projected:SpellcasterProfile,le
   return failure('Choose exactly '+req.learnCount+' rank '+req.rank+' repertoire spell(s)');
  const added=learned(req,choices.learnedSourceIds,level);
  if(!added)return failure('Repertoire spell source, access or rank is invalid');
+ if(req.bounded)return settleBoundedRepertoire(req,projected,level,choices,added);
+ if(choices.forgottenSourceIds?.length)return failure('No spell retirement at this level');
  const options=repertoireSignatureOptions(req,choices.learnedSourceIds,level);
  if(choices.signatures.some(s=>!s||typeof s.sourceId!=='string'||!Number.isSafeInteger(s.rank))||choices.signatures.length!==options.length||new Set(choices.signatures.map(s=>s.rank)).size!==options.length)return failure('Choose one new signature spell for each required rank');
  const names:string[]=[];
@@ -201,3 +212,37 @@ export function settleRepertoire(req:Requirement,projected:SpellcasterProfile,le
 
 // Compatibility for the existing Bard-only regression callers.
 export const suggestBardRepertoire=suggestRepertoire,settleBardRepertoire=settleRepertoire;
+
+/** Pinned Summoner Spellcasting and Unlimited Signature Spells. Ordinary
+ * ranked repertoire has one more spell than slots until it reaches five.
+ * Losing a rank permits two mandatory retirements; this first route chooses
+ * those from existing spells, rather than implementing optional swaps. */
+function boundedRepertoireRequirements(pc:CharacterSheet,level:number):Requirement|undefined{
+ if(pc.source!=='builder'||level!==pc.level+1||level<2||level>20||pc.spellcasters.length!==1||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return;
+ const sc=pc.spellcasters[0];
+ if(sc.castingSource!=='class'||sc.castingType!=='spontaneous'||sc.ability!=='cha'||sc.tradition==='innate'||sc.archetypeDedicationSourceId||sc.preparedSlots||sc.curriculum||sc.fontSlots||sc.batterySlotRank)return;
+ const prior=pinnedBoundedSlotCapacity(pc.level),capacity=pinnedBoundedSlotCapacity(level),known=ranked(sc),ranks=Object.keys(prior);
+ if(slotRanks(sc).join(',')!==ranks.join(',')||ranks.some(r=>sc.slotsMax[Number(r)]!==prior[Number(r)])||Object.entries(sc.slotsUsed).some(([r,n])=>!Number.isSafeInteger(n)||n<0||n>(prior[Number(r)]??0)))return;
+ if(known.length!==Object.values(prior).reduce((a,b)=>a+b,0)+1||new Set(known.map(s=>norm(s.name))).size!==known.length||sc.spells.some(s=>s.isFocus||s.isInnate))return;
+ const minimum=Math.min(...ranks.map(Number)),top=Math.max(...ranks.map(Number));
+ for(const s of known){const hit=lookupCompendiumSpell(s.name);if(!hit?.sourceId||hit.sourceId!==s.publishedSpellSourceId||hit.r<1||hit.r>s.rank||s.rank>top||!hit.tr.includes(sc.tradition))return;}
+ if(!known.some(s=>lookupCompendiumSpell(s.name)!.r<=minimum))return;
+ const signatures=sc.signatureSpells??[];
+ if(pc.level>=3?(signatures.length!==known.length||known.some(s=>!signatures.some(n=>norm(n)===norm(s.name)))):signatures.length!==0)return;
+ const rank=Math.max(...Object.keys(capacity).map(Number)),forgetCount=ranks.some(r=>!capacity[Number(r)])?2:0,learnCount=level<=4?1:forgetCount;
+ const names=new Set(known.map(s=>norm(s.name)));
+ const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=rank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(sc.tradition)&&(!s.ra||s.ra==='common')&&!names.has(norm(s.n))).map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name));
+ return {rank,learnCount,forgetCount,bounded:true,signatureRanks:[],candidates,pool:sc,capacity,granted:[],psiGranted:[]};
+}
+function settleBoundedRepertoire(req:Requirement,projected:SpellcasterProfile,level:number,choices:RepertoireAdvanceChoices,added:SpellEntry[]){
+ const forgotten=choices.forgottenSourceIds??[],known=ranked(req.pool),capacity=req.capacity;
+ if(!Array.isArray(forgotten)||forgotten.length!==req.forgetCount||new Set(forgotten).size!==forgotten.length||forgotten.some(id=>!known.some(s=>s.publishedSpellSourceId===id))||choices.signatures.length)return failure('Invalid bounded repertoire retirement');
+ const remaining=known.filter(s=>!forgotten.includes(s.publishedSpellSourceId!)),next=[...remaining,...added];
+ if(!next.some(s=>(lookupCompendiumSpell(s.name)?.r??s.rank)<=Math.min(...Object.keys(capacity).map(Number))))return failure('Keep a spell usable in the lowest remaining slot rank');
+ if(projected.name!==req.pool.name||projected.tradition!==req.pool.tradition||slotRanks(projected).join(',')!==Object.keys(capacity).join(',')||Object.entries(capacity).some(([r,n])=>projected.slotsMax[Number(r)]!==n))return failure('Bounded slot capacity mismatch');
+ let debt=Object.entries(req.pool.slotsUsed).reduce((n,[r,used])=>n+(capacity[Number(r)]?0:used),0);
+ const slotsUsed:Record<number,number>={};
+ for(const [r,n] of Object.entries(capacity)){const previous=req.pool.slotsUsed[Number(r)]??0;const moved=Math.min(debt,n-previous);if(moved<0)return failure('Invalid bounded expenditure');slotsUsed[Number(r)]=previous+moved;debt-=moved;}
+ if(debt)return failure('Cannot retain spent bounded slots');
+ return {ok:true as const,pool:{...projected,slotsUsed,spells:[...projected.spells.filter(s=>s.isCantrip||s.rank===0),...next],signatureSpells:level>=3?next.map(s=>s.name):[]},highlights:[...known.filter(s=>forgotten.includes(s.publishedSpellSourceId!)).map(s=>'Retired: '+s.name),...added.map(s=>'Learned: '+s.name)]};
+}
