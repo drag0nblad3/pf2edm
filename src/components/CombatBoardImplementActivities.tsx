@@ -1,0 +1,17 @@
+import React from 'react';
+import type {TacticalBoardViewContext} from './TacticalCombatBoard';
+import {lastRoundUse} from '../lib/rules/integration/abilityResources';
+import {implementHeld,wandBoostAvailable} from '../lib/rules/integration/thaumaturge';
+import {implementForActivity} from '../lib/rules/integration/implementActivitySwap';
+import {flingMagicRequest,DRINK_CHALICE,drinkChaliceRequest,chaliceCanDrain} from '../lib/rules/integration/thaumaturgeActions';
+import {cannotAct,creatureDistanceFt} from '../lib/combatEngine';
+import {combatActionRestrictions} from '../lib/rules/integration/combatConditionProjection';
+export function CombatBoardImplementActivities({context}:{context:TacticalBoardViewContext}){
+ const {activeCombatant,selectedTarget,setCombatants,round,canPay,resolverPending,pilotSequence,dispatchBoardTransaction,boardStrikeGeometry}=context;
+ if(!activeCombatant)return null;
+ return <>
+{activeCombatant.thaumaturgeImplement==='lantern'&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-40" disabled={!implementHeld(activeCombatant)||cannotAct(activeCombatant)||!!resolverPending||combatActionRestrictions(activeCombatant,{id:'class:lantern-toggle',traits:['concentrate']}).length>0||['Confused','Fleeing','Controlled','Raging'].some(n=>activeCombatant.conditions.some(c=>c.name===n))} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,lanternLit:!c.lanternLit}:c))}>{activeCombatant.lanternLit?'Extinguish':'Light'} lantern (free)</button>}
+{implementForActivity(activeCombatant,'chalice')&&<div className="flex flex-wrap gap-1 text-xs"><span>Chalice · {chaliceCanDrain(activeCombatant,round)?'full':'refilling'} · {selectedTarget?.side==='pc'?selectedTarget.name:'self'}</span>{(['sip','drain'] as const).map(mode=><button key={mode} type="button" className="border rounded px-2 py-1 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!implementHeld(activeCombatant)||lastRoundUse(activeCombatant,DRINK_CHALICE)===round||mode==='drain'&&!chaliceCanDrain(activeCombatant,round)||selectedTarget?.side==='pc'&&creatureDistanceFt(activeCombatant,selectedTarget)>5} onClick={()=>dispatchBoardTransaction(drinkChaliceRequest('board:chalice:'+(++pilotSequence.current),activeCombatant.id,selectedTarget?.side==='pc'?selectedTarget.id:activeCombatant.id,mode),boardStrikeGeometry())}>{mode==='sip'?'Sip':'Drain'} (1◆)</button>)}</div>}
+{implementForActivity(activeCombatant,'wand')&&<div className="flex flex-wrap gap-1 text-xs"><span>Wand · {implementForActivity(activeCombatant,'wand')?.thaumaturgeWandType??'attunement required'}</span>{[false,true].map(boost=><button key={String(boost)} type="button" className="border rounded px-2 py-1 disabled:opacity-40" disabled={!selectedTarget||selectedTarget.side!=='enemy'||!canPay(activeCombatant,2)||!implementHeld(activeCombatant)||!implementForActivity(activeCombatant,'wand')?.thaumaturgeWandType||boost&&!wandBoostAvailable(implementForActivity(activeCombatant,'wand')!,round)} onClick={()=>selectedTarget&&dispatchBoardTransaction(flingMagicRequest('board:wand:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,boost),boardStrikeGeometry())}>{boost?'Boosted':'Fling Magic'} (2◆)</button>)}</div>}
+ </>;
+}

@@ -168,7 +168,7 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
   assert.ok(sc?.preparedSlots,className+' fresh preparation ledger');
   assert.ok(Array.isArray(sc.preparedCantrips));
   for(const [rank,max] of Object.entries(sc.slotsMax)){
-   const slots=sc.preparedSlots![Number(rank)];
+   const slots:NonNullable<CharacterSheet['spellcasters'][number]['preparedSlots']>[number]=sc.preparedSlots![Number(rank)];
    assert.equal(slots.length,max,className+' initial slot capacity');
    assert.equal(slots.filter(s=>s.expended).length,0);
    assert.equal(sc.slotsUsed[Number(rank)]??0,0);
