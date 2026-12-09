@@ -15,6 +15,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
+  const equipmentSources=new Map(archiveSources.filter(r=>r.pack==='equipment').map(r=>[r.id,r]));
   const identity=createLabelIdentity(archiveSources,nameKey,arr);
   const evidence = new Map();
   for (const row of playerReport.rows) {
@@ -97,7 +98,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   for (const session of sessions) {
     const sn=session.sessionNumber;
-    for (const {level, characters,admission,classFeatures,spellProbes} of parties.filter(p=>p.session===sn)) {
+    for (const {level, characters,admission,classFeatures,spellProbes,weaponProbes} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level};
@@ -131,9 +132,21 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const structured=[...arr(pc.weapons).filter(w=>w.weaponCategory!=='unarmed'&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack),...arr(pc.consumables)];
         const structuredNames=new Set(structured.map(i=>i.name));
         for (const [i,item] of structured.entries()) {
-          add(where,'item','structured:'+i,item.name,item.equipmentSourceId,'manual',
-            [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
-            item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,typeof item.damageDie==='number'?'weapon':item.quantity!==undefined?'consumable':undefined)});
+          const isWeapon=typeof item.damageDie==='number';
+          const source=equipmentSources.get(item.equipmentSourceId);
+          const matching=arr(weaponProbes?.[pc.id]).filter(p=>p.weaponId===item.id&&p.sourceId===item.equipmentSourceId);
+          const probe=isWeapon&&weaponProbes?matching.length===1?matching[0]:{issues:['bind:missing-or-ambiguous-weapon-probe']}:undefined;
+          // A passing Strike alone cannot certify an unrelated or activated
+          // item. Match the exact archive weapon and reject extra rule/link
+          // mechanics rather than silently ignoring them.
+          const sourceIssues=probe?[
+            ...(!item.equipmentSourceId||source?.type!=='weapon'||nameKey(source.name)!==nameKey(item.name)?['bind:weapon-source-not-exact']:[]),
+            ...(arr(source?.system?.rules).length||/@(?:UUID|Check|Damage|Template)\[|<hr\b/i.test(source?.system?.description?.value??'')?['bind:additional-equipment-mechanics-unverified']:[]),
+          ]:[];
+          const blockers=probe?[...probe.issues,...sourceIssues]:
+            [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'];
+          add(where,'item','structured:'+i,item.name,item.equipmentSourceId,probe&&!blockers.length?'automated':'manual',blockers,
+            {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues}:{})});
           for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
         }
         for (const [i,name] of arr(pc.equipment).entries()) {
