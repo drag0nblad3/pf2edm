@@ -1,0 +1,145 @@
+import type { AttributeKey, CharacterSheet } from '../../types/pf2e';
+import { classAdvancementEntitlements, classLevelFeatureRequirements, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
+import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
+import { settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
+import { swashbucklerStyleSkill } from '../generalFeatSlots';
+import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/classFeatureIdentity';
+import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
+import { advancementLanguageOptions } from '../ancestryFeatSlots';
+import { skillIncreaseChoiceSlots } from '../skillAdvancement';
+
+const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
+
+/** Serializable player intent. No derived totals, authoritative source objects,
+ * or claims of resolved grants are stored in the draft. The campaign owns
+ * persistence and must authorize the final transaction independently. */
+export interface LevelAdvancementDraft {
+  version:1;
+  actorId:string;
+  classId:string;
+  fromLevel:number;
+  toLevel:number;
+  sourceRevision:string;
+  boosts:AttributeKey[];
+  skillChoices:SkillAdvancementChoice[];
+  featChoices:AdvancementFeatPick[];
+  intelligenceTraining?:SkillAdvancementChoice;
+  intelligenceLanguage?:string;
+}
+
+export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
+  const source=classSourceFacts(pc.className);
+  if(!source||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>=20)return undefined;
+  return {version:1,actorId:pc.id,classId:source.id,fromLevel:pc.level,toLevel:pc.level+1,
+    sourceRevision:characterSourceRevision,boosts:[],skillChoices:[],featChoices:[]};
+}
+
+export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementDraft):boolean {
+  const expected=createLevelAdvancementDraft(pc);
+  return !!expected&&draft.version===expected.version&&draft.actorId===expected.actorId&&
+    draft.classId===expected.classId&&draft.fromLevel===expected.fromLevel&&draft.toLevel===expected.toLevel&&
+    draft.sourceRevision===expected.sourceRevision&&Array.isArray(draft.boosts)&&Array.isArray(draft.skillChoices)&&Array.isArray(draft.featChoices);
+}
+
+/** Recompute requirements from the current actor and pinned source on resume.
+ * A draft can be incomplete; this view never advances the character. */
+export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft){
+  if(!levelDraftMatchesActor(pc,draft))return undefined;
+  const entitlements=classAdvancementEntitlements(pc.className,draft.toLevel)!;
+  const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
+  return {
+    boostCount:draft.toLevel%5===0?4:0,
+    intelligenceGrant: draft.toLevel%5===0&&draft.boosts.includes('int')&&(pc.attributes.int<4||!!pc.iconicPartialBoosts?.includes('int')),
+    intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages),
+    skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
+    featSlots:entitlements.featSlots.map((slot,index)=>({...slot,index})),
+    classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!,
+  };
+}
+
+/** Phase one: validate boost selections and the skill/Lore transaction. The
+ * existing mandatory-stat caller still applies the actual attribute boosts,
+ * class ranks, and mandatory grants. Deltas are computed from its projection,
+ * never accepted as a player-controlled payload. */
+export function stageLevelSkillChoices(
+  pc:CharacterSheet,draft:LevelAdvancementDraft,projectedAttributes:CharacterSheet['attributes'],
+){
+  const requirements=levelAdvancementRequirements(pc,draft);
+  if(!requirements)return {ok:false as const,reason:'Stale or mismatched advancement draft'};
+  if(!Array.isArray(draft.boosts)||draft.boosts.length!==requirements.boostCount||
+    new Set(draft.boosts).size!==requirements.boostCount||draft.boosts.some(k=>!attributes.includes(k)))
+    return {ok:false as const,reason:'Invalid attribute boost choices'};
+  const delta=Object.fromEntries(attributes.map(k=>[k,projectedAttributes[k]-pc.attributes[k]])) as Record<AttributeKey,number>;
+  // Reject a projection that contradicts the requested boost or invents a
+  // full increase. Partial boost accounting remains with the existing caller.
+  if(attributes.some(k=>!Number.isSafeInteger(delta[k])||delta[k]<0||delta[k]>1||
+    delta[k]!== (draft.boosts.includes(k)&&(pc.attributes[k]<4||pc.iconicPartialBoosts?.includes(k))?1:0)))
+    return {ok:false as const,reason:'Attribute projection does not match the boost choices'};
+  if(delta.int===0){
+    if(draft.intelligenceTraining||draft.intelligenceLanguage)return {ok:false as const,reason:'No full Intelligence increase at this level'};
+    const settled=advanceCharacterSkillChoices(pc,draft.toLevel,delta,draft.skillChoices);
+    return settled.ok?{...settled,languages:[...pc.languages]}:settled;
+  }
+  if(!draft.intelligenceTraining||typeof draft.intelligenceLanguage!=='string')
+    return {ok:false as const,reason:'Choose an additional trained skill or Lore and language for Intelligence'};
+  const language=requirements.intelligenceLanguageOptions.find(n=>n.toLowerCase()===draft.intelligenceLanguage!.trim().toLowerCase());
+  if(!language)return {ok:false as const,reason:'Language is already known or access is unverified'};
+  const training=trainIntelligenceSkill(pc,draft.intelligenceTraining);
+  if(!training.ok)return training;
+  const settled=advanceCharacterSkillChoices(training.character,draft.toLevel,delta,draft.skillChoices);
+  if(!settled.ok)return settled;
+  return {...settled,increases:[training.trained,...settled.increases],languages:[...pc.languages,language]};
+}
+
+/** Phase two: settle the source-bound feats on a mandatory target-level
+ * projection after skill and ability changes. The shared caller must complete
+ * all mandatory feature/spell/resource choices and run final reconciliation. */
+export function stageLevelFeatChoices(
+  pc:CharacterSheet,draft:LevelAdvancementDraft,staged:CharacterSheet,
+){
+  if(!levelDraftMatchesActor(pc,draft)||staged.id!==pc.id||staged.className!==pc.className||
+    staged.level!==draft.toLevel)return {ok:false as const,reason:'Stale or mismatched advancement projection'};
+  return settleAdvancementFeatChoices(staged,draft.featChoices);
+}
+
+/** Record only direct mandatory parent features whose acquisition needs no
+ * unresolved choice or nested grant. Existing source-owned records are
+ * preserved; a conflicting same-name source is never silently replaced.
+ * The projected character is still staged, not committed. */
+export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet){
+  const requirements=classLevelFeatureRequirements(pc.className,staged.level);
+  if(staged.id!==pc.id||staged.className!==pc.className||staged.level!==pc.level+1||!requirements)
+    return {ok:false as const,reason:'Mismatched mandatory class advancement'};
+  const edges=acquiredClassFeatureEdges(pc.className,staged.level);
+  let character=staged;
+  const highlights:string[]=[];
+  const unresolved:typeof requirements=[];
+  for(const grant of requirements){
+    const edge=edges.find(e=>e.edge===grant.edge&&e.id===grant.sourceId&&e.classId===grant.classId&&e.level===grant.level);
+    if(!edge||grant.choices.length||grant.grants.length){unresolved.push(grant);continue;}
+    const owned=character.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===edge.id);
+    if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level<=staged.level)continue;
+    const collision=character.feats.some(f=>f.category==='Feature'&&f.name.trim().toLowerCase()===edge.sourceName.trim().toLowerCase());
+    const record=passiveClassEdgeFeat(edge);
+    if(owned.length||collision||!record||character.feats.some(f=>f.id===record.id)){unresolved.push(grant);continue;}
+    const next={...character,feats:[...character.feats,{...record,id:'class-edge:'+edge.classId+':'+edge.edge,
+      summary:'Mandatory class feature acquired at level '+edge.level}]};
+    const hp=ownedMaximumHpDelta(character,next,true);
+    character={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    highlights.push('Class feature: '+edge.sourceName);
+  }
+  return {ok:true as const,character,highlights,unresolved};
+}
+
+/** Save inert player intent on the owning actor without granting anything. */
+export function saveLevelAdvancementDraft(pc:CharacterSheet,draft:LevelAdvancementDraft):CharacterSheet {
+  if(!levelDraftMatchesActor(pc,draft))return pc;
+  return {...pc,levelAdvancementDraft:structuredClone(draft)};
+}
+export function resumeLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
+  const draft=pc.levelAdvancementDraft;
+  return draft&&levelDraftMatchesActor(pc,draft)?structuredClone(draft):createLevelAdvancementDraft(pc);
+}
+export function discardLevelAdvancementDraft(pc:CharacterSheet):CharacterSheet {
+  return pc.levelAdvancementDraft?{...pc,levelAdvancementDraft:undefined}:pc;
+}
