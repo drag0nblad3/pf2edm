@@ -15,7 +15,7 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
-import {createEnemyEscapeHandler} from './enemyEscape';
+import {createEnemyEscapeHandler,ENEMY_ESCAPE} from './enemyEscape';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {createStrikeFollowupHandler} from './strikeFollowup';
@@ -215,9 +215,9 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }
-    // Worry is an attack without an attack roll: the Finisher lock still applies,
-    // but the held-target handler owns its fixed save DC and MAP increment.
-    if(d.id===WOLF_WORRY){
+    // Non-Strike Attack actions still need authoritative Finisher-lock facts.
+    // Their handlers own the individual check/DC and MAP settlement.
+    if(d.id===WOLF_WORRY||d.id===ENEMY_ESCAPE){
       const actor=actorFor(state,r.actorId);
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
     }

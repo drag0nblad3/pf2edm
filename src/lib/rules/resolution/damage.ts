@@ -54,7 +54,12 @@ export interface DamageDefenses {
   weaknesses?: readonly ValuedDefense[];
   resistances?: readonly ValuedDefense[];
 }
-export {mitigateDamage,mitigateAlternativePhysicalDefense,mitigateSourceDamage,type DefenseApplication,type ResistanceChoice} from './damageMitigation';
+import {mitigateDamage as resolveDamageMitigation} from './damageMitigation';
+export {mitigateAlternativePhysicalDefense,mitigateSourceDamage,type DefenseApplication,type ResistanceChoice} from './damageMitigation';
+/** Stable public primitive gateway; implementation lives in the IWR module. */
+export function mitigateDamage(...args:Parameters<typeof resolveDamageMitigation>){
+ return resolveDamageMitigation(...args);
+}
 
 /** Combine only effects whose specific rule explicitly combines damage before
  * IWR (e.g. qualifying Hunted Shot). Preserve local source traits, so a
