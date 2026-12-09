@@ -7,7 +7,10 @@ import {CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definitions';
 import {reviewCampaignLevelUp,commitCampaignLevelUp,persistCampaignLevelDraft} from '../src/lib/campaigns/campaignLevelUp';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {applyPf2eLevelUp,previewPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
-import type {CharacterSheet} from '../src/types/pf2e';
+import type {CharacterSheet,CampaignState} from '../src/types/pf2e';
+import {createCombinedCampaignCharacter,validateCombinedCampaignAcquisitions} from '../src/lib/rules/integration/combinedCampaignAcquisitions';
+import {advanceCustomSessionCharacter} from '../src/lib/campaigns/sessionLaunch';
+import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.json';
 
 // Executable readiness census, not a claim that recommended creation drafts
 // are complete RAW builds. Follow real consecutive actors; never manufacture
@@ -21,13 +24,30 @@ for(const className of names){
   results.push({className,reached:0,verified:0,blockedAt:1,reason:'No matching native builder class'});
   continue;
  }
- let actor=buildCharacterSheetFromDraft(createRecommendedDraft(className,1));
+ const creationDraft=createRecommendedDraft(className,1);
+ let state:CampaignState={...createCampaignState(CUSTOM_CAMPAIGN_ID),activeSessionId:null,roster:[],activePartyIds:[],variantRules:{freeArchetype:false}};
+ let actor:CharacterSheet;
+ if(className==='Wizard'){
+  // Exercise the existing production acquisition boundary. Approval is a
+  // test-only trusted review fixture, not an automatic GM approval in play.
+  const school=catalog.schools.find(s=>s.name===creationDraft.subclassName&&s.curriculum!==null)!;
+  assert.ok(school);
+  const pick={kind:'curriculum' as const,schoolId:school.id,revision:catalog.revision};
+  assert.equal(createCombinedCampaignCharacter(state,creationDraft,pick,()=>undefined).ok,false);
+  const created=createCombinedCampaignCharacter(state,creationDraft,pick,a=>a);
+  assert.ok(created.ok,created.ok?'':created.reason);
+  state=created.state;actor=created.character;
+  const unapproved={...state,restrictedSpellJournal:undefined};
+  const ready={...actor,xp:1000,pendingLevelUp:true};
+  assert.equal(reviewCampaignLevelUp({...unapproved,roster:[ready]},ready).ok,false);
+  assert.equal(advanceCustomSessionCharacter({...unapproved,roster:[ready]},ready,2),ready);
+ }else actor=buildCharacterSheetFromDraft(creationDraft);
  assert.equal(actor.className,className,'Builder must not substitute another class');
  assert.equal(actor.level,1);
  let reached=1,verified=0,blockedAt:number|null=null,reason='';
  for(let target=2;target<=5;target++){
   actor={...actor,xp:1000,pendingLevelUp:true};
-  const campaign={...createCampaignState(CUSTOM_CAMPAIGN_ID),activeSessionId:null,roster:[actor],variantRules:{freeArchetype:false}};
+  const campaign={...state,roster:[actor]};
   const original=JSON.stringify(campaign);
   const review=reviewCampaignLevelUp(campaign,actor);
   assert.equal(JSON.stringify(campaign),original,className+' review mutated live state');
@@ -63,14 +83,20 @@ for(const className of names){
   }
   assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,timestamp),upgraded,'Stale draft replay');
   assert.equal(JSON.stringify(campaign),original);
-  actor=next;reached=target;verified++;
+  if(className==='Wizard'){
+   assert.ok(validateCombinedCampaignAcquisitions(upgraded).ok,'Wizard approval and roster must remain consistent');
+   assert.deepEqual(upgraded.restrictedSpellJournal,campaign.restrictedSpellJournal);
+   assert.ok(next.spellcasters[0].curriculum);
+   assert.equal(next.spellcasters[0].curriculum!.ownerId,actor.id);
+  }
+  state=upgraded;actor=next;reached=target;verified++;
  }
  results.push({className,reached,verified,blockedAt,reason});
 }
 assert.equal(results.length,29);
 // A regression guard for the first previously verified native slice. New
 // blockers remain visible in the table, but established coverage cannot shrink.
-assert.ok(results.reduce((sum,r)=>sum+r.verified,0)>=62,'Early advancement coverage regressed');
+assert.ok(results.reduce((sum,r)=>sum+r.verified,0) >=77,'Early advancement coverage regressed');
 console.log('Native consecutive advancement census (recommended level-one builds; levels 2–5)');
 console.table(results);
 console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,verifiedTransitions:results.reduce((sum,r)=>sum+r.verified,0),possibleTransitions:names.length*4}));

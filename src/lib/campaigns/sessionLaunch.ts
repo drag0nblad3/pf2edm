@@ -3,7 +3,7 @@ import {campaignRoadmap} from '../../data/campaigns/definitions';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import {validatePartyForSession} from '../pf2eRules';
 import {applyPf2eLevelUpDraft,planAutomaticPf2eLevelUp} from './characterAdvancement';
-import {hasSavedLevelPlan,settleCampaignLevelUp,settleSavedPlanLevel} from './campaignLevelUp';
+import {hasSavedLevelPlan,settleCampaignLevelUp,settleSavedPlanLevel,restrictedAdvancementIssue} from './campaignLevelUp';
 
 /** Chapter launch never settles a Starstone level-up. Only an explicit advancement
  * transaction may change a character. Custom campaigns retain legacy launch sync. */
@@ -33,11 +33,11 @@ export function sessionLaunchIssue(campaign:CampaignState,session:Pick<SessionMo
  * character or overwrite saved manual choices. Starstone uses earned Lodge
  * advancement instead. A failed multi-level alignment retains the original. */
 export function advanceCustomSessionCharacter(
- campaign:Pick<CampaignState,'campaignDefinitionId'|'variantRules'>,
+ campaign:CampaignState,
  pc:CharacterSheet,targetLevel:number,
 ):CharacterSheet{
  if(usesMilestoneAdvancement(campaign)||!Number.isSafeInteger(targetLevel)||
-   targetLevel>20||targetLevel<=pc.level||pc.levelAdvancementDraft)return pc;
+   targetLevel>20||targetLevel<=pc.level||pc.levelAdvancementDraft||restrictedAdvancementIssue(campaign,pc))return pc;
  const freeArchetype=!!campaign.variantRules?.freeArchetype;
  let current=pc;
  while(current.level<targetLevel){
@@ -53,7 +53,7 @@ export function advanceCustomSessionCharacter(
    if(!result.ok)return pc;
    next=result.character;
   }
-  if(next.level!==current.level+1)return pc;
+  if(next.level!==current.level+1||restrictedAdvancementIssue(campaign,next))return pc;
   current=next;
  }
  return current;
@@ -65,7 +65,7 @@ export function canSyncCampaignBlueprint(campaign:CampaignState,pc:CharacterShee
  return !campaign.activeSessionId&&!pc.levelAdvancementDraft&&!!pc.pathbuilderBlueprint?.rawBuild&&
   Number.isSafeInteger(targetLevel)&&targetLevel>pc.level&&targetLevel<=20&&
   targetLevel<=pc.pathbuilderBlueprint.sourceLevel&&
-  (!usesMilestoneAdvancement(campaign)||targetLevel<=milestoneLevel(campaign));
+  (!usesMilestoneAdvancement(campaign)||targetLevel<=milestoneLevel(campaign))&&!restrictedAdvancementIssue(campaign,pc);
 }
 export function syncCampaignBlueprintToLevel(campaign:CampaignState,pc:CharacterSheet,targetLevel:number):CharacterSheet{
  if(!canSyncCampaignBlueprint(campaign,pc,targetLevel))return pc;
@@ -79,6 +79,7 @@ export function syncCampaignBlueprintToLevel(campaign:CampaignState,pc:Character
    const result=settleSavedPlanLevel(current,!!campaign.variantRules?.freeArchetype);
    if(!result.ok)return pc;
    const next=result.character;
+   if(restrictedAdvancementIssue(campaign,next))return pc;
    // Custom scenario alignment historically preserves the campaign XP ledger.
    current={...next,xp:pc.xp,pendingLevelUp:pc.pendingLevelUp};
   }
