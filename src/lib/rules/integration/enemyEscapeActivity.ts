@@ -43,6 +43,12 @@ export function createEnemyEscapeActivity(g:GroundGeometry,mutate:MutationPort<C
  },resume(state,i,value,decision,random){
   const saved=value as unknown as Saved,move=saved?.move,a=state.find(c=>c.id===i.action.context.actorId);
   if(!a||i.action.context.facts['escape.stride']!==true||saved.kind!=='enemy-escape-stride-v1'||saved.parentId!==i.action.context.instance?.id||saved.authorityKey!==key||!move||move.route!=='resolver'||move.cost<=0||move.cost>5||move.suppressReactions||move.path.length!==2||move.path[0]!==tileKey(move.fromX,move.fromY)||move.path[1]!==tileKey(move.x,move.y)||Math.max(Math.abs(move.x-move.fromX),Math.abs(move.y-move.fromY))!==1||!movement.resume)throw Error('Invalid Escape Stride continuation');
+  // Bind the inner movement continuation to the same one-square plan.
+  const inner=saved.child as unknown as {path?:{points?:{x:number;y:number;zFt:number}[];cost?:number;suppressReactions?:boolean};index?:number;progress?:{spentFt:number}};
+  const points=inner?.path?.points;
+  if(!points||points.length!==2||inner.index!==1||inner.path?.cost!==move.cost||inner.path.suppressReactions!==false||inner.progress?.spentFt!==0||
+   tileKey(points[0].x,points[0].y)!==move.path[0]||tileKey(points[1].x,points[1].y)!==move.path[1]||
+   points[0].zFt!==a.zFt||points[1].zFt!==move.zFt||a.x!==move.fromX||a.y!==move.fromY)throw Error('Escape Stride child differs from authorized route');
   return wrap(i,move,movement.resume(state,child(i,move),saved.child,decision,random));
  }};
 }
