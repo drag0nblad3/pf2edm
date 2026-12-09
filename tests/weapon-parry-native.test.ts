@@ -24,3 +24,10 @@ for(const actor of [{...a,actionsRemaining:0},{...a,heldWeaponHands:undefined},{
 const offTurn=dispatchCombatAction(snapshot,request,0,{...geometry,strike:{...geometry.strike,turnOwnerId:'other'}} as never,roll);
 assert.equal(offTurn.snapshot.revision,0);
 console.log('Native weapon Parry: action debit, replay, wielded ownership, stow/redraw and rejection verified.');
+
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+const profile={...w,damageType:'piercing',damageDice:1,damageDie:6,damageBonus:0,attackBonus:5,reachFt:5,reload:0,group:'sword' as const,loaded:true};
+const wielder={...a,weapons:[profile]};
+assert.equal(strikeWeaponTraitIssue(wielder,profile,encounter),undefined);
+assert.equal(strikeWeaponTraitIssue({...wielder,heldWeaponHands:undefined},profile,encounter),'Unsupported weapon trait');
+assert.equal(strikeWeaponTraitIssue({...wielder,weapons:[{...profile,traits:['parry','splash']}]},{...profile,traits:['parry','splash']},encounter),'Unsupported weapon trait');
