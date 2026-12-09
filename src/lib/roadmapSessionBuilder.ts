@@ -25,7 +25,7 @@ export interface NextSessionTargetInfo {
   roadmapChapter?: CampaignChapterSlot;
 }
 
-/** Find the next chapter after the supplied or highest completed session. */
+/** Find the next campaign chapter. */
 export function findNextRoadmapSessionInfo(
   campaign: CampaignState,
   afterSessionNumber?: number
