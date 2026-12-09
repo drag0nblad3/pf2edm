@@ -53,3 +53,9 @@ export function publishedAffliction(rootId:string){
  if('abilityItemId' in source&&!root.abilities.some(a=>a.name==='Swarming Bites'&&a.actions===1&&a.text==="Each enemy in the swarm's space takes @Damage[1d6[piercing]|options:area-damage] damage and must attempt a @Check[reflex|dc:17|basic|options:area-effect] save. A creature that fails its save is exposed to putrid plague."))return;
  return {source:{...source},save:'fortitude' as const,dc:14,review:structuredClone(putridPlague)};
 }
+
+/** Rebind the exact source item after the exposing creature leaves combat. */
+export function publishedAfflictionByItem(sourceItemId:string){
+ const source=sources.find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
+ return source&&publishedAffliction(source.rootId);
+}
