@@ -5,7 +5,7 @@ import {repertoireRequirements,repertoireSignatureOptions,type RepertoireAdvance
 const field='w-full rounded-md bg-[#11141B] border border-white/20 p-2 text-xs text-[#F3F4F6]';
 
 export function RepertoireAdvancementFields({pc,draft,onChange}:{pc:CharacterSheet;draft:LevelAdvancementDraft;onChange:(value:RepertoireAdvanceChoices)=>void}){
- const req=useMemo(()=>repertoireRequirements(pc,draft.toLevel),[pc,draft.toLevel]);
+ const req=useMemo(()=>repertoireRequirements(pc,draft.toLevel,draft.oracleAccessChoice),[pc,draft.toLevel,draft.oracleAccessChoice]);
  if(!req)return null;
  const choices=draft.repertoireChoices??{learnedSourceIds:[],signatures:[]};
  const signatureOptions=repertoireSignatureOptions(req,choices.learnedSourceIds,draft.toLevel);
