@@ -1,5 +1,6 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
+import {chooseEnemyPickup} from '../integration/enemyPhysicalPickup';
 import { meleeReachFt } from './sizeEffects';
 import {rangedStrikeLimitFt} from './weaponRange';
 import {strikeRangeIncrement} from '../../playerRules';
@@ -53,13 +54,14 @@ import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus } from './enemyCognition';
 
 export interface EnemyDecision {
-  type: 'stand' | 'retch' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
   destX?: number;
   destY?: number;
   weapon?: WeaponAttack;
+  groundItemId?:string;
   shield?:true;
   abilityIndex?: number;
   followupWeaponId?:string;
@@ -68,9 +70,6 @@ export interface EnemyDecision {
   pounce?:PounceSelection;
 }
 
-/**
- * Tactical Enemy AI adapted for 24x30 Flip-Mat distances & 2.5-ft elevation
- */
 export function decideEnemyAction(
   enemy: Combatant,
   allCombatants: Combatant[],
@@ -82,8 +81,7 @@ export function decideEnemyAction(
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
-  // Legacy AI can otherwise choose a Strike or special action despite a
-  // hard condition restriction. This AI has no mental-only action choices.
+  // Respect hard condition restrictions.
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
@@ -107,6 +105,8 @@ export function decideEnemyAction(
     return { type: 'regrip' };
   }
 
+  const pickup=chooseEnemyPickup(enemy,allCombatants,nativeGeometry);if(pickup)return pickup;
+
   const liveParty = allCombatants.filter(
     (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
   );
@@ -115,7 +115,7 @@ export function decideEnemyAction(
   if (livePcs.length === 0) return { type: 'end' };
   if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
-  // If Grabbed/Immobilized and ranged skirmisher (or no foe in melee reach), attempt Escape!
+  // Escape when restraint prevents a useful attack.
   if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
     const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w));
     const hasMeleeTarget =
@@ -206,7 +206,7 @@ export function decideEnemyAction(
   const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
 
-  // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
+  // Prefer ranged positioning and reload.
   if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
     const losTarget = sortedByDist.find((pc) => {
       const d = creatureDistanceFt(enemy,pc);
@@ -361,7 +361,7 @@ export function decideEnemyAction(
     }
   }
 
-  // Fallback ranged attack if stuck on balcony or out of melee (validating reload & max range!)
+  // Fallback ranged attack.
   if (rangedWeapon && !rangedNeedsReload && canAttack) {
     const losTarget = pickTarget(sortedByDist.filter(
       (pc) =>

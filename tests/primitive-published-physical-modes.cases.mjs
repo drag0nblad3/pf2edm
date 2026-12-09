@@ -8,7 +8,9 @@ import {publishedReloadBinding,publishedReloadHistoryIssue} from '../src/lib/rul
 import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding} from '../src/lib/rules/integration/physicalWeaponModes.ts';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies,physicalPickupGeometryIssue} from '../src/lib/rules/integration/physicalGroundInventory.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
-import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {initializeCombatants,decideEnemyAction} from '../src/lib/combatEngine.ts';
+import {chooseEnemyPickup,enemyPickupGeometry} from '../src/lib/rules/integration/enemyPhysicalPickup.ts';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 
 export function verifyPhysicalModes(roots,strikeCounts,sheet){
@@ -178,7 +180,16 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
    }
    assert.equal(allowed({...draw,id:'exhausted:'+parentId}),false);
    const beforeGround=projectExpendedPhysicalCopies(snapshot,encounter,1),selected=beforeGround[0];
-   const pickup=equipmentRequest('pickup:'+parentId,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:meleeId,groundItemId:selected.id});
+   const exhausted=snapshot.state.find(a=>a.id===actor.id);
+   const projected=enemyPickupGeometry(snapshot,exhausted,geometry);
+   const candidate=chooseEnemyPickup(exhausted,snapshot.state,projected);
+   assert.equal(candidate?.type,'pickup',parentId);assert.equal(candidate.groundItemId,selected.id);
+   assert.equal(chooseEnemyPickup(exhausted,snapshot.state,geometry),undefined);
+   assert.equal(chooseEnemyPickup({...exhausted,x:12,y:12},snapshot.state,projected),undefined);
+   const decision=decideEnemyAction(exhausted,snapshot.state,encounter,tileMap,1,[],[],projected);
+   assert.equal(decision.type,'pickup',parentId);
+   const pickup=nativeEnemyDecisionRequest('pickup:'+parentId,exhausted,decision);
+   assert.deepEqual(pickup,equipmentRequest('pickup:'+parentId,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:meleeId,groundItemId:selected.id}));
    assert.equal(allowed({...pickup,id:'unknown-pickup:'+parentId,choices:{...pickup.choices,groundItemId:'foreign'}}),false);
    take(pickup);const recoveredOwner=snapshot.state.find(a=>a.id===actor.id);
    assert.equal(recoveredOwner.actionsRemaining,2);assert.equal(recoveredOwner.abilityResources.entries.find(e=>e.key===item.id).uses.length,pair.quantity);
