@@ -1,3 +1,4 @@
+import {preserveCampaignCharacterState} from '../src/lib/characterSync';
 import assert from 'node:assert/strict';
 import type {CharacterSheet} from '../src/types/pf2e';
 import {executeFundamentalRuneTransfer,formatWeaponNameWithRunes} from '../src/lib/runeTransfer';
@@ -174,4 +175,22 @@ import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
  const reset=parsePathbuilderJson({build:{...build,level:1}},undefined,undefined);
  assert.ok(reset.startingWealthStipendGp!==undefined);
  assert.equal(ensureCharacterInventory(reset).filter(i=>i.category==='armor').length,0);
+}
+
+
+// A plan's lighter armor must not replace the AC baseline of the actual
+// enchanted suit kept by the campaign. Both verified bases use new ranks.
+{
+ const draft=createRecommendedDraft('Fighter',1);
+ const oldBase=buildCharacterSheetFromDraft({...draft,armorId:'full_plate'});
+ const old=bindTransferredArmorRunes(oldBase,{...oldBase,armorPotency:1,ac:oldBase.ac+1});
+ const planned={...buildCharacterSheetFromDraft({...draft,level:2,armorId:'leather'}),id:old.id};
+ const expected=buildCharacterSheetFromDraft({...draft,level:2,armorId:'full_plate'});
+ const actual=preserveCampaignCharacterState(old,planned);
+ assert.equal(actual.level,2);
+ assert.equal(actual.ac,expected.ac+1);
+ assert.equal(actual.armorPotency,1);
+ assert.equal(verifiedWornRuneCarrier(actual)?.id,verifiedWornRuneCarrier(old)?.id);
+ assert.deepEqual(actual.equipment,old.equipment);
+ assert.equal(ensureCharacterInventory(actual).some(i=>i.category==='armor'&&i.name==='Leather Armor'),false);
 }

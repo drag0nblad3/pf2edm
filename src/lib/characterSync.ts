@@ -1,3 +1,4 @@
+import { projectReimportWornArmor } from './inventoryArmor';
 import { applyFamiliarStats } from './characterCompanionStats';
 import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { carryFeatSourceHints } from './rules/integration/persistedFeatSources';
@@ -179,6 +180,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     return prior?.ruleStatus === 'resolved' && f.ruleStatus === 'custom' ? { ...f, actions: prior.actions, summary: prior.summary, ruleStatus: prior.ruleStatus, combatActionKey: prior.combatActionKey, customRule: prior.customRule } : f;
   });
   for (const f of old.feats.filter(f => f.dailyChoice)) if (!feats.some(n => norm(n.name) === norm(f.name))) feats.push(f);
+  const armorProjection=projectReimportWornArmor(old,next);
   return {
     ...next,
     xp: old.xp, pendingLevelUp: old.pendingLevelUp,
@@ -195,11 +197,12 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     equipmentResetNote: old.equipmentResetNote,
     externalRuleRequests: old.externalRuleRequests,
     ...preserveArmorRuneStatistics(old,next),
+    ...(armorProjection?{ac:armorProjection.ac}:{}),
     passiveSaveBase:explicitRuneTier(old.armorResilient)!==undefined&&explicitRuneTier(next.armorResilient)!==undefined?next.passiveSaveBase:undefined,
     equipment: old.equipment,
     // Label identities describe the kept display inventory.
     equipmentSourceIds: old.equipmentSourceIds,
-    inventory: old.inventory ?? next.inventory,
+    inventory: armorProjection?.inventory ?? old.inventory ?? next.inventory,
     // Derived projections must come from the new build, not a stale snapshot.
     sheetDetails: { ...next.sheetDetails, currency: old.sheetDetails?.currency },
     eidolonInvestedHandwraps:typeof next.className==='string'&&next.className.trim().toLowerCase()==='summoner'&&!!old.eidolonInvestedHandwraps&&old.equipment.filter(n=>n===old.eidolonInvestedHandwraps).length===1?old.eidolonInvestedHandwraps:undefined,
