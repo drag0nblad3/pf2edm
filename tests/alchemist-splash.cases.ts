@@ -5,6 +5,8 @@ import {splashRecipients} from '../src/lib/rules/combat/splashTargets';
 import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
 import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
 import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
+import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 
 export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Combatant,fire:ConsumableItem,tiles:Map<string,GridTile>,foe:(over?:Partial<Combatant>)=>Combatant,encounter:CombatEncounterData){
@@ -62,6 +64,31 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  assert.ok('issue' in ownedStrikeSplash(enemy,{...w,damageComponents:[{formula:'1d6',type:'fire'},{formula:'3',type:'fire',category:'splash'}]},arena));
  const incomplete={...w,damageComponents:undefined};
  assert.ok('issue' in ownedStrikeSplash({...enemy,weapons:[incomplete]},incomplete,{...arena,enemies:[{...arena.enemies[0],weapons:[incomplete]}]}));
+ // Exercise the ordinary native Strike route with a complete non-consumable
+ // source. The separate Bomb source remains blocked on finite stock.
+ assert.equal(strikeWeaponTraitIssue(enemy,w,arena),'Splash bomb or thrown stock not migrated');
+ const spray:WeaponAttack={...w,name:'Fire Spray',group:'other',traits:['Splash','Fire']};
+ const caster={...enemy,x:2,y:1,weaknesses:[],resistances:[],weapons:[spray]};
+ const sprayArena={...arena,enemies:[{...arena.enemies[0],weapons:[spray]}]};
+ const primary=foe({id:'primary',side:'pc',ac:20,x:3,y:1,reactionAvailable:false});
+ const near=foe({id:'near',x:4,y:1,weaknesses:[],resistances:[{type:'fire',value:1}],reactionAvailable:false});
+ const far=foe({id:'far',x:6,y:1,reactionAvailable:false});
+ const geometry={encounter:sprayArena,tileMap:tiles,strike:{encounter:sprayArena,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id}};
+ const snap=initialCombatantSnapshot([caster,primary,near,far]);
+ for(const [die,primaryLoss,splashLoss] of [[0.99,13,2],[0.45,9,2],[0.2,5,2],[0,0,0]] as const){
+  const request=strikeRequest('spray-'+die,caster.id,primary.id,spray.id);
+  const resolved=dispatchCombatAction(snap,request,snap.revision,geometry,rng(die,0.5));
+  assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',JSON.stringify(resolved.route));
+  const hp=(id:string)=>resolved.snapshot.state.find(v=>v.id===id)!.currentHp;
+  assert.equal(hp(primary.id),60-primaryLoss,'primary hit combines splash before weakness');
+  assert.equal(hp(caster.id),60-splashLoss,'ordinary splash reaches its source');
+  assert.equal(hp(near.id),60-(splashLoss?1:0),'secondary resistance applies once');
+  assert.equal(hp(far.id),60);
+  assert.equal(resolved.snapshot.state.find(v=>v.id===caster.id)?.actionsRemaining,2);
+  assert.equal(resolved.snapshot.state.find(v=>v.id===caster.id)?.attacksThisTurn,1);
+  const replay=dispatchCombatAction(resolved.snapshot,request,resolved.snapshot.revision,geometry,{next:()=>{throw Error('splash replay rolled');}});
+  assert.deepEqual(replay.snapshot.state,resolved.snapshot.state);
+ }
  // Synthetic footprint/degree controls independent of the alchemist class.
  const primary={id:'large',x:1,y:1,size:'Large'};
  const adjacent={id:'corner',x:3,y:3,size:'Medium'};
