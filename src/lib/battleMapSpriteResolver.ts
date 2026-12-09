@@ -38,6 +38,7 @@ export interface BattleMapSpritePlacement {
   offsetYRatio?: number;
   label?: string;
   accent?: 'objective' | 'loot' | 'hazard' | 'light';
+  clipCells?: readonly string[];
 }
 
 export interface BattleMapSpriteSceneInput {
@@ -47,6 +48,7 @@ export interface BattleMapSpriteSceneInput {
   areas: readonly BoardEffectArea[];
   showEffectAreas: boolean;
   completedObjectiveIds: readonly string[];
+  round?: number;
   hazardsDisabled: boolean;
   mapLayerMode: BattleMapLayerMode;
   physicalGroundCopies?: readonly ExpendedPhysicalCopy[];
@@ -283,6 +285,10 @@ export function resolveBarrierPropSpriteId(
   return undefined;
 }
 
+export function isActiveMapObjective(objective: CombatObjective, completed: ReadonlySet<string>, round: number): boolean {
+  return !completed.has(objective.id) && (objective.maxRound === undefined || round <= objective.maxRound);
+}
+
 export function resolveObjectiveSpriteId(objective: CombatObjective): BattleMapSpriteId {
   if (objective.spriteId) return objective.spriteId;
   const text = `${objective.title} ${objective.description}`.toLowerCase();
@@ -297,7 +303,7 @@ export function resolveObjectiveSpriteId(objective: CombatObjective): BattleMapS
   if (/\b(chest|cache|ledger|strongbox|crate|coffer|rescue|recover)\b/.test(text)) return 'obj_siege_target';
   if (/\b(arch|portal|checkpoint|threshold|gateway)\b/.test(text)) return 'obj_checkpoint_arch';
   if (/\b(banner|flag|standard|pennant)\b/.test(text)) {
-    return /\b(enemy|red|cabal|hostile)\b/.test(text) ? 'obj_banner_red' : 'obj_banner_blue';
+    return /\b(neutral|unclaimed|empty flag base)\b/.test(text) ? 'obj_banner_neutral' : /\b(enemy|red|cabal|hostile)\b/.test(text) ? 'obj_banner_red' : 'obj_banner_blue';
   }
   if (/\b(relic|idol|artifact|tome|seal|starstone)\b/.test(text)) return 'loot_relic';
   return 'obj_beacon_marker';
@@ -335,6 +341,7 @@ export function resolveEffectAreaSpritePlacement(
       spanCols: span,
       spanRows: span,
       scale: 1.05,
+      clipCells: area.cells,
       opacity: area.label.toLowerCase().includes('dim') ? 0.45 : 0.72,
       label: area.label,
     };
@@ -366,6 +373,7 @@ export function resolveEffectAreaSpritePlacement(
     spanCols: span,
     spanRows: span,
     scale: 1,
+    clipCells: spriteId.startsWith('cloud_') ? area.cells : undefined,
     opacity: band === 'underlay' ? 0.56 : 0.62,
     label: area.label,
   };
@@ -386,6 +394,7 @@ export function collectBattleMapSpritePlacements(
     areas,
     showEffectAreas,
     completedObjectiveIds,
+    round = 1,
     hazardsDisabled,
     mapLayerMode,
     physicalGroundCopies = [],
@@ -459,7 +468,7 @@ export function collectBattleMapSpritePlacements(
   // Active tactical objectives anchored on map coordinates
   const completedSet = new Set(completedObjectiveIds);
   for (const objective of encounter.objectives ?? []) {
-    if (completedSet.has(objective.id) || objective.x === undefined || objective.y === undefined) continue;
+    if (!isActiveMapObjective(objective, completedSet, round) || objective.x === undefined || objective.y === undefined) continue;
     const spriteId = resolveObjectiveSpriteId(objective);
     placements.push({
       key: `obj:${objective.id}`,
