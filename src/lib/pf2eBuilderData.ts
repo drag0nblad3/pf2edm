@@ -355,6 +355,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
   const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
+  // Iron Fists: the native fist loses nonlethal and gains shove.
   const ironFists = feats.some(f=>canonicalFeatName(f.name)==='iron fists');
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
@@ -447,7 +448,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
   const featLower = new Set(feats.map((f) => f.name.toLowerCase()));
-  const classDCProf = lvl >= 9 ? 4 : 2;
+  const classDCProf = rankAt(prog.startProf.classDc,prog.classDcBumpLevels);
   const classDC = 10 + lvl + classDCProf + mods[builderKeyAbility(draft)];
 
   const rangerEdge: CharacterSheet['rangerEdge'] =

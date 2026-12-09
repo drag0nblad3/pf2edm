@@ -50,3 +50,31 @@ export function sheetListText<T>(items: readonly T[] | undefined, format: (item:
 export function sheetQuantityText(value: number | undefined, unit = ''): string {
   return typeof value === 'number' && Number.isFinite(value) ? String(value) + unit : 'Not recorded';
 }
+
+/** Preserve rank facts only when both old and new totals admit the same known
+ * proficiency baseline. Unexplained modifiers remain unknown, not guessed. */
+export function advanceVerifiedProficiencies(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],totals:Pick<CharacterSheet,'perception'|'classDC'|'saves'>,armor?:NonNullable<NonNullable<CharacterSheet['sheetDetails']>['proficiencies']>['armor']):CharacterSheet['sheetDetails'] {
+ if(!pc.sheetDetails)return;
+ const prior=pc.sheetDetails.proficiencies;
+ const derive=(rank:ProficiencyRank|undefined,oldTotal:number,newTotal:number,oldAttribute:number,newAttribute:number,base=0):ProficiencyRank|undefined=>{
+  if(rank===undefined||rank===0||oldTotal!==base+pc.level+rank+oldAttribute)return;
+  const next=newTotal-base-level-newAttribute;
+  return [2,4,6,8].includes(next)&&next>=rank?next as ProficiencyRank:undefined;
+ };
+ return {currency:pc.sheetDetails.currency,proficiencies:{
+  perception:derive(prior?.perception,pc.perception,totals.perception,pc.attributes.wis,attributes.wis),
+  classDC:derive(prior?.classDC,pc.classDC,totals.classDC,pc.attributes[pc.keyAbility],attributes[pc.keyAbility],10),
+  saves:{
+   fortitude:derive(prior?.saves?.fortitude,pc.saves.fortitude,totals.saves.fortitude,pc.attributes.con,attributes.con,pc.armorResilient??0),
+   reflex:derive(prior?.saves?.reflex,pc.saves.reflex,totals.saves.reflex,pc.attributes.dex,attributes.dex,pc.armorResilient??0),
+   will:derive(prior?.saves?.will,pc.saves.will,totals.saves.will,pc.attributes.wis,attributes.wis,pc.armorResilient??0),
+  },armor,
+ }};
+}
+export function advanceVerifiedCasterRank(sc:SpellcasterProfile,oldLevel:number,newLevel:number,oldAttr:number,newAttr:number,bump:number):ProficiencyRank|undefined {
+ const rank=sc.proficiencyRank;
+ if(rank===undefined||rank===0||sc.attackBonus!==oldAttr+oldLevel+rank||sc.spellDC!==10+sc.attackBonus)return;
+ const next=rank+bump;
+ if(![2,4,6,8].includes(next)||!Number.isFinite(newAttr+newLevel))return;
+ return next as ProficiencyRank;
+}

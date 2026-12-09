@@ -75,3 +75,14 @@ export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCa
   const record=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
   return record&&WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group);
 }
+
+/** Recompute only the mundane base delta, retaining owned potency, dice, runes and identity. */
+export function advanceAcquiredWeapon(pc:CharacterSheet,w:WeaponAttack,level:number,attributes:CharacterSheet['attributes']):WeaponAttack|undefined {
+ const item=acquiredCatalogWeapon(pc,w);
+ if(!item||pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)))return;
+ const rank=(l:number)=>nativeAncestryWeaponRank(pc.className,l,item,pc.feats,pc.fighterWeaponGroup,pc.subclass);
+ const thief=pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
+ const before=mundaneWeaponProfile(item,w.id,pc.className,pc.level,pc.attributes,rank(pc.level),thief);
+ const after=mundaneWeaponProfile(item,w.id,pc.className,level,attributes,rank(level),thief);
+ return {...w,attackAttribute:after.attackAttribute,attackBonus:w.attackBonus+after.attackBonus-before.attackBonus,damageBonus:w.damageBonus+after.damageBonus-before.damageBonus};
+}

@@ -1,6 +1,7 @@
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceVerifiedArmor } from '../inventoryArmor';
-import { acquiredCatalogWeapon } from '../inventoryWeapon';
+import { advanceAcquiredWeapon } from '../inventoryWeapon';
+import { advanceVerifiedProficiencies, advanceVerifiedCasterRank } from '../characterSheetPresentation';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
 import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
 import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
@@ -216,8 +217,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump);
   const newAc = armorAdvance?.ac ?? pc.ac + 1 + armorProfBump + acDexCapBoost;
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
-  const classDcProfBump =
-    (pc.spellcasters.length > 0 ? spellProfBump : weaponProfBump);
+  const classDcProfBump = profile.classDcBumpLevels.includes(toLevel)?2:0;
   const newClassDc = pc.classDC + 1 + classDcProfBump + attrDeltas[pc.keyAbility];
 
   const newSaves = {
@@ -257,7 +257,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       const dmgAttr=thief&&finesse?'dex':'str';
       return {...w,attackAttribute:nextAttribute,attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+baseAttrs[nextAttribute]-pc.attributes[oldAttribute],damageBonus:w.damageBonus+(w.isRanged?0:attrDeltas[dmgAttr])+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
     }
-    const nativeItem=pc.source==='builder'?(WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id)??acquiredCatalogWeapon(pc,w)):undefined;
+    const acquired=advanceAcquiredWeapon(pc,w,toLevel,baseAttrs);
+    if(acquired)return acquired;
+    const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
     const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
     const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
     const nativeProfDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump;
@@ -420,7 +422,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
     const ordinary = {
       ...sc,
-      proficiencyRank: undefined,
+      proficiencyRank: advanceVerifiedCasterRank(sc,pc.level,toLevel,pc.attributes[sc.ability],baseAttrs[sc.ability],spellProfBump),
       attackBonus: sc.attackBonus + 1 + spellProfBump + castAttrDelta,
       spellDC: sc.spellDC + 1 + spellProfBump + castAttrDelta,
       slotsMax: nextSlotsMax,
@@ -477,7 +479,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
     attributes: baseAttrs,
     // Invalidate derived sheet facts until the advancement projection can certify them.
-    sheetDetails: pc.sheetDetails ? { currency: pc.sheetDetails.currency, ...(armorAdvance?{proficiencies:{armor:armorAdvance.ranks}}:{}) } : undefined,
+    sheetDetails: advanceVerifiedProficiencies(pc,toLevel,baseAttrs,{perception:newPerception,classDC:newClassDc,saves:newSaves},armorAdvance?.ranks),
     ...(iconicPlan ? { iconicPartialBoosts: [...iconicPartialBoosts] } : {}),
     maxHp: newMaxHp,
     currentHp: newMaxHp,

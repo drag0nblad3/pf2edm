@@ -1,3 +1,4 @@
+import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../src/lib/characterWallet';
 import { lookupEquipmentByName, equipmentUnitPrice } from '../src/lib/equipmentCompendium';
 import { resolveEquipmentReference } from '../src/lib/equipmentCompendium';
@@ -323,4 +324,17 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   assert.equal(funded.sheetDetails.currency.gp,10);
   assert.equal(purchaseInventoryItem(funded,{...input,equipmentSourceId:'unknown'}).ok,false);
   assert.equal(readRecordedWallet({gp:0}),undefined);
+}
+
+{
+  const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),armorId:'full_plate',shieldId:'none'});
+  const rec=lookupEquipmentByName('Dagger');assert.ok(rec);
+  const acquired=addInventoryItem(pc,{name:rec.n,equipmentSourceId:rec.id,carryState:'stowed'});assert.ok(acquired.ok);
+  const item=acquired.sheet.weapons.find(w=>w.id.startsWith('wpn-inv-'));assert.ok(item);
+  const next=applyPf2eLevelUp(acquired.sheet),w=next.weapons.find(w=>w.id===item.id);assert.ok(w);
+  assert.equal(w.attackBonus,item.attackBonus+1);
+  assert.equal(w.potency,0);assert.equal(w.damageDice,1);
+  assert.equal(next.sheetDetails?.proficiencies?.armor?.heavy,pc.sheetDetails?.proficiencies?.armor?.heavy);
+  assert.equal(next.sheetDetails?.proficiencies?.perception,pc.sheetDetails?.proficiencies?.perception);
+  assert.equal(next.levelHistory?.at(-1)?.level,2);
 }
