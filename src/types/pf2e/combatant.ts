@@ -232,6 +232,8 @@ export interface Combatant {
   /** Occupied hands of nonweapon inventory instances at encounter start. */
   heldItemHands?:Record<string,number>;
   carriedItems?:import('../../lib/combatCarriedItems').CombatCarriedItem[];
+  /** Verified immutable inventory facts for supported live quantity changes. */
+  combatBulkBasis?:import('../../lib/inventoryEncumbrance').CombatBulkBasis;
   shieldHeld?:boolean;
   className?: string;
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */

@@ -3,9 +3,10 @@ import {recordedCompendiumBulk} from '../src/lib/inventorySynthesis';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {characterBulkProjection,inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
+import {characterBulkProjection,inventoryEncumbrance,liveCombatBulk} from '../src/lib/inventoryEncumbrance';
 import {addInventoryItem,ensureCharacterInventory} from '../src/lib/inventoryState';
 import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
+import {initialCombatantSnapshot,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatState';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {applyCombatCarrySettlement,changeOrdinaryHeldItem,combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combatCarriedItems';
 import {createCampaignState} from '../src/data/campaigns/factory';
@@ -106,4 +107,24 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(next.ac,base.ac+3);
  const load={...base,level:13,attributes:{...base.attributes,str:0},size:'Medium' as const,inventory:[{id:'plate',name:'Test armor',category:'armor' as const,carryState:'worn' as const,bulk:4,bulkVerified:true,quantity:1}],equipment:[],weapons:[],shield:undefined,consumables:[],feats:[warpriest],specials:[]};
  assert.equal(characterBulkProjection(load).bulk.totalBulk,3);
+}
+
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
+ const potion={id:'cargo-stock',name:'Cargo Potion',quantity:1,usedThisSession:0,category:'potion'} as CharacterSheet['consumables'][number];
+ const pc:CharacterSheet={...base,size:'Medium',attributes:{...base.attributes,str:0},inventory:[{id:'cargo',name:'Cargo',category:'other',quantity:1,carryState:'stowed',bulk:5,bulkVerified:true},{id:'stock',name:potion.name,category:'consumable',quantity:1,carryState:'stowed',bulk:1,bulkVerified:true,linkedConsumableId:potion.id}],equipment:[],weapons:[],shield:undefined,consumables:[potion],feats:[],specials:[]};
+ const encounter:CombatEncounterData={id:'live-bulk',title:'Bulk',subtitle:'Test',description:'Live Bulk',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ assert.ok(actor.combatBulkBasis);
+ assert.equal(liveCombatBulk(actor)?.totalBulk,6);
+ const authority=expectedCarriedItems([pc]);
+ assert.equal(carriedItemCheckpointIssue([actor],authority),undefined);
+ const initial=initialCombatantSnapshot([{...actor,conditions:[...actor.conditions,{name:'Encumbered',sourceId:'fixture:independent'}]}]);
+ const next=updateLegacyCombatants(initial,actors=>actors.map(a=>({...a,consumables:a.consumables!.map(c=>c.id===potion.id?{...c,usedThisSession:1}:c)})));
+ const spent=next.state[0];
+ assert.equal(liveCombatBulk(spent)?.totalBulk,5);
+ assert.deepEqual(spent.conditions.filter(c=>c.name==='Encumbered').map(c=>c.sourceId),['fixture:independent']);
+ assert.equal(carriedItemCheckpointIssue(JSON.parse(JSON.stringify(next.state)),authority),undefined);
+ assert.ok(carriedItemCheckpointIssue([{...spent,combatBulkBasis:{...spent.combatBulkBasis!,capacityBonus:99}}],authority));
+ assert.ok(carriedItemCheckpointIssue([{...spent,consumables:spent.consumables!.map(c=>({...c,usedThisSession:2}))}],authority));
 }
