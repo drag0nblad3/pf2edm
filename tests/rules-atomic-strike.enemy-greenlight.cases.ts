@@ -74,3 +74,23 @@ assert.ok(!staffProof.issues.includes('bind:additional-weapon-mode-verification-
 assert.ok(optionalGripIssues({...staffOwner,shieldHeld:true,freeHands:0},staffWeapon,vault).length);
 assert.ok(optionalGripIssues(staffOwner,{...staffWeapon,traits:['monk','two-hand-d12']},vault).length);
 console.log('Exact Staff Two-Hand native grip, normal hit damage, free release and wrong-source/occupied-hand refusal');
+
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {refreshCantrip} from '../src/lib/rules/spellcasting/preparation';
+import {settleOrdinaryStabilization} from '../src/lib/rules/integration/dyingState';
+const stabilize=resolveSpellEntry('Stabilize',0,'divine',3);
+assert.equal(stabilize.publishedSpellSourceId,'spells:SnjhtQYexDtNDdEg');
+assert.equal(stabilize.manualOnly,false);
+assert.equal(stabilize.targetType,'singleAlly');
+assert.equal(stabilize.actions,2);
+assert.equal(refreshCantrip({...stabilize,manualOnly:true},3).manualOnly,false);
+const dyingAlly:Combatant={...hero,currentHp:0,conditions:[{name:'Dying',value:3},{name:'Wounded',value:1},{name:'Unconscious'}]};
+const stable=settleOrdinaryStabilization(dyingAlly)!;
+assert.equal(stable.currentHp,0);
+assert.ok(!stable.conditions.some(c=>c.name==='Dying'));
+assert.equal(stable.conditions.find(c=>c.name==='Wounded')?.value,2);
+assert.ok(stable.conditions.some(c=>c.name==='Unconscious'));
+assert.equal(stable.heroPoints,dyingAlly.heroPoints);
+assert.equal(settleOrdinaryStabilization({...dyingAlly,defeated:true}),null);
+assert.equal(settleOrdinaryStabilization(hero),null);
+console.log('Stabilize source, prior manual save refresh and ordinary Dying removal without HP restoration');
