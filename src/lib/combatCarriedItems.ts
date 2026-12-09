@@ -1,21 +1,27 @@
 import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
-import {ordinaryItemDrawable} from './inventoryContainers';
+import {ordinaryItemDrawable,singlePackedDrinkItem,containerRule,containerCapacityIssue} from './inventoryContainers';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
 export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string}
 /** One held dose per unpacked owned stack. Draw selects one interchangeable
- * unit; the remaining units stay stowed. Packed stacks require separate Bulk
- * accounting and are not admitted here. */
+ * unit; the remaining units stay stowed. A packed single dose can be
+ * unpacked through the normal retrieval marker; packed stacks cannot. */
 function drinkDoseDrawable(pc:CharacterSheet,i:InventoryItemEntry){
- if(i.category!=='consumable'||!i.linkedConsumableId||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.invested||i.containerId||i.hands!==1)return false;
+ if(i.category!=='consumable'||!i.linkedConsumableId||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.invested||i.hands!==1||i.containerId&&!singlePackedDrinkItem(i))return false;
  const matches=pc.consumables.filter(c=>c.id===i.linkedConsumableId),c=matches[0];
  return matches.length===1&&(c.category==='potion'||c.category==='elixir')&&!c.infused&&!c.quickAlchemyExpiry&&
   Number.isSafeInteger(c.quantity)&&Number.isSafeInteger(c.usedThisSession)&&c.usedThisSession>=0&&c.quantity-c.usedThisSession===i.quantity;
 }
 export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
- const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i);
- return ensureCharacterInventory(pc).filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{})}));
+ const inventory=ensureCharacterInventory(pc);
+ const packedDrinkAccessible=(i:InventoryItemEntry)=>{
+  if(!i.containerId)return true;
+  const containers=inventory.filter(c=>c.id===i.containerId),parent=containers[0];
+  return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory,parent.id);
+ };
+ const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
+ return inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{})}));
 }
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
@@ -23,7 +29,7 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  if(!item||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&item.consumableId){
   const stock=actor.consumables?.filter(c=>c.id===item.consumableId)??[],c=stock[0];
-  if(stock.length!==1||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1)return null;
+  if(stock.length!==1||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&c.quantity-c.usedThisSession!==1)return null;
  }
  const next={...held};
  if(draw)next[itemId]=item.hands;else delete next[itemId];
