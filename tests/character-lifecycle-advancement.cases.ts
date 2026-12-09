@@ -158,3 +158,27 @@ for(const className of ['Wizard','Witch','Magus'] as const){
 import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
 
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+
+{
+ // Fresh native prepared class sheets must enter the campaign with an explicit
+ // ledger, without visiting the daily preparation screen first.
+ for(const className of ['Druid','Magus','Witch','Cleric'] as const){
+  const pc=buildCharacterSheetFromDraft(createRecommendedDraft(className,1));
+  const sc=pc.spellcasters.find(s=>s.castingSource==='class')!;
+  assert.ok(sc?.preparedSlots,className+' fresh preparation ledger');
+  assert.ok(Array.isArray(sc.preparedCantrips));
+  for(const [rank,max] of Object.entries(sc.slotsMax)){
+   const slots=sc.preparedSlots![Number(rank)];
+   assert.equal(slots.length,max,className+' initial slot capacity');
+   assert.equal(slots.filter(s=>s.expended).length,0);
+   assert.equal(sc.slotsUsed[Number(rank)]??0,0);
+  }
+  if(className==='Druid'||className==='Cleric')assert.ok(fullListAdvancementPool(pc,2),className+' fresh advancement admission');
+  else assert.ok(preparedBookRequirements(pc,2),className+' fresh book admission');
+ }
+ // Do not fabricate a school approval merely by initializing ordinary slots.
+ const wizard=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',1));
+ assert.ok(wizard.spellcasters[0].preparedSlots);
+ assert.equal(wizard.spellcasters[0].curriculum,undefined);
+ assert.equal(preparedBookRequirements(wizard,2),undefined);
+}
