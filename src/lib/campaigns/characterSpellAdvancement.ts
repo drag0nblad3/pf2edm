@@ -81,6 +81,9 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
     } else if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
       nextSlotsMax[10] = 1;
       if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
+    } else if (profile.isFullCaster && highestUnlockedRank===10) {
+      nextSlotsMax[10]=Math.max(1,nextSlotsMax[10]??0);
+      if(toLevel===19){nextSlotsUsed[10]=0;unlockedSpellRankNote='Rank 10 Spell Unlocked';}
     } else if (profile.isFullCaster) {
       const cap = 3 + extraSlots;
       if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
@@ -134,7 +137,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       }
       if (toLevel === 3) highlights.push('Choose one signature spell per known spell rank');
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    } else if(psychic){
+    } else if(psychic&&!explicitCapacity){
       const rank=toLevel===2?1:2;
       const mind=psychicMind(pc.subclass??'');
       const grant=mind?.ranked[rank-1];
@@ -153,7 +156,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
         heightenedSpells.push(...added);
         if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
       }
-    } else if (!iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
+    } else if (!explicitFullList && !iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
       sc.castingType==='prepared' && sc.tradition==='arcane' && toLevel<=3) {
       const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
       heightenedSpells.push(...added);
