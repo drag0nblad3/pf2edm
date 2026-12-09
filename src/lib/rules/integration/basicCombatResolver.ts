@@ -33,6 +33,7 @@ import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbiliti
 import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
+import {createRangedStrikeStart} from './rangedStrikeTrigger';
 import { createStrikeWindows } from './strikeWindows';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, huntersAimAvailable, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, snaggingStrikeAvailable, intimidatingStrikeAvailable, viciousSwingAvailable, exactingStrikeAvailable, strikePilotIssues } from './atomicStrike';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
@@ -59,7 +60,8 @@ localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
-const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
+const rangedStart=createRangedStrikeStart(geometry,mutate);
+const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
   if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
@@ -101,7 +103,8 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,geometry.strike,'ordinary',(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
+   if(a.actionId===STRIKE&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    if(a.actionId===EXACTING_STRIKE){
      const actor=actorFor(state,a.actorId);
@@ -288,7 +291,8 @@ const ports: ResolverPorts<Combatant[]> = {
   effectOutcomeSupport:effectPorts.effectOutcomeSupport,
   resolvePhased:effectPorts.resolvePhased,
   resumeResolution:effectPorts.resumeResolution,
-  onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
+  onStart:rangedStart.onStart,
+  resumeStart:rangedStart.resumeStart,
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
