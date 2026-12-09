@@ -6,7 +6,7 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
 import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 const item:ConsumableItem={id:'healing-elixir',name:'Test elixir',category:'elixir',healFormula:'1d6+2',quantity:1,usedThisSession:0};
-const actor:Combatant={...hero,currentHp:10,maxHp:30,tempHp:0,actionsRemaining:3,conditions:[],consumables:[item],attacksThisTurn:2};
+const actor:Combatant={...hero,currentHp:10,maxHp:30,tempHp:0,actionsRemaining:3,conditions:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'owned-elixir':1},carriedItems:[{id:'owned-elixir',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1,attacksThisTurn:2};
 const geometry={...defensiveGeometry.strike!,turnOwnerId:actor.id};
 const run=(a:Combatant,id='healing')=>routeNativeHealingConsumable(initialCombatantSnapshot([a]),id,a.id,item.id,geometry,{next:()=>0.5});
 const snapshot=initialCombatantSnapshot([actor]);
@@ -18,6 +18,7 @@ assert.equal(after.state[0].currentHp,16);
 assert.equal(after.state[0].actionsRemaining,2);
 assert.equal(after.state[0].attacksThisTurn,2);
 assert.equal(after.state[0].consumables?.[0].usedThisSession,1);
+assert.equal(after.state[0].heldItemHands?.['owned-elixir'],undefined);
 assert.equal(snapshot.state[0].currentHp,10);
 assert.equal(snapshot.state[0].consumables?.[0].usedThisSession,0);
 assert.ok(first.result.receipt.events.some(e=>e.type==='effect.outcome'&&e.data.kind==='healing'&&e.data.restored===6));
@@ -35,6 +36,8 @@ if(capped.kind==='native')assert.equal(capped.result.snapshot.state[0].currentHp
 for(const a of [
  {...actor,actionsRemaining:0},
  {...actor,conditions:[{name:'Sickened' as const,value:1}]},
+ {...actor,heldItemHands:{}},
+ {...actor,carriedItems:[]},
  {...actor,consumables:[]},
  {...actor,consumables:[item,item]},
  {...actor,consumables:[{...item,usedThisSession:1}]},
@@ -42,7 +45,37 @@ for(const a of [
  {...actor,consumables:[{...item,removesConditions:['Frightened' as const]}]}
 ])assert.equal(run(a,'rejected').kind,'unsupported');
 assert.equal(isOrdinaryHealingConsumable({...item,category:'scroll'}),false);
-const hostile={...enemy,x:actor.x+1,y:actor.y,zFt:actor.zFt,hasReactiveStrike:true,reactionAvailable:true};
-const threatened=routeNativeHealingConsumable(initialCombatantSnapshot([actor,hostile]),'threatened',actor.id,item.id,geometry,{next:()=>0.5});
-assert.equal(threatened.kind,'unsupported');
-console.log('Native healing consumable action/stock payment, healing cap, replay, ownership and interruption gates passed');
+// One action is paid on declaration. A declined reaction permits healing;
+// a critical Reactive Strike disrupts activation without consuming the dose.
+const durable={...actor,currentHp:40,maxHp:100,ac:10};
+const hostile={...enemy,x:durable.x+1,y:durable.y,zFt:durable.zFt,hasReactiveStrike:true,reactionAvailable:true};
+const threatened=initialCombatantSnapshot([durable,hostile]);
+function window(id:string){
+ const opened=routeNativeHealingConsumable(threatened,id,durable.id,item.id,geometry,{next:()=>0.99});
+ if(opened.kind!=='native'||opened.result.status!=='pending')throw Error('Expected Reactive Strike window: '+JSON.stringify(opened));
+ assert.equal(opened.result.snapshot.state[0].actionsRemaining,3);
+ assert.equal(opened.result.pending.workingState[0].actionsRemaining,2);
+ assert.equal(opened.result.pending.workingState[0].consumables?.[0].usedThisSession,0);
+ return opened.result;
+}
+function respond(id:string,accept:boolean){
+ const opened=window(id),pending=opened.pending;
+ const choice=pending.choices.find(c=>c.actionId==='reaction:reactive-strike');
+ assert.ok(choice);
+ const resumed=routeNativeDamageRequest(opened.snapshot,pending.request,geometry,{next:()=>0.99},{id:id+':answer',transactionId:id,windowId:pending.windowId,choiceId:accept?choice.id:null});
+ if(resumed?.route.kind!=='native')throw Error('Healing reaction resume unavailable');
+ return resumed.route.result;
+}
+const declined=respond('drink-decline',false);
+assert.equal(declined.status,'completed');
+assert.equal(declined.snapshot.state[0].currentHp,48);
+assert.equal(declined.snapshot.state[0].actionsRemaining,2);
+assert.equal(declined.snapshot.state[0].consumables?.[0].usedThisSession,1);
+const interrupted=respond('drink-interrupt',true);
+assert.equal(interrupted.status,'disrupted');
+assert.equal(interrupted.snapshot.state[0].actionsRemaining,2);
+assert.equal(interrupted.snapshot.state[0].consumables?.[0].usedThisSession,0);
+assert.equal(interrupted.snapshot.state[0].heldItemHands?.['owned-elixir'],1);
+assert.equal(interrupted.snapshot.state[1].reactionAvailable,false);
+assert.ok(interrupted.snapshot.state[0].currentHp<40);
+console.log('Native healing consumable held inventory, atomic debit, replay and Manipulate interruption cases');
