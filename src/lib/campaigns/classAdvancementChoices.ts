@@ -6,7 +6,7 @@ import {acquiredCatalogWeapon} from '../inventoryWeapon';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {nativeAncestryWeaponRank} from '../ancestryFeatEffects';
 import {blessingChoiceEdge,championBlessingOptions} from './championBlessingAdvancement';
-import {kineticistThresholdEdge,kineticistForkOptions} from './kineticistThresholdAdvancement';
+import {kineticistThresholdEdge,kineticistThresholdOptions} from './kineticistThresholdAdvancement';
 import {secondImplementEdge,secondImplementOptions} from './secondImplementAdvancement';
 
 export interface ClassAdvancementChoice {sourceId:string;flag:string;value:string}
@@ -22,7 +22,7 @@ function fighterFlag(g:Requirement):string|undefined{
 export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
  return (classLevelFeatureRequirements(pc.className,level)??[]).flatMap(g=>{
    if(blessingChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'blessing',label:g.name,options:championBlessingOptions(pc)}];
-   if(kineticistThresholdEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'elementFork',label:"Gate's Threshold — Fork the Path",options:kineticistForkOptions(pc)}];
+   if(kineticistThresholdEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'elementFork',label:"Gate's Threshold",options:kineticistThresholdOptions(pc)}];
    if(secondImplementEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'implement',label:g.name,options:secondImplementOptions(pc)}];
    const flag=fighterFlag(g);
    return flag&&g.sourceId?[{sourceId:g.sourceId,flag,label:g.name,options:[...FIGHTER_WEAPON_GROUPS]}]:[];
