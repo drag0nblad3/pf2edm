@@ -64,6 +64,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  assert.ok('issue' in ownedStrikeSplash(enemy,{...w,damageComponents:[{formula:'1d6',type:'fire'},{formula:'3',type:'fire',category:'splash'}]},arena));
  const incomplete={...w,damageComponents:undefined};
  assert.ok('issue' in ownedStrikeSplash({...enemy,weapons:[incomplete]},incomplete,{...arena,enemies:[{...arena.enemies[0],weapons:[incomplete]}]}));
+ {
  // Exercise the ordinary native Strike route with a complete non-consumable
  // source. The separate Bomb source remains blocked on finite stock.
  assert.equal(strikeWeaponTraitIssue(enemy,w,arena),'Splash bomb or thrown stock not migrated');
@@ -88,6 +89,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
   assert.equal(resolved.snapshot.state.find(v=>v.id===caster.id)?.attacksThisTurn,1);
   const replay=dispatchCombatAction(resolved.snapshot,request,resolved.snapshot.revision,geometry,{next:()=>{throw Error('splash replay rolled');}});
   assert.deepEqual(replay.snapshot.state,resolved.snapshot.state);
+ }
  }
  // Synthetic footprint/degree controls independent of the alchemist class.
  const primary={id:'large',x:1,y:1,size:'Large'};
