@@ -5,6 +5,7 @@ import {levelAdvancementRequirements,resumeLevelAdvancementDraft,type LevelAdvan
 import {projectLevelFeatStage,type LevelUpPreview} from '../lib/campaigns/characterAdvancement';
 import {nextAdvancementFeatOptions} from '../lib/advancementFeatChoices';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../lib/skillAdvancement';
+import {RepertoireAdvancementFields} from './RepertoireAdvancementFields';
 import {reviewCampaignLevelUp} from '../lib/campaigns/campaignLevelUp';
 
 const field='w-full rounded-md bg-[#11141B] border border-white/20 p-2 text-xs text-[#F3F4F6]';
@@ -67,6 +68,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
   </>}
   {requirements.classChoices.map(choice=><label key={choice.sourceId+choice.flag} className="block text-xs text-[#B4BAC6]">{choice.label}<select className={field} value={draft.classChoices?.find(c=>c.sourceId===choice.sourceId&&c.flag===choice.flag)?.value??''} onChange={e=>revise({classChoices:[...(draft.classChoices??[]).filter(c=>c.sourceId!==choice.sourceId||c.flag!==choice.flag),...(e.target.value?[{sourceId:choice.sourceId,flag:choice.flag,value:e.target.value}]:[])]})}><option value="">Choose option</option>{choice.options.map(v=><option key={v} value={v}>{v}</option>)}</select></label>)}
   {(skillRequirements?.skillSlots??requirements.skillSlots).map((slot,i)=><SkillChoice key={i} label={'Skill increase '+(i+1)+(slot.restriction?' · '+slot.restriction:'')} disabled={i>draft.skillChoices.length} value={draft.skillChoices[i]} options={slot.candidates} allowLore={!slot.restriction} onChange={value=>revise({skillChoices:[...draft.skillChoices.slice(0,i),...(value?[value]:[])]})}/>)}
+  <RepertoireAdvancementFields pc={pc} draft={draft} onChange={repertoireChoices=>revise({repertoireChoices})}/>
   <div className="space-y-2">
    <p className="text-xs text-[#B4BAC6]">Feats ({draft.featChoices.length}/{requirements.featSlots.length})</p>
    {draft.featChoices.map((pick,i)=>{
