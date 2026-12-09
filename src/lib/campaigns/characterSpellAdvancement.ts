@@ -38,7 +38,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
   const archetypeRank=Math.max(0,...pc.spellcasters.map(sc=>sc.archetypeDedicationSourceId&&pc.spellcasters.filter(p=>p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length===1?reviewedArchetypeSlots(sc,pc.feats,toLevel,skills)?.rank??0:0));
   const sharedRank=Math.max(classRank,archetypeRank,...pc.spellcasters.map(sc=>verifiedRank(sc)??0),pc.spellcasters.some(sc=>sc.castingType==='innate')?(toLevel>=12?4:2):0);
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
-    const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;
+    const psychic = isPsychicMainCaster(pc,sc) && (toLevel<=3||!!explicitCapacity);
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
     const priorRank=verifiedRank(sc);
     const bump=priorRank===undefined?(sc===mainPool?spellProfBump:0):Math.max(0,sharedRank-priorRank);
@@ -75,7 +75,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       Object.assign(nextSlotsMax,capacity);
       for(const rank of Object.keys(capacity).map(Number))if(!(rank in sc.slotsMax))nextSlotsUsed[rank]=0;
       if(toLevel%2===1)unlockedSpellRankNote='Rank '+highestUnlockedRank+' Spells Unlocked';
-    } else if(psychic){
+    } else if(psychic&&!explicitCapacity){
       nextSlotsMax[1]=2;
       if(toLevel===3){nextSlotsMax[2]=1;nextSlotsUsed[2]=0;unlockedSpellRankNote='Rank 2 Spells Unlocked';}
     } else if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
@@ -179,7 +179,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       fontSlots: undefined,
       batterySlotRank: undefined,
     };
-    if(psychic&&toLevel===3){
+    if(psychic&&!explicitCapacity&&toLevel===3){
       const signatureSpells=[1,2].flatMap(rank=>{const choices=heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip);const chosen=choices.find(s=>sc.signatureSpells?.includes(s.name))??choices[0];return chosen?[chosen.name]:[];});
       return {...ordinary,signatureSpells};
     }
