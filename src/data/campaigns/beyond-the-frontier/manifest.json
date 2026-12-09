@@ -10,6 +10,28 @@
   "selectable": false,
   "supportsGeneratedSessions": false,
   "initialLocationId": "fort-wayfarer",
+  "golarionSetting": {
+    "world": "Golarion (Lost Omens)",
+    "region": "Ashwater Marches — Northern River Kingdoms & Five Kings Foothills Borderland",
+    "nearbyPowers": [
+      "River Kingdoms",
+      "Five Kings Mountains",
+      "Brevoy",
+      "Numeria"
+    ],
+    "prominentFaiths": [
+      "Erastil",
+      "Abadar",
+      "Torag",
+      "Gozreh",
+      "Green Faith",
+      "Pharasma",
+      "Desna",
+      "Cayden Cailean"
+    ],
+    "ancientLegacy": "Taldan Army of Exploration outposts, Jistka Imperium golemworks, First World borderwoods, and Earthfall/Numerian skymetal craters",
+    "frontierCustom": "Six River Freedoms — a parchment charter is only a claim until local communities consent"
+  },
   "contentFiles": [
     "regions.json",
     "settlement.json",

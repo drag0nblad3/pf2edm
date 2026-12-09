@@ -1,5 +1,5 @@
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
-import {mitigateDamage,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
+import {mitigateSourceDamage,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
 
 import {indexPacketResistanceIgnores,type PacketResistanceIgnores} from '../resolution/damageResistance';
 
@@ -17,7 +17,7 @@ export const reviewedMonsterDamageRows=rows;
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
+export interface DamageSourceContext {physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
@@ -89,7 +89,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  }
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
  const resistanceIgnores=context?.resistanceIgnores;
- let result=mitigateDamage({components,tags,resistanceIgnores},defenses);
+ let result=mitigateSourceDamage({components,tags,resistanceIgnores},defenses,context?.physicalDefenseAlternative);
  // A forced weakness must not fabricate the damage type or material for IWR,
  // and the same mortal weakness can trigger only once in a Strike.
  const primary=components.find(c=>c.category!=='precision');
@@ -98,7 +98,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
   const forced='thaumaturge:exploit';
   labels.set(forced,exploit.type);
   const tagged=components.map(c=>c===primary?{...c,tags:[...(c.tags??[]),forced]}:c);
-  result=mitigateDamage({components:tagged,tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id:forced,value:exploit.amount,require:[forced]}]});
+  result=mitigateSourceDamage({components:tagged,tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id:forced,value:exploit.amount,require:[forced]}]},context?.physicalDefenseAlternative);
  }
  return {total:result.total,weaknesses:result.weaknesses.map(x=>({type:labels.get(x.id)!,value:x.amount})),
   resistances:result.resistances.map(x=>({type:labels.get(x.id)!,value:x.amount})),

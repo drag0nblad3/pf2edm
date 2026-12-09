@@ -45,7 +45,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Dwarf (Five Kings)",
+      "faith": "Torag",
+      "flavor": "Master timber-framer trained on Highhelm bridge-works; keeps a chalk-dusted framing square on her belt."
     },
     {
       "id": "osric-vale",
@@ -68,7 +71,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Riverlander)",
+      "faith": "Erastil",
+      "flavor": "Third-generation Ashwater homesteader who blesses every spring furrow with a carved elk-horn talisman."
     },
     {
       "id": "dagna-ironhand",
@@ -91,7 +97,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Dwarf",
+      "faith": "Torag",
+      "flavor": "Journeyman weaponsmith who refuses bonded labor and stamps every cold-iron blade with her anvil mark."
     },
     {
       "id": "nell-reed",
@@ -114,7 +123,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Halfling",
+      "faith": "Green Faith / Sarenrae",
+      "flavor": "Field chirurgeon brewing antitoxins, soothe tonics, and willow-bark poultices for Treat Wounds clinics."
     },
     {
       "id": "garran-holt",
@@ -137,7 +149,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Brevic)",
+      "faith": "Iomedae",
+      "flavor": "Retired Restov watch sergeant who drills militia in shield-wall discipline and honest River Freedoms parley."
     },
     {
       "id": "tessa-quickwater",
@@ -160,7 +175,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Halfling",
+      "faith": "Abadar",
+      "flavor": "Sellen barge factor who tracks spice, salt, and rune-stone ledgers down to the last copper piece."
     },
     {
       "id": "fen-mosswalker",
@@ -183,7 +201,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Gnome",
+      "faith": "Desna",
+      "flavor": "Bright-eyed trailblazer keeping the Bleaching at bay by charting forgotten First World game trails."
     },
     {
       "id": "brother-aldren",
@@ -206,7 +227,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Taldan)",
+      "faith": "Pharasma / Erastil",
+      "flavor": "Frontier shrine-keeper performing proper funeral rites so barrow dead rest quiet in Blackwater Fen."
     },
     {
       "id": "borin-deepdelve",
@@ -229,7 +253,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Dwarf (Five Kings)",
+      "faith": "Torag",
+      "flavor": "Ventilation and shoring engineer who learned to negotiate safely with kobold trap-warrens instead of blasting."
     },
     {
       "id": "sable-venn",
@@ -252,7 +279,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Goblin (Tailed)",
+      "faith": "Brigh",
+      "flavor": "Cautious—for a goblin—fen alchemist distilling frost vials, elixirs of life, and glowing bog-reagents."
     },
     {
       "id": "ilyra-dawnleaf",
@@ -275,7 +305,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Elf (Kyonin expatriate)",
+      "faith": "Green Faith",
+      "flavor": "Wild-order steward who pairs selective timber felling with leshy-tended replanting compacts."
     },
     {
       "id": "kestrel-marr",
@@ -298,7 +331,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Catfolk (Amurrun)",
+      "faith": "Gozreh",
+      "flavor": "Sharp-eyed lakeside tracker reading storm currents, snare lines, and predator migrations across Silverfin."
     },
     {
       "id": "veyra-sol",
@@ -321,7 +357,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Dwarf (Oread heritage)",
+      "faith": "Torag / Brigh",
+      "flavor": "Certified Highhelm runewright specializing in potency, striking, and resilient rune etching and transfers."
     },
     {
       "id": "corvin-ash",
@@ -344,7 +383,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Taldan)",
+      "faith": "Irori / Pathfinder Society",
+      "flavor": "Former Grand Lodge chronicler carrying a tarnished brass wayfinder and notebooks full of Jistkan rubbings."
     },
     {
       "id": "nym-silverglass",
@@ -367,7 +409,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Gnome (Fey-touched)",
+      "faith": "Nethys",
+      "flavor": "Arcanamirium-trained spellcrafter cataloging Jistkan conduits, wands, and scroll-scribing ink formulas."
     },
     {
       "id": "rusk-stonebreaker",
@@ -390,7 +435,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Hobgoblin (Oprak veteran)",
+      "faith": "Abadar",
+      "flavor": "Methodical siege sapper who respects stone geometry, clean surrender terms, and well-oiled ballistae."
     },
     {
       "id": "elara-westwind",
@@ -413,7 +461,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Varisian)",
+      "faith": "Desna / Shelyn",
+      "flavor": "River Kingdoms envoy fluent in six border treaties, trade customs, and high-stakes Influence councils."
     },
     {
       "id": "thalia-starweaver",
@@ -436,7 +487,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Elf (Aiuvarin)",
+      "faith": "Desna / Nethys",
+      "flavor": "Planar researcher studying Earthfall star-shards, ley anchors, and Dark Tapestry containment wards."
     },
     {
       "id": "pella-reins",
@@ -458,7 +512,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Kellid)",
+      "faith": "Erastil",
+      "flavor": "Frontier outrider breeding sure-footed mountain ponies, pack mules, and watch hounds."
     },
     {
       "id": "jori-reedboat",
@@ -480,7 +537,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Tengu",
+      "faith": "Gozreh / Besmara",
+      "flavor": "Sellen skiff-builder crafting shallow-draft river barges built to slip past shoals and marsh snags."
     },
     {
       "id": "aster-moonbough",
@@ -502,7 +562,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Leshy (Gourd)",
+      "faith": "Green Faith",
+      "flavor": "Calm-voiced Rootwatch arbiter carrying dried treaty seeds inside their hollow gourd head."
     },
     {
       "id": "edda-snowmantle",
@@ -524,7 +587,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Ulfen / Kellid)",
+      "faith": "Desna",
+      "flavor": "Winter caravan quartermaster calculating firewood, fodder, and alpine rations to the half-week."
     },
     {
       "id": "lys-copperleaf",
@@ -546,7 +612,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Halfling",
+      "faith": "Abadar",
+      "flavor": "Ledger Island auditor whose wax-sealed books keep Southgate taxmen and Crosswater captains honest."
     },
     {
       "id": "oren-seedkeeper",
@@ -568,7 +637,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Gnome",
+      "faith": "Erastil / Green Faith",
+      "flavor": "Cold-weather agronomist crossbreeding hardy Kellid rye with First World root-crops."
     },
     {
       "id": "vaska-granite",
@@ -590,7 +662,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Orc (Hold of Belkzen expatriate)",
+      "faith": "Torag",
+      "flavor": "Bridge-builder and quarry master proud to leave standing arches instead of burned ramparts."
     },
     {
       "id": "sera-lantern",
@@ -612,7 +687,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Garundi)",
+      "faith": "Sarenrae",
+      "flavor": "Dawnflower chirurgeon running Fort Wayfarer's open-door ward for injured delvers and settlers alike."
     },
     {
       "id": "torren-iceward",
@@ -634,7 +712,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Human (Kellid)",
+      "faith": "Erastil / Iomedae",
+      "flavor": "Alpine watch captain reading avalanche cornices and winter raiders from the Snow Beacon."
     },
     {
       "id": "mira-longstep",
@@ -656,7 +737,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Catfolk",
+      "faith": "Desna",
+      "flavor": "Relay runner carrying sealed dispatches and wayfinder bearings across the entire Ashwater graph."
     },
     {
       "id": "irin-skyscript",
@@ -678,7 +762,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Elf",
+      "faith": "Desna",
+      "flavor": "Cosmic Caravan astronomer mapping starfall trajectories and seasonal planar conjunctions."
     },
     {
       "id": "kal-brasshand",
@@ -700,7 +787,10 @@
         "established": "Recruitment or initial service agreement",
         "experienced": "Complete relevant tier-II facility or specialist personal project; verify experience with role",
         "master": "Complete relevant tier-III facility or masterwork research; verify role and required training"
-      }
+      },
+      "ancestry": "Automaton / Clockwork-touched Dwarf",
+      "faith": "Brigh",
+      "flavor": "Whispering-brass tinkerer salvaging Jistkan gears and Numerian springs into safe frontier workshops."
     }
   ],
   "buildingFamilies": [
@@ -752,7 +842,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Charter stone, Six River Freedoms bell, and Abadaran seal-desk."
     },
     {
       "id": "housing",
@@ -802,7 +893,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Steep-roofed Riverlander timber cabins with Erastil hearth-charms."
     },
     {
       "id": "construction",
@@ -855,7 +947,8 @@
           "specialistRank": "master",
           "crewsAfterCompletion": 3
         }
-      ]
+      ],
+      "golarionFlavor": "Five Kings crane-frames, seasoning yards, and guild framing benches."
     },
     {
       "id": "smithing",
@@ -906,7 +999,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Torag-blessed bellows, cold-iron quenching troughs, and rune-etching anvils."
     },
     {
       "id": "agriculture",
@@ -956,7 +1050,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Terraced barley plots, stag-horn boundary posts, and halfling root cellars."
     },
     {
       "id": "medicine",
@@ -1006,7 +1101,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Dawnflower herbal racks, clean linen wards, and Treat Wounds chirurgy kits."
     },
     {
       "id": "alchemy",
@@ -1057,7 +1153,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Ventilated glass alembics for elixirs of life, antitoxins, and alchemical bombs."
     },
     {
       "id": "commerce",
@@ -1107,7 +1204,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Abadaran assay scales, Sellen barge stalls, and honest River Kingdoms coin-changers."
     },
     {
       "id": "military",
@@ -1158,7 +1256,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Shield-wall drill yard, archery butts, and signal-horn watch towers."
     },
     {
       "id": "intelligence",
@@ -1208,7 +1307,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Wayfinder map table, Varisian courier pigeon loft, and trail-sign archive."
     },
     {
       "id": "religion",
@@ -1258,7 +1358,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Open-courtyard shrine welcoming Erastil, Abadar, Torag, Desna, Pharasma, and Gozreh."
     },
     {
       "id": "arcane",
@@ -1309,7 +1410,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Ley-aligned chalk circles, scroll-scribing desks, and Nexian-style lens cabinets."
     },
     {
       "id": "research",
@@ -1359,7 +1461,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Pathfinder Chronicle shelves, Jistkan stone rubbings, and astrolabe charts."
     },
     {
       "id": "defenses",
@@ -1409,7 +1512,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Dwarven-fitted curtain stone, parapet firing steps, and signal braziers."
     },
     {
       "id": "hospitality",
@@ -1459,7 +1563,8 @@
           "provisionalRecommendedPartyLevel": 11,
           "specialistRank": "master"
         }
-      ]
+      ],
+      "golarionFlavor": "Cayden Cailean hearth-hall where free crews swap rumors, contracts, and ale."
     },
     {
       "id": "logistics",
@@ -1512,7 +1617,8 @@
           "specialistRank": "master",
           "stockCapacityIncrease": 24
         }
-      ]
+      ],
+      "golarionFlavor": "Dry-floored granaries, banded supply crates, and mule-wain loading docks."
     }
   ],
   "fallbackPolicy": "Essential capabilities may be contracted externally or supplied by apprentices; exact terms TBD.",

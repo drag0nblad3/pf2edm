@@ -1,47 +1,47 @@
 # Fightin' 'Round the World — campaign design
 
-Status: **design / not playable**. Stable campaign definition ID: `fightin-round-the-world`. This independent level 1–20 pack is a traveling professional adventuring-team competition in Golarion. The federation, teams and named tournament events are original; regional lore needs review. No world-saving plot is required. A championship title is earned, not guaranteed.
+Status: **design / not playable**. Stable campaign definition ID: `fightin-round-the-world`. This independent level 1–20 pack is a traveling professional adventuring-team competition across **Golarion**—from the black-powder foundries of **Alkenstar** and hurricane hulks of **the Shackles** to the **Magaambya**-blessed canopies of **the Mwangi Expanse**, **Goka**'s lantern-lit cliff pavilions in **Tian Xia**, and **Absalom**'s legendary **Irorium**. Sanctioned under the **Grand Golarion Adventurers' Circuit**—backed by **Kurgess**'s Strongman Heralds (god of healthy competition and athletic daring), **Abadar**'s Arbiters of Fair Coin, **Irori**'s Masters of Discipline, and scouting **Pathfinder Society** venture-captains—no world-saving plot is required. A championship laurel is earned on the sands, never guaranteed.
 
 ## Authored content inventory
-The sibling pack directory under `src/data/campaigns/fightin-round-the-world/` holds draft JSON authoring data: manifest.json (identity, format IDs, progression, scoring and sponsors), regions.json (ten chapters and match concepts), rivals.json (twelve four-member teams). These are not runtime contracts, encounters or legal builds. No import or registry entry is permitted until a playable vertical slice passes its tests. Keep IDs stable; scope match concept IDs by region and scheduled instance IDs by season. Do not interpret free-text opposition as a compendium reference. Resolve all actual mechanical content to pinned IDs during authoring.
+The sibling pack directory under `src/data/campaigns/fightin-round-the-world/` holds draft JSON authoring data: `manifest.json` (identity, Golarion circuit patrons, format IDs, progression, scoring and sponsors), `regions.json` (ten iconic Golarion chapters, venues, crowd flavor and match concepts), `rivals.json` (twelve four-member teams with Lost Omens homelands, ancestries, faiths and bios). These are not runtime contracts, encounters or legal builds. No import or registry entry is permitted until a playable vertical slice passes its tests. Keep IDs stable; scope match concept IDs by region and scheduled instance IDs by season. Do not interpret free-text opposition as a compendium reference. Resolve all actual mechanical content to pinned IDs during authoring.
 
 ## Core loop
-Choose team identity and roster; preview opponent, arena and rules; scout or shop; prepare; fight; settle match exactly once; update standings, rewards and opponent knowledge; recover or choose another event. Travel is brief downtime, not a second adventure. Target 80% combat, 15% preparation, 5% narrative/travel; roughly 40–60 sessions, 70–100 played encounters and 35 arenas (estimates pending playtesting). Regional chapter templates are not guaranteed match lists; brackets choose opponents and exhibitions/placement matches fill gaps.
+Choose team identity and roster; preview opponent, Golarion arena and referee rules; scout, Recall Knowledge, or shop local bazaars (Alkenstar Gunworks, Katapesh's Grand Bazaar, Quantium's Spire markets, Absalom's Coins); prepare; fight; settle match exactly once; update standings, purse rewards and opponent dossier; recover or choose another event. Travel by skyship, Varisian caravan, or Inner Sea packet is brief downtime, not a second adventure. Target 80% combat, 15% preparation, 5% narrative/travel; roughly 40–60 sessions, 70–100 played encounters and 35 arenas (estimates pending playtesting). Regional chapter templates are not guaranteed match lists; brackets choose opponents and exhibitions/placement matches fill gaps.
 
 ## Regional progression
-| Levels | Event | Location |
+| Levels | Event | Golarion Location & Venue |
 |---|---|---|
-| 1–2 | The Rust Belt Rumble | Alkenstar |
-| 3–4 | The Free Captains' Cup | The Shackles |
-| 5–6 | The Golden Gauntlet | Katapesh |
-| 7–8 | The Crown's Challenge | Taldor |
-| 9–10 | The Trial of the Ancestors | Realm of the Mammoth Lords |
-| 11–12 | The Five Winds Invitational | Nex |
-| 13–14 | The Emerald Crucible | Mwangi Expanse |
-| 15–16 | The Celestial Masters | Tian Xia |
-| 17–18 | The Dragon's Crown | Mendev |
-| 19–20 | The World Grand Championship | Absalom |
+| 1–2 | The Rust Belt Rumble | **Alkenstar** — Smokeside Foundry Pits & Shieldmarshal Proving Floor |
+| 3–4 | The Free Captains' Cup | **The Shackles** — Port Peril's Lashed-Hulk Tide Arena |
+| 5–6 | The Golden Gauntlet | **Katapesh** — Pactmasters' Sunstone Colosseum beside the Grand Bazaar |
+| 7–8 | The Crown's Challenge | **Taldor** — Oppara's Marble Grand Amphitheater |
+| 9–10 | The Trial of the Ancestors | **Realm of the Mammoth Lords** — Tolal's Tusk-Ring & Aurora Ice Field |
+| 11–12 | The Five Winds Invitational | **Nex** — Quantium's Suspended Spire Rings & Planar Terraces |
+| 13–14 | The Emerald Crucible | **Mwangi Expanse** — Nantambu Canopy Platforms & Kibwe Jade Amphitheater |
+| 15–16 | The Celestial Masters | **Tian Xia** — Goka's Lantern-Lit Cliff Pavilions (in the shadow of the Ruby Phoenix tradition) |
+| 17–18 | The Dragon's Crown | **Mendev** — Nerosyan's Wardstone Bastion Arena |
+| 19–20 | The World Grand Championship | **Absalom** — The Irorium beneath the gaze of the Starstone Cathedral |
 Start each region at its odd level; reach the even level through a fixed participation milestone before climax or equivalent placement/exhibition route. Advance to next region regardless of result. No repeat XP or prizes from replay; XP budgets measure encounter difficulty, not advancement. Never advance beyond 20. Region ten consumes qualification results from regions one through nine; level 20 must be available before decisive bracket rounds. Nonqualifiers enter last-chance qualifiers or finish in an alternate professional exhibition circuit; a failed qualification is not silently converted into a title berth.
 
 ## Recurring rivals
-- **The Iron Wall** (introduced at level 1): formation and protection. Counterplay: divide the formation; contest separated objectives.
-- **The Scrapyard Saints** (introduced at level 1): flanking and mobile tricks. Counterplay: pressure isolated skirmishers.
-- **The Red Tide** (introduced at level 2): melee rush and concentrated pressure. Counterplay: kite or split attackers.
-- **The Long Hunt** (introduced at level 3): range and terrain. Counterplay: close safely and deny sight lines.
-- **The Gilded Corsairs** (introduced at level 3): mobility and objective theft. Counterplay: block routes and secure carriers.
-- **The Arcane Assembly** (introduced at level 5): area control and prepared magic. Counterplay: disrupt positioning and pressure casters.
-- **The Dawn Company** (introduced at level 5): mitigation and recovery. Counterplay: isolate support and win objectives.
-- **The Unseen Hand** (introduced at level 7): concealment and deception. Counterplay: use detection and deny isolated targets.
-- **The Clockwork Collective** (introduced at level 7): constructs and ranged coordination. Counterplay: disrupt support and exploit known weaknesses.
-- **The Cataclysm** (introduced at level 11): elemental damage and area denial. Counterplay: spread and prepare defenses.
-- **The Fourfold Path** (introduced at level 13): precision and coordinated mobility. Counterplay: deny favorable positioning.
-- **The Sovereigns** (introduced at level 17): balanced coordination. Counterplay: adapt to observed priorities.
+- **The Iron Wall** (introduced at level 1 — *Highhelm & Dongun Hold*, Torag & Iomedae): dwarven-anchored formation and protection. Counterplay: divide the formation; contest separated objectives.
+- **The Scrapyard Saints** (introduced at level 1 — *Alkenstar Smokeside*, Brigh & Cayden Cailean): goblin/gnome/ratfolk flanking, bombs, and clockwork tricks. Counterplay: pressure isolated skirmishers.
+- **The Red Tide** (introduced at level 2 — *Hold of Belkzen & Mana Wastes*, Gorum's war-tradition & Lamashtu-spurning arena berserkers): melee rush and concentrated pressure. Counterplay: kite or split attackers.
+- **The Long Hunt** (introduced at level 3 — *Kyonin & River Kingdoms*, Erastil & Gozreh): elven/catfolk range, snares, and terrain mastery. Counterplay: close safely and deny sight lines.
+- **The Gilded Corsairs** (introduced at level 3 — *Port Peril, The Shackles*, Besmara): swashbuckling tengu/undine mobility and flag-theft flair. Counterplay: block routes and secure carriers.
+- **The Arcane Assembly** (introduced at level 5 — *Quantium & Absalom's Arcanamirium*, Nethys): Nexian area control and prepared magic. Counterplay: disrupt positioning and pressure casters.
+- **The Dawn Company** (introduced at level 5 — *Qadira & Sarenrae's Dawnflower Cloisters*, Sarenrae & Shelyn): radiant mitigation, healing, and disciplined interception. Counterplay: isolate support and win objectives.
+- **The Unseen Hand** (introduced at level 7 — *Nidal & Oppara's Lion Blade alleys*, Norgorber-rumored / Pharasma-quiet spies): fetchling/whisper-elf concealment and deception. Counterplay: use detection and deny isolated targets.
+- **The Clockwork Collective** (introduced at level 7 — *Alkenstar Gunworks & Absalom's Clockwork Cathedral*, Brigh): automatons, black-powder sharpshooters, and construct coordination. Counterplay: disrupt support and exploit known weaknesses.
+- **The Cataclysm** (introduced at level 11 — *Jalmeray & the Elemental Planes' border cults*, Gozreh & Elemental Lords): geniekin (ifrit/sylph) elemental damage and area denial. Counterplay: spread and prepare defenses.
+- **The Fourfold Path** (introduced at level 13 — *Goka & the Houses of Perfection in Jalmeray*, Irori & Shizuru): kitsune/nagaji/Tian precision and coordinated martial-arcane mobility. Counterplay: deny favorable positioning.
+- **The Sovereigns** (introduced at level 17 — *Absalom's Irorium Defending Champions*, Kurgess, Iomedae & Abadar): reigning Inner Sea legends of balanced coordination. Counterplay: adapt to observed priorities.
 Core roster and identity persist; authored tier-specific NPC profiles reference existing published rules and creature-building guidance. Class themes are not validated PC builds. Use level-appropriate legal abilities, equipment, spells, reactions and resource budgets. Avoid automatic player-specific counters or hidden knowledge. Introduce rivals no earlier than their tier; regional competitors fill remaining bracket slots. Rival AI chooses legal actions through shared resolver, using observable information and objective preferences. Offscreen results use deterministic seeded simulation (strength, matchup, format) with saved seed/results and no rerolls on reload; later reuse shared combat simulation if feasible.
 
 ## Competition and economy
 Regions 1–2 use smaller introductory events. Later regional default: 16 teams, four groups of four, three matches each, top two advance to eight-team knockout; alternate formats declared per event. Group points 3/1/0; proposed tiebreakers head-to-head when applicable, then objective differential with a per-match cap, then deterministic draw. Regional points 12/9/6/4/2/0 by placement; count best six results. Placement rewards exclusive, not additive. World championship: 10 highest-ranked teams, 4 best remaining regional champions (unused slots pass to next eligible ranked teams), 2 wildcard qualifier winners; unique entrants only. Direct berths require a top-four placement or two quarterfinal finishes. Unfilled direct slots become additional wildcard places; all remaining regional participants may enter the play-in. Define qualification tie order and seeded bracket in the implementation contract. The final bracket uses 16 entrants and four rounds. The Sovereigns are favorites, not a fixed final opponent.
 
-Defeat changes placement, ranking and bonus money; placement matches and contracts preserve play and milestone access. Surrender must be legal and recorded. Appearance fees, base prizes, exhibitions and capped performance bonuses target normal party treasure-by-level, including item and service value. Proposed 45/20/15/20 percent split; calibrate for baseline access to fundamental runes and no runaway victory wealth. No automatic rune progression. Sponsors grant existing items, discounts, fees or services for disclosed contract terms, not new combat modifiers. Six candidate sponsors in manifest. Optional work and recovery must not create infinite payout loops. Use existing merchant, treasure, downtime, inventory and transaction paths.
+Defeat changes placement, ranking and bonus money; placement matches and contracts preserve play and milestone access. Surrender must be legal and recorded. Appearance fees, base prizes, exhibitions and capped performance bonuses target normal party treasure-by-level, including item and service value. Proposed 45/20/15/20 percent split; calibrate for baseline access to fundamental runes and no runaway victory wealth. No automatic rune progression. Sponsors—from **Ironmark Armories of Highhelm & Alkenstar** to **the Gilded Exchange of Katapesh** and **Kurgess's People's Champion Fund**—grant existing items, discounts, fees or services for disclosed contract terms, not new combat modifiers. Six candidate sponsors in manifest. Optional work and recovery must not create infinite payout loops. Use existing merchant, treasure, downtime, inventory and transaction paths.
 
 ## Match rules and arenas
 Formats: elimination, capture flag, territory, relic scramble, escort, siege, monster hunt, survival, gauntlet, relay duels, three-way, hazard course. Prefer elimination (~45%), other objective team matches (~25%), monster bouts (~15%), survival/gauntlet (~10%), duels/other (~5%). Counts are targets, not assertions. Build reusable objectives from authoritative round/turn, movement, Interact, object damage and defeat events. Each format must specify team eligibility (including minions), scoring, tie handling, timeout, surrender, objective loss, hazards, simultaneous results and persistence. Declare rules before initiative. Do not create bespoke combat actions.

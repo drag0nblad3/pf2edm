@@ -766,7 +766,8 @@
           6
         ]
       ],
-      "status": "layout-draft"
+      "status": "layout-draft",
+      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "scrap-yard",
@@ -868,7 +869,8 @@
           6
         ]
       ],
-      "status": "layout-draft"
+      "status": "layout-draft",
+      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "foundry",
@@ -949,7 +951,8 @@
           6
         ]
       ],
-      "status": "layout-draft"
+      "status": "layout-draft",
+      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "three-banners",
@@ -1075,7 +1078,8 @@
           6
         ]
       ],
-      "status": "layout-draft"
+      "status": "layout-draft",
+      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "beast-ring",
@@ -1140,7 +1144,8 @@
           6
         ]
       ],
-      "status": "layout-draft"
+      "status": "layout-draft",
+      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "main-ring",
@@ -1205,7 +1210,8 @@
           6
         ]
       ],
-      "status": "layout-draft"
+      "status": "layout-draft",
+      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
     }
   ],
   "objectives": [

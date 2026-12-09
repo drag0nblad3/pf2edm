@@ -30,7 +30,10 @@
       "keyOpportunityId": "ironroot-compact",
       "agreementId": "mining-concession",
       "stance": "Offer ore purchases and shared safety audits; refuses uncompensated seizure.",
-      "guardrail": "Local workers and existing claimants must consent."
+      "guardrail": "Local workers and existing claimants must consent.",
+      "ancestry": "Dwarf (Five Kings Mountains)",
+      "affiliation": "Church of Torag & Abadar Mining Guilds",
+      "flavor": "Halla carries a silver-inlaid clan dagger and insists every mine shaft meet Highhelm safety codes."
     },
     {
       "id": "crosswater-free-company",
@@ -49,7 +52,10 @@
       "keyOpportunityId": "the-crosswater-ledger",
       "agreementId": "free-passage",
       "stance": "Offer contracts and merchant relief; distrusts unauthorized tolls.",
-      "guardrail": "Trade agreements do not require exclusive loyalty."
+      "guardrail": "Trade agreements do not require exclusive loyalty.",
+      "ancestry": "Human (Riverlander / Varisian)",
+      "affiliation": "Six River Freedoms & Cayden Cailean Rivermen",
+      "flavor": "Jalen seals trade pacts over spiced cider and treats arbitrary river tolls as fighting words."
     },
     {
       "id": "rootwatch-circle",
@@ -68,7 +74,10 @@
       "keyOpportunityId": "greenveil-pact",
       "agreementId": "sustainable-harvest",
       "stance": "Offer limited renewable harvest; oppose destructive extraction.",
-      "guardrail": "Forest consent is not purchased by military victory."
+      "guardrail": "Forest consent is not purchased by military victory.",
+      "ancestry": "Elf / Leshy Circle",
+      "affiliation": "Green Faith & Gozreh Wardens",
+      "flavor": "Nessa walks beside birch-bark leshies and negotiates timber harvests by seasonal growth rings."
     },
     {
       "id": "southgate-authority",
@@ -87,7 +96,10 @@
       "keyOpportunityId": "the-rival-charter",
       "agreementId": "charter-recognition",
       "stance": "Offer recognition and courts; may seek dues and audited claims.",
-      "guardrail": "Alternative local recognition and independent charters viable."
+      "guardrail": "Alternative local recognition and independent charters viable.",
+      "ancestry": "Human (Taldan / Brevic)",
+      "affiliation": "Church of Abadar & Southgate Charter Court",
+      "flavor": "Rian weighs every frontier claim on brass Abadaran scales and respects ink only when backed by roads."
     },
     {
       "id": "red-banner-company",
@@ -106,7 +118,10 @@
       "keyOpportunityId": "red-banner-truce",
       "agreementId": "mutual-defense",
       "stance": "Bid for contracts, recruit specialists and develop own routes; may cooperate.",
-      "guardrail": "No permanent recruitment lock; contracts and apprentices exist."
+      "guardrail": "No permanent recruitment lock; contracts and apprentices exist.",
+      "ancestry": "Orc / Hobgoblin / Human Free Company",
+      "affiliation": "Oprak & Brevoy Veteran Mercenaries",
+      "flavor": "Captain Ves runs iron discipline—no looting, paid contracts, and clean surrender terms."
     },
     {
       "id": "frostspine-clans",
@@ -125,7 +140,10 @@
       "keyOpportunityId": "frostspine-treaty",
       "agreementId": "seasonal-passage",
       "stance": "Offer seasonal passage and patrols; resist occupation.",
-      "guardrail": "Access negotiated separately from land ownership."
+      "guardrail": "Access negotiated separately from land ownership.",
+      "ancestry": "Human (Kellid)",
+      "affiliation": "Frostspine Hearth-Clans (Desna & Erastil)",
+      "flavor": "Oathspeaker Branna remembers every broken southern promise and honors travelers who keep their word."
     }
   ],
   "threats": [
@@ -538,7 +556,9 @@
       "provisionalDays": 42,
       "effect": "Travel access via stable gate; actual magic subject to source-backed rules.",
       "optional": true,
-      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale.",
+      "golarionInspiration": "Elven aiudara & Azlanti ley-line gateway",
+      "flavor": "An engraved stone arch keyed to Inner Sea ley currents, linking Fort Wayfarer to distant chartered lodges."
     },
     {
       "id": "adamantine-bastion",
@@ -556,7 +576,9 @@
       "provisionalDays": 42,
       "effect": "Fortified geometry and safe evacuation positions.",
       "optional": true,
-      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale.",
+      "golarionInspiration": "Five Kings Sky Citadel & Torag runesmithing",
+      "flavor": "Skymetal-braced curtain walls and dwarven murder-holes engineered to hold against giants or planar sieges."
     },
     {
       "id": "living-aqueduct",
@@ -574,7 +596,9 @@
       "provisionalDays": 42,
       "effect": "Reliable water infrastructure; no bonus to checks without a source.",
       "optional": true,
-      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale.",
+      "golarionInspiration": "Jistka Imperium engineering woven with Green Faith flora",
+      "flavor": "Root-bound marble arches carrying purified mountain meltwater across the Ashwater terraces."
     },
     {
       "id": "imperial-grand-forge",
@@ -592,7 +616,9 @@
       "provisionalDays": 42,
       "effect": "Advanced legitimate crafting and purchase services, not free gear.",
       "optional": true,
-      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale.",
+      "golarionInspiration": "Jistkan crucible & Highhelm rune-transfer smithy",
+      "flavor": "A roaring elemental furnace capable of working cold iron, adamantine, and etched fundamental runes."
     },
     {
       "id": "accord-of-six-banners",
@@ -610,7 +636,9 @@
       "provisionalDays": 42,
       "effect": "Shared regional defense and diplomatic recognition; bilateral alternatives count.",
       "optional": true,
-      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale.",
+      "golarionInspiration": "Six River Freedoms Council Hall under Abadar's Scales",
+      "flavor": "A vaulted neutral treaty hall where Riverlanders, dwarves, Kellids, and Rootwatch druids share defense."
     },
     {
       "id": "worldwatch-observatory",
@@ -628,7 +656,9 @@
       "provisionalDays": 42,
       "effect": "Forecast planar threats and reveal routes; no invented detection spell.",
       "optional": true,
-      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale."
+      "substitute": "External alliance, service contract or direct adventure solution remains valid for finale.",
+      "golarionInspiration": "Desnan Cosmic Caravan & Azlanti astrolabe spire",
+      "flavor": "A brass-domed star-tower charting Dark Tapestry anomalies and Numerian skyfall trajectories."
     }
   ],
   "expeditionTemplates": [

@@ -22,7 +22,7 @@ import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadIssue,publishedReloadStockIssue,publishedReloadStrikeIssue,publishedPhysicalWeaponIssue,publishedPhysicalWeaponHands} from '../integration/publishedReloadStock';
-import {planEquipmentAction} from '../integration/equipmentActions';
+import {planEquipmentAction,canEnemyReload} from '../integration/equipmentActions';
 import {strikePilotIssues} from '../integration/atomicStrike';
 import {isReviewedThrownWeaponId,carriedMeleeReady,reviewedCarriedThrow,carriedThrowStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
 import {publishedPhysicalThrowBinding,physicalModeReady,physicalGripKey} from '../integration/physicalWeaponModes';
@@ -198,7 +198,8 @@ export function decideEnemyAction(
   const meleeWeapon = meleeWeapons[0];
   const rangeFor=(w:WeaponAttack,n=6)=>rangedStrikeLimitFt(w,strikeRangeIncrement(enemy,w),n);
   const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0);
-  const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
+  const rangedNeedsReload = Boolean(rangedWeapon?.reload && rangedWeapon.loaded===false);
+  const reloadReady=()=>rangedWeapon&&canEnemyReload(allCombatants,enemy,rangedWeapon,nativeGeometry);
   const rangedMaxRangeFt=rangedWeapon?rangeFor(rangedWeapon):0;
   const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
@@ -214,7 +215,7 @@ export function decideEnemyAction(
     });
     if (losTarget) {
       if (rangedNeedsReload) {
-        if (enemy.actionsRemaining >= rangedWeapon.reload) {
+        if (reloadReady()) {
           return { type: 'reload', weapon: rangedWeapon };
         }
       } else if (canAttack) {
@@ -309,7 +310,7 @@ export function decideEnemyAction(
   }
 
   // Reload ranged weapon even if repositioning or preparing for next round
-  if (rangedWeapon && rangedNeedsReload && enemy.actionsRemaining >= rangedWeapon.reload) {
+  if (rangedWeapon && rangedNeedsReload && reloadReady()) {
     return { type: 'reload', weapon: rangedWeapon };
   }
 

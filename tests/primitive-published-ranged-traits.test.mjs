@@ -6,6 +6,16 @@ import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombat
 import {publishedRangedTraitAuthority,supportedStrikeTraits} from '../src/lib/rules/integration/strikeTraitAdmission.ts';
 import {weaponConditionAttribute} from '../src/lib/rules/integration/combatConditionModifiers.ts';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage.ts';
+import {enemyReloadRequest} from '../src/lib/rules/integration/equipmentActions.ts';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight.ts';
+import {isPublishedReloadWeaponId} from '../src/lib/rules/integration/publishedReloadStock.ts';
+import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies.ts';
+import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
+import {INITIAL_SESSION_TWO} from '../src/data/sessionTwo.ts';
+import {INITIAL_SESSION_THREE} from '../src/data/sessionThree.ts';
+import {INITIAL_SESSION_FOUR} from '../src/data/sessionFour.ts';
+import {INITIAL_SESSION_FIVE} from '../src/data/sessionFive.ts';
+import {INITIAL_SESSION_SIX} from '../src/data/sessionSix.ts';
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Ranged target',attachCompanion:false});
 const roots=[
  ['pathfinder-monster-core:3t1z62LREP4nnIDr','5Qq44Y2MrPleByoB'],
@@ -60,5 +70,57 @@ assert.equal(weaponConditionAttribute({isRanged:true,traits:['brutal']}),'str');
 assert.equal(weaponConditionAttribute({isRanged:true,traits:[]}),'dex');
 assert.equal(supportedStrikeTraits(['reload-1'],false,true),false);
 assert.equal(supportedStrikeTraits(['reload-2'],false,true),false);
+assert.equal(supportedStrikeTraits(['reload-1'],false,true,undefined,1),true);
+assert.equal(supportedStrikeTraits(['reload-2'],false,true,undefined,1),false);
+assert.equal(supportedStrikeTraits(['reload-2'],false,true,undefined,2),true);
+assert.equal(supportedStrikeTraits(['reload-1'],false,false,undefined,1),false);
+assert.equal(supportedStrikeTraits(['reload-1','reload-0'],false,true,undefined,1),false);
 assert.equal(supportedStrikeTraits(['reload-0'],false,false),false);
 console.log('Exact published ranged zero-reload/attribute trait cohorts use native dispatcher and retain fixed totals');
+
+ // The four newly greenlit campaign occurrences must do more than fire once.
+ // Exercise their real pinned placement and the same reload dispatch as enemy AI.
+ const expectedNames=new Set(['Halfling Sling Staff','Hand Crossbow','Sling']);
+ const verifiedNames=new Set();
+ let reloadCycles=0;
+ for(const session of [INITIAL_SESSION_ONE,INITIAL_SESSION_TWO,INITIAL_SESSION_THREE,INITIAL_SESSION_FOUR,INITIAL_SESSION_FIVE,INITIAL_SESSION_SIX]){
+  for(const node of Object.values(session.nodes)){
+   const encounter=node.type==='combat'?node.encounter:undefined;
+   if(!encounter?.enemies.some(e=>e.weapons?.some(w=>expectedNames.has(w.name)&&w.reload===1)))continue;
+   const spawned=[];
+   spawnEncounterEnemies(spawned,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+   for(const origin of spawned)for(const weapon of origin.weapons){
+    if(!expectedNames.has(weapon.name)||weapon.reload!==1||isPublishedReloadWeaponId(weapon.id)||!publishedRangedTraitAuthority(origin,weapon,encounter))continue;
+    const actor={...origin,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+    const target={id:'reload-probe',name:'Reload probe',side:'pc',x:2,y:0,zFt:0,level:actor.level,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1};
+    const arena={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'};
+    const tileMap=new Map(),geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
+    const start=initialCombatantSnapshot([actor,target]);
+    const shot=dispatchCombatAction(start,strikeRequest('reload-cycle:first',actor.id,target.id,weapon.id),0,geometry,{next:()=>0.01});
+    assert.equal(shot.route.route,'resolver',weapon.name);assert.equal(shot.route.result.status,'completed',JSON.stringify(shot.route));
+    const after=shot.snapshot.state.find(a=>a.id===actor.id),unloaded=after.weapons.find(w=>w.id===weapon.id);
+    assert.equal(unloaded.loaded,false);assert.equal(after.actionsRemaining,2);
+    const reload=nativeEnemyDecisionRequest('reload-cycle:reload',after,{type:'reload',weapon:unloaded});
+    assert.deepEqual(reload,enemyReloadRequest('reload-cycle:reload',after,unloaded));
+    assert.equal(reload?.actionId,'basic:reload',weapon.name);
+    assert.equal(previewBasicAction(shot.snapshot,reload,geometry).result?.allowed,true,weapon.name);
+    const ready=dispatchCombatAction(shot.snapshot,reload,shot.snapshot.revision,geometry,{next:()=>0.01});
+    assert.equal(ready.route.route,'resolver');assert.equal(ready.route.result.status,'completed',JSON.stringify(ready.route));
+    const loaded=ready.snapshot.state.find(a=>a.id===actor.id);
+    assert.equal(loaded.actionsRemaining,1);assert.equal(loaded.weapons.find(w=>w.id===weapon.id).loaded,true);
+    const last=dispatchCombatAction(ready.snapshot,strikeRequest('reload-cycle:second',actor.id,target.id,weapon.id),ready.snapshot.revision,geometry,{next:()=>0.01});
+    assert.equal(last.route.route,'resolver');assert.equal(last.route.result.status,'completed',JSON.stringify(last.route));
+    const done=last.snapshot.state.find(a=>a.id===actor.id);
+    assert.equal(done.actionsRemaining,0);assert.equal(done.attacksThisTurn,2);assert.equal(done.weapons.find(w=>w.id===weapon.id).loaded,false);
+    assert.deepEqual(done.abilityResources,actor.abilityResources);
+    for(const trait of ['repeating','capacity-3','double-barrel','thrown-20','reload-2']){
+     assert.equal(enemyReloadRequest('invalid-mode',after,{...unloaded,traits:[...unloaded.traits,trait]}),undefined,trait);
+    }
+    assert.equal(enemyReloadRequest('player', {...after,side:'pc'},unloaded),undefined);
+    reloadCycles++;verifiedNames.add(weapon.name);
+   }
+  }
+ }
+ assert.ok(reloadCycles>=4,'All four newly greenlit campaign occurrences must reload and fire again');
+ assert.deepEqual([...verifiedNames].sort(),[...expectedNames].sort());
+ console.log('CAMPAIGN_AMMO_FREE_RELOAD '+JSON.stringify({reloadCycles,weapons:[...verifiedNames]}));

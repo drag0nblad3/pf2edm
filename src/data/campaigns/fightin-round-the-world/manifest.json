@@ -8,6 +8,18 @@
     1,
     20
   ],
+  "golarionCircuit": {
+    "world": "Golarion (Lost Omens)",
+    "federationName": "Grand Golarion Adventurers' Circuit",
+    "championshipVenue": "The Irorium, Absalom",
+    "sanctioningPatrons": [
+      "Heralds of Kurgess (athletic honor & fair competition)",
+      "Arbiters of Abadar (purses, contracts & referee law)",
+      "Masters of Irori (martial discipline & nonlethal ring etiquette)",
+      "Pathfinder Society Venture-Captains (talent scouts & chroniclers)"
+    ],
+    "circuitFlavor": "From Alkenstar's black-powder foundry pits to Goka's Ruby-Phoenix-style pavilions and Absalom's Irorium, four-member rosters compete for gold, renown, and the Golden Laurel of Kurgess."
+  },
   "defaultPartySize": 4,
   "progression": "regional-milestones",
   "regionOrder": [
@@ -66,31 +78,49 @@
   "sponsors": [
     {
       "id": "ironmark-armories",
+      "name": "Ironmark Armories of Highhelm & Alkenstar",
+      "patronage": "Torag & Brigh forge-syndicate",
+      "flavor": "Dwarven runesmiths and Gunworks ironmongers outfitting rising teams with stamped steel, fundamental runes, and field-repair kits.",
       "benefit": "gear discounts",
       "status": "concept"
     },
     {
       "id": "wayfarers-guild",
+      "name": "Wayfarers' Guild of the Starstone Road",
+      "patronage": "Desna & Varisian sky-and-sea outfitters",
+      "flavor": "Inner Sea packet captains and caravan factors guaranteeing berth, dry bunks, and port customs clearance between circuit stops.",
       "benefit": "travel and lodging",
       "status": "concept"
     },
     {
       "id": "golden-chalice-alchemicals",
+      "name": "Golden Chalice Alchemicals of Katapesh",
+      "patronage": "Katapeshi Grand Bazaar & Absalom apothecaries",
+      "flavor": "Certified brewers of elixirs of life, soothing tonics, and referee-approved alchemical bombs stamped with a gilded goblet.",
       "benefit": "consumable allowance",
       "status": "concept"
     },
     {
       "id": "grand-arcane-consortium",
+      "name": "Grand Arcane Consortium of Quantium & Nantambu",
+      "patronage": "Nethysian scholars & Magaambya alumni",
+      "flavor": "Arcanists underwriting talismans, spell scrolls, wands, and aeon stones in exchange for tactical telemetry from high-tier bouts.",
       "benefit": "magical item access",
       "status": "concept"
     },
     {
       "id": "peoples-champion-fund",
+      "name": "People's Champion Fund",
+      "patronage": "Heralds of Kurgess & Cayden Cailean tavern leagues",
+      "flavor": "Crowdfunded purses collected in Smokeside taverns and Absalom's Puddles to keep scrappy underdog rosters competing.",
       "benefit": "appearance fees",
       "status": "concept"
     },
     {
       "id": "gilded-exchange",
+      "name": "The Gilded Exchange",
+      "patronage": "Abadaran Vault brokers & Pactmaster financiers",
+      "flavor": "High-stakes Inner Sea purse syndicates rewarding decisive bracket finishes and crowd-pleasing championship runs.",
       "benefit": "victory bonuses",
       "status": "concept"
     }

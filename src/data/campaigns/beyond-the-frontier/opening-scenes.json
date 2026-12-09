@@ -3,11 +3,11 @@
   "scenes": [
     {
       "questId": "forgotten-fort",
-      "hook": "A deed and a small supply train bring the party to Fort Wayfarer. Mara's crew needs safe passage; neighboring communities do not recognize the deed as unlimited ownership.",
+      "hook": "A wax-sealed Southgate charter and a mule-drawn supply train bring the party up the Ashwater tributary to Fort Wayfarer, a moss-draped Taldan Army of Exploration watchfort abandoned a century ago. Mara Flint's dwarf-trained carpentry crew needs safe escort; under the Six River Freedoms, neighboring steadings treat any distant parchment deed as a starting bid, never lordship over occupied land.",
       "sequence": [
         {
           "kind": "briefing",
-          "text": "Review supplies, claim, local rights, and escort responsibilities."
+          "text": "At the last Abadar milestone before the reopened mountain pass, review wagon provisions, the contested Southgate charter, River Freedoms customs, and escort duties for Mara Flint's builders."
         },
         {
           "kind": "combat",
@@ -21,8 +21,8 @@
             "Athletics",
             "Survival"
           ],
-          "success": "Secure bridge or find stable crossing.",
-          "failure": "Use alternate bank trail; spend additional game time; no automatic damage."
+          "success": "Brace the rotten Taldan trestle timbers or blaze a ford across the rocky Ashwater ravine.",
+          "failure": "Detour along the muddy stag-trail downbank; spend additional game time with no automatic damage."
         },
         {
           "kind": "combat",
@@ -36,8 +36,8 @@
             "Crafting",
             "Perception"
           ],
-          "success": "Find historic deed records, old plans and evidence of prior occupants.",
-          "failure": "Records remain recoverable through careful search; time cost rather than false clue."
+          "success": "Uncover stamped Taldan survey plats, an old Abadar boundary ledger, Torag mason marks, and clear evidence of prior squatters and kobold scouts.",
+          "failure": "The water-stained charter box remains recoverable through patient searching; time cost rather than a false lead."
         },
         {
           "kind": "combat",
@@ -51,13 +51,13 @@
             "Prioritize housing",
             "Secure food production first"
           ],
-          "outcome": "Fort recognized as party base; no automatic claim on neighboring occupied land."
+          "outcome": "Fort Wayfarer's banner rises as the party's River Kingdoms foothold; neighboring homesteads and groves retain their own rights until negotiated."
         }
       ]
     },
     {
       "questId": "seeds-of-survival",
-      "hook": "Osric asks for assistance with his family's homestead and offers food access in exchange for safe and fair terms.",
+      "hook": "Osric Vale—a weathered devotee of Erastil whose family worked Millbrook's stag-marked furrows for three generations—asks for help driving off vermin and restoring his irrigation sluice, offering fair harvest shares rather than servitude.",
       "sequence": [
         {
           "kind": "combat",
@@ -71,8 +71,8 @@
             "Athletics",
             "Nature"
           ],
-          "success": "Repair or bypass irrigation.",
-          "failure": "Alternative access or purchase of supplies remains available."
+          "success": "Clear root-choked stonework and coax the Erastil-blessed spring back into the terraced barley channels.",
+          "failure": "Haul water by barrel or purchase grain from Crosswater barges while repairs wait."
         },
         {
           "kind": "combat",
@@ -86,13 +86,13 @@
             "Contract independent food supply",
             "Help without claiming the farm"
           ],
-          "outcome": "Establish provisions access only when terms, workers, route and farm infrastructure are satisfied."
+          "outcome": "Establish Millbrook provisions access only when fair River Freedoms terms, workers, road safety, and irrigation are satisfied."
         }
       ]
     },
     {
       "questId": "watch-on-the-hill",
-      "hook": "A ruined signal tower might reveal roads and landmarks. Old survey records could establish competing claims.",
+      "hook": "Above the mist of the Ashwater rises a crumbling Taldan signal beacon etched with faded Desnan star-bearings. Reaching its belfry could reveal overgrown quarry tracks and old Five Kings survey stones—along with competing boundary claims.",
       "sequence": [
         {
           "kind": "combat",
@@ -106,8 +106,8 @@
             "Crafting",
             "Acrobatics"
           ],
-          "success": "Find safe stair route.",
-          "failure": "Use exterior ridge path; time cost."
+          "success": "Shore up the spiral masonry steps and reach the signal brazier safely.",
+          "failure": "Scale the windswept scree ridge outside the tower; additional travel time spent."
         },
         {
           "kind": "combat",
@@ -121,7 +121,7 @@
             "Society",
             "Perception"
           ],
-          "success": "Recover survey markers and reveal quarry route."
+          "success": "Recover brass survey markers bearing Pathfinder-style compass roses and spot the overgrown cart track to Old King's Quarry."
         },
         {
           "kind": "decision",
@@ -131,13 +131,13 @@
             "Share survey with local scouts",
             "Leave tower unoccupied"
           ],
-          "outcome": "Reveal local opportunities and routes; upkeep or ownership depends on negotiated agreement."
+          "outcome": "Reveal Goldenfields opportunities and quarry tracks; beacon upkeep or ownership depends on negotiated local terms."
         }
       ]
     },
     {
       "questId": "the-carpenters-debt",
-      "hook": "A supply cart has slipped toward the ravine, trapping members of Mara's crew. If she already joined, this is a personal follow-up, not a second recruitment.",
+      "hook": "A heavy timber wain loaded with dwarven adzes and iron spikes has slid down the rain-slick ravine below Fort Wayfarer, trapping members of Mara Flint's guild crew. If Mara already joined the fort, this plays as a loyalty favor rather than a duplicate recruitment.",
       "sequence": [
         {
           "kind": "combat",
@@ -151,8 +151,8 @@
             "Athletics",
             "Survival"
           ],
-          "success": "Stabilize bank and recover cart.",
-          "failure": "Retrieve tools separately or hire assistance."
+          "success": "Rig a block-and-tackle deadman anchor along the limestone ledge and winch the timber wain back onto the road.",
+          "failure": "Salvage the tool chests piecemeal by rope or contract haulers from Crosswater."
         },
         {
           "kind": "combat",
@@ -165,7 +165,7 @@
             "Perception",
             "Crafting"
           ],
-          "success": "Recover tools and inspect damage."
+          "success": "Account for every Five Kings plane, saw, and plumb line while checking the wain's cracked iron axle."
         },
         {
           "kind": "decision",
@@ -175,13 +175,13 @@
             "Arrange external work contract",
             "Offer rescue without obligation"
           ],
-          "outcome": "Construction capability access through voluntary agreement."
+          "outcome": "Unlock Fort Wayfarer's carpentry and timber-framing capability through voluntary guild agreement."
         }
       ]
     },
     {
       "questId": "mill-race",
-      "hook": "A miller's apprentice is stranded beside a washed-out sluice; the owner asks for help, not a takeover.",
+      "hook": "A halfling miller's apprentice is stranded atop a splintered weir beside a Gozreh-swollen mill race; the independent river-mill owner asks for swift rescue, not a Fort Wayfarer takeover.",
       "sequence": [
         {
           "kind": "combat",
@@ -199,8 +199,8 @@
             "Crafting",
             "Survival"
           ],
-          "success": "Recover apprentice and sluice wheel from a stable approach.",
-          "failure": "Secure an alternate route or enlist local help; damage only from applicable source rules."
+          "success": "Anchor lifelines across the frothing sluice, haul the halfling apprentice clear, and jam the splintered waterwheel before the millstones crack.",
+          "failure": "Wait for the crest to ease or summon neighboring riverfolk with skiffs; damage only from applicable source rules."
         },
         {
           "kind": "decision",
@@ -210,7 +210,7 @@
             "Help rescue and leave restoration to local workers",
             "Negotiate a grain-processing contract"
           ],
-          "outcome": "Local goodwill or negotiated mill service; no new settlement-owned farm."
+          "outcome": "Earn River Kingdoms goodwill or a fair flour-milling pact without absorbing an independent family mill."
         }
       ]
     }
