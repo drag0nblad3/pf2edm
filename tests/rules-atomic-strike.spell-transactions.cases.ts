@@ -209,7 +209,7 @@ import {directPayloadSpellRequest,canRouteDirectPayloadSpell,executeDirectPayloa
   ['Ignition',0,'arcane',2,['enemy']],
  ] as const){
   const spell=resolveDirectPayloadContent(name,rank,tradition,1);
-  const caster={...spellHero,spellcasters:[{...directCaster,tradition,slotsMax:rank?{1:1}:{},slotsUsed:{},spells:[spell]}]};
+  const caster={...spellHero,spellcasters:[{...directCaster,tradition,slotsMax:rank?{1:1}:{} as Record<number,number>,slotsUsed:{},spells:[spell]}]};
   const ally={...saveEnemy,id:'ally',side:'pc' as const,x:0,y:1,currentHp:5};
   const second={...saveEnemy,id:'second',x:2,y:1};
   const state=initialCombatantSnapshot([caster,ally,saveEnemy,second]);

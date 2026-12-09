@@ -1,5 +1,6 @@
 import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
+import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 import {settleSplashQueue} from './strikeSplashWindows';
 import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
@@ -29,6 +30,7 @@ const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):Ru
 });
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
  if(c.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(s,c,geometry);}
+ if(c.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(s,c,geometry);}
  return applyStrikeChange(s,c,geometry?.regeneration);
 };
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());

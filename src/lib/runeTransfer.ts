@@ -1,3 +1,4 @@
+import { reconcileRenamedWeaponInventory } from './inventorySynthesis';
 import { bindTransferredArmorRunes, verifiedWornRuneCarrier } from './inventoryArmor';
 import { explicitRuneTier, weaponPotency, weaponStriking } from './rules/imports/equipmentProvenance';
 import {
@@ -293,7 +294,7 @@ export function executeFundamentalRuneTransfer(
         ),
         roster: campaign.roster.map((c) =>
           c.id === targetPc.id
-            ? { ...c, weapons: c.weapons.map((w) => (w.id === targetWeapon.id ? updatedWeapon : w)) }
+            ? reconcileRenamedWeaponInventory(c,c.weapons.map((w) => (w.id === targetWeapon.id ? updatedWeapon : w)))
             : c
         ),
         downtimeLog: [record, ...(campaign.downtimeLog ?? [])].slice(0, 40),
@@ -453,14 +454,11 @@ export function executeFundamentalRuneTransfer(
 
     const updatedRoster = campaign.roster.map((c) => {
       if (c.id !== srcPc.id && c.id !== dstPc.id) return c;
-      return {
-        ...c,
-        weapons: c.weapons.map((w) => {
-          if (c.id === srcPc.id && w.id === srcW.id) return updatedSrcW;
-          if (c.id === dstPc.id && w.id === dstW.id) return updatedDstW;
-          return w;
-        }),
-      };
+      return reconcileRenamedWeaponInventory(c,c.weapons.map((w) => {
+        if (c.id === srcPc.id && w.id === srcW.id) return updatedSrcW;
+        if (c.id === dstPc.id && w.id === dstW.id) return updatedDstW;
+        return w;
+      }));
     });
 
     return {
