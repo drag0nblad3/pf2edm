@@ -7,6 +7,7 @@ import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/c
 import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
+import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
 
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
 
@@ -25,6 +26,7 @@ export interface LevelAdvancementDraft {
   featChoices:AdvancementFeatPick[];
   intelligenceTraining?:SkillAdvancementChoice;
   intelligenceLanguage?:string;
+  classChoices?:ClassAdvancementChoice[];
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
@@ -54,6 +56,7 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
     skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
     featSlots:entitlements.featSlots.map((slot,index)=>({...slot,index})),
     classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!,
+    classChoices:mandatoryClassChoiceOptions(pc,draft.toLevel),
   };
 }
 
@@ -106,24 +109,28 @@ export function stageLevelFeatChoices(
  * unresolved choice or nested grant. Existing source-owned records are
  * preserved; a conflicting same-name source is never silently replaced.
  * The projected character is still staged, not committed. */
-export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet){
+export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet,draft?:LevelAdvancementDraft){
   const requirements=classLevelFeatureRequirements(pc.className,staged.level);
   if(staged.id!==pc.id||staged.className!==pc.className||staged.level!==pc.level+1||!requirements)
     return {ok:false as const,reason:'Mismatched mandatory class advancement'};
+  const selected=draft?resolveClassAdvancementChoices(pc,staged.level,draft.classChoices):undefined;
+  if(selected&&!selected.ok)return selected;
+  if(selected?.ok&&selected.fighterGroup!==staged.fighterWeaponGroup)return {ok:false as const,reason:'Class choice projection mismatch'};
   const edges=acquiredClassFeatureEdges(pc.className,staged.level);
   let character=staged;
   const highlights:string[]=[];
   const unresolved:typeof requirements=[];
   for(const grant of requirements){
     const edge=edges.find(e=>e.edge===grant.edge&&e.id===grant.sourceId&&e.classId===grant.classId&&e.level===grant.level);
-    if(!edge||grant.choices.length||grant.grants.length){unresolved.push(grant);continue;}
+    const extra=grant.sourceId&&selected?.ok?selected.resolved.get(grant.sourceId):undefined;
+    if(!edge||grant.choices.length&&!extra||grant.grants.length){unresolved.push(grant);continue;}
     const owned=character.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===edge.id);
-    if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level<=staged.level)continue;
+    if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level<=staged.level&&(!extra||owned[0].extra===extra))continue;
     const collision=character.feats.some(f=>f.category==='Feature'&&f.name.trim().toLowerCase()===edge.sourceName.trim().toLowerCase());
     const record=passiveClassEdgeFeat(edge);
     if(owned.length||collision||!record||character.feats.some(f=>f.id===record.id)){unresolved.push(grant);continue;}
     const next={...character,feats:[...character.feats,{...record,id:'class-edge:'+edge.classId+':'+edge.edge,
-      summary:'Mandatory class feature acquired at level '+edge.level}]};
+      ...(extra?{extra}:{}),summary:'Mandatory class feature acquired at level '+edge.level}]};
     const hp=ownedMaximumHpDelta(character,next,true);
     character={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
     highlights.push('Class feature: '+edge.sourceName);

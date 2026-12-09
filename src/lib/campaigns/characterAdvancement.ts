@@ -1,4 +1,5 @@
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
+import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
@@ -122,8 +123,15 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     return { updated, preview };
   }
 
+  const classChoice=draft?resolveClassAdvancementChoices(pc,toLevel,draft.classChoices):undefined;
+  if(classChoice&&!classChoice.ok)return blocked(classChoice.reason);
+  const selectedGroup=classChoice?.ok?classChoice.fighterGroup:pc.fighterWeaponGroup;
+  const hasFighterChoice=!!classChoice?.ok&&classChoice.resolved.size>0;
+  if(hasFighterChoice&&(!selectedGroup||pc.weapons.some(w=>!fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup))))
+    return blocked('Resolve weapon source identities before settling the selected weapon group');
   const profile = getClassProgressionProfile(pc.className);
   const highlights: string[] = [];
+  if(hasFighterChoice)highlights.push('Fighter weapon group: '+selectedGroup);
 
   // 1. Ability Boosts at PF2e milestone levels (5, 10, 15, 20)
   const baseAttrs: Record<AttributeKey, number> = {
@@ -240,20 +248,21 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   // 6. Weapons (level, proficiency, ability and specialization only)
   const updatedWeapons = pc.weapons.map((w) => {
     if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
-      const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass);
+      const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed',w.group,pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed',w.group,selectedGroup,pc.subclass);
       const nextAttribute:AttributeKey=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';
       const oldAttribute=w.attackAttribute??(w.isRanged||finesse&&pc.attributes.dex>pc.attributes.str?'dex':'str');
       const thief=pc.className==='Rogue'&&/thief/i.test(pc.subclass??'');
       const dmgAttr=thief&&finesse?'dex':'str';
       return {...w,attackAttribute:nextAttribute,attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+baseAttrs[nextAttribute]-pc.attributes[oldAttribute],damageBonus:w.damageBonus+(w.isRanged?0:attrDeltas[dmgAttr])+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
     }
-    const acquired=advanceAcquiredWeapon(pc,w,toLevel,baseAttrs);
+    const acquired=advanceAcquiredWeapon(pc,w,toLevel,baseAttrs,selectedGroup);
     if(acquired)return acquired;
     const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
     const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
-    const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
-    const nativeProfDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump;
-    const nativeSpecDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump;
+    const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,selectedGroup,pc.subclass):undefined;
+    const choiceDelta=hasFighterChoice&&selectedGroup?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;
+    const nativeProfDelta=choiceDelta?.attack??(oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump);
+    const nativeSpecDelta=choiceDelta?.damage??(oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump);
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
     const dmgAbilityDelta = w.isRanged
@@ -324,6 +333,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     languages,
     ...(draft?{levelAdvancementDraft:undefined}:{}),
     weapons: updatedWeapons,
+    ...(hasFighterChoice?{fighterWeaponGroup:selectedGroup}:{}),
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
@@ -334,7 +344,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   };
   let planned:{character:CharacterSheet;highlights:string[]};
   if(draft){
-    const mandatory=stageDirectClassFeatures(pc,leveled);
+    const mandatory=stageDirectClassFeatures(pc,leveled,draft);
     if(!mandatory.ok)return blocked(mandatory.reason);
     if(mandatory.unresolved.length)return blocked('Mandatory feature choices or grants unresolved: '+mandatory.unresolved.map(g=>g.name).join(', '));
     const chosen=stageLevelFeatChoices(pc,draft,mandatory.character);

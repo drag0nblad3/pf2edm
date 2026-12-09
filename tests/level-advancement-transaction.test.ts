@@ -70,3 +70,33 @@ assert.ok(restricted?.parameterChoices?.options.includes('acrobatics'));
 assert.ok(!restricted?.parameterChoices?.options.includes('arcana'));
 const general=advancementFeatCandidates(fencer,1).find(c=>c.feat.sourceId===assurance.sourceId);
 assert.ok(general?.parameterChoices?.options.includes('arcana'));
+
+import {mandatoryClassChoiceOptions,resolveClassAdvancementChoices,fighterWeaponChoiceDelta} from '../src/lib/campaigns/classAdvancementChoices';
+import {stageDirectClassFeatures,levelAdvancementRequirements} from '../src/lib/campaigns/levelAdvancementDraft';
+import {mundaneWeaponProfile} from '../src/lib/inventoryWeapon';
+import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
+const masterySource='class-features:gApJtAdNb9ST4Ms9',legendSource='class-features:F5VenhIQMDkeGvmV';
+const levelFour={...pc,level:4,ancestry:'Human',heritage:'Versatile Human',fighterWeaponGroup:undefined,
+ weapons:WEAPON_CATALOG.filter(w=>['longsword','battleaxe'].includes(w.id)).map(w=>mundaneWeaponProfile(w,'wpn-b-'+w.id,'Fighter',4,pc.attributes,4,false))};
+const mastery={sourceId:masterySource,flag:'fighterWeaponMastery',value:'sword'};
+assert.ok(mandatoryClassChoiceOptions(levelFour,5)[0].options.includes('sword'));
+assert.equal(resolveClassAdvancementChoices(levelFour,5,[]).ok,false);
+assert.equal(resolveClassAdvancementChoices(levelFour,5,[{...mastery,value:'forged'}]).ok,false);
+assert.equal(resolveClassAdvancementChoices(levelFour,5,[{...mastery,sourceId:legendSource}]).ok,false);
+assert.equal(resolveClassAdvancementChoices({...levelFour,className:'Rogue'},5,[mastery]).ok,false);
+assert.deepEqual(fighterWeaponChoiceDelta(levelFour,levelFour.weapons[0],5,'sword'),{attack:3,damage:0});
+assert.deepEqual(fighterWeaponChoiceDelta(levelFour,levelFour.weapons[1],5,'sword'),{attack:1,damage:0});
+const masteryDraft={...createLevelAdvancementDraft(levelFour)!,classChoices:[mastery]};
+assert.equal(levelAdvancementRequirements(levelFour,masteryDraft)?.classChoices[0].sourceId,masterySource);
+const featureStage=stageDirectClassFeatures(levelFour,{...levelFour,level:5,fighterWeaponGroup:'sword'},masteryDraft);
+assert.equal(featureStage.ok,true);
+if(featureStage.ok){
+ assert.equal(featureStage.unresolved.length,0);
+ assert.equal(featureStage.character.feats.find(f=>f.publishedFeatSourceId===masterySource)?.extra,'sword');
+}
+assert.equal(stageDirectClassFeatures(levelFour,{...levelFour,level:5,fighterWeaponGroup:'axe'},masteryDraft).ok,false);
+const twelfth={...levelFour,level:12,fighterWeaponGroup:'sword' as const};
+const legend={sourceId:legendSource,flag:'weaponLegend',value:'axe'};
+assert.equal(resolveClassAdvancementChoices(twelfth,13,[legend]).ok,true);
+assert.deepEqual(fighterWeaponChoiceDelta(twelfth,twelfth.weapons[0],13,'axe'),{attack:1,damage:0});
+assert.deepEqual(fighterWeaponChoiceDelta(twelfth,twelfth.weapons[1],13,'axe'),{attack:5,damage:2});
